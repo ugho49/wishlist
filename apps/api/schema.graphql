@@ -137,6 +137,19 @@ input AdminUpdateUserProfileInput {
 
 union AdminUpdateUserProfileResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
+"""
+The managers and the mode of a list, set together since they constrain each other: only a list in shared mode can
+have a co-owner, and the co-owner cannot be the owner.
+"""
+input AdminUpdateWishlistManagementInput {
+  """Null removes the co-owner"""
+  coOwnerId: UserId
+  mode: WishlistMode!
+  ownerId: UserId!
+}
+
+union AdminUpdateWishlistManagementResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
+
 union AdminUpdateWishlistResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
 type AdminUserMergeCandidate {
@@ -202,6 +215,7 @@ enum AttendeeRole {
 enum BusinessRuleCode {
   EMAIL_ALREADY_TAKEN
   INVALID_USER_MERGE
+  INVALID_WISHLIST_MANAGEMENT
   RATE_LIMITED
   USER_IN_STARTED_SECRET_SANTA
   WRONG_OLD_PASSWORD
@@ -508,6 +522,7 @@ type Mutation {
   adminUpdateEventAttendeeRole(attendeeId: AttendeeId!, eventId: EventId!, role: AttendeeRole!): AdminUpdateEventAttendeeRoleResult!
   adminUpdateUserProfile(input: AdminUpdateUserProfileInput!, userId: UserId!): AdminUpdateUserProfileResult!
   adminUpdateWishlist(id: WishlistId!, input: UpdateWishlistInput!): AdminUpdateWishlistResult!
+  adminUpdateWishlistManagement(id: WishlistId!, input: AdminUpdateWishlistManagementInput!): AdminUpdateWishlistManagementResult!
   cancelSecretSanta(id: SecretSantaId!): CancelSecretSantaResult!
   changeUserPassword(input: ChangeUserPasswordInput!): ChangeUserPasswordResult!
   confirmEmailChange(input: ConfirmEmailChangeInput!): ConfirmEmailChangeResult!

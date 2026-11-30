@@ -187,6 +187,26 @@ union AdminRemoveWishlistLogoResult =
   | NotFoundRejection
   | InternalErrorRejection
 
+"""
+The managers and the mode of a list, set together since they constrain each other: only a list in shared mode can
+have a co-owner, and the co-owner cannot be the owner.
+"""
+input AdminUpdateWishlistManagementInput {
+  ownerId: UserId!
+  "Null removes the co-owner"
+  coOwnerId: UserId
+  mode: WishlistMode!
+}
+
+union AdminUpdateWishlistManagementResult =
+  | VoidOutput
+  | ValidationRejection
+  | BusinessRuleRejection
+  | UnauthorizedRejection
+  | ForbiddenRejection
+  | NotFoundRejection
+  | InternalErrorRejection
+
 union AdminRemoveWishlistCoOwnerResult =
   | VoidOutput
   | ValidationRejection
@@ -205,4 +225,8 @@ extend type Mutation {
   adminDeleteWishlist(id: WishlistId!): AdminDeleteWishlistResult!
   adminRemoveWishlistLogo(id: WishlistId!): AdminRemoveWishlistLogoResult!
   adminRemoveWishlistCoOwner(id: WishlistId!): AdminRemoveWishlistCoOwnerResult!
+  adminUpdateWishlistManagement(
+    id: WishlistId!
+    input: AdminUpdateWishlistManagementInput!
+  ): AdminUpdateWishlistManagementResult!
 }

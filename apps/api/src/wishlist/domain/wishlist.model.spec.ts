@@ -54,6 +54,43 @@ describe('Wishlist mode', () => {
       expect(wishlist.canRemoveCoOwner(toCurrentUser(coOwner))).toBe(false);
       expect(wishlist.canRemoveCoOwner(toCurrentUser(participant))).toBe(false);
     });
+
+    it('should let only the admins change the managers and the mode', () => {
+      expect(wishlist.canChangeManagementBy(toCurrentUser(admin))).toBe(true);
+      expect(wishlist.canChangeManagementBy(toCurrentUser(owner))).toBe(false);
+      expect(wishlist.canChangeManagementBy(toCurrentUser(coOwner))).toBe(false);
+      expect(wishlist.canChangeManagementBy(toCurrentUser(participant))).toBe(false);
+    });
+  });
+
+  describe('changeManagement', () => {
+    it('should replace the owner, the co-owner and the mode', () => {
+      const wishlist = new WishlistBuilder().withOwner(owner).withMode(WishlistMode.SURPRISE).build();
+
+      const updated = wishlist.changeManagement({
+        ownerId: participant.id,
+        coOwnerId: coOwner.id,
+        mode: WishlistMode.SHARED,
+      });
+
+      expect(updated.ownerId).toBe(participant.id);
+      expect(updated.coOwnerId).toBe(coOwner.id);
+      expect(updated.mode).toBe(WishlistMode.SHARED);
+      expect(updated.id).toBe(wishlist.id);
+      expect(updated.title).toBe(wishlist.title);
+    });
+
+    it('should drop the co-owner when none is given', () => {
+      const wishlist = new WishlistBuilder()
+        .withOwner(owner)
+        .withCoOwner(coOwner)
+        .withMode(WishlistMode.SHARED)
+        .build();
+
+      const updated = wishlist.changeManagement({ ownerId: owner.id, mode: WishlistMode.SHARED });
+
+      expect(updated.coOwnerId).toBeUndefined();
+    });
   });
 
   describe('items visibility', () => {

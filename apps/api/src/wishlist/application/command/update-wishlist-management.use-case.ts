@@ -1,0 +1,67 @@
+import type { UserRepository } from '../../../user/domain/repository/user.repository';
+import type { WishlistRepository } from '../../domain/wishlist.repository';
+import type { WishlistMode } from '../../domain/wishlist-mode.enum';
+
+import { type ICurrentUser, type UserId, type WishlistId } from '@wishlist/common';
+import { Injectable } from '@znight/core';
+import { UnauthorizedException } from '@znight/http';
+import { getLogger } from '@znight/observability';
+
+import { BusinessRuleException } from '../../../core/common/business-rule.exception';
+
+export type UpdateWishlistManagementInput = {
+  currentUser: ICurrentUser;
+  wishlistId: WishlistId;
+  management: {
+    ownerId: UserId;
+    coOwnerId?: UserId;
+    mode: WishlistMode;
+  };
+};
+
+const invalidManagement = (message: string) => new BusinessRuleException('INVALID_WISHLIST_MANAGEMENT', message);
+
+/**
+ * Admin only: hands a list to another owner and/or co-owner, or switches its mode. The three are set together since
+ * they constrain each other. Silent on purpose: no mail, unlike a co-owner added by the owner.
+ */
+@Injectable()
+export class UpdateWishlistManagementUseCase {
+  private readonly logger = getLogger(UpdateWishlistManagementUseCase.name);
+
+  constructor(
+    private readonly wishlistRepository: WishlistRepository,
+    private readonly userRepository: UserRepository,
+  ) {}
+
+  async execute(command: UpdateWishlistManagementInput): Promise<void> {
+    this.logger.info('Update wishlist management request received', { command });
+    const wishlist = await this.wishlistRepository.findByIdOrFail(command.wishlistId);
+
+    if (!wishlist.canChangeManagementBy(command.currentUser)) {
+      throw new UnauthorizedException('Only an admin can change the managers or the mode of a list');
+    }
+
+    const updatedWishlist = wishlist.changeManagement(command.management);
+    const { ownerId, coOwnerId } = updatedWishlist;
+
+    if (coOwnerId && !updatedWishlist.canHaveCoOwner()) {
+      throw invalidManagement('A list in surprise mode cannot have a co-owner');
+    }
+
+    if (coOwnerId && updatedWishlist.isOwner(coOwnerId)) {
+      throw invalidManagement('The owner cannot be the co-owner');
+    }
+
+    await this.userRepository.findByIdOrFail(ownerId);
+    if (coOwnerId) {
+      await this.userRepository.findByIdOrFail(coOwnerId);
+    }
+
+    this.logger.info('Saving wishlist...', {
+      wishlistId: updatedWishlist.id,
+      updatedFields: ['ownerId', 'coOwnerId', 'mode'],
+    });
+    await this.wishlistRepository.save(updatedWishlist);
+  }
+}

@@ -9,6 +9,7 @@ export const BUSINESS_RULE_CODES = [
   'USER_IN_STARTED_SECRET_SANTA',
   'RATE_LIMITED',
   'EMAIL_ALREADY_TAKEN',
+  'INVALID_WISHLIST_MANAGEMENT',
 ] as const;
 
 export type BusinessRuleCode = (typeof BUSINESS_RULE_CODES)[number];

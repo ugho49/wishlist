@@ -1,18 +1,3 @@
-query AdminUserMergePicker($input: AdminGetAllUsersPaginationFilters) {
-  adminUsers(input: $input) {
-    __typename
-    ... on AdminGetAllUsers {
-      data {
-        id
-        firstName
-        lastName
-        email
-        pictureUrl
-      }
-    }
-  }
-}
-
 fragment AdminUserMergeCandidateFields on AdminUserMergeCandidate {
   user {
     id

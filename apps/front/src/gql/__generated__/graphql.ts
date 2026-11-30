@@ -1,13 +1,13 @@
-/** Internal type. DO NOT USE DIRECTLY. */
-type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
-/** Internal type. DO NOT USE DIRECTLY. */
-export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
 import type { Ids } from '@wishlist/common'
 import type * as Types from './types';
 
 import { DocumentTypeDecoration } from '@graphql-typed-document-node/core';
 import { useQuery, useMutation, UseQueryOptions, UseMutationOptions } from '@tanstack/react-query';
 import { fetchGql } from '../fetcher';
+/** Internal type. DO NOT USE DIRECTLY. */
+type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
+/** Internal type. DO NOT USE DIRECTLY. */
+export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
 export type AdminDashboardUsersStatsQueryVariables = Exact<{ [key: string]: never; }>;
 
 
@@ -663,19 +663,6 @@ export type SecretSantaListPageQuery = { mySecretSantas:
     | { __typename: 'UnauthorizedRejection' }
    };
 
-export type AdminUserMergePickerQueryVariables = Exact<{
-  input?: Types.AdminGetAllUsersPaginationFilters | null | undefined;
-}>;
-
-
-export type AdminUserMergePickerQuery = { adminUsers:
-    | { __typename: 'AdminGetAllUsers', data: Array<{ id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null }> }
-    | { __typename: 'ForbiddenRejection' }
-    | { __typename: 'InternalErrorRejection' }
-    | { __typename: 'UnauthorizedRejection' }
-    | { __typename: 'ValidationRejection' }
-   };
-
 export type AdminUserMergeCandidateFieldsFragment = { reservedItemCount: number, user: { id: Ids["UserId"], firstName: string, lastName: string, email: string, birthday: string | null, pictureUrl: string | null, isEnabled: boolean, authorities: Array<Types.UserAuthorities>, createdAt: string, accounts: Array<{ id: Ids["UserAccountId"], provider: Types.UserAccountProvider, email: string, pictureUrl: string | null }> }, events: Array<{ id: Ids["EventId"], title: string, icon: string | null, eventDate: string, role: Types.AttendeeRole, inSecretSanta: boolean }>, wishlists: Array<{ id: Ids["WishlistId"], title: string, logoUrl: string | null, isCoOwner: boolean, eventIds: Array<Ids["EventId"]>, itemCount: number }> };
 
 export type AdminUserMergePreviewQueryVariables = Exact<{
@@ -828,6 +815,19 @@ export type AdminSetUserAdminMutation = { adminSetUserAdmin:
     | { __typename: 'UnauthorizedRejection', message: string }
     | { __typename: 'ValidationRejection' }
     | { __typename: 'VoidOutput', success: boolean }
+   };
+
+export type AdminUserPickerQueryVariables = Exact<{
+  input?: Types.AdminGetAllUsersPaginationFilters | null | undefined;
+}>;
+
+
+export type AdminUserPickerQuery = { adminUsers:
+    | { __typename: 'AdminGetAllUsers', data: Array<{ id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null }> }
+    | { __typename: 'ForbiddenRejection' }
+    | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'UnauthorizedRejection' }
+    | { __typename: 'ValidationRejection' }
    };
 
 export type UserProfileCurrentUserQueryVariables = Exact<{ [key: string]: never; }>;
@@ -1233,6 +1233,22 @@ export type AdminRemoveWishlistCoOwnerMutationVariables = Exact<{
 
 
 export type AdminRemoveWishlistCoOwnerMutation = { adminRemoveWishlistCoOwner:
+    | { __typename: 'ForbiddenRejection' }
+    | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotFoundRejection' }
+    | { __typename: 'UnauthorizedRejection' }
+    | { __typename: 'ValidationRejection' }
+    | { __typename: 'VoidOutput', success: boolean }
+   };
+
+export type AdminUpdateWishlistManagementMutationVariables = Exact<{
+  id: Ids["WishlistId"];
+  input: Types.AdminUpdateWishlistManagementInput;
+}>;
+
+
+export type AdminUpdateWishlistManagementMutation = { adminUpdateWishlistManagement:
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode, message: string }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'NotFoundRejection' }
@@ -3107,39 +3123,6 @@ export const useSecretSantaListPageQuery = <
   }
     )};
 
-export const AdminUserMergePickerDocument = new TypedDocumentString(`
-    query AdminUserMergePicker($input: AdminGetAllUsersPaginationFilters) {
-  adminUsers(input: $input) {
-    __typename
-    ... on AdminGetAllUsers {
-      data {
-        id
-        firstName
-        lastName
-        email
-        pictureUrl
-      }
-    }
-  }
-}
-    `);
-
-export const useAdminUserMergePickerQuery = <
-      TData = AdminUserMergePickerQuery,
-      TError = unknown
-    >(
-      variables?: AdminUserMergePickerQueryVariables,
-      options?: Omit<UseQueryOptions<AdminUserMergePickerQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<AdminUserMergePickerQuery, TError, TData>['queryKey'] }
-    ) => {
-    
-    return useQuery<AdminUserMergePickerQuery, TError, TData>(
-      {
-    queryKey: variables === undefined ? ['AdminUserMergePicker'] : ['AdminUserMergePicker', variables],
-    queryFn: fetchGql<AdminUserMergePickerQuery, AdminUserMergePickerQueryVariables>(AdminUserMergePickerDocument, variables),
-    ...options
-  }
-    )};
-
 export const AdminUserMergePreviewDocument = new TypedDocumentString(`
     query AdminUserMergePreview($sourceUserId: UserId!, $targetUserId: UserId!) {
   adminUserMergePreview(sourceUserId: $sourceUserId, targetUserId: $targetUserId) {
@@ -3548,6 +3531,39 @@ export const useAdminSetUserAdminMutation = <
       {
     mutationKey: ['AdminSetUserAdmin'],
     mutationFn: (variables?: AdminSetUserAdminMutationVariables) => fetchGql<AdminSetUserAdminMutation, AdminSetUserAdminMutationVariables>(AdminSetUserAdminDocument, variables)(),
+    ...options
+  }
+    )};
+
+export const AdminUserPickerDocument = new TypedDocumentString(`
+    query AdminUserPicker($input: AdminGetAllUsersPaginationFilters) {
+  adminUsers(input: $input) {
+    __typename
+    ... on AdminGetAllUsers {
+      data {
+        id
+        firstName
+        lastName
+        email
+        pictureUrl
+      }
+    }
+  }
+}
+    `);
+
+export const useAdminUserPickerQuery = <
+      TData = AdminUserPickerQuery,
+      TError = unknown
+    >(
+      variables?: AdminUserPickerQueryVariables,
+      options?: Omit<UseQueryOptions<AdminUserPickerQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<AdminUserPickerQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<AdminUserPickerQuery, TError, TData>(
+      {
+    queryKey: variables === undefined ? ['AdminUserPicker'] : ['AdminUserPicker', variables],
+    queryFn: fetchGql<AdminUserPickerQuery, AdminUserPickerQueryVariables>(AdminUserPickerDocument, variables),
     ...options
   }
     )};
@@ -4595,6 +4611,34 @@ export const useAdminRemoveWishlistCoOwnerMutation = <
       {
     mutationKey: ['AdminRemoveWishlistCoOwner'],
     mutationFn: (variables?: AdminRemoveWishlistCoOwnerMutationVariables) => fetchGql<AdminRemoveWishlistCoOwnerMutation, AdminRemoveWishlistCoOwnerMutationVariables>(AdminRemoveWishlistCoOwnerDocument, variables)(),
+    ...options
+  }
+    )};
+
+export const AdminUpdateWishlistManagementDocument = new TypedDocumentString(`
+    mutation AdminUpdateWishlistManagement($id: WishlistId!, $input: AdminUpdateWishlistManagementInput!) {
+  adminUpdateWishlistManagement(id: $id, input: $input) {
+    __typename
+    ... on VoidOutput {
+      success
+    }
+    ... on BusinessRuleRejection {
+      code
+      message
+    }
+  }
+}
+    `);
+
+export const useAdminUpdateWishlistManagementMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<AdminUpdateWishlistManagementMutation, TError, AdminUpdateWishlistManagementMutationVariables, TContext>) => {
+    
+    return useMutation<AdminUpdateWishlistManagementMutation, TError, AdminUpdateWishlistManagementMutationVariables, TContext>(
+      {
+    mutationKey: ['AdminUpdateWishlistManagement'],
+    mutationFn: (variables?: AdminUpdateWishlistManagementMutationVariables) => fetchGql<AdminUpdateWishlistManagementMutation, AdminUpdateWishlistManagementMutationVariables>(AdminUpdateWishlistManagementDocument, variables)(),
     ...options
   }
     )};

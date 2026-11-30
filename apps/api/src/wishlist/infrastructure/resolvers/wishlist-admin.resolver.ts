@@ -13,6 +13,7 @@ import {
   type AdminGetWishlistsResult,
   type AdminRemoveWishlistCoOwnerResult,
   type AdminRemoveWishlistLogoResult,
+  type AdminUpdateWishlistManagementResult,
   type AdminUpdateWishlistResult,
   type AdminWishlistPaginationFilters,
   type UpdateWishlistInput,
@@ -21,10 +22,17 @@ import { DeleteWishlistUseCase } from '../../application/command/delete-wishlist
 import { RemoveCoOwnerUseCase } from '../../application/command/remove-co-owner.use-case';
 import { RemoveWishlistLogoUseCase } from '../../application/command/remove-wishlist-logo.use-case';
 import { UpdateWishlistUseCase } from '../../application/command/update-wishlist.use-case';
+import { UpdateWishlistManagementUseCase } from '../../application/command/update-wishlist-management.use-case';
 import { GetWishlistsByUserUseCase } from '../../application/query/get-wishlists-by-user.use-case';
 import { WishlistsById } from '../wishlist.dataloader';
 import { wishlistMapper } from '../wishlist.mapper';
-import { AdminWishlistPaginationFiltersSchema, UpdateWishlistInputSchema, WishlistIdSchema } from '../wishlist.schema';
+import {
+  AdminUpdateWishlistManagementInputSchema,
+  type AdminUpdateWishlistManagementParsedInput,
+  AdminWishlistPaginationFiltersSchema,
+  UpdateWishlistInputSchema,
+  WishlistIdSchema,
+} from '../wishlist.schema';
 
 @IsAdmin()
 @Resolver()
@@ -35,6 +43,7 @@ export class WishlistAdminResolver {
     private readonly deleteWishlistUseCase: DeleteWishlistUseCase,
     private readonly removeWishlistLogoUseCase: RemoveWishlistLogoUseCase,
     private readonly removeCoOwnerUseCase: RemoveCoOwnerUseCase,
+    private readonly updateWishlistManagementUseCase: UpdateWishlistManagementUseCase,
   ) {}
 
   @Query()
@@ -119,6 +128,20 @@ export class WishlistAdminResolver {
     @CurrentUser() currentUser: ICurrentUser,
   ): Promise<AdminRemoveWishlistCoOwnerResult> {
     await this.removeCoOwnerUseCase.execute({ wishlistId, currentUser });
+    return { __typename: 'VoidOutput', success: true };
+  }
+
+  @Mutation()
+  async adminUpdateWishlistManagement(
+    @Args('id', WishlistIdSchema) wishlistId: WishlistId,
+    @Args('input', AdminUpdateWishlistManagementInputSchema) input: AdminUpdateWishlistManagementParsedInput,
+    @CurrentUser() currentUser: ICurrentUser,
+  ): Promise<AdminUpdateWishlistManagementResult> {
+    await this.updateWishlistManagementUseCase.execute({
+      wishlistId,
+      currentUser,
+      management: { ownerId: input.ownerId, coOwnerId: input.coOwnerId ?? undefined, mode: input.mode },
+    });
     return { __typename: 'VoidOutput', success: true };
   }
 }

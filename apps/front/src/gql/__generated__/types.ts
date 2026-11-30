@@ -151,6 +151,19 @@ export type AdminUpdateUserProfileInput = {
 
 export type AdminUpdateUserProfileResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
+/**
+ * The managers and the mode of a list, set together since they constrain each other: only a list in shared mode can
+ * have a co-owner, and the co-owner cannot be the owner.
+ */
+export type AdminUpdateWishlistManagementInput = {
+  /** Null removes the co-owner */
+  coOwnerId?: InputMaybe<Scalars['UserId']['input']>;
+  mode: WishlistMode;
+  ownerId: Scalars['UserId']['input'];
+};
+
+export type AdminUpdateWishlistManagementResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
+
 export type AdminUpdateWishlistResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
 export type AdminUserMergeCandidate = {
@@ -219,6 +232,7 @@ export enum AttendeeRole {
 export enum BusinessRuleCode {
   EmailAlreadyTaken = 'EMAIL_ALREADY_TAKEN',
   InvalidUserMerge = 'INVALID_USER_MERGE',
+  InvalidWishlistManagement = 'INVALID_WISHLIST_MANAGEMENT',
   RateLimited = 'RATE_LIMITED',
   UserInStartedSecretSanta = 'USER_IN_STARTED_SECRET_SANTA',
   WrongOldPassword = 'WRONG_OLD_PASSWORD'
@@ -532,6 +546,7 @@ export type Mutation = {
   adminUpdateEventAttendeeRole: AdminUpdateEventAttendeeRoleResult;
   adminUpdateUserProfile: AdminUpdateUserProfileResult;
   adminUpdateWishlist: AdminUpdateWishlistResult;
+  adminUpdateWishlistManagement: AdminUpdateWishlistManagementResult;
   cancelSecretSanta: CancelSecretSantaResult;
   changeUserPassword: ChangeUserPasswordResult;
   confirmEmailChange: ConfirmEmailChangeResult;
@@ -679,6 +694,12 @@ export type MutationAdminUpdateUserProfileArgs = {
 export type MutationAdminUpdateWishlistArgs = {
   id: Scalars['WishlistId']['input'];
   input: UpdateWishlistInput;
+};
+
+
+export type MutationAdminUpdateWishlistManagementArgs = {
+  id: Scalars['WishlistId']['input'];
+  input: AdminUpdateWishlistManagementInput;
 };
 
 

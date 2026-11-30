@@ -662,4 +662,161 @@ describe('WishlistAdminResolver (GraphQL)', () => {
       });
     });
   });
+
+  describe('Mutation adminUpdateWishlistManagement', () => {
+    const mutation = /* GraphQL */ `
+      mutation AdminUpdateWishlistManagement($id: WishlistId!, $input: AdminUpdateWishlistManagementInput!) {
+        adminUpdateWishlistManagement(id: $id, input: $input) {
+          __typename
+          ... on VoidOutput {
+            success
+          }
+          ... on BusinessRuleRejection {
+            code
+          }
+          ... on ForbiddenRejection {
+            message
+          }
+        }
+      }
+    `;
+
+    const insertNewOwner = () =>
+      fixtures.insertUser({ email: 'new-owner@test.fr', firstname: 'New', lastname: 'Owner' });
+
+    it('should not succeed when unauthenticated', async () => {
+      const { wishlistId, ownerId } = await insertOwnerAndWishlist();
+      const newOwnerId = await insertNewOwner();
+      const request = await getRequest();
+      const res = await request
+        .post(GRAPHQL_PATH)
+        .send({ query: mutation, variables: { id: wishlistId, input: { ownerId: newOwnerId, mode: 'SURPRISE' } } })
+        .expect(200);
+
+      expect(res.body.data?.adminUpdateWishlistManagement?.__typename).not.toBe('VoidOutput');
+      await expectTable(Fixtures.WISHLIST_TABLE).row(0).toMatchObject({ id: wishlistId, owner_id: ownerId });
+    });
+
+    it('should reject a BASE_USER with ForbiddenRejection', async () => {
+      const { wishlistId, ownerId } = await insertOwnerAndWishlist();
+      const newOwnerId = await insertNewOwner();
+      const request = await getRequest({ signedAs: 'BASE_USER' });
+      const res = await request
+        .post(GRAPHQL_PATH)
+        .send({ query: mutation, variables: { id: wishlistId, input: { ownerId: newOwnerId, mode: 'SURPRISE' } } })
+        .expect(200);
+
+      expect(res.body.data.adminUpdateWishlistManagement.__typename).toBe('ForbiddenRejection');
+      await expectTable(Fixtures.WISHLIST_TABLE).row(0).toMatchObject({ id: wishlistId, owner_id: ownerId });
+    });
+
+    describe('when user is authenticated as ADMIN_USER', () => {
+      let request: RequestApp;
+
+      beforeEach(async () => {
+        request = await getRequest({ signedAs: 'ADMIN_USER' });
+      });
+
+      it('should hand the list to a new owner and co-owner in shared mode', async () => {
+        const { wishlistId, ownerId } = await insertOwnerAndWishlist({ mode: WishlistMode.SURPRISE });
+        const newOwnerId = await insertNewOwner();
+
+        const res = await request
+          .post(GRAPHQL_PATH)
+          .send({
+            query: mutation,
+            variables: { id: wishlistId, input: { ownerId: newOwnerId, coOwnerId: ownerId, mode: 'SHARED' } },
+          })
+          .expect(200);
+
+        expect(res.body.data.adminUpdateWishlistManagement).toEqual({ __typename: 'VoidOutput', success: true });
+        await expectTable(Fixtures.WISHLIST_TABLE).hasNumberOfRows(1).row(0).toMatchObject({
+          id: wishlistId,
+          owner_id: newOwnerId,
+          co_owner_id: ownerId,
+          mode: WishlistMode.SHARED,
+        });
+      });
+
+      it('should switch a shared list to surprise mode and drop its co-owner', async () => {
+        const { wishlistId, ownerId } = await insertOwnerAndWishlist({ mode: WishlistMode.SHARED, withCoOwner: true });
+
+        const res = await request
+          .post(GRAPHQL_PATH)
+          .send({
+            query: mutation,
+            variables: { id: wishlistId, input: { ownerId, coOwnerId: null, mode: 'SURPRISE' } },
+          })
+          .expect(200);
+
+        expect(res.body.data.adminUpdateWishlistManagement).toEqual({ __typename: 'VoidOutput', success: true });
+        await expectTable(Fixtures.WISHLIST_TABLE).hasNumberOfRows(1).row(0).toMatchObject({
+          id: wishlistId,
+          owner_id: ownerId,
+          co_owner_id: null,
+          mode: WishlistMode.SURPRISE,
+        });
+      });
+
+      it('should return a BusinessRuleRejection for a co-owner in surprise mode', async () => {
+        const { wishlistId, ownerId, coOwnerId } = await insertOwnerAndWishlist({
+          mode: WishlistMode.SHARED,
+          withCoOwner: true,
+        });
+
+        const res = await request
+          .post(GRAPHQL_PATH)
+          .send({ query: mutation, variables: { id: wishlistId, input: { ownerId, coOwnerId, mode: 'SURPRISE' } } })
+          .expect(200);
+
+        expect(res.body.data.adminUpdateWishlistManagement).toEqual({
+          __typename: 'BusinessRuleRejection',
+          code: 'INVALID_WISHLIST_MANAGEMENT',
+        });
+        await expectTable(Fixtures.WISHLIST_TABLE).row(0).toMatchObject({
+          id: wishlistId,
+          co_owner_id: coOwnerId,
+          mode: WishlistMode.SHARED,
+        });
+      });
+
+      it.each([
+        { input: { ownerId: 'not-a-uuid', mode: 'SURPRISE' }, case: 'ownerId is not a uuid' },
+        { input: { ownerId: uuid(), coOwnerId: 'not-a-uuid', mode: 'SHARED' }, case: 'coOwnerId is not a uuid' },
+      ])('should return ValidationRejection when $case', async ({ input }) => {
+        const { wishlistId, ownerId } = await insertOwnerAndWishlist();
+
+        const res = await request
+          .post(GRAPHQL_PATH)
+          .send({ query: mutation, variables: { id: wishlistId, input } })
+          .expect(200);
+
+        expect(res.body.data.adminUpdateWishlistManagement.__typename).toBe('ValidationRejection');
+        await expectTable(Fixtures.WISHLIST_TABLE).row(0).toMatchObject({ id: wishlistId, owner_id: ownerId });
+      });
+
+      it('should return NotFoundRejection when the wishlist does not exist', async () => {
+        const newOwnerId = await insertNewOwner();
+
+        const res = await request
+          .post(GRAPHQL_PATH)
+          .send({ query: mutation, variables: { id: uuid(), input: { ownerId: newOwnerId, mode: 'SURPRISE' } } })
+          .expect(200);
+
+        expect(res.body.data.adminUpdateWishlistManagement.__typename).toBe('NotFoundRejection');
+      });
+
+      it('should return NotFoundRejection when the new owner does not exist', async () => {
+        const { wishlistId, ownerId } = await insertOwnerAndWishlist();
+
+        const res = await request
+          .post(GRAPHQL_PATH)
+          .send({ query: mutation, variables: { id: wishlistId, input: { ownerId: uuid(), mode: 'SURPRISE' } } })
+          .expect(200);
+
+        expect(res.body.data.adminUpdateWishlistManagement.__typename).toBe('NotFoundRejection');
+        await expectTable(Fixtures.WISHLIST_TABLE).row(0).toMatchObject({ id: wishlistId, owner_id: ownerId });
+      });
+    });
+  });
 });
