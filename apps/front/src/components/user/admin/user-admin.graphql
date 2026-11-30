@@ -148,3 +148,18 @@ mutation AdminSetUserAdmin($userId: UserId!, $isAdmin: Boolean!) {
     }
   }
 }
+
+query AdminUserPicker($input: AdminGetAllUsersPaginationFilters) {
+  adminUsers(input: $input) {
+    __typename
+    ... on AdminGetAllUsers {
+      data {
+        id
+        firstName
+        lastName
+        email
+        pictureUrl
+      }
+    }
+  }
+}

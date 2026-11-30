@@ -92,3 +92,16 @@ mutation AdminRemoveWishlistCoOwner($id: WishlistId!) {
     }
   }
 }
+
+mutation AdminUpdateWishlistManagement($id: WishlistId!, $input: AdminUpdateWishlistManagementInput!) {
+  adminUpdateWishlistManagement(id: $id, input: $input) {
+    __typename
+    ... on VoidOutput {
+      success
+    }
+    ... on BusinessRuleRejection {
+      code
+      message
+    }
+  }
+}

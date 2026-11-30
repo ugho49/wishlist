@@ -2,10 +2,14 @@ import type { ReactNode } from 'react';
 import type { AdminWishlistDetail } from '../wishlist.types';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import EditIcon from '@mui/icons-material/Edit';
 import ListIcon from '@mui/icons-material/List';
 import PersonIcon from '@mui/icons-material/Person';
 import SaveIcon from '@mui/icons-material/Save';
+import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
+import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import { Avatar, Box, Button, Stack, styled, TextField } from '@mui/material';
+import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { match } from 'ts-pattern';
 import z from 'zod';
@@ -24,15 +28,24 @@ import { AdminSection } from '../../admin/AdminSection';
 import { ConfirmButton } from '../../common/ConfirmButton';
 import { RouterLink } from '../../common/RouterLink';
 import { TextareaMarkdown } from '../../common/TextareaMarkdown';
+import { WISHLIST_MODE_LABELS } from '../wishlist-mode';
+import { AdminWishlistManagementDialog } from './AdminWishlistManagementDialog';
 
 const FormActions = styled(Stack)({
   flexDirection: 'row',
   justifyContent: 'flex-start',
 });
 
+const SectionHeader = styled('div')(({ theme }) => ({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: theme.spacing(1),
+  marginBottom: theme.spacing(1.5),
+}));
+
 const SectionTitle = styled('h2')(({ theme }) => ({
   margin: 0,
-  marginBottom: theme.spacing(1.5),
   fontSize: '0.9375rem',
   fontWeight: 600,
   color: theme.palette.text.primary,
@@ -123,9 +136,15 @@ type AdminWishlistInformationsProps = {
   onChanged: () => void;
 };
 
-/** Edit form and management actions (co-owner, logo) of the admin wishlist page. */
+const MODE_HINTS: Record<WishlistMode, string> = {
+  [WishlistMode.Surprise]: 'Les gestionnaires ne voient pas les réservations',
+  [WishlistMode.Shared]: 'Les gestionnaires voient tout',
+};
+
+/** Edit form and management actions (managers, mode, logo) of the admin wishlist page. */
 export const AdminWishlistInformations = ({ wishlist, onChanged }: AdminWishlistInformationsProps) => {
   const { addToast } = useToast();
+  const [managementDialogOpen, setManagementDialogOpen] = useState(false);
 
   const {
     control,
@@ -254,8 +273,34 @@ export const AdminWishlistInformations = ({ wishlist, onChanged }: AdminWishlist
       </AdminSection>
 
       <AdminSection>
-        <SectionTitle>Gestion</SectionTitle>
+        <SectionHeader>
+          <SectionTitle>Gestion</SectionTitle>
+          <Button
+            variant="outlined"
+            size="small"
+            startIcon={<EditIcon />}
+            disabled={loading}
+            onClick={() => setManagementDialogOpen(true)}
+          >
+            Modifier
+          </Button>
+        </SectionHeader>
         <ManagementList>
+          <ManagementItem
+            avatar={
+              <RowAvatar>
+                {wishlist.mode === WishlistMode.Surprise ? <VisibilityOffOutlinedIcon /> : <VisibilityOutlinedIcon />}
+              </RowAvatar>
+            }
+            label="Mode"
+            value={
+              <>
+                {WISHLIST_MODE_LABELS[wishlist.mode]}
+                <RowHint>{MODE_HINTS[wishlist.mode]}</RowHint>
+              </>
+            }
+          />
+
           <ManagementItem
             avatar={
               <RowAvatar src={wishlist.owner.pictureUrl ?? undefined}>
@@ -341,6 +386,13 @@ export const AdminWishlistInformations = ({ wishlist, onChanged }: AdminWishlist
           />
         </ManagementList>
       </AdminSection>
+
+      <AdminWishlistManagementDialog
+        open={managementDialogOpen}
+        wishlist={wishlist}
+        onClose={() => setManagementDialogOpen(false)}
+        onChanged={onChanged}
+      />
     </Stack>
   );
 };

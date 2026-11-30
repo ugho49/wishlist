@@ -21,6 +21,7 @@ enum BusinessRuleCode {
   USER_IN_STARTED_SECRET_SANTA
   RATE_LIMITED
   EMAIL_ALREADY_TAKEN
+  INVALID_WISHLIST_MANAGEMENT
 }
 
 type BusinessRuleRejection {

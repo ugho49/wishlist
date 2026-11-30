@@ -124,6 +124,11 @@ export class Wishlist {
     return this.isOwner(currentUser.id) || currentUser.isAdmin;
   }
 
+  /** Only an admin can hand the list to other managers or switch its mode. */
+  canChangeManagementBy(currentUser: ICurrentUser): boolean {
+    return currentUser.isAdmin;
+  }
+
   /**
    * Whether the reservations and the items suggested by the others are hidden from this user:
    * true for the managers of a list in surprise mode.
@@ -148,6 +153,20 @@ export class Wishlist {
     return new Wishlist({
       ...this,
       coOwnerId: undefined,
+      updatedAt: new Date(),
+    });
+  }
+
+  /**
+   * Replaces the managers and the mode at once, since they constrain each other: only a list in shared mode can
+   * have a co-owner, and the co-owner cannot be the owner. The caller checks these rules on the result.
+   */
+  changeManagement(params: { ownerId: UserId; coOwnerId?: UserId; mode: WishlistMode }) {
+    return new Wishlist({
+      ...this,
+      ownerId: params.ownerId,
+      coOwnerId: params.coOwnerId,
+      mode: params.mode,
       updatedAt: new Date(),
     });
   }

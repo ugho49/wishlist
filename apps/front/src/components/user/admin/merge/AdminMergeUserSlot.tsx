@@ -1,14 +1,11 @@
 import type { UserId } from '@wishlist/common';
-import type { AdminUserMergePickerQuery } from '../../../../gql';
 
-import { Autocomplete, Avatar, Button, Chip, Skeleton, TextField } from '@mui/material';
+import { Avatar, Button, Chip, Skeleton } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { DateTime } from 'luxon';
-import { useEffect, useState } from 'react';
 
-import { UserAuthorities, useAdminUserDetailQuery, useAdminUserMergePickerQuery } from '../../../../gql';
-
-type PickerUser = Extract<AdminUserMergePickerQuery['adminUsers'], { __typename: 'AdminGetAllUsers' }>['data'][number];
+import { UserAuthorities, useAdminUserDetailQuery } from '../../../../gql';
+import { AdminUserPicker } from '../AdminUserPicker';
 
 const SlotRoot = styled('section', { shouldForwardProp: prop => prop !== 'tone' })<{ tone: 'keep' | 'drop' }>(
   ({ theme, tone }) => ({
@@ -76,15 +73,6 @@ const ChipsRow = styled('div')(({ theme }) => ({
   gap: theme.spacing(0.5),
 }));
 
-const OptionRow = styled('li')(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(1),
-}));
-
-const SEARCH_MIN_LENGTH = 2;
-const SEARCH_DEBOUNCE_MS = 300;
-
 type AdminMergeUserSlotProps = {
   title: string;
   hint: string;
@@ -110,7 +98,11 @@ export const AdminMergeUserSlot = ({
     {userId ? (
       <SelectedUser userId={userId} disabled={disabled} onClear={() => onChange(undefined)} />
     ) : (
-      <UserPicker excludedUserId={excludedUserId} disabled={disabled} onSelect={onChange} />
+      <AdminUserPicker
+        excludedUserIds={excludedUserId ? [excludedUserId] : []}
+        disabled={disabled}
+        onSelect={user => onChange(user.id)}
+      />
     )}
   </SlotRoot>
 );
@@ -161,66 +153,5 @@ const SelectedUser = ({ userId, disabled, onClear }: { userId: UserId; disabled?
         {isAdmin ? <Chip size="small" color="primary" label="Admin" /> : null}
       </ChipsRow>
     </>
-  );
-};
-
-const UserPicker = ({
-  excludedUserId,
-  disabled,
-  onSelect,
-}: {
-  excludedUserId?: UserId;
-  disabled?: boolean;
-  onSelect: (userId: UserId) => void;
-}) => {
-  const [inputValue, setInputValue] = useState('');
-  const [criteria, setCriteria] = useState('');
-
-  useEffect(() => {
-    const timeout = setTimeout(() => setCriteria(inputValue.trim()), SEARCH_DEBOUNCE_MS);
-    return () => clearTimeout(timeout);
-  }, [inputValue]);
-
-  const searchEnabled = criteria.length >= SEARCH_MIN_LENGTH;
-  const { data, isFetching } = useAdminUserMergePickerQuery(
-    { input: { criteria, limit: 10 } },
-    { enabled: searchEnabled, select: d => d.adminUsers },
-  );
-  const options: PickerUser[] = searchEnabled && data?.__typename === 'AdminGetAllUsers' ? data.data : [];
-
-  return (
-    <Autocomplete<PickerUser>
-      fullWidth
-      size="small"
-      disabled={disabled}
-      options={options}
-      value={null}
-      inputValue={inputValue}
-      onInputChange={(_, value) => setInputValue(value)}
-      onChange={(_, user) => {
-        if (user) onSelect(user.id);
-      }}
-      filterOptions={values => values}
-      loading={isFetching}
-      loadingText="Recherche..."
-      noOptionsText={searchEnabled ? 'Aucun utilisateur' : 'Tapez au moins 2 caractères'}
-      getOptionDisabled={user => user.id === excludedUserId}
-      getOptionLabel={user => `${user.firstName} ${user.lastName} (${user.email})`}
-      isOptionEqualToValue={(option, value) => option.id === value.id}
-      renderOption={({ key, ...props }, user) => (
-        <OptionRow key={key} {...props}>
-          <Avatar src={user.pictureUrl ?? undefined} sx={{ width: 28, height: 28 }}>
-            {user.firstName.substring(0, 1).toUpperCase()}
-          </Avatar>
-          <span>
-            <b>
-              {user.firstName} {user.lastName}
-            </b>{' '}
-            ({user.email})
-          </span>
-        </OptionRow>
-      )}
-      renderInput={params => <TextField {...params} label="Rechercher un utilisateur" placeholder="Nom ou email" />}
-    />
   );
 };
