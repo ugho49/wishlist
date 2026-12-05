@@ -1,6 +1,6 @@
 import type { WishlistItemRepository } from '../../domain/wishlist-item.repository';
 
-import { type ICurrentUser, type ItemId } from '@wishlist/common';
+import { type ICurrentUser, type ItemId, type WishlistId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
 import { NotFoundException, UnauthorizedException } from '@znight/http';
 import { getLogger } from '@znight/observability';
@@ -16,6 +16,7 @@ export type ToggleItemInput = {
 };
 
 export type ToggleItemOutput = {
+  wishlistId: WishlistId;
   takers: ItemTaker[];
 };
 
@@ -50,6 +51,7 @@ export class ToggleItemUseCase {
       : await this.check({ item, wishlist, currentUser: command.currentUser });
 
     return {
+      wishlistId: updatedItem.wishlistId,
       takers: updatedItem.takers,
     };
   }

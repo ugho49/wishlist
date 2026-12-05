@@ -26,6 +26,7 @@ query ReservedItemsListPage($filters: MyReservedItemsFilters!) {
           pictureUrl
           takenAt
           purchasedAt
+          isAnonymous
         }
       }
       pagination {

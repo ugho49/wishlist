@@ -11,6 +11,7 @@ import RemoveCircleOutlinedIcon from '@mui/icons-material/RemoveCircleOutlined';
 import TipsAndUpdatesTwoToneIcon from '@mui/icons-material/TipsAndUpdatesTwoTone';
 import { Avatar, IconButton, ListItemIcon, ListItemText, Menu, MenuItem, Typography } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
+import { FeatureFlags } from '@wishlist/common';
 import clsx from 'clsx';
 import { DateTime } from 'luxon';
 import React, { useMemo, useState } from 'react';
@@ -25,6 +26,7 @@ import {
   WishlistMode,
 } from '../../gql';
 import { useToast } from '../../hooks';
+import { useFeatureFlag } from '../../hooks/useFeatureFlag';
 import { ConfirmMenuItem } from '../common/ConfirmMenuItem';
 import { Rating } from '../common/Rating';
 import { ItemFormDialog } from './ItemFormDialog';
@@ -50,6 +52,7 @@ import {
   ReservedIndicator,
   SuggestedBadge,
 } from './item-card-parts';
+import { reservedIndicatorContent } from './reserved-indicator';
 
 export type ItemCardProps = {
   wishlist: {
@@ -65,20 +68,23 @@ export type ItemCardProps = {
 const toTakers = (
   takers: Array<{
     takenAt: string;
+    isAnonymous: boolean;
+    /** Null when the reserver is anonymous. */
     user: {
       id: string;
       firstName?: string | null;
       lastName?: string | null;
       pictureUrl?: string | null;
-    };
+    } | null;
   }>,
 ): ItemTakerDetails[] =>
   takers.map(taker => ({
-    id: taker.user.id,
-    firstName: taker.user.firstName,
-    lastName: taker.user.lastName,
-    pictureUrl: taker.user.pictureUrl,
+    id: taker.user?.id ?? null,
+    firstName: taker.user?.firstName,
+    lastName: taker.user?.lastName,
+    pictureUrl: taker.user?.pictureUrl,
     takenAt: taker.takenAt,
+    isAnonymous: taker.isAnonymous,
   }));
 
 const mapState = (state: RootState) => state.auth.user?.id;
@@ -91,6 +97,8 @@ export const ItemCard = ({ item, wishlist, onImageClick }: ItemCardProps) => {
   const [takers, setTakers] = useState<ItemTakerDetails[]>(() => toTakers(item.takers));
   const [takersDialogOpen, setTakersDialogOpen] = useState(false);
   const [isDialogOpen, setDialogOpen] = useState(false);
+  const hideReservedByEnabled = useFeatureFlag(FeatureFlags.HIDE_RESERVED_BY_WHEN_SECRET_SANTA_IS_ON);
+  const reservedIndicator = reservedIndicatorContent({ takers, hideReservedByEnabled });
 
   const isTaken = takers.length > 0;
   const isOwnerOrCoOwner = currentUserId === wishlist.ownerId || wishlist.coOwnerId === currentUserId;
@@ -216,14 +224,16 @@ export const ItemCard = ({ item, wishlist, onImageClick }: ItemCardProps) => {
             }}
           >
             <RedeemIcon sx={{ fontSize: '1rem' }} />
-            <span>Réservé</span>
-            <ReservedAvatarGroup max={3} spacing="small">
-              {takers.map(taker => (
-                <Avatar key={taker.id} src={taker.pictureUrl ?? undefined}>
-                  {taker.firstName?.toUpperCase()?.charAt(0)}
-                </Avatar>
-              ))}
-            </ReservedAvatarGroup>
+            <span>{reservedIndicator.label}</span>
+            {reservedIndicator.avatarTakers.length > 0 ? (
+              <ReservedAvatarGroup max={3} spacing="small">
+                {reservedIndicator.avatarTakers.map((taker, index) => (
+                  <Avatar key={taker.id ?? `anonymous-${index}`} src={taker.pictureUrl ?? undefined}>
+                    {taker.firstName?.toUpperCase()?.charAt(0)}
+                  </Avatar>
+                ))}
+              </ReservedAvatarGroup>
+            ) : null}
           </ReservedIndicator>
         )}
 

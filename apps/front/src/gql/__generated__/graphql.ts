@@ -395,7 +395,7 @@ export type ImportableItemsQueryVariables = Exact<{
 
 export type ImportableItemsQuery = { importableItems:
     | { __typename: 'ForbiddenRejection' }
-    | { __typename: 'GetImportableItemsOutput', items: Array<{ id: Ids["ItemId"], name: string, description: string | null, url: string | null, score: number | null, isSuggested: boolean | null, pictureUrl: string | null, createdAt: string, takers: Array<{ userId: Ids["UserId"], takenAt: string, user: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } }> }> }
+    | { __typename: 'GetImportableItemsOutput', items: Array<{ id: Ids["ItemId"], name: string, description: string | null, url: string | null, score: number | null, isSuggested: boolean | null, pictureUrl: string | null, createdAt: string, takers: Array<{ userId: Ids["UserId"] | null, takenAt: string, isAnonymous: boolean, user: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } | null }> }> }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'UnauthorizedRejection' }
    };
@@ -408,7 +408,7 @@ export type CreateItemMutationVariables = Exact<{
 export type CreateItemMutation = { createItem:
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
-    | { __typename: 'Item', id: Ids["ItemId"], name: string, description: string | null, url: string | null, score: number | null, isSuggested: boolean | null, pictureUrl: string | null, createdAt: string, takers: Array<{ userId: Ids["UserId"], takenAt: string, user: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } }> }
+    | { __typename: 'Item', id: Ids["ItemId"], name: string, description: string | null, url: string | null, score: number | null, isSuggested: boolean | null, pictureUrl: string | null, createdAt: string, takers: Array<{ userId: Ids["UserId"] | null, takenAt: string, isAnonymous: boolean, user: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } | null }> }
     | { __typename: 'UnauthorizedRejection' }
     | { __typename: 'ValidationRejection', errors: Array<{ field: string, message: string }> }
    };
@@ -448,7 +448,7 @@ export type ToggleItemMutationVariables = Exact<{
 export type ToggleItemMutation = { toggleItem:
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
-    | { __typename: 'ToggleItemOutput', takers: Array<{ userId: Ids["UserId"], takenAt: string, user: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } }> }
+    | { __typename: 'ToggleItemOutput', takers: Array<{ userId: Ids["UserId"] | null, takenAt: string, isAnonymous: boolean, user: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } | null }> }
     | { __typename: 'UnauthorizedRejection' }
     | { __typename: 'ValidationRejection' }
    };
@@ -473,7 +473,7 @@ export type ImportItemsMutationVariables = Exact<{
 
 export type ImportItemsMutation = { importItems:
     | { __typename: 'ForbiddenRejection' }
-    | { __typename: 'ImportItemsOutput', items: Array<{ id: Ids["ItemId"], name: string, description: string | null, url: string | null, score: number | null, isSuggested: boolean | null, pictureUrl: string | null, createdAt: string, takers: Array<{ userId: Ids["UserId"], takenAt: string, user: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } }> }> }
+    | { __typename: 'ImportItemsOutput', items: Array<{ id: Ids["ItemId"], name: string, description: string | null, url: string | null, score: number | null, isSuggested: boolean | null, pictureUrl: string | null, createdAt: string, takers: Array<{ userId: Ids["UserId"] | null, takenAt: string, isAnonymous: boolean, user: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } | null }> }> }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'UnauthorizedRejection' }
     | { __typename: 'ValidationRejection', errors: Array<{ field: string, message: string }> }
@@ -486,7 +486,7 @@ export type ReservedItemsListPageQueryVariables = Exact<{
 
 export type ReservedItemsListPageQuery = { myReservedItems:
     | { __typename: 'ForbiddenRejection' }
-    | { __typename: 'GetReservedItemsPagedResponse', purchasedCount: number, data: Array<{ id: Ids["ItemId"], name: string, description: string | null, url: string | null, pictureUrl: string | null, takenAt: string, purchasedAt: string | null, wishlistId: Ids["WishlistId"], wishlistTitle: string, ownerFirstName: string, ownerLastName: string, events: Array<{ id: Ids["EventId"], title: string, eventDate: string }>, takers: Array<{ userId: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null, takenAt: string, purchasedAt: string | null }> }>, pagination: { totalPages: number, totalElements: number, pageNumber: number, pageSize: number } }
+    | { __typename: 'GetReservedItemsPagedResponse', purchasedCount: number, data: Array<{ id: Ids["ItemId"], name: string, description: string | null, url: string | null, pictureUrl: string | null, takenAt: string, purchasedAt: string | null, wishlistId: Ids["WishlistId"], wishlistTitle: string, ownerFirstName: string, ownerLastName: string, events: Array<{ id: Ids["EventId"], title: string, eventDate: string }>, takers: Array<{ userId: Ids["UserId"] | null, firstName: string | null, lastName: string | null, pictureUrl: string | null, takenAt: string, purchasedAt: string | null, isAnonymous: boolean }> }>, pagination: { totalPages: number, totalElements: number, pageNumber: number, pageSize: number } }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'UnauthorizedRejection' }
    };
@@ -1154,7 +1154,7 @@ export type WishlistPageQuery = { wishlist:
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'NotFoundRejection' }
     | { __typename: 'UnauthorizedRejection' }
-    | { __typename: 'Wishlist', id: Ids["WishlistId"], title: string, description: string | null, logoUrl: string | null, ownerId: Ids["UserId"], coOwnerId: Ids["UserId"] | null, mode: Types.WishlistMode, createdAt: string, updatedAt: string, owner: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null }, coOwner: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null, events: Array<{ id: Ids["EventId"], title: string, icon: string | null, eventDate: string }>, items: Array<{ id: Ids["ItemId"], name: string, description: string | null, url: string | null, score: number | null, isSuggested: boolean | null, pictureUrl: string | null, createdAt: string, takers: Array<{ userId: Ids["UserId"], takenAt: string, user: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } }> }> }
+    | { __typename: 'Wishlist', id: Ids["WishlistId"], title: string, description: string | null, logoUrl: string | null, ownerId: Ids["UserId"], coOwnerId: Ids["UserId"] | null, mode: Types.WishlistMode, createdAt: string, updatedAt: string, owner: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null }, coOwner: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null, events: Array<{ id: Ids["EventId"], title: string, icon: string | null, eventDate: string }>, items: Array<{ id: Ids["ItemId"], name: string, description: string | null, url: string | null, score: number | null, isSuggested: boolean | null, pictureUrl: string | null, createdAt: string, takers: Array<{ userId: Ids["UserId"] | null, takenAt: string, isAnonymous: boolean, user: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } | null }> }> }
    | null };
 
 export type AdminListWishlistsForUserQueryVariables = Exact<{
@@ -1181,7 +1181,7 @@ export type AdminWishlistGetWishlistQuery = { adminWishlist:
     | { __typename: 'NotFoundRejection' }
     | { __typename: 'UnauthorizedRejection' }
     | { __typename: 'ValidationRejection' }
-    | { __typename: 'Wishlist', id: Ids["WishlistId"], title: string, description: string | null, logoUrl: string | null, mode: Types.WishlistMode, createdAt: string, updatedAt: string, owner: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null }, coOwner: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null, events: Array<{ id: Ids["EventId"], title: string, icon: string | null, eventDate: string }>, items: Array<{ id: Ids["ItemId"], name: string, url: string | null, score: number | null, isSuggested: boolean | null, pictureUrl: string | null, createdAt: string, takers: Array<{ userId: Ids["UserId"], takenAt: string, user: { id: Ids["UserId"], firstName: string, lastName: string } }> }> }
+    | { __typename: 'Wishlist', id: Ids["WishlistId"], title: string, description: string | null, logoUrl: string | null, mode: Types.WishlistMode, createdAt: string, updatedAt: string, owner: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null }, coOwner: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null, events: Array<{ id: Ids["EventId"], title: string, icon: string | null, eventDate: string }>, items: Array<{ id: Ids["ItemId"], name: string, url: string | null, score: number | null, isSuggested: boolean | null, pictureUrl: string | null, createdAt: string, takers: Array<{ userId: Ids["UserId"] | null, takenAt: string, user: { id: Ids["UserId"], firstName: string, lastName: string } | null }> }> }
    };
 
 export type AdminUpdateWishlistMutationVariables = Exact<{
@@ -2367,6 +2367,7 @@ export const ImportableItemsDocument = new TypedDocumentString(`
         takers {
           userId
           takenAt
+          isAnonymous
           user {
             id
             firstName
@@ -2412,6 +2413,7 @@ export const CreateItemDocument = new TypedDocumentString(`
       takers {
         userId
         takenAt
+        isAnonymous
         user {
           id
           firstName
@@ -2506,6 +2508,7 @@ export const ToggleItemDocument = new TypedDocumentString(`
       takers {
         userId
         takenAt
+        isAnonymous
         user {
           id
           firstName
@@ -2571,6 +2574,7 @@ export const ImportItemsDocument = new TypedDocumentString(`
         takers {
           userId
           takenAt
+          isAnonymous
           user {
             id
             firstName
@@ -2633,6 +2637,7 @@ export const ReservedItemsListPageDocument = new TypedDocumentString(`
           pictureUrl
           takenAt
           purchasedAt
+          isAnonymous
         }
       }
       pagination {
@@ -4363,6 +4368,7 @@ export const WishlistPageDocument = new TypedDocumentString(`
         takers {
           userId
           takenAt
+          isAnonymous
           user {
             id
             firstName

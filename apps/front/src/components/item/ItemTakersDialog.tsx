@@ -14,14 +14,21 @@ import {
   styled,
   Typography,
 } from '@mui/material';
+import { FeatureFlags } from '@wishlist/common';
 import { DateTime } from 'luxon';
 
+import { useFeatureFlag } from '../../hooks/useFeatureFlag';
+import { AnonymousReservationsHint, AnonymousReserverAvatar } from './AnonymousReserver';
+import { ANONYMOUS_RESERVER_LABEL } from './reserved-indicator';
+
 export type ItemTakerDetails = {
-  id: string;
+  /** Null when the reserver is anonymous. */
+  id: string | null;
   firstName?: string | null;
   lastName?: string | null;
   pictureUrl?: string | null;
   takenAt: string;
+  isAnonymous: boolean;
 };
 
 export type ItemTakersDialogProps = {
@@ -55,6 +62,8 @@ const TakersDialogContent = styled(DialogContent)({
 });
 
 export const ItemTakersDialog = ({ open, handleClose, itemName, takers }: ItemTakersDialogProps) => {
+  const hideReservedByEnabled = useFeatureFlag(FeatureFlags.HIDE_RESERVED_BY_WHEN_SECRET_SANTA_IS_ON);
+  const hasAnonymousTaker = hideReservedByEnabled && takers.some(taker => taker.isAnonymous);
   const sortedTakers = [...takers].sort(
     (a, b) => DateTime.fromISO(a.takenAt).toMillis() - DateTime.fromISO(b.takenAt).toMillis(),
   );
@@ -94,22 +103,28 @@ export const ItemTakersDialog = ({ open, handleClose, itemName, takers }: ItemTa
           {sortedTakers.map((taker, index) => {
             const fullName = [taker.firstName, taker.lastName].filter(Boolean).join(' ');
             const verb = index === 0 ? 'Réservé' : 'Participé';
+            const showAsAnonymous = hideReservedByEnabled && taker.isAnonymous;
 
             return (
-              <ListItem key={taker.id} disableGutters>
+              <ListItem key={taker.id ?? `anonymous-${taker.takenAt}-${index}`} disableGutters>
                 <ListItemAvatar>
-                  <Avatar src={taker.pictureUrl ?? undefined}>
-                    {taker.firstName?.toUpperCase()?.charAt(0) ?? '?'}
-                  </Avatar>
+                  {showAsAnonymous ? (
+                    <AnonymousReserverAvatar />
+                  ) : (
+                    <Avatar src={taker.pictureUrl ?? undefined}>
+                      {taker.firstName?.toUpperCase()?.charAt(0) ?? '?'}
+                    </Avatar>
+                  )}
                 </ListItemAvatar>
                 <TakerText
-                  primary={fullName || 'Utilisateur'}
+                  primary={showAsAnonymous ? ANONYMOUS_RESERVER_LABEL : fullName || 'Utilisateur'}
                   secondary={`${verb} le ${formatTakenAt(taker.takenAt)}`}
                 />
               </ListItem>
             );
           })}
         </List>
+        {hasAnonymousTaker ? <AnonymousReservationsHint /> : null}
       </TakersDialogContent>
     </Dialog>
   );

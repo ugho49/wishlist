@@ -1,9 +1,17 @@
 scalar ItemId
 
+"""
+A reservation of an item. Who reserved stays hidden (isAnonymous) from the other users when the reserver and the owner of
+the list take part in the same started Secret Santa, on an event of the list: otherwise the reservations would hint at
+who drew whom. The reserver always sees their own reservations.
+"""
 type ItemTaker {
-  userId: UserId!
-  user: User! @resolved
+  "Null when the reserver is anonymous."
+  userId: UserId
+  "Null when the reserver is anonymous."
+  user: User @resolved
   takenAt: String!
+  isAnonymous: Boolean!
 }
 
 type Item {
@@ -166,13 +174,15 @@ type ReservedItemEvent {
   eventDate: String!
 }
 
+"One of the reservers of a gift the current user reserved. Anonymous like an ItemTaker: the identity fields are then null."
 type ReservedItemTaker {
-  userId: UserId!
-  firstName: String!
-  lastName: String!
+  userId: UserId
+  firstName: String
+  lastName: String
   pictureUrl: String
   takenAt: String!
   purchasedAt: String
+  isAnonymous: Boolean!
 }
 
 type ReservedItem {

@@ -6,7 +6,7 @@ import { schema } from '@wishlist/api-drizzle';
 import { type EventId, type SecretSantaId, type UserId, uuid } from '@wishlist/common';
 import { Injectable } from '@znight/core';
 import { NotFoundException } from '@znight/http';
-import { and, count, desc, eq, exists, inArray, or, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, exists, inArray, isNotNull, or, type SQL } from 'drizzle-orm';
 
 import { AttendeeRole } from '../../event/domain/attendee-role.enum';
 import { SecretSanta } from '../../secret-santa/domain/model/secret-santa.model';
@@ -97,6 +97,33 @@ export class PostgresSecretSantaRepository implements SecretSantaRepository {
     });
 
     return secretSantas.map(secretSanta => PostgresSecretSantaRepository.toModel(secretSanta));
+  }
+
+  async findStartedParticipantsByEventIds(eventIds: EventId[]): Promise<Map<EventId, UserId[]>> {
+    const participantsByEventId = new Map<EventId, UserId[]>();
+    if (eventIds.length === 0) return participantsByEventId;
+
+    const rows = await this.db
+      .select({ eventId: schema.secretSanta.eventId, userId: schema.eventAttendee.userId })
+      .from(schema.secretSanta)
+      .innerJoin(schema.secretSantaUser, eq(schema.secretSantaUser.secretSantaId, schema.secretSanta.id))
+      .innerJoin(schema.eventAttendee, eq(schema.eventAttendee.id, schema.secretSantaUser.attendeeId))
+      .where(
+        and(
+          inArray(schema.secretSanta.eventId, eventIds),
+          eq(schema.secretSanta.status, SecretSantaStatus.STARTED),
+          isNotNull(schema.eventAttendee.userId),
+        ),
+      );
+
+    for (const row of rows) {
+      if (!row.userId) continue;
+      const participants = participantsByEventId.get(row.eventId) ?? [];
+      participants.push(row.userId);
+      participantsByEventId.set(row.eventId, participants);
+    }
+
+    return participantsByEventId;
   }
 
   async findVisibleForUserPaginated(params: {

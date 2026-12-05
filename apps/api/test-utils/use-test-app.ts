@@ -2,7 +2,7 @@
 import type { SQL } from 'bun';
 import type { TableAssertSortOptions } from './table-assert';
 
-import { sleep } from '@wishlist/common';
+import { type FeatureFlags, sleep } from '@wishlist/common';
 import { HttpPlugin } from '@znight/http';
 import { getLogger } from '@znight/observability';
 import { TestApp } from '@znight/testing';
@@ -12,12 +12,13 @@ import request from 'supertest';
 
 import { metadata } from '../src/.znight/container.generated';
 import { createPlugins } from '../src/app';
+import { FeatureFlagService } from '../src/core/feature-flag/feature-flag.service';
 import { QueueConfig } from '../src/core/queue/queue.config';
 import { RATE_LIMIT_KEY_PREFIX } from '../src/core/rate-limit/valkey-rate-limiter';
 import { Fixtures } from './fixtures';
 import { MailsAssert } from './mail-assert';
 import { TableAssert } from './table-assert';
-import { afterAll, beforeAll, beforeEach } from 'bun:test';
+import { afterAll, beforeAll, beforeEach, spyOn } from 'bun:test';
 
 export type RequestApp = InstanceType<(typeof request)['agent']>;
 
@@ -32,6 +33,8 @@ export function useTestApp() {
   let needToClearMails = false;
   let http: AxiosInstance;
   let valkey: Redis;
+  // No LaunchDarkly in the tests: every flag is off, unless a test enables it with enableFeatureFlags()
+  const enabledFeatureFlags = new Set<FeatureFlags>();
 
   beforeAll(async () => {
     // only: 'all' so that every provider with lifecycle hooks (QueueService) starts like in production
@@ -50,6 +53,8 @@ export function useTestApp() {
 
     fixtures = new Fixtures(sql);
 
+    spyOn(app.get(FeatureFlagService), 'isEnabled').mockImplementation(async flag => enabledFeatureFlags.has(flag));
+
     const queueConfig = app.get(QueueConfig);
     valkey = new Redis({
       host: queueConfig.host,
@@ -60,6 +65,7 @@ export function useTestApp() {
   });
 
   beforeEach(async () => {
+    enabledFeatureFlags.clear();
     const promises = [truncateDatabase(), clearRateLimits()];
     if (needToClearMails) promises.push(clearMails());
     await Promise.all(promises);
@@ -105,6 +111,10 @@ export function useTestApp() {
       return new MailsAssert(http);
     },
     getFixtures: () => fixtures,
+    /** Turns these feature flags on for every user, until the end of the test. */
+    enableFeatureFlags: (...flags: FeatureFlags[]) => {
+      for (const flag of flags) enabledFeatureFlags.add(flag);
+    },
     /** Empties the mailbox now, for a test that counts the emails it sends whatever the previous tests sent. */
     clearMails,
     /** Counts `hits` on a rate limit counter (key without the `rl:` prefix), as if they had already been made. */

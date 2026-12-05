@@ -6,15 +6,18 @@ import CloseIcon from '@mui/icons-material/Close';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import { Box, Fade, Grid, IconButton, Modal, Stack, useMediaQuery, useTheme } from '@mui/material';
 import { useSearch } from '@tanstack/react-router';
+import { FeatureFlags } from '@wishlist/common';
 import { useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { WishlistMode } from '../../gql';
+import { useFeatureFlag } from '../../hooks/useFeatureFlag';
 import { FabAutoGrow } from '../common/FabAutoGrow';
 import { ItemCard } from '../item/ItemCard';
 import { ItemCardSkeleton } from '../item/ItemCardSkeleton';
 import { ItemFormDialog } from '../item/ItemFormDialog';
 import { EmptyItemsState } from './EmptyItemsState';
+import { SecretSantaReservationsBanner } from './SecretSantaReservationsBanner';
 import { SharedReservationIntro } from './SharedReservationIntro';
 import { applyFilter, applySort } from './WishlistFilterAndSortItems';
 
@@ -157,6 +160,11 @@ const WishlistItemsLoaded = ({
   const canReserveItems = !ownerOrCoOwnerOfTheList || wishlist.mode === WishlistMode.Shared;
   const [currentItem, setCurrentItem] = useState<WishlistItem | null>(null);
   const [openItemFormDialog, setOpenItemFormDialog] = useState(false);
+  const hideReservedByEnabled = useFeatureFlag(FeatureFlags.HIDE_RESERVED_BY_WHEN_SECRET_SANTA_IS_ON);
+  const hasAnonymousReservations = useMemo(
+    () => hideReservedByEnabled && wishlist.items.some(item => item.takers.some(taker => taker.isAnonymous)),
+    [hideReservedByEnabled, wishlist.items],
+  );
 
   // Apply filter and sort to items
   const itemsFilteredAndSorted = useMemo(
@@ -169,6 +177,7 @@ const WishlistItemsLoaded = ({
       {nbOfItems > 0 && (
         <>
           {canReserveItems && <SharedReservationIntro />}
+          {hasAnonymousReservations ? <SecretSantaReservationsBanner /> : null}
           <Grid container spacing={3}>
             {itemsFilteredAndSorted.map(item => (
               <Grid key={item.id} size={{ xs: 12, sm: 6, lg: 4, xl: 3 }}>

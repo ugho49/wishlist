@@ -6,8 +6,11 @@ import EventBusyIcon from '@mui/icons-material/EventBusy';
 import ForestIcon from '@mui/icons-material/Forest';
 import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
 import ReplayIcon from '@mui/icons-material/Replay';
+import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
 import { alpha, styled } from '@mui/material';
+import { FeatureFlags } from '@wishlist/common';
 
+import { useFeatureFlag } from '../../hooks/useFeatureFlag';
 import { ConfirmButton } from '../common/ConfirmButton';
 
 const Card = styled('section')(({ theme }) => ({
@@ -201,6 +204,28 @@ const StepHint = styled('span')(({ theme }) => ({
   color: theme.palette.text.secondary,
 }));
 
+const AnonymousReservationsNote = styled('p')(({ theme }) => ({
+  display: 'flex',
+  alignItems: 'flex-start',
+  gap: theme.spacing(0.75),
+  margin: theme.spacing(1, 0, 0),
+  fontSize: '0.8125rem',
+  lineHeight: 1.45,
+  color: theme.palette.text.secondary,
+  '& .MuiSvgIcon-root': {
+    flexShrink: 0,
+    marginTop: 1,
+    fontSize: '1rem',
+    color: theme.palette.success.main,
+  },
+}));
+
+/** What launching the draw implies for the reservations (`hide-reserved-by-when-secret-santa-is-on`). */
+const ANONYMOUS_RESERVATIONS_TEXT =
+  'Une fois le tirage lancé, les réservations entre participants deviennent anonymes pour ne pas dévoiler qui a tiré qui.';
+
+const LAUNCH_CONFIRM_TEXT = 'Chaque participant recevra un email avec le nom de la personne à qui offrir.';
+
 export type SecretSantaStep = {
   label: string;
   hint: string;
@@ -275,6 +300,8 @@ export const SecretSantaStatusCard = ({
   onCancel,
 }: SecretSantaStatusCardProps) => {
   const content = getStatusContent({ started, eventInPast, drawBlockedReason });
+  const hideReservedByEnabled = useFeatureFlag(FeatureFlags.HIDE_RESERVED_BY_WHEN_SECRET_SANTA_IS_ON);
+  const showAnonymousReservationsNote = hideReservedByEnabled && !started && !eventInPast;
 
   return (
     <Card className={content.muted ? 'muted' : undefined} aria-label="Statut du Secret Santa">
@@ -284,6 +311,12 @@ export const SecretSantaStatusCard = ({
           <Eyebrow>{content.eyebrow}</Eyebrow>
           <Title>{content.title}</Title>
           <Subtitle>{content.subtitle}</Subtitle>
+          {showAnonymousReservationsNote ? (
+            <AnonymousReservationsNote>
+              <VisibilityOffOutlinedIcon />
+              {ANONYMOUS_RESERVATIONS_TEXT}
+            </AnonymousReservationsNote>
+          ) : null}
         </div>
       </Lead>
       <Action>
@@ -305,7 +338,9 @@ export const SecretSantaStatusCard = ({
         ) : (
           <ConfirmButton
             confirmTitle="Lancer le tirage ?"
-            confirmText="Chaque participant recevra un email avec le nom de la personne à qui offrir."
+            confirmText={
+              hideReservedByEnabled ? `${LAUNCH_CONFIRM_TEXT} ${ANONYMOUS_RESERVATIONS_TEXT}` : LAUNCH_CONFIRM_TEXT
+            }
             confirmButton="Lancer le tirage"
             variant="contained"
             color="success"

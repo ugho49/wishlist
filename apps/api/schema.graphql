@@ -457,10 +457,18 @@ type ItemPurchaseState {
   purchasedAt: String
 }
 
+"""
+A reservation of an item. Who reserved stays hidden (isAnonymous) from the other users when the reserver and the owner of
+the list take part in the same started Secret Santa, on an event of the list: otherwise the reservations would hint at
+who drew whom. The reserver always sees their own reservations.
+"""
 type ItemTaker {
+  isAnonymous: Boolean!
   takenAt: String!
-  user: User! @resolved
-  userId: UserId!
+  """Null when the reserver is anonymous."""
+  user: User @resolved
+  """Null when the reserver is anonymous."""
+  userId: UserId
 }
 
 input LinkUserToGoogleInput {
@@ -707,13 +715,17 @@ enum ReservedItemPeriod {
   RESERVED
 }
 
+"""
+One of the reservers of a gift the current user reserved. Anonymous like an ItemTaker: the identity fields are then null.
+"""
 type ReservedItemTaker {
-  firstName: String!
-  lastName: String!
+  firstName: String
+  isAnonymous: Boolean!
+  lastName: String
   pictureUrl: String
   purchasedAt: String
   takenAt: String!
-  userId: UserId!
+  userId: UserId
 }
 
 input ResetPasswordInput {

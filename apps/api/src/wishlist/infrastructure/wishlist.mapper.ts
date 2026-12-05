@@ -30,6 +30,22 @@ function toGqlWishlist(params: { wishlist: Wishlist }): GqlWishlist {
   };
 }
 
+/**
+ * Marks a wishlist read from the admin screens, which show every reserver (see `WishlistFieldResolver.items`).
+ * A symbol: no GraphQL client can set it.
+ */
+const ADMIN_VIEW = Symbol('wishlist.adminView');
+
+function toAdminView(wishlist: GqlWishlist): GqlWishlist {
+  return Object.assign({ ...wishlist }, { [ADMIN_VIEW]: true });
+}
+
+function isAdminView(wishlist: GqlWishlist): boolean {
+  return ADMIN_VIEW in wishlist;
+}
+
 export const wishlistMapper = {
   toGqlWishlist,
+  toAdminView,
+  isAdminView,
 };

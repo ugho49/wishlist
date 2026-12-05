@@ -477,11 +477,19 @@ export type ItemPurchaseState = {
   purchasedAt?: Maybe<Scalars['String']['output']>;
 };
 
+/**
+ * A reservation of an item. Who reserved stays hidden (isAnonymous) from the other users when the reserver and the owner of
+ * the list take part in the same started Secret Santa, on an event of the list: otherwise the reservations would hint at
+ * who drew whom. The reserver always sees their own reservations.
+ */
 export type ItemTaker = {
   __typename?: 'ItemTaker';
+  isAnonymous: Scalars['Boolean']['output'];
   takenAt: Scalars['String']['output'];
-  user: User;
-  userId: Scalars['UserId']['output'];
+  /** Null when the reserver is anonymous. */
+  user?: Maybe<User>;
+  /** Null when the reserver is anonymous. */
+  userId?: Maybe<Scalars['UserId']['output']>;
 };
 
 export type LinkUserToGoogleInput = {
@@ -1167,14 +1175,16 @@ export enum ReservedItemPeriod {
   Reserved = 'RESERVED'
 }
 
+/** One of the reservers of a gift the current user reserved. Anonymous like an ItemTaker: the identity fields are then null. */
 export type ReservedItemTaker = {
   __typename?: 'ReservedItemTaker';
-  firstName: Scalars['String']['output'];
-  lastName: Scalars['String']['output'];
+  firstName?: Maybe<Scalars['String']['output']>;
+  isAnonymous: Scalars['Boolean']['output'];
+  lastName?: Maybe<Scalars['String']['output']>;
   pictureUrl?: Maybe<Scalars['String']['output']>;
   purchasedAt?: Maybe<Scalars['String']['output']>;
   takenAt: Scalars['String']['output'];
-  userId: Scalars['UserId']['output'];
+  userId?: Maybe<Scalars['UserId']['output']>;
 };
 
 export type ResetPasswordInput = {

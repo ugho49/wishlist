@@ -13,6 +13,7 @@ query ImportableItems($wishlistId: WishlistId!) {
         takers {
           userId
           takenAt
+          isAnonymous
           user {
             id
             firstName

@@ -32,7 +32,9 @@ const TakersCell = styled('span')({
   whiteSpace: 'nowrap',
 });
 
-const takerName = (taker: AdminWishlistItem['takers'][number]) => `${taker.user.firstName} ${taker.user.lastName}`;
+// The admin screens get every reserver from the API: the fallback only satisfies the nullable type
+const takerName = (taker: AdminWishlistItem['takers'][number]) =>
+  taker.user ? `${taker.user.firstName} ${taker.user.lastName}` : 'Anonyme';
 
 const columns: GridColDef<AdminWishlistItem>[] = [
   {
@@ -93,11 +95,15 @@ const columns: GridColDef<AdminWishlistItem>[] = [
       return (
         <TakersCell title={row.takers.map(takerName).join(', ')}>
           {row.takers.map((taker, index) => (
-            <span key={taker.userId}>
+            <span key={taker.userId ?? `anonymous-${index}`}>
               {index > 0 ? ', ' : null}
-              <RouterLink to="/admin/users/$userId" params={{ userId: taker.userId }}>
-                {takerName(taker)}
-              </RouterLink>
+              {taker.userId ? (
+                <RouterLink to="/admin/users/$userId" params={{ userId: taker.userId }}>
+                  {takerName(taker)}
+                </RouterLink>
+              ) : (
+                takerName(taker)
+              )}
             </span>
           ))}
         </TakersCell>
