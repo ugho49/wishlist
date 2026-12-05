@@ -29,6 +29,7 @@ import { useToast } from '../../hooks';
 import { useFeatureFlag } from '../../hooks/useFeatureFlag';
 import { ConfirmMenuItem } from '../common/ConfirmMenuItem';
 import { Rating } from '../common/Rating';
+import { AnonymousReserverAvatar } from './AnonymousReserver';
 import { ItemFormDialog } from './ItemFormDialog';
 import { type ItemTakerDetails, ItemTakersDialog } from './ItemTakersDialog';
 import {
@@ -52,7 +53,6 @@ import {
   ReservedIndicator,
   SuggestedBadge,
 } from './item-card-parts';
-import { reservedIndicatorContent } from './reserved-indicator';
 
 export type ItemCardProps = {
   wishlist: {
@@ -98,7 +98,9 @@ export const ItemCard = ({ item, wishlist, onImageClick }: ItemCardProps) => {
   const [takersDialogOpen, setTakersDialogOpen] = useState(false);
   const [isDialogOpen, setDialogOpen] = useState(false);
   const hideReservedByEnabled = useFeatureFlag(FeatureFlags.HIDE_RESERVED_BY_WHEN_SECRET_SANTA_IS_ON);
-  const reservedIndicator = reservedIndicatorContent({ takers, hideReservedByEnabled });
+  const isShownAsAnonymous = (taker: ItemTakerDetails) => hideReservedByEnabled && taker.isAnonymous;
+  // The avatar group stacks the first avatar on top: a letter behind the Santa genie can't be read, the genie can
+  const badgeTakers = [...takers.filter(taker => !isShownAsAnonymous(taker)), ...takers.filter(isShownAsAnonymous)];
 
   const isTaken = takers.length > 0;
   const isOwnerOrCoOwner = currentUserId === wishlist.ownerId || wishlist.coOwnerId === currentUserId;
@@ -224,16 +226,18 @@ export const ItemCard = ({ item, wishlist, onImageClick }: ItemCardProps) => {
             }}
           >
             <RedeemIcon sx={{ fontSize: '1rem' }} />
-            <span>{reservedIndicator.label}</span>
-            {reservedIndicator.avatarTakers.length > 0 ? (
-              <ReservedAvatarGroup max={3} spacing="small">
-                {reservedIndicator.avatarTakers.map((taker, index) => (
-                  <Avatar key={taker.id ?? `anonymous-${index}`} src={taker.pictureUrl ?? undefined}>
+            <span>Réservé</span>
+            <ReservedAvatarGroup max={3} spacing="small">
+              {badgeTakers.map(taker =>
+                isShownAsAnonymous(taker) ? (
+                  <AnonymousReserverAvatar key={`anonymous-${taker.takenAt}`} />
+                ) : (
+                  <Avatar key={taker.id ?? `anonymous-${taker.takenAt}`} src={taker.pictureUrl ?? undefined}>
                     {taker.firstName?.toUpperCase()?.charAt(0)}
                   </Avatar>
-                ))}
-              </ReservedAvatarGroup>
-            ) : null}
+                ),
+              )}
+            </ReservedAvatarGroup>
           </ReservedIndicator>
         )}
 

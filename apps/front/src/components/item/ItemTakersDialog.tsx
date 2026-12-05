@@ -19,7 +19,7 @@ import { DateTime } from 'luxon';
 
 import { useFeatureFlag } from '../../hooks/useFeatureFlag';
 import { AnonymousReservationsHint, AnonymousReserverAvatar } from './AnonymousReserver';
-import { ANONYMOUS_RESERVER_LABEL } from './reserved-indicator';
+import { ANONYMOUS_RESERVER_LABEL } from './anonymous-reserver-label';
 
 export type ItemTakerDetails = {
   /** Null when the reserver is anonymous. */

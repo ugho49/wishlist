@@ -3,7 +3,7 @@ import type { AvatarProps } from '@mui/material';
 import { Avatar, alpha, styled, Typography } from '@mui/material';
 
 import genieSanta from '../../assets/mascot/genie-santa.webp';
-import { ANONYMOUS_RESERVER_LABEL } from './reserved-indicator';
+import { ANONYMOUS_RESERVER_LABEL } from './anonymous-reserver-label';
 
 const AnonymousAvatarStyled = styled(Avatar)(({ theme }) => ({
   backgroundColor: alpha(theme.palette.error.main, 0.08),
