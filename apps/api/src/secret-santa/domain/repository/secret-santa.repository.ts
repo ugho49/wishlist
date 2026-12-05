@@ -8,6 +8,8 @@ export interface SecretSantaRepository {
   findByIdOrFail(id: SecretSantaId): Promise<SecretSanta>;
   findForEvent(param: { eventId: EventId }): Promise<SecretSanta | undefined>;
   findByEventIds(eventIds: EventId[]): Promise<SecretSanta[]>;
+  /** For each of these events whose Secret Santa is started, the users taking part in its draw. */
+  findStartedParticipantsByEventIds(eventIds: EventId[]): Promise<Map<EventId, UserId[]>>;
   findVisibleForUserPaginated(params: {
     userId: UserId;
     pagination: { take: number; skip: number };

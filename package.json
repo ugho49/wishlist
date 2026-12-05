@@ -32,6 +32,7 @@
     "@emotion/styled": "11.14.1",
     "@graphql-typed-document-node/core": "3.2.0",
     "@hookform/resolvers": "7.0.10",
+    "@launchdarkly/node-server-sdk": "9.17.2",
     "@mui/icons-material": "9.6.0",
     "@mui/material": "9.6.0",
     "@mui/x-charts": "9.18.1",

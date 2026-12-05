@@ -56,7 +56,7 @@ export class WishlistAdminResolver {
     if (!wishlist) {
       throw new NotFoundException(`Wishlist with id ${id} not found`);
     }
-    return wishlist;
+    return wishlistMapper.toAdminView(wishlist);
   }
 
   @Query()
@@ -73,7 +73,7 @@ export class WishlistAdminResolver {
     });
 
     const pagedResponse = createPagedResponse({
-      resources: wishlists.map(wishlist => wishlistMapper.toGqlWishlist({ wishlist })),
+      resources: wishlists.map(wishlist => wishlistMapper.toAdminView(wishlistMapper.toGqlWishlist({ wishlist }))),
       options: { pageSize, totalElements: totalCount, pageNumber },
     });
 

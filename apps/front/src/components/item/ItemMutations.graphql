@@ -12,6 +12,7 @@ mutation CreateItem($input: CreateItemInput!) {
       takers {
         userId
         takenAt
+        isAnonymous
         user {
           id
           firstName
@@ -61,6 +62,7 @@ mutation ToggleItem($itemId: ItemId!) {
       takers {
         userId
         takenAt
+        isAnonymous
         user {
           id
           firstName
@@ -96,6 +98,7 @@ mutation ImportItems($input: ImportItemsInput!) {
         takers {
           userId
           takenAt
+          isAnonymous
           user {
             id
             firstName

@@ -9,8 +9,11 @@ import { UsersById } from '../../user/infrastructure/user.dataloader';
 export class ItemTakerFieldResolver {
   private readonly logger = getLogger(ItemTakerFieldResolver.name);
 
+  /** Null for an anonymous reservation. */
   @ResolveField()
-  async user(@Parent() taker: ItemTaker, @Loader() usersLoader: Loader<UsersById>): Promise<User> {
+  async user(@Parent() taker: ItemTaker, @Loader() usersLoader: Loader<UsersById>): Promise<User | undefined> {
+    if (!taker.userId) return undefined;
+
     const user = await usersLoader.load(taker.userId);
     if (!user) {
       this.logger.warn('Taker user not found', { userId: taker.userId });

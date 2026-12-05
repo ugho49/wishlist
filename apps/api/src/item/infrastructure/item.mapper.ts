@@ -1,3 +1,4 @@
+import type { UserId } from '@wishlist/common';
 import type { ItemTaker, WishlistItem } from '../domain/wishlist-item.model';
 
 import {
@@ -7,16 +8,27 @@ import {
 } from '../../gql/generated-types';
 import { type ReservedItem } from '../domain/wishlist-item.repository';
 
-function toGqlItemTaker(taker: ItemTaker): GqlItemTaker {
+const NO_ANONYMOUS_RESERVER: ReadonlySet<UserId> = new Set();
+
+/** An anonymous reservation keeps its date, not who made it (`userId` null, so `user` resolves to null). */
+function toGqlItemTaker(taker: ItemTaker, anonymousReservers = NO_ANONYMOUS_RESERVER): GqlItemTaker {
+  const isAnonymous = anonymousReservers.has(taker.userId);
+
   return {
     __typename: 'ItemTaker',
-    userId: taker.userId,
+    userId: isAnonymous ? undefined : taker.userId,
     takenAt: taker.takenAt.toISOString(),
+    isAnonymous,
   };
 }
 
-function toGqlItem(param: { item: WishlistItem; displayUserAndSuggested: boolean }): GqlItem {
-  const { displayUserAndSuggested, item } = param;
+function toGqlItem(param: {
+  item: WishlistItem;
+  displayUserAndSuggested: boolean;
+  /** Reservers hidden from the current user, see `GetAnonymousReserversUseCase`. */
+  anonymousReservers?: ReadonlySet<UserId>;
+}): GqlItem {
+  const { displayUserAndSuggested, item, anonymousReservers } = param;
 
   const dto: GqlItem = {
     __typename: 'Item',
@@ -32,13 +44,13 @@ function toGqlItem(param: { item: WishlistItem; displayUserAndSuggested: boolean
 
   if (displayUserAndSuggested) {
     dto.isSuggested = item.isSuggested;
-    dto.takers = item.takers.map(taker => toGqlItemTaker(taker));
+    dto.takers = item.takers.map(taker => toGqlItemTaker(taker, anonymousReservers));
   }
 
   return dto;
 }
 
-function toGqlReservedItem(item: ReservedItem): GqlReservedItem {
+function toGqlReservedItem(item: ReservedItem, anonymousReservers = NO_ANONYMOUS_RESERVER): GqlReservedItem {
   return {
     __typename: 'ReservedItem',
     id: item.id,
@@ -59,15 +71,20 @@ function toGqlReservedItem(item: ReservedItem): GqlReservedItem {
       title: event.title,
       eventDate: event.eventDate,
     })),
-    takers: item.takers.map(taker => ({
-      __typename: 'ReservedItemTaker' as const,
-      userId: taker.userId,
-      firstName: taker.firstName,
-      lastName: taker.lastName,
-      pictureUrl: taker.pictureUrl,
-      takenAt: taker.takenAt.toISOString(),
-      purchasedAt: taker.purchasedAt?.toISOString(),
-    })),
+    takers: item.takers.map(taker => {
+      const isAnonymous = anonymousReservers.has(taker.userId);
+
+      return {
+        __typename: 'ReservedItemTaker' as const,
+        userId: isAnonymous ? undefined : taker.userId,
+        firstName: isAnonymous ? undefined : taker.firstName,
+        lastName: isAnonymous ? undefined : taker.lastName,
+        pictureUrl: isAnonymous ? undefined : taker.pictureUrl,
+        takenAt: taker.takenAt.toISOString(),
+        purchasedAt: taker.purchasedAt?.toISOString(),
+        isAnonymous,
+      };
+    }),
   };
 }
 

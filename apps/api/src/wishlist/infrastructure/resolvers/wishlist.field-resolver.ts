@@ -13,9 +13,10 @@ import {
   WishlistMode as GqlWishlistMode,
 } from '../../../gql/generated-types';
 import { WishlistItem } from '../../../item/domain/wishlist-item.model';
-import { ItemsByWishlistId } from '../../../item/infrastructure/item.dataloader';
+import { AnonymousReserversByWishlistId, ItemsByWishlistId } from '../../../item/infrastructure/item.dataloader';
 import { itemMapper } from '../../../item/infrastructure/item.mapper';
 import { UsersById } from '../../../user/infrastructure/user.dataloader';
+import { wishlistMapper } from '../wishlist.mapper';
 
 @Resolver('Wishlist')
 export class WishlistFieldResolver {
@@ -54,15 +55,22 @@ export class WishlistFieldResolver {
     @Parent() wishlist: GqlWishlist,
     @CurrentUser() currentUser: ICurrentUser,
     @Loader() itemsLoader: Loader<ItemsByWishlistId>,
+    @Loader() anonymousReserversLoader: Loader<AnonymousReserversByWishlistId>,
   ): Promise<GqlItem[]> {
-    const items = await itemsLoader.load(wishlist.id);
     const isManager = currentUser.id === wishlist.ownerId || currentUser.id === wishlist.coOwnerId;
     const isSurpriseForUser = wishlist.mode === GqlWishlistMode.Surprise && isManager;
+    // The admin screens show every reserver
+    const isAdminView = wishlistMapper.isAdminView(wishlist);
+
+    const [items, anonymousReservers] = await Promise.all([
+      itemsLoader.load(wishlist.id),
+      isAdminView ? undefined : anonymousReserversLoader.load(wishlist.id),
+    ]);
 
     const displayUserAndSuggested = WishlistItem.canDisplaySensitiveInformations({ isSurpriseForUser });
 
     return items
       .filter(item => WishlistItem.canShowItem({ item, isSurpriseForUser }))
-      .map(item => itemMapper.toGqlItem({ item, displayUserAndSuggested }));
+      .map(item => itemMapper.toGqlItem({ item, displayUserAndSuggested, anonymousReservers }));
   }
 }

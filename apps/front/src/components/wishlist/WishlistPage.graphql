@@ -40,6 +40,7 @@ query WishlistPage($wishlistId: WishlistId!) {
         takers {
           userId
           takenAt
+          isAnonymous
           user {
             id
             firstName

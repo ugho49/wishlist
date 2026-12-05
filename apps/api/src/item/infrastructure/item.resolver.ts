@@ -1,11 +1,11 @@
 import type { ICurrentUser, WishlistId } from '@wishlist/common';
 
-import { createPagedResponse, type ItemId, type UserId } from '@wishlist/common';
+import { createPagedResponse, type ItemId } from '@wishlist/common';
 import { Args, Mutation, Query, Resolver } from '@znight/graphql';
 import { match } from 'ts-pattern';
 
 import { Authenticated } from '../../auth/infrastructure/decorators/public.metadata';
-import { CurrentUser, CurrentUserId } from '../../auth/infrastructure/decorators/user.decorator';
+import { CurrentUser } from '../../auth/infrastructure/decorators/user.decorator';
 import { DEFAULT_RESULT_NUMBER } from '../../core/common/pagination';
 import {
   type CreateItemInput,
@@ -31,6 +31,7 @@ import { ImportItemsUseCase } from '../application/command/import-items.use-case
 import { SetItemsPurchasedUseCase } from '../application/command/set-items-purchased.use-case';
 import { ToggleItemUseCase } from '../application/command/toggle-item.use-case';
 import { UpdateItemUseCase } from '../application/command/update-item.use-case';
+import { GetAnonymousReserversUseCase } from '../application/query/get-anonymous-reservers.use-case';
 import { GetImportableItemsUseCase } from '../application/query/get-importable-items.use-case';
 import { GetMyReservedItemsUseCase } from '../application/query/get-my-reserved-items.use-case';
 import { ScanItemUrlUseCase } from '../application/query/scan-item-url.use-case';
@@ -67,6 +68,7 @@ export class ItemResolver {
     private readonly getMyReservedItemsUseCase: GetMyReservedItemsUseCase,
     private readonly importItemsUseCase: ImportItemsUseCase,
     private readonly setItemsPurchasedUseCase: SetItemsPurchasedUseCase,
+    private readonly getAnonymousReserversUseCase: GetAnonymousReserversUseCase,
   ) {}
 
   @Query()
@@ -85,20 +87,24 @@ export class ItemResolver {
   @Query()
   async myReservedItems(
     @Args('filters', MyReservedItemsFiltersSchema) filters: MyReservedItemsFilters,
-    @CurrentUserId() currentUserId: UserId,
+    @CurrentUser() currentUser: ICurrentUser,
   ): Promise<GetMyReservedItemsResult> {
     const pageSize = filters.limit ?? DEFAULT_RESULT_NUMBER;
     const pageNumber = filters.page ?? 1;
 
     const { items, totalCount, purchasedCount } = await this.getMyReservedItemsUseCase.execute({
-      userId: currentUserId,
+      userId: currentUser.id,
       period: toReservedItemPeriod(filters.period ?? GqlReservedItemPeriod.Reserved),
       pageNumber,
       pageSize,
     });
+    const { anonymousReservers } = await this.getAnonymousReserversUseCase.execute({
+      currentUser,
+      wishlistIds: [...new Set(items.map(item => item.wishlistId))],
+    });
 
     const pagedResponse = createPagedResponse({
-      resources: items.map(itemMapper.toGqlReservedItem),
+      resources: items.map(item => itemMapper.toGqlReservedItem(item, anonymousReservers.get(item.wishlistId))),
       options: { pageSize, totalElements: totalCount, pageNumber },
     });
 
@@ -209,11 +215,15 @@ export class ItemResolver {
     @Args('itemId', ItemIdSchema) itemId: ItemId,
     @CurrentUser() currentUser: ICurrentUser,
   ): Promise<ToggleItemResult> {
-    const { takers } = await this.toggleItemUseCase.execute({ itemId, currentUser });
+    const { wishlistId, takers } = await this.toggleItemUseCase.execute({ itemId, currentUser });
+    const { anonymousReservers } = await this.getAnonymousReserversUseCase.execute({
+      currentUser,
+      wishlistIds: [wishlistId],
+    });
 
     return {
       __typename: 'ToggleItemOutput',
-      takers: takers.map(taker => itemMapper.toGqlItemTaker(taker)),
+      takers: takers.map(taker => itemMapper.toGqlItemTaker(taker, anonymousReservers.get(wishlistId))),
     };
   }
 

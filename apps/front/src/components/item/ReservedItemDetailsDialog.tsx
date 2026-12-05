@@ -23,8 +23,12 @@ import {
   Typography,
 } from '@mui/material';
 import { useNavigate } from '@tanstack/react-router';
+import { FeatureFlags } from '@wishlist/common';
 import { DateTime } from 'luxon';
 
+import { useFeatureFlag } from '../../hooks/useFeatureFlag';
+import { AnonymousReservationsHint, AnonymousReserverAvatar } from './AnonymousReserver';
+import { ANONYMOUS_RESERVER_LABEL } from './anonymous-reserver-label';
 import { isPurchased } from './reserved-items-purchase';
 
 const Picture = styled('img')(({ theme }) => ({
@@ -164,6 +168,8 @@ export type ReservedItemDetailsDialogProps = {
 
 export const ReservedItemDetailsDialog = ({ item, onClose, onPurchasedChange }: ReservedItemDetailsDialogProps) => {
   const navigate = useNavigate();
+  const hideReservedByEnabled = useFeatureFlag(FeatureFlags.HIDE_RESERVED_BY_WHEN_SECRET_SANTA_IS_ON);
+  const hasAnonymousTaker = hideReservedByEnabled && (item?.takers.some(taker => taker.isAnonymous) ?? false);
   const openWishlist = () => {
     if (!item) return;
     onClose();
@@ -215,18 +221,28 @@ export const ReservedItemDetailsDialog = ({ item, onClose, onPurchasedChange }: 
             )}
             <SectionLabel>Participants</SectionLabel>
             <List disablePadding>
-              {item.takers.map((taker, index) => (
-                <ListItem key={taker.userId} disableGutters>
-                  <ListItemAvatar>
-                    <Avatar src={taker.pictureUrl ?? undefined}>{taker.firstName.toUpperCase().charAt(0)}</Avatar>
-                  </ListItemAvatar>
-                  <ListItemText
-                    primary={`${taker.firstName} ${taker.lastName}`}
-                    secondary={takerStatus({ taker, isFirst: index === 0 })}
-                  />
-                </ListItem>
-              ))}
+              {item.takers.map((taker, index) => {
+                const showAsAnonymous = hideReservedByEnabled && taker.isAnonymous;
+                const fullName = [taker.firstName, taker.lastName].filter(Boolean).join(' ');
+
+                return (
+                  <ListItem key={taker.userId ?? `anonymous-${taker.takenAt}-${index}`} disableGutters>
+                    <ListItemAvatar>
+                      {showAsAnonymous ? (
+                        <AnonymousReserverAvatar />
+                      ) : (
+                        <Avatar src={taker.pictureUrl ?? undefined}>{taker.firstName?.toUpperCase().charAt(0)}</Avatar>
+                      )}
+                    </ListItemAvatar>
+                    <ListItemText
+                      primary={showAsAnonymous ? ANONYMOUS_RESERVER_LABEL : fullName || 'Utilisateur'}
+                      secondary={takerStatus({ taker, isFirst: index === 0 })}
+                    />
+                  </ListItem>
+                );
+              })}
             </List>
+            {hasAnonymousTaker ? <AnonymousReservationsHint /> : null}
           </DialogContent>
         </>
       )}
