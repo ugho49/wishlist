@@ -25,6 +25,15 @@ const Description = styled(Typography)(({ theme }) => ({
   lineHeight: 1.5,
 }));
 
+const LongText = styled('span')(({ theme }) => ({
+  [theme.breakpoints.down('sm')]: { display: 'none' },
+}));
+
+/** The long text takes six lines on a phone: one short sentence there. */
+const ShortText = styled('span')(({ theme }) => ({
+  [theme.breakpoints.up('sm')]: { display: 'none' },
+}));
+
 /**
  * Shown above the items of a list when some of its reservers are anonymous: the owner takes part in a started
  * Secret Santa of one of the list's events.
@@ -35,8 +44,11 @@ export const SecretSantaReservationsBanner = () => (
     <Stack sx={{ gap: 0.5, minWidth: 0 }}>
       <Title>Secret Santa en cours : réservations anonymes</Title>
       <Description>
-        Pour ne pas dévoiler qui a tiré qui, les participants du tirage qui réservent sur cette liste restent anonymes.
-        Vous voyez toujours ce qui est réservé, ainsi que vos propres réservations.
+        <LongText>
+          Pour ne pas dévoiler qui a tiré qui, les participants du tirage qui réservent sur cette liste restent
+          anonymes. Vous voyez toujours ce qui est réservé, ainsi que vos propres réservations.
+        </LongText>
+        <ShortText>Les participants du tirage qui réservent ici restent anonymes.</ShortText>
       </Description>
     </Stack>
   </Banner>
