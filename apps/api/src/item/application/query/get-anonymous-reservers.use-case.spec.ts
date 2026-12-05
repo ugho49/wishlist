@@ -1,5 +1,5 @@
 import type { EventId, UserId } from '@wishlist/common';
-import type { FeatureFlagService } from '../../../core/feature-flag/feature-flag.service';
+import type { FeatureFlagProvider } from '../../../core/feature-flag/feature-flag.provider';
 import type { SecretSantaRepository } from '../../../secret-santa/domain/repository/secret-santa.repository';
 import type { User } from '../../../user/domain/model/user.model';
 import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
@@ -14,7 +14,7 @@ import { GetAnonymousReserversUseCase } from './get-anonymous-reservers.use-case
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
 describe('GetAnonymousReserversUseCase', () => {
-  const featureFlagService = createMock<FeatureFlagService>();
+  const featureFlagProvider = createMock<FeatureFlagProvider>();
   const wishlistRepository = createMock<WishlistRepository>();
   const secretSantaRepository = createMock<SecretSantaRepository>();
 
@@ -37,10 +37,10 @@ describe('GetAnonymousReserversUseCase', () => {
     eventB = uuid() as EventId;
     eventC = uuid() as EventId;
 
-    featureFlagService.isEnabled.mockResolvedValue(true);
+    featureFlagProvider.isEnabled.mockResolvedValue(true);
     secretSantaRepository.findStartedParticipantsByEventIds.mockResolvedValue(new Map());
 
-    useCase = new GetAnonymousReserversUseCase(featureFlagService, wishlistRepository, secretSantaRepository);
+    useCase = new GetAnonymousReserversUseCase(featureFlagProvider, wishlistRepository, secretSantaRepository);
   });
 
   it('should hide the participants of a started draw the owner takes part in', async () => {
@@ -56,7 +56,7 @@ describe('GetAnonymousReserversUseCase', () => {
     });
 
     expect(ids(anonymousReservers.get(wishlist.id))).toEqual([santa.id]);
-    expect(featureFlagService.isEnabled).toHaveBeenCalledWith(
+    expect(featureFlagProvider.isEnabled).toHaveBeenCalledWith(
       FeatureFlags.HIDE_RESERVED_BY_WHEN_SECRET_SANTA_IS_ON,
       toCurrentUser(viewer),
     );
@@ -136,7 +136,7 @@ describe('GetAnonymousReserversUseCase', () => {
 
   it('should not hide anyone when the feature flag is off', async () => {
     const wishlist = new WishlistBuilder().withOwner(owner).withEventIds([eventA]).build();
-    featureFlagService.isEnabled.mockResolvedValueOnce(false);
+    featureFlagProvider.isEnabled.mockResolvedValueOnce(false);
 
     const { anonymousReservers } = await useCase.execute({
       currentUser: toCurrentUser(viewer),
@@ -165,6 +165,6 @@ describe('GetAnonymousReserversUseCase', () => {
     const { anonymousReservers } = await useCase.execute({ currentUser: toCurrentUser(viewer), wishlistIds: [] });
 
     expect(anonymousReservers.size).toBe(0);
-    expect(featureFlagService.isEnabled).not.toHaveBeenCalled();
+    expect(featureFlagProvider.isEnabled).not.toHaveBeenCalled();
   });
 });

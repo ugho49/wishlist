@@ -12,7 +12,7 @@ import request from 'supertest';
 
 import { metadata } from '../src/.znight/container.generated';
 import { createPlugins } from '../src/app';
-import { FeatureFlagService } from '../src/core/feature-flag/feature-flag.service';
+import { LaunchDarklyFeatureFlagProvider } from '../src/core/feature-flag/providers/launchdarkly.provider';
 import { QueueConfig } from '../src/core/queue/queue.config';
 import { RATE_LIMIT_KEY_PREFIX } from '../src/core/rate-limit/valkey-rate-limiter';
 import { Fixtures } from './fixtures';
@@ -53,7 +53,9 @@ export function useTestApp() {
 
     fixtures = new Fixtures(sql);
 
-    spyOn(app.get(FeatureFlagService), 'isEnabled').mockImplementation(async flag => enabledFeatureFlags.has(flag));
+    spyOn(app.get(LaunchDarklyFeatureFlagProvider), 'isEnabled').mockImplementation(async flag =>
+      enabledFeatureFlags.has(flag),
+    );
 
     const queueConfig = app.get(QueueConfig);
     valkey = new Redis({

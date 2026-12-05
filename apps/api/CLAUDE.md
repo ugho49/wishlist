@@ -28,7 +28,7 @@ Do **not** add new REST endpoints unless the operation requires a file upload. S
 - **`EventPublisher`** (`@znight/events`) — domain events and side effects (emails, etc.); listeners are `@OnEvent({ detached: true })` methods
 - **GraphQL** — schema-first `.graphql` files, codegen types, Zod input validation, `BatchLoad` loaders for relations
 - **Config** — `@Config` classes (`@znight/config`) read from the environment (Bun loads `.env`): `CoreConfig`, `DatabaseConfig`, `AuthConfig`, `QueueConfig`, `UserConfig`, `MailConfig`, `BucketConfig`. A missing or invalid value fails the boot with `ZNIGHT006`
-- **Core** — database (Drizzle), mail (react-email + Nodemailer, provider chosen by `MailFactory`), bucket (Firebase, `BucketFactory`), queues (BullMQ on Valkey), health, GraphQL
+- **Core** — database (Drizzle), mail (react-email + Nodemailer, provider chosen by `MailFactory`), bucket (Firebase, `BucketFactory`), queues (BullMQ on Valkey), feature flags (inject the `FeatureFlagProvider` interface, implemented with LaunchDarkly; the flag keys are the `FeatureFlags` of `@wishlist/common`, shared with the frontend), health, GraphQL
 - **Domains** — auth (JWT + Google OAuth), user, event, attendee, wishlist, item, secret-santa
 - **Database** — PostgreSQL + Drizzle, branded UUIDs
 - **Transactions** — `TransactionManager`

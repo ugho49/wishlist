@@ -1,10 +1,11 @@
 import type { FeatureFlags, ICurrentUser } from '@wishlist/common';
+import type { FeatureFlagProvider } from '../feature-flag.provider';
 
 import { init, type LDClient, type LDLogger } from '@launchdarkly/node-server-sdk';
-import { Injectable, type OnStart } from '@znight/core';
+import { Injectable, type OnStart, type OnStop } from '@znight/core';
 import { getLogger } from '@znight/observability';
 
-import { FeatureFlagConfig } from './feature-flag.config';
+import { FeatureFlagConfig } from '../feature-flag.config';
 
 const INITIALIZATION_TIMEOUT_IN_SECONDS = 5;
 
@@ -15,8 +16,8 @@ const INITIALIZATION_TIMEOUT_IN_SECONDS = 5;
  * Without SDK key, or when LaunchDarkly cannot answer, every flag is off.
  */
 @Injectable()
-export class FeatureFlagService implements OnStart {
-  private readonly logger = getLogger(FeatureFlagService.name);
+export class LaunchDarklyFeatureFlagProvider implements FeatureFlagProvider, OnStart, OnStop {
+  private readonly logger = getLogger(LaunchDarklyFeatureFlagProvider.name);
   private readonly client?: LDClient;
 
   constructor(config: FeatureFlagConfig) {
@@ -51,6 +52,18 @@ export class FeatureFlagService implements OnStart {
     }
   }
 
+  /** Sends the analytics events still buffered (flag evaluations): `close()` drops them. */
+  async onStop() {
+    if (!this.client) return;
+
+    try {
+      await this.client.flush();
+    } catch (error) {
+      this.logger.warn('Fail to flush the LaunchDarkly events', { error });
+    }
+  }
+
+  /** Also runs when the application failed to start (onStop did not run): closes the connection to LaunchDarkly. */
   [Symbol.dispose]() {
     this.client?.close();
   }

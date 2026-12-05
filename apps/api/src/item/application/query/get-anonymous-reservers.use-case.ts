@@ -3,7 +3,7 @@ import type { ICurrentUser, UserId, WishlistId } from '@wishlist/common';
 import { FeatureFlags } from '@wishlist/common';
 import { Injectable } from '@znight/core';
 
-import { FeatureFlagService } from '../../../core/feature-flag/feature-flag.service';
+import { type FeatureFlagProvider } from '../../../core/feature-flag/feature-flag.provider';
 import { type SecretSantaRepository } from '../../../secret-santa/domain/repository/secret-santa.repository';
 import { type WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
 import { WishlistMode } from '../../../wishlist/domain/wishlist-mode.enum';
@@ -29,7 +29,7 @@ export type GetAnonymousReserversOutput = {
 @Injectable()
 export class GetAnonymousReserversUseCase {
   constructor(
-    private readonly featureFlagService: FeatureFlagService,
+    private readonly featureFlagProvider: FeatureFlagProvider,
     private readonly wishlistRepository: WishlistRepository,
     private readonly secretSantaRepository: SecretSantaRepository,
   ) {}
@@ -38,7 +38,7 @@ export class GetAnonymousReserversUseCase {
     const anonymousReservers = new Map<WishlistId, Set<UserId>>(input.wishlistIds.map(id => [id, new Set<UserId>()]));
     if (input.wishlistIds.length === 0) return { anonymousReservers };
 
-    const enabled = await this.featureFlagService.isEnabled(
+    const enabled = await this.featureFlagProvider.isEnabled(
       FeatureFlags.HIDE_RESERVED_BY_WHEN_SECRET_SANTA_IS_ON,
       input.currentUser,
     );
