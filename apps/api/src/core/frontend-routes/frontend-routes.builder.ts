@@ -7,11 +7,13 @@ export const frontendRoutesBuilder = (baseUrl: string) => ({
     create: () => `${baseUrl}/wishlists/new`,
   },
   event: {
+    list: () => `${baseUrl}/events`,
     byId: (eventId: EventId) => `${baseUrl}/events/${eventId}`,
     create: () => `${baseUrl}/events/new`,
   },
   user: {
     register: () => `${baseUrl}/register`,
+    notificationSettings: () => `${baseUrl}/user/profile?tab=notifications`,
     resetPassword: (params: { email: string; token: string }) => {
       const url = new URL(`${baseUrl}/forgot-password/renew`);
       url.searchParams.append('email', params.email);

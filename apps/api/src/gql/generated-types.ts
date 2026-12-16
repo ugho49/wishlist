@@ -238,6 +238,8 @@ export enum BusinessRuleCode {
   EmailAlreadyTaken = 'EMAIL_ALREADY_TAKEN',
   InvalidUserMerge = 'INVALID_USER_MERGE',
   InvalidWishlistManagement = 'INVALID_WISHLIST_MANAGEMENT',
+  NotificationCannotBeDisabled = 'NOTIFICATION_CANNOT_BE_DISABLED',
+  PushNotConfigured = 'PUSH_NOT_CONFIGURED',
   RateLimited = 'RATE_LIMITED',
   UserInStartedSecretSanta = 'USER_IN_STARTED_SECRET_SANTA',
   WrongOldPassword = 'WRONG_OLD_PASSWORD'
@@ -400,6 +402,8 @@ export type GetMySecretSantaDrawResult = ForbiddenRejection | InternalErrorRejec
 export type GetMySecretSantasResult = ForbiddenRejection | GetSecretSantasPagedResponse | InternalErrorRejection | UnauthorizedRejection;
 
 export type GetMyWishlistsResult = ForbiddenRejection | GetWishlistsPagedResponse | InternalErrorRejection | UnauthorizedRejection;
+
+export type GetNotificationSettingsResult = ForbiddenRejection | InternalErrorRejection | NotificationSettings | UnauthorizedRejection;
 
 export type GetPendingEmailChangeResult = ForbiddenRejection | InternalErrorRejection | PendingEmailChange | UnauthorizedRejection;
 
@@ -569,6 +573,8 @@ export type Mutation = {
   loginWithGoogle: LoginWithGoogleResult;
   logout: LogoutResult;
   refreshSession: RefreshSessionResult;
+  /** Subscribes the current browser to push; send it again on every visit (keys and account may change) */
+  registerPushSubscription: RegisterPushSubscriptionResult;
   registerUser: RegisterUserResult;
   remindEventAttendees: RemindEventAttendeesResult;
   removeEventAttendee: RemoveEventAttendeeResult;
@@ -581,6 +587,7 @@ export type Mutation = {
   revokeSession: RevokeSessionResult;
   scanItemUrl: ScanItemUrlResult;
   sendResetPasswordEmail: SendResetPasswordEmailResult;
+  sendTestPushNotification: SendTestPushNotificationResult;
   /** Marks or unmarks as bought gifts the current user reserved. All or nothing: one unknown or unreserved gift rejects the whole call. */
   setItemsPurchased: SetItemsPurchasedResult;
   setSignupSource: SetSignupSourceResult;
@@ -588,12 +595,13 @@ export type Mutation = {
   toggleItem: ToggleItemResult;
   unlinkCurrentUserAccount: UnlinkCurrentUserAccountResult;
   unlinkWishlistFromEvent: UnlinkWishlistFromEventResult;
+  unregisterPushSubscription: UnregisterPushSubscriptionResult;
   updateEvent: UpdateEventResult;
   updateEventAttendeeRole: UpdateEventAttendeeRoleResult;
   updateItem: UpdateItemResult;
+  updateNotificationPreference: UpdateNotificationPreferenceResult;
   updateSecretSanta: UpdateSecretSantaResult;
   updateSecretSantaUser: UpdateSecretSantaUserResult;
-  updateUserEmailSettings: UpdateUserEmailSettingsResult;
   updateUserPictureFromAccount: UpdateUserPictureFromAccountResult;
   updateUserProfile: UpdateUserProfileResult;
   updateWishlist: UpdateWishlistResult;
@@ -799,6 +807,11 @@ export type MutationRefreshSessionArgs = {
 };
 
 
+export type MutationRegisterPushSubscriptionArgs = {
+  input: RegisterPushSubscriptionInput;
+};
+
+
 export type MutationRegisterUserArgs = {
   input: RegisterUserInput;
 };
@@ -856,6 +869,11 @@ export type MutationSendResetPasswordEmailArgs = {
 };
 
 
+export type MutationSendTestPushNotificationArgs = {
+  input: SendTestPushNotificationInput;
+};
+
+
 export type MutationSetItemsPurchasedArgs = {
   input: SetItemsPurchasedInput;
 };
@@ -887,6 +905,11 @@ export type MutationUnlinkWishlistFromEventArgs = {
 };
 
 
+export type MutationUnregisterPushSubscriptionArgs = {
+  input: UnregisterPushSubscriptionInput;
+};
+
+
 export type MutationUpdateEventArgs = {
   id: Scalars['EventId']['input'];
   input: UpdateEventInput;
@@ -906,6 +929,11 @@ export type MutationUpdateItemArgs = {
 };
 
 
+export type MutationUpdateNotificationPreferenceArgs = {
+  input: UpdateNotificationPreferenceInput;
+};
+
+
 export type MutationUpdateSecretSantaArgs = {
   id: Scalars['SecretSantaId']['input'];
   input: UpdateSecretSantaInput;
@@ -916,11 +944,6 @@ export type MutationUpdateSecretSantaUserArgs = {
   id: Scalars['SecretSantaId']['input'];
   input: UpdateSecretSantaUserInput;
   secretSantaUserId: Scalars['SecretSantaUserId']['input'];
-};
-
-
-export type MutationUpdateUserEmailSettingsArgs = {
-  input: UpdateUserEmailSettingsInput;
 };
 
 
@@ -955,6 +978,51 @@ export type NotFoundRejection = {
   __typename: 'NotFoundRejection';
   message: Scalars['String']['output'];
 };
+
+export enum NotificationChannel {
+  Email = 'EMAIL',
+  EmailAndPush = 'EMAIL_AND_PUSH',
+  /** Turned off, only for the notifications whose canBeDisabled is true */
+  None = 'NONE',
+  /** Push only: without any subscribed device, the email is sent instead */
+  Push = 'PUSH'
+}
+
+export type NotificationPreference = {
+  __typename: 'NotificationPreference';
+  canBeDisabled: Scalars['Boolean']['output'];
+  channel: NotificationChannel;
+  type: NotificationType;
+};
+
+export type NotificationSettings = {
+  __typename: 'NotificationSettings';
+  /** Every notification type with its channel, in display order */
+  preferences: Array<NotificationPreference>;
+  /** Number of the current user's browsers subscribed to push */
+  pushDeviceCount: Scalars['Int']['output'];
+  /** VAPID public key (the browser's applicationServerKey); null when push is not configured */
+  pushPublicKey?: Maybe<Scalars['String']['output']>;
+};
+
+/**
+ * The notifications a user can receive by email and/or push. Account emails (welcome, password,
+ * email change) always go by email.
+ */
+export enum NotificationType {
+  /** Added as co-owner of a wishlist */
+  AddedAsCoOwner = 'ADDED_AS_CO_OWNER',
+  /** Added to an event */
+  AddedToEvent = 'ADDED_TO_EVENT',
+  /** 30 days before the user's birthday */
+  BirthdayReminder = 'BIRTHDAY_REMINDER',
+  /** Daily digest of the items the other attendees added */
+  NewItems = 'NEW_ITEMS',
+  /** Secret Santa draw and cancellation */
+  SecretSanta = 'SECRET_SANTA',
+  /** An admin of an event asked to fill the wishlist */
+  WishlistReminder = 'WISHLIST_REMINDER'
+}
 
 export type Pagination = {
   __typename: 'Pagination';
@@ -995,6 +1063,7 @@ export type Query = {
   myReservedItems: GetMyReservedItemsResult;
   mySecretSantaDraw?: Maybe<GetMySecretSantaDrawResult>;
   mySecretSantas: GetMySecretSantasResult;
+  notificationSettings: GetNotificationSettingsResult;
   pendingEmailChange?: Maybe<GetPendingEmailChangeResult>;
   /** Users of the current user's circle (who attend an event with them) matching the keyword */
   searchUsers: SearchUsersResult;
@@ -1106,6 +1175,15 @@ export type RefreshSessionInput = {
 };
 
 export type RefreshSessionResult = InternalErrorRejection | LoginOutput | UnauthorizedRejection | ValidationRejection;
+
+/** The subscription returned by PushManager.subscribe() in the browser */
+export type RegisterPushSubscriptionInput = {
+  auth: Scalars['String']['input'];
+  endpoint: Scalars['String']['input'];
+  p256dh: Scalars['String']['input'];
+};
+
+export type RegisterPushSubscriptionResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
 export type RegisterUserInput = {
   birthday?: InputMaybe<Scalars['String']['input']>;
@@ -1247,6 +1325,12 @@ export type SendResetPasswordEmailInput = {
 
 export type SendResetPasswordEmailResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
+export type SendTestPushNotificationInput = {
+  endpoint: Scalars['String']['input'];
+};
+
+export type SendTestPushNotificationResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
+
 export type SetItemsPurchasedInput = {
   itemIds: Array<Scalars['ItemId']['input']>;
   purchased: Scalars['Boolean']['input'];
@@ -1291,6 +1375,12 @@ export type UnlinkCurrentUserAccountResult = ForbiddenRejection | InternalErrorR
 
 export type UnlinkWishlistFromEventResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
+export type UnregisterPushSubscriptionInput = {
+  endpoint: Scalars['String']['input'];
+};
+
+export type UnregisterPushSubscriptionResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
+
 export type UpdateEventAttendeeRoleResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
 export type UpdateEventInput = {
@@ -1312,6 +1402,13 @@ export type UpdateItemInput = {
 
 export type UpdateItemResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
+export type UpdateNotificationPreferenceInput = {
+  channel: NotificationChannel;
+  type: NotificationType;
+};
+
+export type UpdateNotificationPreferenceResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotificationPreference | UnauthorizedRejection | ValidationRejection;
+
 export type UpdateSecretSantaInput = {
   budget?: InputMaybe<Scalars['Int']['input']>;
   description?: InputMaybe<Scalars['String']['input']>;
@@ -1324,13 +1421,6 @@ export type UpdateSecretSantaUserInput = {
 };
 
 export type UpdateSecretSantaUserResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
-
-export type UpdateUserEmailSettingsInput = {
-  birthdayReminder: Scalars['Boolean']['input'];
-  dailyNewItemNotification: Scalars['Boolean']['input'];
-};
-
-export type UpdateUserEmailSettingsResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | UserEmailSettings | ValidationRejection;
 
 export type UpdateUserPictureFromAccountInput = {
   accountId: Scalars['UserAccountId']['input'];
@@ -1395,12 +1485,6 @@ export type UserByEmailOutput = {
 };
 
 export type UserByEmailResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | UserByEmailOutput | ValidationRejection;
-
-export type UserEmailSettings = {
-  __typename: 'UserEmailSettings';
-  birthdayReminder: Scalars['Boolean']['output'];
-  dailyNewItemNotification: Scalars['Boolean']['output'];
-};
 
 export type UserFull = {
   __typename: 'UserFull';

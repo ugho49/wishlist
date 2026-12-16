@@ -13,7 +13,6 @@ import {
   type RevokeSessionInput,
   type SendResetPasswordEmailInput,
   type SetSignupSourceInput,
-  type UpdateUserEmailSettingsInput,
   type UpdateUserPictureFromAccountInput,
   type UpdateUserProfileInput,
 } from '../../gql/generated-types';
@@ -102,11 +101,6 @@ export const ConfirmEmailChangeInputSchema = z.object({
   newEmail: z.email().toLowerCase(),
   token: z.string().nonempty(),
 }) satisfies z.ZodType<ConfirmEmailChangeInput>;
-
-export const UpdateUserEmailSettingsInputSchema = z.object({
-  dailyNewItemNotification: z.boolean(),
-  birthdayReminder: z.boolean(),
-}) satisfies z.ZodType<UpdateUserEmailSettingsInput>;
 
 export const SendResetPasswordEmailInputSchema = z.object({
   email: z.email().toLowerCase(),

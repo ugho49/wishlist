@@ -1,0 +1,50 @@
+query NotificationSettings {
+  notificationSettings {
+    __typename
+    ... on NotificationSettings {
+      preferences {
+        type
+        channel
+        canBeDisabled
+      }
+      pushPublicKey
+      pushDeviceCount
+    }
+  }
+}
+
+mutation UpdateNotificationPreference($input: UpdateNotificationPreferenceInput!) {
+  updateNotificationPreference(input: $input) {
+    __typename
+    ... on NotificationPreference {
+      type
+      channel
+      canBeDisabled
+    }
+    ... on BusinessRuleRejection {
+      code
+      message
+    }
+  }
+}
+
+mutation RegisterPushSubscription($input: RegisterPushSubscriptionInput!) {
+  registerPushSubscription(input: $input) {
+    __typename
+    ... on BusinessRuleRejection {
+      code
+    }
+  }
+}
+
+mutation UnregisterPushSubscription($input: UnregisterPushSubscriptionInput!) {
+  unregisterPushSubscription(input: $input) {
+    __typename
+  }
+}
+
+mutation SendTestPushNotification($input: SendTestPushNotificationInput!) {
+  sendTestPushNotification(input: $input) {
+    __typename
+  }
+}

@@ -7,6 +7,7 @@ import { setUser } from '../../../../core/store/features/userProfileSlice';
 import { useUserProfileCurrentUserQuery } from '../../../../gql';
 import { useExpireSessionOnUnauthorized } from '../../../../hooks/useExpireSessionOnUnauthorized';
 import { useProfilePicturePrompt } from '../../../../hooks/useProfilePicturePrompt';
+import { PushNotificationPrompt } from '../../../notifications/PushNotificationPrompt';
 import { ProfilePicturePromptModal } from '../../../user/ProfilePicturePromptModal';
 import { MobileBottomNavigation } from '../../MobileBottomNavigation';
 import { MobileTopBar } from '../../MobileTopBar';
@@ -79,6 +80,9 @@ export const AuthenticatedContainerOutlet = () => {
 
       {/* Profile Picture Suggestion Modal */}
       <ProfilePicturePromptModal open={shouldShowPrompt} onClose={() => handlePromptClosed()} />
+
+      {/* Push notifications, offered on phones as soon as the app opens */}
+      {isMobile && <PushNotificationPrompt blocked={shouldShowPrompt} />}
     </>
   );
 };

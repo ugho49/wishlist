@@ -84,6 +84,7 @@ The public API is **GraphQL** at `POST /graphql`. REST remains only for multipar
 - **Wishlists** — user collections linked to events
 - **Items** — entries with scraping metadata and reservation
 - **Secret Santa** — exclusions, budget, automated draw
+- **Notifications** — every user notification goes by email, Web Push or both, as the user chose per type in the profile; push uses VAPID keys (`VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` on the API, nothing on the frontend)
 
 ### Workflow
 

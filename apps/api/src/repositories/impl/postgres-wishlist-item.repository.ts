@@ -35,7 +35,9 @@ import {
   type ReservedItemPeriod,
   type WishlistItemRepository,
 } from '../../item/domain/wishlist-item.repository';
+import { NotificationType } from '../../notification/domain/notification-type.enum';
 import { WishlistMode } from '../../wishlist/domain/wishlist-mode.enum';
+import { notificationEnabled } from './notification-enabled.condition';
 
 type ItemRowWithTakers = typeof schema.item.$inferSelect & {
   takers: (typeof schema.itemTaker.$inferSelect)[];
@@ -133,11 +135,10 @@ export class PostgresWishlistItemRepository implements WishlistItemRepository {
         and(eq(schema.eventAttendee.eventId, schema.event.id), isNotNull(schema.eventAttendee.userId)),
       )
       .innerJoin(recipient, eq(recipient.id, schema.eventAttendee.userId))
-      .leftJoin(schema.userEmailSetting, eq(schema.userEmailSetting.userId, recipient.id))
       .where(
         and(
           ne(recipient.id, schema.wishlist.ownerId),
-          or(isNull(schema.userEmailSetting.id), eq(schema.userEmailSetting.dailyNewItemNotification, true)),
+          notificationEnabled(this.db, recipient.id, NotificationType.NEW_ITEMS),
         ),
       )
       .orderBy(asc(recipient.email), asc(schema.wishlist.title), asc(schema.event.title));

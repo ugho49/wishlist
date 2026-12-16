@@ -10,6 +10,8 @@ export const BUSINESS_RULE_CODES = [
   'RATE_LIMITED',
   'EMAIL_ALREADY_TAKEN',
   'INVALID_WISHLIST_MANAGEMENT',
+  'NOTIFICATION_CANNOT_BE_DISABLED',
+  'PUSH_NOT_CONFIGURED',
 ] as const;
 
 export type BusinessRuleCode = (typeof BUSINESS_RULE_CODES)[number];

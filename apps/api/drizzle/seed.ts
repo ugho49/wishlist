@@ -12,7 +12,7 @@ import { seedItems } from './seeders/item.seeder';
 import { seedItemTakers } from './seeders/item-taker.seeder';
 import { seedUsers } from './seeders/user.seeder';
 import { seedUserAccounts } from './seeders/user-account.seeder';
-import { seedUserEmailSettings } from './seeders/user-email-setting.seeder';
+import { seedUserNotificationPreferences } from './seeders/user-notification-preference.seeder';
 import { seedWishlists } from './seeders/wishlist.seeder';
 
 dotenv.config();
@@ -73,7 +73,7 @@ async function main() {
 
   const users = await runSeeder('users', () => seedUsers(db));
   await runSeeder('user accounts', () => seedUserAccounts(db, { users }));
-  await runSeeder('user email settings', () => seedUserEmailSettings(db, { users }));
+  await runSeeder('user notification preferences', () => seedUserNotificationPreferences(db, { users }));
 
   const events = await runSeeder('events', () => seedEvents(db));
   const attendees = await runSeeder('event attendees', () => seedEventAttendees(db, { events, users }));

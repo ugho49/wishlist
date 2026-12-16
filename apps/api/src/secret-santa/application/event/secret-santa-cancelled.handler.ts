@@ -2,32 +2,45 @@ import { OnEvent } from '@znight/events';
 import { getLogger } from '@znight/observability';
 
 import { FrontendRoutesService } from '../../../core/frontend-routes/frontend-routes.service';
-import { MailService } from '../../../core/mail/mail.service';
 import { MailTemplate } from '../../../core/mail/mail.type';
+import { Notifier } from '../../../notification/application/notifier';
+import { NotificationType } from '../../../notification/domain/notification-type.enum';
 import { SecretSantaCancelledEvent } from '../../domain/event/secret-santa-cancelled.event';
 
 export class SecretSantaCancelledHandler {
   private readonly logger = getLogger(SecretSantaCancelledHandler.name);
 
   constructor(
-    private readonly mailService: MailService,
+    private readonly notifier: Notifier,
     private readonly frontendRoutes: FrontendRoutesService,
   ) {}
 
   @OnEvent({ detached: true })
   async handle(params: SecretSantaCancelledEvent) {
     this.logger.info('Secret santa cancelled event received', { params });
-    const { eventTitle, eventId, attendeeEmails } = params;
+    const { eventTitle, eventId, attendees } = params;
+    const eventUrl = this.frontendRoutes.routes.event.byId(eventId);
 
-    this.logger.info('Sending email to attendees', { eventTitle, eventId, attendeeEmails });
-    await this.mailService.sendMail({
-      to: attendeeEmails,
-      subject: "Le secret santa viens d'être annulé",
-      template: MailTemplate.SECRET_SANTA_CANCEL,
-      context: {
-        eventTitle,
-        eventUrl: this.frontendRoutes.routes.event.byId(eventId),
-      },
-    });
+    // One notification per attendee: each one chose their own channel, and nobody sees the others' email.
+    this.logger.info('Notifying attendees...', { eventTitle, eventId, attendees });
+    await Promise.all(
+      attendees.map(({ email, userId }) =>
+        this.notifier.notify({
+          type: NotificationType.SECRET_SANTA,
+          recipient: { email, userId },
+          mail: {
+            subject: "Le secret santa viens d'être annulé",
+            template: MailTemplate.SECRET_SANTA_CANCEL,
+            context: { eventTitle, eventUrl },
+          },
+          push: {
+            title: 'Secret Santa annulé',
+            body: `Le tirage au sort de « ${eventTitle} » a été annulé. Un nouveau tirage pourra être lancé.`,
+            url: eventUrl,
+            tag: `secret-santa-${eventId}`,
+          },
+        }),
+      ),
+    );
   }
 }

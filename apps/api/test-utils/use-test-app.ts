@@ -13,6 +13,8 @@ import request from 'supertest';
 import { metadata } from '../src/.znight/container.generated';
 import { createPlugins } from '../src/app';
 import { LaunchDarklyFeatureFlagProvider } from '../src/core/feature-flag/providers/launchdarkly.provider';
+import { type PushMessage } from '../src/core/push/push.type';
+import { WebPushSender } from '../src/core/push/web-push.sender';
 import { QueueConfig } from '../src/core/queue/queue.config';
 import { RATE_LIMIT_KEY_PREFIX } from '../src/core/rate-limit/valkey-rate-limiter';
 import { Fixtures } from './fixtures';
@@ -23,6 +25,8 @@ import { afterAll, beforeAll, beforeEach, spyOn } from 'bun:test';
 export type RequestApp = InstanceType<(typeof request)['agent']>;
 
 export type SignedAs = 'BASE_USER' | 'ADMIN_USER' | 'SUPERADMIN_USER';
+
+export type SentPush = { endpoint: string; message: PushMessage };
 
 export function useTestApp() {
   let app: TestApp;
@@ -35,6 +39,8 @@ export function useTestApp() {
   let valkey: Redis;
   // No LaunchDarkly in the tests: every flag is off, unless a test enables it with enableFeatureFlags()
   const enabledFeatureFlags = new Set<FeatureFlags>();
+  // No push service in the tests: the messages the queue delivers are recorded here
+  const sentPushes: SentPush[] = [];
 
   beforeAll(async () => {
     // only: 'all' so that every provider with lifecycle hooks (QueueService) starts like in production
@@ -57,6 +63,11 @@ export function useTestApp() {
       enabledFeatureFlags.has(flag),
     );
 
+    spyOn(app.get(WebPushSender), 'send').mockImplementation((subscription, message) => {
+      sentPushes.push({ endpoint: subscription.endpoint, message });
+      return Promise.resolve('ok');
+    });
+
     const queueConfig = app.get(QueueConfig);
     valkey = new Redis({
       host: queueConfig.host,
@@ -68,6 +79,7 @@ export function useTestApp() {
 
   beforeEach(async () => {
     enabledFeatureFlags.clear();
+    sentPushes.length = 0;
     const promises = [truncateDatabase(), clearRateLimits()];
     if (needToClearMails) promises.push(clearMails());
     await Promise.all(promises);
@@ -116,6 +128,12 @@ export function useTestApp() {
     /** Turns these feature flags on for every user, until the end of the test. */
     enableFeatureFlags: (...flags: FeatureFlags[]) => {
       for (const flag of flags) enabledFeatureFlags.add(flag);
+    },
+    /** Waits for the push queue to deliver `count` messages (to the fake push service), then returns them all. */
+    waitForPushes: async (count: number, timeoutInMs = 3000): Promise<SentPush[]> => {
+      const deadline = Date.now() + timeoutInMs;
+      while (sentPushes.length < count && Date.now() < deadline) await sleep(50);
+      return [...sentPushes];
     },
     /** Empties the mailbox now, for a test that counts the emails it sends whatever the previous tests sent. */
     clearMails,

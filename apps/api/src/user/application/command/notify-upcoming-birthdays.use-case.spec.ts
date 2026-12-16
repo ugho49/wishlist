@@ -5,14 +5,15 @@ import { DateTime } from 'luxon';
 import { UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { createMock } from '../../../../test-utils/mocks';
 import { FrontendRoutesService } from '../../../core/frontend-routes/frontend-routes.service';
-import { MailService } from '../../../core/mail/mail.service';
 import { MailTemplate } from '../../../core/mail/mail.type';
+import { Notifier } from '../../../notification/application/notifier';
+import { NotificationType } from '../../../notification/domain/notification-type.enum';
 import { NotifyUpcomingBirthdaysUseCase } from './notify-upcoming-birthdays.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
 describe('NotifyUpcomingBirthdaysUseCase', () => {
   const userRepository = createMock<UserRepository>();
-  const mailService = createMock<MailService>();
+  const notifier = createMock<Notifier>();
   const frontendRoutes = createMock<FrontendRoutesService>({
     routes: {
       event: { create: () => 'https://app/events/new' },
@@ -25,7 +26,7 @@ describe('NotifyUpcomingBirthdaysUseCase', () => {
   beforeEach(() => {
     mock.clearAllMocks();
     userRepository.findEnabledWithBirthdayOn.mockResolvedValue([]);
-    useCase = new NotifyUpcomingBirthdaysUseCase(userRepository, mailService, frontendRoutes);
+    useCase = new NotifyUpcomingBirthdaysUseCase(userRepository, notifier, frontendRoutes);
   });
 
   it('should do nothing when no birthday matches', async () => {
@@ -36,7 +37,7 @@ describe('NotifyUpcomingBirthdaysUseCase', () => {
       day: 1,
       includeLeapDay: false,
     });
-    expect(mailService.sendMail).not.toHaveBeenCalled();
+    expect(notifier.notify).not.toHaveBeenCalled();
   });
 
   it('should include February 29 when the reminder day is February 28 in a non-leap year', async () => {
@@ -68,14 +69,23 @@ describe('NotifyUpcomingBirthdaysUseCase', () => {
 
     await useCase.execute(DateTime.fromISO('2026-06-01'));
 
-    expect(mailService.sendMail).toHaveBeenCalledWith({
-      to: 'marie@test.fr',
-      subject: 'Votre anniversaire est dans 30 jours',
-      template: MailTemplate.BIRTHDAY_REMINDER,
-      context: {
-        firstName: 'Marie',
-        createEventUrl: 'https://app/events/new',
-        createWishlistUrl: 'https://app/wishlists/new',
+    expect(notifier.notify).toHaveBeenCalledWith({
+      type: NotificationType.BIRTHDAY_REMINDER,
+      recipient: { email: 'marie@test.fr', userId: user.id },
+      mail: {
+        subject: 'Votre anniversaire est dans 30 jours',
+        template: MailTemplate.BIRTHDAY_REMINDER,
+        context: {
+          firstName: 'Marie',
+          createEventUrl: 'https://app/events/new',
+          createWishlistUrl: 'https://app/wishlists/new',
+        },
+      },
+      push: {
+        title: '🎂 Votre anniversaire approche, Marie !',
+        body: 'Plus que 30 jours : créez votre événement et votre liste pour que vos proches puissent s’organiser.',
+        url: 'https://app/events/new',
+        tag: 'birthday-reminder',
       },
     });
   });
@@ -84,9 +94,9 @@ describe('NotifyUpcomingBirthdaysUseCase', () => {
     const first = new UserBuilder().withEmail('a@test.fr').build();
     const second = new UserBuilder().withEmail('b@test.fr').build();
     userRepository.findEnabledWithBirthdayOn.mockResolvedValueOnce([first, second]);
-    mailService.sendMail.mockRejectedValueOnce(new Error('smtp down'));
+    notifier.notify.mockRejectedValueOnce(new Error('smtp down'));
 
     await expect(useCase.execute(DateTime.fromISO('2026-06-01'))).resolves.toBeUndefined();
-    expect(mailService.sendMail).toHaveBeenCalledTimes(2);
+    expect(notifier.notify).toHaveBeenCalledTimes(2);
   });
 });

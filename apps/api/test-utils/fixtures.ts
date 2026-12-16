@@ -6,6 +6,8 @@ import { DateTime } from 'luxon';
 
 import { PasswordManager } from '../src/auth/infrastructure/util/password-manager';
 import { AttendeeRole } from '../src/event/domain/attendee-role.enum';
+import { type NotificationChannel } from '../src/notification/domain/notification-channel.enum';
+import { type NotificationType } from '../src/notification/domain/notification-type.enum';
 import { type SecretSantaStatus } from '../src/secret-santa/domain/secret-santa-status.enum';
 import { Authorities } from '../src/user/domain/authorities.enum';
 import { parseUserAgent } from '../src/user/infrastructure/user-agent.parser';
@@ -19,7 +21,8 @@ export class Fixtures {
   static readonly USER_TABLE = '"user"';
   static readonly USER_ACCOUNT_TABLE = 'user_account';
   static readonly USER_SESSION_TABLE = 'user_session';
-  static readonly USER_EMAIL_SETTING_TABLE = 'user_email_setting';
+  static readonly USER_NOTIFICATION_PREFERENCE_TABLE = 'user_notification_preference';
+  static readonly PUSH_SUBSCRIPTION_TABLE = 'push_subscription';
   static readonly USER_PASSWORD_VERIFICATION_TABLE = 'user_password_verification';
   static readonly USER_EMAIL_CHANGE_VERIFICATION_TABLE = 'user_email_change_verification';
   static readonly EVENT_TABLE = 'event';
@@ -162,16 +165,28 @@ export class Fixtures {
     });
   }
 
-  async insertUserEmailSettings(parameters: {
+  async insertNotificationPreference(parameters: {
     userId: string;
-    emailSettings: { daily_new_item_notification: boolean; birthday_reminder: boolean };
+    type: NotificationType;
+    channel: NotificationChannel;
+  }): Promise<void> {
+    await this.sql.unsafe(
+      `INSERT INTO ${Fixtures.USER_NOTIFICATION_PREFERENCE_TABLE} (user_id, type, channel) VALUES ($1, $2, $3)`,
+      [parameters.userId, parameters.type, parameters.channel],
+    );
+  }
+
+  async insertPushSubscription(parameters: {
+    userId: string;
+    endpoint: string;
+    p256dh?: string;
+    auth?: string;
   }): Promise<string> {
-    const { userId, emailSettings } = parameters;
     const id = uuid();
 
     await this.sql.unsafe(
-      `INSERT INTO ${Fixtures.USER_EMAIL_SETTING_TABLE} (id, user_id, daily_new_item_notification, birthday_reminder) VALUES ($1, $2, $3, $4)`,
-      [id, userId, emailSettings.daily_new_item_notification, emailSettings.birthday_reminder],
+      `INSERT INTO ${Fixtures.PUSH_SUBSCRIPTION_TABLE} (id, user_id, endpoint, p256dh, auth) VALUES ($1, $2, $3, $4, $5)`,
+      [id, parameters.userId, parameters.endpoint, parameters.p256dh ?? 'p256dh-key', parameters.auth ?? 'auth-key'],
     );
 
     return id;

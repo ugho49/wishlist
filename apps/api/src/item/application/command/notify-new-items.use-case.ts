@@ -7,8 +7,10 @@ import { getLogger } from '@znight/observability';
 import { DateTime } from 'luxon';
 
 import { FrontendRoutesService } from '../../../core/frontend-routes/frontend-routes.service';
-import { MailService } from '../../../core/mail/mail.service';
 import { MailTemplate } from '../../../core/mail/mail.type';
+import { type PushMessage } from '../../../core/push/push.type';
+import { Notifier } from '../../../notification/application/notifier';
+import { NotificationType } from '../../../notification/domain/notification-type.enum';
 
 const DIGEST_TIME_ZONE = 'Europe/Paris';
 
@@ -33,7 +35,7 @@ export class NotifyNewItemsUseCase {
   constructor(
     private readonly itemRepository: WishlistItemRepository,
     private readonly receiptRepository: ItemDigestReceiptRepository,
-    private readonly mailService: MailService,
+    private readonly notifier: Notifier,
     private readonly frontendRoutes: FrontendRoutesService,
   ) {}
 
@@ -78,7 +80,7 @@ export class NotifyNewItemsUseCase {
     }
 
     try {
-      await this.sendNotifyEmail(digest, digestDate);
+      await this.sendDigest(digest, digestDate);
       this.logger.info(`New items digest queued for user ${digest.userId}`);
     } catch (error) {
       this.logger.error(`Fail to queue new items digest for user ${digest.userId}`, { error: error });
@@ -90,22 +92,46 @@ export class NotifyNewItemsUseCase {
     }
   }
 
-  private async sendNotifyEmail(digest: RecipientDigest, digestDate: string) {
-    await this.mailService.sendMail({
-      to: digest.email,
-      subject: subjectFor(digest.updates),
-      template: MailTemplate.NEW_ITEMS_REMINDER,
-      idempotencyKey: `new-items/${digest.userId}/${digestDate}`,
-      context: {
-        updates: digest.updates.map(update => ({
-          ownerName: update.ownerName,
-          wishlistTitle: update.wishlistTitle,
-          wishlistUrl: this.frontendRoutes.routes.wishlist.byId(update.wishlistId),
-          nbItems: update.nbNewItems,
-          eventTitles: update.events.map(event => event.title),
-        })),
+  private async sendDigest(digest: RecipientDigest, digestDate: string) {
+    await this.notifier.notify({
+      type: NotificationType.NEW_ITEMS,
+      recipient: { email: digest.email, userId: digest.userId },
+      mail: {
+        subject: subjectFor(digest.updates),
+        template: MailTemplate.NEW_ITEMS_REMINDER,
+        idempotencyKey: `new-items/${digest.userId}/${digestDate}`,
+        context: {
+          updates: digest.updates.map(update => ({
+            ownerName: update.ownerName,
+            wishlistTitle: update.wishlistTitle,
+            wishlistUrl: this.frontendRoutes.routes.wishlist.byId(update.wishlistId),
+            nbItems: update.nbNewItems,
+            eventTitles: update.events.map(event => event.title),
+          })),
+        },
       },
+      push: this.pushFor(digest.updates),
     });
+  }
+
+  private pushFor(updates: WishlistUpdate[]): PushMessage {
+    const [single] = updates;
+    const total = updates.reduce((sum, update) => sum + update.nbNewItems, 0);
+    const items = `${total} ${total > 1 ? 'nouveaux souhaits' : 'nouveau souhait'}`;
+
+    return {
+      title: subjectFor(updates),
+      body:
+        updates.length === 1 && single
+          ? `${items} sur « ${single.wishlistTitle} ».`
+          : `${items} sur ${updates.length} listes : ${updates.map(update => update.wishlistTitle).join(', ')}.`,
+      url:
+        updates.length === 1 && single
+          ? this.frontendRoutes.routes.wishlist.byId(single.wishlistId)
+          : this.frontendRoutes.routes.event.list(),
+      // The digest of the day replaces the one of the day before if it is still on the device.
+      tag: 'new-items',
+    };
   }
 
   private groupByRecipient(rows: NewItemNotificationRow[]): RecipientDigest[] {

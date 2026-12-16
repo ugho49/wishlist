@@ -81,17 +81,11 @@ type CurrentUser {
   updatedAt: String!
   accounts: [UserAccount!] @resolved
   sessions: [UserSession!] @resolved
-  emailSettings: UserEmailSettings @resolved
 }
 
 type PendingEmailChange {
   newEmail: String!
   expiredAt: String!
-}
-
-type UserEmailSettings {
-  dailyNewItemNotification: Boolean!
-  birthdayReminder: Boolean!
 }
 
 union GetCurrentUserResult = CurrentUser | UnauthorizedRejection | ForbiddenRejection | InternalErrorRejection
@@ -180,11 +174,6 @@ input ConfirmEmailChangeInput {
   token: String!
 }
 
-input UpdateUserEmailSettingsInput {
-  dailyNewItemNotification: Boolean!
-  birthdayReminder: Boolean!
-}
-
 input SendResetPasswordEmailInput {
   email: String!
 }
@@ -271,13 +260,6 @@ union ConfirmEmailChangeResult =
   | ForbiddenRejection
   | InternalErrorRejection
 
-union UpdateUserEmailSettingsResult =
-  | UserEmailSettings
-  | ValidationRejection
-  | UnauthorizedRejection
-  | ForbiddenRejection
-  | InternalErrorRejection
-
 union SendResetPasswordEmailResult =
   | VoidOutput
   | ValidationRejection
@@ -326,7 +308,6 @@ extend type Mutation {
   removeUserPicture: RemoveUserPictureResult!
   requestEmailChange(input: RequestEmailChangeInput!): RequestEmailChangeResult!
   confirmEmailChange(input: ConfirmEmailChangeInput!): ConfirmEmailChangeResult!
-  updateUserEmailSettings(input: UpdateUserEmailSettingsInput!): UpdateUserEmailSettingsResult!
   sendResetPasswordEmail(input: SendResetPasswordEmailInput!): SendResetPasswordEmailResult!
   resetPassword(input: ResetPasswordInput!): ResetPasswordResult!
   revokeSession(input: RevokeSessionInput!): RevokeSessionResult!

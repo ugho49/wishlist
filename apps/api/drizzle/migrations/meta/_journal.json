@@ -176,6 +176,13 @@
       "when": 1795767892070,
       "tag": "0024_add-attendee-last-reminded-at",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797455096873,
+      "tag": "0025_add-notification-preferences-and-push-subscriptions",
+      "breakpoints": true
     }
   ]
 }

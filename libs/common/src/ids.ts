@@ -9,7 +9,7 @@ export type UserEmailChangeVerificationId = Brand<string, 'UserEmailChangeVerifi
 export type UserId = Brand<string, 'UserId'>;
 export type UserAccountId = Brand<string, 'UserAccountId'>;
 export type UserSessionId = Brand<string, 'UserSessionId'>;
-export type UserEmailSettingId = Brand<string, 'UserEmailSettingId'>;
+export type PushSubscriptionId = Brand<string, 'PushSubscriptionId'>;
 export type ItemId = Brand<string, 'ItemId'>;
 export type WishlistId = Brand<string, 'WishlistId'>;
 
@@ -23,7 +23,7 @@ export type Ids = {
   UserId: UserId;
   UserAccountId: UserAccountId;
   UserSessionId: UserSessionId;
-  UserEmailSettingId: UserEmailSettingId;
+  PushSubscriptionId: PushSubscriptionId;
   ItemId: ItemId;
   WishlistId: WishlistId;
 };
@@ -37,7 +37,7 @@ export const gqlScalarIds: Record<keyof Ids, string> = {
   UserId: getBrandedType('UserId'),
   UserAccountId: getBrandedType('UserAccountId'),
   UserSessionId: getBrandedType('UserSessionId'),
-  UserEmailSettingId: getBrandedType('UserEmailSettingId'),
+  PushSubscriptionId: getBrandedType('PushSubscriptionId'),
   UserEmailChangeVerificationId: getBrandedType('UserEmailChangeVerificationId'),
   UserPasswordVerificationId: getBrandedType('UserPasswordVerificationId'),
   SecretSantaId: getBrandedType('SecretSantaId'),

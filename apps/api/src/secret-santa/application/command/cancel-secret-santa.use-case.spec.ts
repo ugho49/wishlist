@@ -91,7 +91,7 @@ describe('CancelSecretSantaUseCase', () => {
     expect(published).toMatchObject({
       eventTitle: event.title,
       eventId: event.id,
-      attendeeEmails: event.attendees.map(attendee => attendee.getEmail()),
+      attendees: event.attendees.map(attendee => ({ email: attendee.getEmail(), userId: attendee.user?.id })),
     });
   });
 

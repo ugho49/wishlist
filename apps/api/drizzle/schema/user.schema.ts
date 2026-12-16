@@ -9,7 +9,6 @@ import { userId } from '../ids';
 import { itemTaker } from './item-taker.schema';
 import { userAccount } from './user-account.schema';
 import { userEmailChangeVerification } from './user-email-change-verification.schema';
-import { userEmailSetting } from './user-email-setting.schema';
 import { userPasswordVerification } from './user-password-verification.schema';
 import { userSession } from './user-session.schema';
 import { wishlist } from './wishlist.schema';
@@ -39,7 +38,6 @@ export const user = pgTable(
 export const userRelations = relations(user, ({ many }) => ({
   passwordVerifications: many(userPasswordVerification),
   emailChangeVerifications: many(userEmailChangeVerification),
-  emailSettings: many(userEmailSetting),
   accounts: many(userAccount),
   sessions: many(userSession),
   wishlists: many(wishlist, { relationName: 'ownedWishlists' }),

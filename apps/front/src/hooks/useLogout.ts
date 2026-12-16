@@ -6,6 +6,7 @@ import { useDispatch } from 'react-redux';
 import { AuthService } from '../core/services/auth.service';
 import { revokeSession } from '../core/services/session-refresh';
 import { resetStore } from '../core/store/features/resetStore';
+import { forgetPushSubscription } from './usePushNotifications';
 
 const authService = new AuthService();
 
@@ -16,6 +17,9 @@ export function useLogout() {
 
   return useCallback(async () => {
     const refreshToken = authService.refreshTokenService.getTokenFromLocalStorage();
+
+    // While the token is still valid: the next account on this browser must not get this one's notifications
+    await forgetPushSubscription();
 
     // Drop the tokens first: no request can use them anymore, and the authenticated layout
     // sees a logout instead of an expired session.

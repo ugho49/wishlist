@@ -93,6 +93,13 @@ If `OuterContainer` only contains `InnerList`, merge their styles into one compo
 
 Nested containers are fine when they differ by semantics (`<section><ul>`), animation/positioning, reusability, state, or responsive behavior.
 
+## Push notifications
+
+- `public/sw.js` (plain service worker, also the PWA fetch handler) shows the `push` messages and opens their `url` on click
+- `usePushNotifications()` (`src/hooks/`) holds the device status shared by the page (`src/pwa/push-notifications.ts`: `unconfigured`, `install` on an iPhone browser tab, `unsupported`, `denied`, `off`, `on`), sends the subscription to the API again on every visit and enables, disables or tests push. `Notification.requestPermission()` must run straight from a tap (Safari)
+- `PushNotificationPrompt` asks on phones when the app opens (`AuthenticatedContainerOutlet`); "Plus tard" and turning push off are remembered per user on the device (`PushPromptService`)
+- The profile Notifications tab sets one channel per notification type (`ChannelPicker`), saved right away with an optimistic update; logout forgets the device (`forgetPushSubscription`)
+
 ## Tests
 
 Vitest. Run `bun test:unit` from the repo root, or `bun nx test front`.

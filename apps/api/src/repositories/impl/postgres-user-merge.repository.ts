@@ -103,6 +103,12 @@ export class PostgresUserMergeRepository implements UserMergeRepository {
 
       await tx.update(schema.itemTaker).set({ userId: targetUserId }).where(eq(schema.itemTaker.userId, sourceUserId));
     }
+
+    // The source's devices keep receiving push notifications, now for the target user
+    await tx
+      .update(schema.pushSubscription)
+      .set({ userId: targetUserId, updatedAt: now })
+      .where(eq(schema.pushSubscription.userId, sourceUserId));
   }
 
   private async findAttendances(userId: UserId): Promise<UserMergeAttendance[]> {

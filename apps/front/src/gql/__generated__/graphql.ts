@@ -504,6 +504,72 @@ export type SetItemsPurchasedMutation = { setItemsPurchased:
     | { __typename: 'ValidationRejection' }
    };
 
+export type NotificationSettingsQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type NotificationSettingsQuery = { notificationSettings:
+    | { __typename: 'ForbiddenRejection' }
+    | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotificationSettings', pushPublicKey: string | null, pushDeviceCount: number, preferences: Array<{ type: Types.NotificationType, channel: Types.NotificationChannel, canBeDisabled: boolean }> }
+    | { __typename: 'UnauthorizedRejection' }
+   };
+
+export type UpdateNotificationPreferenceMutationVariables = Exact<{
+  input: Types.UpdateNotificationPreferenceInput;
+}>;
+
+
+export type UpdateNotificationPreferenceMutation = { updateNotificationPreference:
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode, message: string }
+    | { __typename: 'ForbiddenRejection' }
+    | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotificationPreference', type: Types.NotificationType, channel: Types.NotificationChannel, canBeDisabled: boolean }
+    | { __typename: 'UnauthorizedRejection' }
+    | { __typename: 'ValidationRejection' }
+   };
+
+export type RegisterPushSubscriptionMutationVariables = Exact<{
+  input: Types.RegisterPushSubscriptionInput;
+}>;
+
+
+export type RegisterPushSubscriptionMutation = { registerPushSubscription:
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode }
+    | { __typename: 'ForbiddenRejection' }
+    | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'UnauthorizedRejection' }
+    | { __typename: 'ValidationRejection' }
+    | { __typename: 'VoidOutput' }
+   };
+
+export type UnregisterPushSubscriptionMutationVariables = Exact<{
+  input: Types.UnregisterPushSubscriptionInput;
+}>;
+
+
+export type UnregisterPushSubscriptionMutation = { unregisterPushSubscription:
+    | { __typename: 'ForbiddenRejection' }
+    | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'UnauthorizedRejection' }
+    | { __typename: 'ValidationRejection' }
+    | { __typename: 'VoidOutput' }
+   };
+
+export type SendTestPushNotificationMutationVariables = Exact<{
+  input: Types.SendTestPushNotificationInput;
+}>;
+
+
+export type SendTestPushNotificationMutation = { sendTestPushNotification:
+    | { __typename: 'BusinessRuleRejection' }
+    | { __typename: 'ForbiddenRejection' }
+    | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotFoundRejection' }
+    | { __typename: 'UnauthorizedRejection' }
+    | { __typename: 'ValidationRejection' }
+    | { __typename: 'VoidOutput' }
+   };
+
 export type SecretSantaUserItemFragment = { id: Ids["SecretSantaUserId"], attendeeId: Ids["AttendeeId"], exclusions: Array<Ids["SecretSantaUserId"]>, attendee: { id: Ids["AttendeeId"], pendingEmail: string | null, role: Types.AttendeeRole, user: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null } };
 
 export type SecretSantaItemFragment = { id: Ids["SecretSantaId"], eventId: Ids["EventId"], description: string | null, budget: number | null, status: Types.SecretSantaStatus, createdAt: string, updatedAt: string, users: Array<{ id: Ids["SecretSantaUserId"], attendeeId: Ids["AttendeeId"], exclusions: Array<Ids["SecretSantaUserId"]>, attendee: { id: Ids["AttendeeId"], pendingEmail: string | null, role: Types.AttendeeRole, user: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null } }> };
@@ -840,16 +906,6 @@ export type UserProfileCurrentUserQuery = { currentUser:
     | { __typename: 'UnauthorizedRejection' }
    };
 
-export type UserProfileEmailSettingsQueryVariables = Exact<{ [key: string]: never; }>;
-
-
-export type UserProfileEmailSettingsQuery = { currentUser:
-    | { __typename: 'CurrentUser', id: Ids["UserId"], emailSettings: { dailyNewItemNotification: boolean, birthdayReminder: boolean } | null }
-    | { __typename: 'ForbiddenRejection' }
-    | { __typename: 'InternalErrorRejection' }
-    | { __typename: 'UnauthorizedRejection' }
-   };
-
 export type UserPendingEmailChangeQueryVariables = Exact<{ [key: string]: never; }>;
 
 
@@ -938,19 +994,6 @@ export type ChangeUserPasswordMutation = { changeUserPassword:
     | { __typename: 'UnauthorizedRejection' }
     | { __typename: 'ValidationRejection', errors: Array<{ field: string, message: string }> }
     | { __typename: 'VoidOutput', success: boolean }
-   };
-
-export type UpdateUserEmailSettingsMutationVariables = Exact<{
-  input: Types.UpdateUserEmailSettingsInput;
-}>;
-
-
-export type UpdateUserEmailSettingsMutation = { updateUserEmailSettings:
-    | { __typename: 'ForbiddenRejection' }
-    | { __typename: 'InternalErrorRejection' }
-    | { __typename: 'UnauthorizedRejection' }
-    | { __typename: 'UserEmailSettings', dailyNewItemNotification: boolean, birthdayReminder: boolean }
-    | { __typename: 'ValidationRejection', errors: Array<{ field: string, message: string }> }
    };
 
 export type LinkCurrentUserWithGoogleMutationVariables = Exact<{
@@ -2695,6 +2738,135 @@ export const useSetItemsPurchasedMutation = <
   }
     )};
 
+export const NotificationSettingsDocument = new TypedDocumentString(`
+    query NotificationSettings {
+  notificationSettings {
+    __typename
+    ... on NotificationSettings {
+      preferences {
+        type
+        channel
+        canBeDisabled
+      }
+      pushPublicKey
+      pushDeviceCount
+    }
+  }
+}
+    `);
+
+export const useNotificationSettingsQuery = <
+      TData = NotificationSettingsQuery,
+      TError = unknown
+    >(
+      variables?: NotificationSettingsQueryVariables,
+      options?: Omit<UseQueryOptions<NotificationSettingsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<NotificationSettingsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<NotificationSettingsQuery, TError, TData>(
+      {
+    queryKey: variables === undefined ? ['NotificationSettings'] : ['NotificationSettings', variables],
+    queryFn: fetchGql<NotificationSettingsQuery, NotificationSettingsQueryVariables>(NotificationSettingsDocument, variables),
+    ...options
+  }
+    )};
+
+export const UpdateNotificationPreferenceDocument = new TypedDocumentString(`
+    mutation UpdateNotificationPreference($input: UpdateNotificationPreferenceInput!) {
+  updateNotificationPreference(input: $input) {
+    __typename
+    ... on NotificationPreference {
+      type
+      channel
+      canBeDisabled
+    }
+    ... on BusinessRuleRejection {
+      code
+      message
+    }
+  }
+}
+    `);
+
+export const useUpdateNotificationPreferenceMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<UpdateNotificationPreferenceMutation, TError, UpdateNotificationPreferenceMutationVariables, TContext>) => {
+    
+    return useMutation<UpdateNotificationPreferenceMutation, TError, UpdateNotificationPreferenceMutationVariables, TContext>(
+      {
+    mutationKey: ['UpdateNotificationPreference'],
+    mutationFn: (variables?: UpdateNotificationPreferenceMutationVariables) => fetchGql<UpdateNotificationPreferenceMutation, UpdateNotificationPreferenceMutationVariables>(UpdateNotificationPreferenceDocument, variables)(),
+    ...options
+  }
+    )};
+
+export const RegisterPushSubscriptionDocument = new TypedDocumentString(`
+    mutation RegisterPushSubscription($input: RegisterPushSubscriptionInput!) {
+  registerPushSubscription(input: $input) {
+    __typename
+    ... on BusinessRuleRejection {
+      code
+    }
+  }
+}
+    `);
+
+export const useRegisterPushSubscriptionMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<RegisterPushSubscriptionMutation, TError, RegisterPushSubscriptionMutationVariables, TContext>) => {
+    
+    return useMutation<RegisterPushSubscriptionMutation, TError, RegisterPushSubscriptionMutationVariables, TContext>(
+      {
+    mutationKey: ['RegisterPushSubscription'],
+    mutationFn: (variables?: RegisterPushSubscriptionMutationVariables) => fetchGql<RegisterPushSubscriptionMutation, RegisterPushSubscriptionMutationVariables>(RegisterPushSubscriptionDocument, variables)(),
+    ...options
+  }
+    )};
+
+export const UnregisterPushSubscriptionDocument = new TypedDocumentString(`
+    mutation UnregisterPushSubscription($input: UnregisterPushSubscriptionInput!) {
+  unregisterPushSubscription(input: $input) {
+    __typename
+  }
+}
+    `);
+
+export const useUnregisterPushSubscriptionMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<UnregisterPushSubscriptionMutation, TError, UnregisterPushSubscriptionMutationVariables, TContext>) => {
+    
+    return useMutation<UnregisterPushSubscriptionMutation, TError, UnregisterPushSubscriptionMutationVariables, TContext>(
+      {
+    mutationKey: ['UnregisterPushSubscription'],
+    mutationFn: (variables?: UnregisterPushSubscriptionMutationVariables) => fetchGql<UnregisterPushSubscriptionMutation, UnregisterPushSubscriptionMutationVariables>(UnregisterPushSubscriptionDocument, variables)(),
+    ...options
+  }
+    )};
+
+export const SendTestPushNotificationDocument = new TypedDocumentString(`
+    mutation SendTestPushNotification($input: SendTestPushNotificationInput!) {
+  sendTestPushNotification(input: $input) {
+    __typename
+  }
+}
+    `);
+
+export const useSendTestPushNotificationMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<SendTestPushNotificationMutation, TError, SendTestPushNotificationMutationVariables, TContext>) => {
+    
+    return useMutation<SendTestPushNotificationMutation, TError, SendTestPushNotificationMutationVariables, TContext>(
+      {
+    mutationKey: ['SendTestPushNotification'],
+    mutationFn: (variables?: SendTestPushNotificationMutationVariables) => fetchGql<SendTestPushNotificationMutation, SendTestPushNotificationMutationVariables>(SendTestPushNotificationDocument, variables)(),
+    ...options
+  }
+    )};
+
 export const GetSecretSantaForEventDocument = new TypedDocumentString(`
     query GetSecretSantaForEvent($eventId: EventId!) {
   secretSanta(eventId: $eventId) {
@@ -3632,37 +3804,6 @@ export const useUserProfileCurrentUserQuery = <
   }
     )};
 
-export const UserProfileEmailSettingsDocument = new TypedDocumentString(`
-    query UserProfileEmailSettings {
-  currentUser {
-    __typename
-    ... on CurrentUser {
-      id
-      emailSettings {
-        dailyNewItemNotification
-        birthdayReminder
-      }
-    }
-  }
-}
-    `);
-
-export const useUserProfileEmailSettingsQuery = <
-      TData = UserProfileEmailSettingsQuery,
-      TError = unknown
-    >(
-      variables?: UserProfileEmailSettingsQueryVariables,
-      options?: Omit<UseQueryOptions<UserProfileEmailSettingsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<UserProfileEmailSettingsQuery, TError, TData>['queryKey'] }
-    ) => {
-    
-    return useQuery<UserProfileEmailSettingsQuery, TError, TData>(
-      {
-    queryKey: variables === undefined ? ['UserProfileEmailSettings'] : ['UserProfileEmailSettings', variables],
-    queryFn: fetchGql<UserProfileEmailSettingsQuery, UserProfileEmailSettingsQueryVariables>(UserProfileEmailSettingsDocument, variables),
-    ...options
-  }
-    )};
-
 export const UserPendingEmailChangeDocument = new TypedDocumentString(`
     query UserPendingEmailChange {
   pendingEmailChange {
@@ -3889,37 +4030,6 @@ export const useChangeUserPasswordMutation = <
       {
     mutationKey: ['ChangeUserPassword'],
     mutationFn: (variables?: ChangeUserPasswordMutationVariables) => fetchGql<ChangeUserPasswordMutation, ChangeUserPasswordMutationVariables>(ChangeUserPasswordDocument, variables)(),
-    ...options
-  }
-    )};
-
-export const UpdateUserEmailSettingsDocument = new TypedDocumentString(`
-    mutation UpdateUserEmailSettings($input: UpdateUserEmailSettingsInput!) {
-  updateUserEmailSettings(input: $input) {
-    __typename
-    ... on UserEmailSettings {
-      dailyNewItemNotification
-      birthdayReminder
-    }
-    ... on ValidationRejection {
-      errors {
-        field
-        message
-      }
-    }
-  }
-}
-    `);
-
-export const useUpdateUserEmailSettingsMutation = <
-      TError = unknown,
-      TContext = unknown
-    >(options?: UseMutationOptions<UpdateUserEmailSettingsMutation, TError, UpdateUserEmailSettingsMutationVariables, TContext>) => {
-    
-    return useMutation<UpdateUserEmailSettingsMutation, TError, UpdateUserEmailSettingsMutationVariables, TContext>(
-      {
-    mutationKey: ['UpdateUserEmailSettings'],
-    mutationFn: (variables?: UpdateUserEmailSettingsMutationVariables) => fetchGql<UpdateUserEmailSettingsMutation, UpdateUserEmailSettingsMutationVariables>(UpdateUserEmailSettingsDocument, variables)(),
     ...options
   }
     )};

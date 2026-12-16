@@ -32,8 +32,6 @@ import {
   type SetSignupSourceInput,
   type SetSignupSourceResult,
   type UnlinkCurrentUserAccountResult,
-  type UpdateUserEmailSettingsInput,
-  type UpdateUserEmailSettingsResult,
   type UpdateUserPictureFromAccountInput,
   type UpdateUserPictureFromAccountResult,
   type UpdateUserProfileInput,
@@ -51,7 +49,6 @@ import { RevokeUserSessionUseCase } from '../../application/command/revoke-user-
 import { SetSignupSourceUseCase } from '../../application/command/set-signup-source.use-case';
 import { UnlinkUserAccountUseCase } from '../../application/command/unlink-user-account.use-case';
 import { UpdateUserUseCase } from '../../application/command/update-user.use-case';
-import { UpdateUserEmailSettingUseCase } from '../../application/command/update-user-email-setting.use-case';
 import { UpdateUserPasswordUseCase } from '../../application/command/update-user-password.use-case';
 import { UpdateUserPictureFromAccountUseCase } from '../../application/command/update-user-picture-from-account.use-case';
 import { FindUserByEmailUseCase } from '../../application/query/find-user-by-email.use-case';
@@ -74,7 +71,6 @@ import {
   SendResetPasswordEmailInputSchema,
   SetSignupSourceInputSchema,
   toDomainSignupSource,
-  UpdateUserEmailSettingsInputSchema,
   UpdateUserPictureFromAccountInputSchema,
   UpdateUserProfileInputSchema,
   UserByEmailSchema,
@@ -95,7 +91,6 @@ export class UserResolver {
     private readonly createEmailChangeVerificationUseCase: CreateEmailChangeVerificationUseCase,
     private readonly confirmEmailChangeUseCase: ConfirmEmailChangeUseCase,
     private readonly getPendingEmailChangeUseCase: GetPendingEmailChangeUseCase,
-    private readonly updateUserEmailSettingUseCase: UpdateUserEmailSettingUseCase,
     private readonly createPasswordVerificationUseCase: CreatePasswordVerificationUseCase,
     private readonly resetUserPasswordUseCase: ResetUserPasswordUseCase,
     private readonly revokeUserSessionUseCase: RevokeUserSessionUseCase,
@@ -307,20 +302,6 @@ export class UserResolver {
       token: input.token,
     });
     return { __typename: 'VoidOutput', success: true };
-  }
-
-  @Mutation()
-  async updateUserEmailSettings(
-    @Args('input', UpdateUserEmailSettingsInputSchema) input: UpdateUserEmailSettingsInput,
-    @CurrentUser() currentUser: ICurrentUser,
-  ): Promise<UpdateUserEmailSettingsResult> {
-    const { userEmailSetting } = await this.updateUserEmailSettingUseCase.execute({
-      currentUser,
-      dailyNewItemNotification: input.dailyNewItemNotification,
-      birthdayReminder: input.birthdayReminder,
-    });
-
-    return userMapper.toGqlUserEmailSettings(userEmailSetting);
   }
 
   @Public()

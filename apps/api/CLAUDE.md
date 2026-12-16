@@ -27,9 +27,10 @@ Do **not** add new REST endpoints unless the operation requires a file upload. S
 - **Use cases** — `@Injectable()` classes (`@znight/core`) with `execute(input)`; resolvers inject them directly (no `CommandBus` / `QueryBus`)
 - **`EventPublisher`** (`@znight/events`) — domain events and side effects (emails, etc.); listeners are `@OnEvent({ detached: true })` methods
 - **GraphQL** — schema-first `.graphql` files, codegen types, Zod input validation, `BatchLoad` loaders for relations
-- **Config** — `@Config` classes (`@znight/config`) read from the environment (Bun loads `.env`): `CoreConfig`, `DatabaseConfig`, `AuthConfig`, `QueueConfig`, `UserConfig`, `MailConfig`, `BucketConfig`. A missing or invalid value fails the boot with `ZNIGHT006`
-- **Core** — database (Drizzle), mail (react-email + Nodemailer, provider chosen by `MailFactory`), bucket (Firebase, `BucketFactory`), queues (BullMQ on Valkey), feature flags (inject the `FeatureFlagProvider` interface, implemented with LaunchDarkly; the flag keys are the `FeatureFlags` of `@wishlist/common`, shared with the frontend), health, GraphQL
-- **Domains** — auth (JWT + Google OAuth), user, event, attendee, wishlist, item, secret-santa
+- **Config** — `@Config` classes (`@znight/config`) read from the environment (Bun loads `.env`): `CoreConfig`, `DatabaseConfig`, `AuthConfig`, `QueueConfig`, `UserConfig`, `MailConfig`, `BucketConfig`, `PushConfig` (optional VAPID keys: without them push is off and every notification goes by email). A missing or invalid value fails the boot with `ZNIGHT006`
+- **Core** — database (Drizzle), mail (react-email + Nodemailer, provider chosen by `MailFactory`), bucket (Firebase, `BucketFactory`), queues (BullMQ on Valkey), Web Push (`src/core/push/`: VAPID + aes128gcm encryption with WebCrypto, no dependency; `WebPushSender`, one queued job per device), feature flags (inject the `FeatureFlagProvider` interface, implemented with LaunchDarkly; the flag keys are the `FeatureFlags` of `@wishlist/common`, shared with the frontend), health, GraphQL
+- **Domains** — auth (JWT + Google OAuth), user, event, attendee, wishlist, item, secret-santa, notification (per-user channel preferences and push subscriptions)
+- **Notifications** — a listener that tells a user something goes through `Notifier.notify({ type, recipient, mail, push })`, never `MailService` directly: it follows the user's channel for that `NotificationType` (email, email + push, push, none) and falls back to the email when push is wanted but no device is subscribed. A new notification type needs the enum value, its push copy, the settings copy in the frontend (`notification-copy.tsx`) and a Postgres enum migration. Account emails (welcome, password, email change) stay on `MailService`
 - **Database** — PostgreSQL + Drizzle, branded UUIDs
 - **Transactions** — `TransactionManager`
 
@@ -189,7 +190,7 @@ Most int-specs target GraphQL resolvers (`*.resolver.int-spec.ts`). A few REST c
    const { getRequest, getFixtures, expectTable } = useTestApp()
    ```
 
-   `getRequest({ signedAs: 'BASE_USER' | 'ADMIN_USER' | 'SUPERADMIN_USER' })` authenticates via GraphQL `login`.
+   `getRequest({ signedAs: 'BASE_USER' | 'ADMIN_USER' | 'SUPERADMIN_USER' })` authenticates via GraphQL `login`. No push service in the tests: `WebPushSender.send` is replaced by a recorder, `waitForPushes(count)` returns what the push queue delivered.
 3. **GraphQL** — HTTP 200 even for resolver-level rejections. Assert `__typename` (and still verify the database for mutations).
 4. **Validation** — GraphQL failures are `ValidationRejection`, not HTTP 400 (invalid variables answer HTTP 200 with `errors[]`). Use `it.each`. REST multipart: HTTP 400 with `message: string[]`, JSON via `.field('data', JSON.stringify(payload))`.
 5. **Database** — every create/update/delete **must** use `expectTable`.
