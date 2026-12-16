@@ -942,9 +942,10 @@ describe('SecretSantaResolver (GraphQL)', () => {
         status: 'created',
       });
 
+      // One email per attendee: nobody sees the others' address
       await expectMail()
         .waitFor(500)
-        .hasNumberOfEmails(1)
+        .hasNumberOfEmails(2)
         .hasSubject("Le secret santa viens d'être annulé")
         .hasReceivers([Fixtures.BASE_USER_EMAIL, 'user2@test.fr']);
     });

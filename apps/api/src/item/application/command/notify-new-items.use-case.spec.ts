@@ -6,8 +6,9 @@ import { DateTime } from 'luxon';
 
 import { createMock } from '../../../../test-utils/mocks';
 import { FrontendRoutesService } from '../../../core/frontend-routes/frontend-routes.service';
-import { MailService } from '../../../core/mail/mail.service';
 import { MailTemplate } from '../../../core/mail/mail.type';
+import { Notifier } from '../../../notification/application/notifier';
+import { NotificationType } from '../../../notification/domain/notification-type.enum';
 import { NotifyNewItemsUseCase } from './notify-new-items.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
@@ -17,10 +18,16 @@ const digestDate = '2026-11-03';
 describe('NotifyNewItemsUseCase', () => {
   const itemRepository = createMock<WishlistItemRepository>();
   const receiptRepository = createMock<ItemDigestReceiptRepository>();
-  const mailService = createMock<MailService>();
+  const notifier = createMock<Notifier>();
+  /** The email of the n-th notification, as the recipient gets it. */
+  const sentMail = (index: number) => {
+    const notification = notifier.notify.mock.calls[index]?.[0];
+    return notification && { ...notification.mail, to: notification.recipient.email };
+  };
   const frontendRoutes = createMock<FrontendRoutesService>({
     routes: {
       wishlist: { byId: (id: string) => `https://app/wishlists/${id}` },
+      event: { list: () => 'https://app/events' },
     },
   } as never);
 
@@ -30,13 +37,13 @@ describe('NotifyNewItemsUseCase', () => {
     mock.clearAllMocks();
     itemRepository.findNewItemNotifications.mockResolvedValue([]);
     receiptRepository.claim.mockResolvedValue(true);
-    useCase = new NotifyNewItemsUseCase(itemRepository, receiptRepository, mailService, frontendRoutes);
+    useCase = new NotifyNewItemsUseCase(itemRepository, receiptRepository, notifier, frontendRoutes);
   });
 
   it('should do nothing when there are no new items', async () => {
     await useCase.execute(now);
 
-    expect(mailService.sendMail).not.toHaveBeenCalled();
+    expect(notifier.notify).not.toHaveBeenCalled();
     expect(receiptRepository.claim).not.toHaveBeenCalled();
   });
 
@@ -70,8 +77,8 @@ describe('NotifyNewItemsUseCase', () => {
 
     await useCase.execute(now);
 
-    expect(mailService.sendMail).toHaveBeenCalledTimes(1);
-    expect(mailService.sendMail.mock.calls[0]?.[0]).toMatchObject({
+    expect(notifier.notify).toHaveBeenCalledTimes(1);
+    expect(sentMail(0)).toMatchObject({
       to: 'jean@test.fr',
       subject: 'Nouveautés sur les listes',
       template: MailTemplate.NEW_ITEMS_REMINDER,
@@ -138,8 +145,8 @@ describe('NotifyNewItemsUseCase', () => {
 
     await useCase.execute(now);
 
-    expect(mailService.sendMail).toHaveBeenCalledTimes(1);
-    expect(mailService.sendMail.mock.calls[0]?.[0]).toMatchObject({
+    expect(notifier.notify).toHaveBeenCalledTimes(1);
+    expect(sentMail(0)).toMatchObject({
       to: 'jean@test.fr',
       subject: 'Marie a ajouté des souhaits',
       context: {
@@ -186,12 +193,12 @@ describe('NotifyNewItemsUseCase', () => {
 
     await useCase.execute(now);
 
-    expect(mailService.sendMail).toHaveBeenCalledTimes(2);
-    expect(mailService.sendMail.mock.calls[0]?.[0]).toMatchObject({
+    expect(notifier.notify).toHaveBeenCalledTimes(2);
+    expect(sentMail(0)).toMatchObject({
       to: 'jean@test.fr',
       context: { updates: [{ eventTitles: ['Noël', 'Anniversaire'] }] },
     });
-    expect(mailService.sendMail.mock.calls[1]?.[0]).toMatchObject({
+    expect(sentMail(1)).toMatchObject({
       to: 'paul@test.fr',
       context: { updates: [{ eventTitles: ['Noël'] }] },
     });
@@ -220,8 +227,8 @@ describe('NotifyNewItemsUseCase', () => {
 
       await useCase.execute(now);
 
-      expect(mailService.sendMail).toHaveBeenCalledTimes(1);
-      expect(mailService.sendMail.mock.calls[0]?.[0]).toMatchObject({
+      expect(notifier.notify).toHaveBeenCalledTimes(1);
+      expect(sentMail(0)).toMatchObject({
         context: { updates: [{ ownerName: 'Marie', eventTitles: ['Noël'] }] },
       });
     });
@@ -233,8 +240,8 @@ describe('NotifyNewItemsUseCase', () => {
 
       await useCase.execute(now);
 
-      expect(mailService.sendMail).toHaveBeenCalledTimes(1);
-      expect(mailService.sendMail.mock.calls[0]?.[0]).toMatchObject({
+      expect(notifier.notify).toHaveBeenCalledTimes(1);
+      expect(sentMail(0)).toMatchObject({
         context: { updates: [{ eventTitles: ['Anniversaire de Marie'] }] },
       });
     });
@@ -262,12 +269,12 @@ describe('NotifyNewItemsUseCase', () => {
 
       await useCase.execute(now);
 
-      expect(mailService.sendMail).toHaveBeenCalledTimes(1);
-      expect(mailService.sendMail.mock.calls[0]?.[0]).toMatchObject({
+      expect(notifier.notify).toHaveBeenCalledTimes(1);
+      expect(sentMail(0)).toMatchObject({
         subject: 'Paul a ajouté des souhaits',
         context: { updates: [{ wishlistTitle: 'Liste Paul' }] },
       });
-      expect(mailService.sendMail.mock.calls[0]?.[0].context.updates).toHaveLength(1);
+      expect((sentMail(0)?.context as { updates: unknown[] } | undefined)?.updates).toHaveLength(1);
     });
 
     it('should not email a recipient when every new item belongs to past events', async () => {
@@ -277,7 +284,7 @@ describe('NotifyNewItemsUseCase', () => {
 
       await useCase.execute(now);
 
-      expect(mailService.sendMail).not.toHaveBeenCalled();
+      expect(notifier.notify).not.toHaveBeenCalled();
       expect(receiptRepository.claim).not.toHaveBeenCalled();
     });
 
@@ -289,7 +296,65 @@ describe('NotifyNewItemsUseCase', () => {
 
       await useCase.execute(DateTime.fromISO('2026-11-02T23:30:00.000Z'));
 
-      expect(mailService.sendMail).not.toHaveBeenCalled();
+      expect(notifier.notify).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('push message', () => {
+    it('should send the digest as a new items notification of the recipient, linking the list', async () => {
+      const recipientId = uuid();
+      const wishlistId = uuid();
+      itemRepository.findNewItemNotifications.mockResolvedValueOnce([
+        notificationRow({
+          recipientUserId: recipientId,
+          recipientEmail: 'jean@test.fr',
+          wishlistId,
+          wishlistTitle: 'Liste Marie',
+          ownerName: 'Marie',
+          nbNewItems: 3,
+        }),
+      ]);
+
+      await useCase.execute(now);
+
+      expect(notifier.notify.mock.calls[0]?.[0]).toMatchObject({
+        type: NotificationType.NEW_ITEMS,
+        recipient: { email: 'jean@test.fr', userId: recipientId },
+        push: {
+          title: 'Marie a ajouté des souhaits',
+          body: '3 nouveaux souhaits sur « Liste Marie ».',
+          url: `https://app/wishlists/${wishlistId}`,
+          tag: 'new-items',
+        },
+      });
+    });
+
+    it('should sum the items of several lists and link the events', async () => {
+      const recipientId = uuid();
+      itemRepository.findNewItemNotifications.mockResolvedValueOnce([
+        notificationRow({
+          recipientUserId: recipientId,
+          wishlistTitle: 'Liste Toto',
+          ownerName: 'Marie',
+          nbNewItems: 1,
+        }),
+        notificationRow({
+          recipientUserId: recipientId,
+          wishlistId: uuid(),
+          wishlistTitle: 'Liste Tata',
+          ownerName: 'Paul',
+          nbNewItems: 1,
+        }),
+      ]);
+
+      await useCase.execute(now);
+
+      expect(notifier.notify.mock.calls[0]?.[0].push).toEqual({
+        title: 'Nouveautés sur les listes',
+        body: '2 nouveaux souhaits sur 2 listes : Liste Toto, Liste Tata.',
+        url: 'https://app/events',
+        tag: 'new-items',
+      });
     });
   });
 
@@ -316,8 +381,8 @@ describe('NotifyNewItemsUseCase', () => {
 
     await useCase.execute(now);
 
-    expect(mailService.sendMail).toHaveBeenCalledTimes(1);
-    expect(mailService.sendMail.mock.calls[0]?.[0]).toMatchObject({
+    expect(notifier.notify).toHaveBeenCalledTimes(1);
+    expect(sentMail(0)).toMatchObject({
       to: 'marie@test.fr',
       subject: 'Paul a ajouté des souhaits',
       context: {
@@ -341,7 +406,7 @@ describe('NotifyNewItemsUseCase', () => {
 
     await useCase.execute(now);
 
-    expect(mailService.sendMail).not.toHaveBeenCalled();
+    expect(notifier.notify).not.toHaveBeenCalled();
     expect(receiptRepository.claim).not.toHaveBeenCalled();
   });
 
@@ -354,9 +419,9 @@ describe('NotifyNewItemsUseCase', () => {
 
     await useCase.execute(now);
 
-    expect(mailService.sendMail).toHaveBeenCalledTimes(2);
-    expect(mailService.sendMail.mock.calls[0]?.[0]).toMatchObject({ to: 'jean@test.fr' });
-    expect(mailService.sendMail.mock.calls[1]?.[0]).toMatchObject({ to: 'paul@test.fr' });
+    expect(notifier.notify).toHaveBeenCalledTimes(2);
+    expect(sentMail(0)).toMatchObject({ to: 'jean@test.fr' });
+    expect(sentMail(1)).toMatchObject({ to: 'paul@test.fr' });
   });
 
   it('should skip a recipient whose digest was already claimed', async () => {
@@ -365,7 +430,7 @@ describe('NotifyNewItemsUseCase', () => {
 
     await useCase.execute(now);
 
-    expect(mailService.sendMail).not.toHaveBeenCalled();
+    expect(notifier.notify).not.toHaveBeenCalled();
     expect(receiptRepository.release).not.toHaveBeenCalled();
   });
 
@@ -374,7 +439,7 @@ describe('NotifyNewItemsUseCase', () => {
     itemRepository.findNewItemNotifications.mockResolvedValueOnce([
       notificationRow({ recipientUserId: recipientId, recipientEmail: 'jean@test.fr' }),
     ]);
-    mailService.sendMail.mockRejectedValueOnce(new Error('queue down'));
+    notifier.notify.mockRejectedValueOnce(new Error('queue down'));
 
     await useCase.execute(now);
 
@@ -385,7 +450,7 @@ describe('NotifyNewItemsUseCase', () => {
     itemRepository.findNewItemNotifications.mockRejectedValueOnce(new Error('db down'));
 
     await expect(useCase.execute(now)).resolves.toBeUndefined();
-    expect(mailService.sendMail).not.toHaveBeenCalled();
+    expect(notifier.notify).not.toHaveBeenCalled();
   });
 });
 

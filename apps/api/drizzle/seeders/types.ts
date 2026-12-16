@@ -5,7 +5,7 @@ export type SeedDb = ReturnType<typeof drizzle>;
 
 export type UserSeed = typeof schema.user.$inferInsert;
 export type UserAccountSeed = typeof schema.userAccount.$inferInsert;
-export type UserEmailSettingSeed = typeof schema.userEmailSetting.$inferInsert;
+export type UserNotificationPreferenceSeed = typeof schema.userNotificationPreference.$inferInsert;
 export type EventSeed = typeof schema.event.$inferInsert;
 export type EventAttendeeSeed = typeof schema.eventAttendee.$inferInsert;
 export type WishlistSeed = typeof schema.wishlist.$inferInsert;

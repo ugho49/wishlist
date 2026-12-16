@@ -36,8 +36,6 @@ function signAccessToken(payload: Record<string, unknown>): string {
  *  - registerUser (Mutation)          -> happy path + DB verify, duplicate-email conflict, validation (it.each), RATE_LIMITED
  *  - updateUserProfile (Mutation)     -> unauthenticated + happy path + DB verify + validation (it.each)
  *  - changeUserPassword (Mutation)    -> happy path + DB verify, wrong old password, validation (it.each)
- *  - CurrentUser.emailSettings field resolver -> unauthenticated + happy path (with seeded settings), via currentUser
- *  - updateUserEmailSettings (Mutation)-> happy path + DB verify
  *  - CurrentUser.accounts field resolver -> returns own accounts shape
  *  - searchUsers (Query)              -> circle only, literal keyword, disabled users excluded
  *  - userByEmail (Query)              -> exact email, public fields only, RATE_LIMITED
@@ -281,11 +279,8 @@ describe('UserResolver (GraphQL)', () => {
           expect(ok, 'Password should match').toBe(true);
         });
 
-      // The use-case also creates the default email settings row.
-      await expectTable(Fixtures.USER_EMAIL_SETTING_TABLE).hasNumberOfRows(1).row(0).toMatchObject({
-        user_id: created.id,
-        daily_new_item_notification: true,
-      });
+      // The defaults need no row: every notification goes by email and push.
+      await expectTable(Fixtures.USER_NOTIFICATION_PREFERENCE_TABLE).hasNumberOfRows(0);
     });
 
     it('should reject with an EMAIL_ALREADY_TAKEN BusinessRuleRejection when email already taken and not create a user', async () => {
@@ -647,106 +642,6 @@ describe('UserResolver (GraphQL)', () => {
       for (const field of fields) {
         expect(errorFields).toContain(field);
       }
-    });
-  });
-
-  describe('CurrentUser.emailSettings field resolver', () => {
-    // emailSettings is a @ResolveField on the CurrentUser type, only returned to the
-    // signed-in user (currentUser query). The field resolver still checks that the
-    // resolved id is the current user's id (returns null otherwise).
-    const query = /* GraphQL */ `
-      query CurrentUserEmailSettings {
-        currentUser {
-          __typename
-          ... on CurrentUser {
-            id
-            emailSettings {
-              dailyNewItemNotification
-              birthdayReminder
-            }
-          }
-          ... on UnauthorizedRejection {
-            message
-          }
-        }
-      }
-    `;
-
-    it('should not succeed when not authenticated', async () => {
-      const anon = await getRequest();
-      const res = await anon.post('/graphql').send({ query }).expect(200);
-
-      const hasTopLevelError = Array.isArray(res.body.errors) && res.body.errors.length > 0;
-      const typename = res.body.data?.currentUser?.__typename;
-      expect(typename !== 'CurrentUser' || hasTopLevelError).toBe(true);
-    });
-
-    it('should return the email settings when they exist', async () => {
-      await fixtures.insertUserEmailSettings({
-        userId: currentUserId,
-        emailSettings: { daily_new_item_notification: true, birthday_reminder: true },
-      });
-
-      const res = await request.post('/graphql').send({ query }).expect(200);
-
-      const user = res.body.data.currentUser;
-      expect(user.__typename).toBe('CurrentUser');
-      expect(user.id).toBe(currentUserId);
-      expect(user.emailSettings).toEqual({
-        dailyNewItemNotification: true,
-        birthdayReminder: true,
-      });
-    });
-  });
-
-  describe('Mutation updateUserEmailSettings', () => {
-    const mutation = /* GraphQL */ `
-      mutation UpdateUserEmailSettings($input: UpdateUserEmailSettingsInput!) {
-        updateUserEmailSettings(input: $input) {
-          __typename
-          ... on UserEmailSettings {
-            dailyNewItemNotification
-            birthdayReminder
-          }
-        }
-      }
-    `;
-
-    it('should update the email settings (happy path) and persist them', async () => {
-      const settingId = await fixtures.insertUserEmailSettings({
-        userId: currentUserId,
-        emailSettings: { daily_new_item_notification: true, birthday_reminder: true },
-      });
-
-      const input = { dailyNewItemNotification: false, birthdayReminder: false };
-      const res = await request.post('/graphql').send({ query: mutation, variables: { input } }).expect(200);
-
-      expect(res.body.data.updateUserEmailSettings).toEqual({
-        __typename: 'UserEmailSettings',
-        dailyNewItemNotification: false,
-        birthdayReminder: false,
-      });
-
-      await expectTable(Fixtures.USER_EMAIL_SETTING_TABLE).hasNumberOfRows(1).row(0).toMatchObject({
-        id: settingId,
-        user_id: currentUserId,
-        daily_new_item_notification: false,
-        birthday_reminder: false,
-        updated_at: expect.toBeDate(),
-      });
-    });
-
-    it('should reject with InternalErrorRejection when no settings row exists', async () => {
-      // updateUserEmailSettings does NOT upsert: the use-case throws NotFoundException when the
-      // signed-in user has no settings row, surfaced as NotFoundRejection by the error plugin.
-      await expectTable(Fixtures.USER_EMAIL_SETTING_TABLE).hasNumberOfRows(0);
-
-      const input = { dailyNewItemNotification: false, birthdayReminder: false };
-      const res = await request.post('/graphql').send({ query: mutation, variables: { input } }).expect(200);
-
-      // NotFoundRejection is not a member of the field's result union: the fallback is InternalErrorRejection
-      expect(res.body.data.updateUserEmailSettings.__typename).toBe('InternalErrorRejection');
-      await expectTable(Fixtures.USER_EMAIL_SETTING_TABLE).hasNumberOfRows(0);
     });
   });
 

@@ -1,13 +1,19 @@
-import type { EventId } from '@wishlist/common';
+import type { EventId, UserId } from '@wishlist/common';
+
+type CancelledAttendee = {
+  email: string;
+  /** Undefined for a temporary attendee (no account yet) */
+  userId?: UserId;
+};
 
 export class SecretSantaCancelledEvent {
   public readonly eventTitle: string;
   public readonly eventId: EventId;
-  public readonly attendeeEmails: string[];
+  public readonly attendees: CancelledAttendee[];
 
-  constructor(props: { eventTitle: string; eventId: EventId; attendeeEmails: string[] }) {
+  constructor(props: { eventTitle: string; eventId: EventId; attendees: CancelledAttendee[] }) {
     this.eventId = props.eventId;
     this.eventTitle = props.eventTitle;
-    this.attendeeEmails = props.attendeeEmails;
+    this.attendees = props.attendees;
   }
 }

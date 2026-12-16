@@ -4,15 +4,16 @@ import { OnEvent } from '@znight/events';
 import { getLogger } from '@znight/observability';
 
 import { FrontendRoutesService } from '../../../core/frontend-routes/frontend-routes.service';
-import { MailService } from '../../../core/mail/mail.service';
 import { MailTemplate } from '../../../core/mail/mail.type';
+import { Notifier } from '../../../notification/application/notifier';
+import { NotificationType } from '../../../notification/domain/notification-type.enum';
 import { UserAddedAsCoOwnerToWishlistEvent } from '../../domain/event/user-added-as-co-owner-to-wishlist.event';
 
 export class UserAddedAsCoOwnerToWishlistHandler {
   private readonly logger = getLogger(UserAddedAsCoOwnerToWishlistHandler.name);
 
   constructor(
-    private readonly mailService: MailService,
+    private readonly notifier: Notifier,
     private readonly userRepository: UserRepository,
     private readonly frontendRoutes: FrontendRoutesService,
   ) {}
@@ -23,21 +24,28 @@ export class UserAddedAsCoOwnerToWishlistHandler {
     this.logger.info('User added as co-owner to wishlist event received', { wishlistId: wishlist.id });
 
     const owner = await this.userRepository.findByIdOrFail(wishlist.ownerId);
+    const invitedBy = `${owner.firstName} ${owner.lastName}`;
+    const wishlistUrl = this.frontendRoutes.routes.wishlist.byId(wishlist.id);
 
     try {
-      this.logger.info('Sending mail to co-owner...', { wishlistId: wishlist.id });
-      await this.mailService.sendMail({
-        to: coOwner.email,
-        subject: "Vous avez été ajouté comme co-gestionnaire d'une liste",
-        template: MailTemplate.ADDED_TO_WISHLIST_AS_CO_OWNER,
-        context: {
-          wishlistTitle: params.wishlist.title,
-          wishlistUrl: this.frontendRoutes.routes.wishlist.byId(params.wishlist.id),
-          invitedBy: `${owner.firstName} ${owner.lastName}`,
+      this.logger.info('Notifying co-owner...', { wishlistId: wishlist.id });
+      await this.notifier.notify({
+        type: NotificationType.ADDED_AS_CO_OWNER,
+        recipient: { email: coOwner.email, userId: coOwner.id },
+        mail: {
+          subject: "Vous avez été ajouté comme co-gestionnaire d'une liste",
+          template: MailTemplate.ADDED_TO_WISHLIST_AS_CO_OWNER,
+          context: { wishlistTitle: wishlist.title, wishlistUrl, invitedBy },
+        },
+        push: {
+          title: 'Nouvelle liste à gérer',
+          body: `${invitedBy} vous a ajouté comme co-gestionnaire de « ${wishlist.title} ».`,
+          url: wishlistUrl,
+          tag: `co-owner-${wishlist.id}`,
         },
       });
     } catch (error) {
-      this.logger.error('Fail to send mail to co-owner', { error: error });
+      this.logger.error('Fail to notify co-owner', { error: error });
     }
   }
 }

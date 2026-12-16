@@ -1,66 +1,87 @@
-import type { FormEvent, ReactNode } from 'react';
+import type { NotificationSettingsQuery } from '../../gql';
 
-import CakeIcon from '@mui/icons-material/Cake';
-import CardGiftcardIcon from '@mui/icons-material/CardGiftcard';
-import SaveIcon from '@mui/icons-material/Save';
-import { Alert, Box, Button, Switch, Typography } from '@mui/material';
-import { alpha, styled } from '@mui/material/styles';
+import { Alert, Box, Stack, Typography } from '@mui/material';
+import { styled } from '@mui/material/styles';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
 import { match } from 'ts-pattern';
 
 import {
   isRejection,
+  type NotificationChannel,
+  type NotificationType,
   rejectionMessage,
   rejectionPattern,
-  useUpdateUserEmailSettingsMutation,
-  useUserProfileEmailSettingsQuery,
+  useNotificationSettingsQuery,
+  useUpdateNotificationPreferenceMutation,
 } from '../../gql';
 import { useToast } from '../../hooks/useToast';
+import { brandColors } from '../../theme';
 import { Card } from '../common/Card';
 import { Loader } from '../common/Loader';
 import { Subtitle } from '../common/Subtitle';
+import { CHANNEL_PICKER_WIDTH, ChannelPicker } from '../notifications/ChannelPicker';
+import { includesPush, NOTIFICATION_COPY } from '../notifications/notification-copy';
+import { PushDeviceCard } from '../notifications/PushDeviceCard';
+
+const QUERY_KEY = ['NotificationSettings'];
 
 const Intro = styled(Typography)(({ theme }) => ({
-  marginBottom: theme.spacing(3),
+  marginTop: theme.spacing(-2),
+  marginBottom: theme.spacing(2.5),
   color: theme.palette.text.secondary,
 }));
 
-const Form = styled('form')(({ theme }) => ({
+const NoDeviceAlert = styled(Alert)(({ theme }) => ({
+  marginBottom: theme.spacing(2),
+  borderRadius: 12,
+}));
+
+const Preferences = styled('ul')({
+  margin: 0,
+  padding: 0,
+  listStyle: 'none',
+});
+
+const Preference = styled('li')(({ theme }) => ({
   display: 'flex',
   flexDirection: 'column',
   gap: theme.spacing(1.5),
+  padding: theme.spacing(2, 0),
+  '& + &': {
+    borderTop: `1px solid ${theme.palette.grey[200]}`,
+  },
+  '&:last-of-type': {
+    paddingBottom: 0,
+  },
+  [theme.breakpoints.up('md')]: {
+    display: 'grid',
+    gridTemplateColumns: `minmax(0, 1fr) ${CHANNEL_PICKER_WIDTH}px`,
+    alignItems: 'center',
+    gap: theme.spacing(3),
+  },
 }));
 
-const Preference = styled('label')(({ theme }) => ({
+const Description = styled(Box)(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
-  gap: theme.spacing(2),
-  margin: 0,
-  padding: theme.spacing(1.75, 2),
-  borderRadius: 12,
-  backgroundColor: theme.palette.grey[50],
-  cursor: 'pointer',
+  gap: theme.spacing(1.75),
+  flex: 1,
+  minWidth: 0,
 }));
 
-const IconBadge = styled(Box, { shouldForwardProp: prop => prop !== 'active' })<{ active: boolean }>(
-  ({ theme, active }) => ({
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-    width: 40,
-    height: 40,
-    borderRadius: theme.shape.borderRadius,
-    color: active ? theme.palette.primary.main : theme.palette.text.secondary,
-    backgroundColor: active ? alpha(theme.palette.primary.main, 0.1) : theme.palette.grey[200],
-  }),
-);
-
-const PreferenceText = styled(Box)({
+const IconBadge = styled(Box)(({ theme }) => ({
   display: 'flex',
-  flexDirection: 'column',
-  flex: 1,
+  alignItems: 'center',
+  justifyContent: 'center',
+  flexShrink: 0,
+  width: 40,
+  height: 40,
+  borderRadius: 12,
+  color: theme.palette.primary.main,
+  backgroundColor: brandColors.mistLight,
+}));
+
+const PreferenceTexts = styled(Box)({
   minWidth: 0,
 });
 
@@ -76,120 +97,109 @@ const PreferenceDescription = styled(Typography)(({ theme }) => ({
   color: theme.palette.text.secondary,
 }));
 
-const Actions = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  justifyContent: 'flex-end',
-  paddingTop: theme.spacing(2),
-}));
+type Settings = Extract<NotificationSettingsQuery['notificationSettings'], { __typename: 'NotificationSettings' }>;
 
-type PreferenceRowProps = {
-  icon: ReactNode;
-  title: string;
-  description: string;
-  checked: boolean;
-  disabled: boolean;
-  onChange: (checked: boolean) => void;
-};
-
-const PreferenceRow = ({ icon, title, description, checked, disabled, onChange }: PreferenceRowProps) => (
-  <Preference>
-    <IconBadge active={checked}>{icon}</IconBadge>
-    <PreferenceText>
-      <PreferenceTitle variant="body1">{title}</PreferenceTitle>
-      <PreferenceDescription variant="body2">{description}</PreferenceDescription>
-    </PreferenceText>
-    <Switch
-      checked={checked}
-      disabled={disabled}
-      edge="end"
-      onChange={event => onChange(event.target.checked)}
-      slotProps={{ input: { 'aria-label': title } }}
-    />
-  </Preference>
-);
+const withChannel = (settings: Settings, type: NotificationType, channel: NotificationChannel): Settings => ({
+  ...settings,
+  preferences: settings.preferences.map(preference =>
+    preference.type === type ? { ...preference, channel } : preference,
+  ),
+});
 
 export const UserTabNotifications = () => {
   const { addToast } = useToast();
   const queryClient = useQueryClient();
-  const [dailyNewItemNotification, setDailyNewItemNotification] = useState(true);
-  const [birthdayReminder, setBirthdayReminder] = useState(true);
 
-  const { data, isLoading: loadingNotificationSettings } = useUserProfileEmailSettingsQuery(undefined, {
-    select: d => d.currentUser,
-  });
-  const emailSettings = data?.__typename === 'CurrentUser' ? data.emailSettings : undefined;
+  const { data, isLoading } = useNotificationSettingsQuery(undefined, { select: d => d.notificationSettings });
+  const settings = data?.__typename === 'NotificationSettings' ? data : undefined;
   const queryRejection = data && isRejection(data) ? data : undefined;
+  const withPush = Boolean(settings?.pushPublicKey);
+  const pushWithoutDevice =
+    withPush && settings?.pushDeviceCount === 0 && settings.preferences.some(p => includesPush(p.channel));
 
-  const { mutateAsync: updateEmailSettings, isPending: loading } = useUpdateUserEmailSettingsMutation({
-    onError: () => addToast({ message: "Une erreur s'est produite", variant: 'error' }),
-  });
+  const setSettings = (update: (settings: Settings) => Settings) =>
+    queryClient.setQueryData<NotificationSettingsQuery>(QUERY_KEY, old =>
+      old?.notificationSettings.__typename === 'NotificationSettings'
+        ? { notificationSettings: update(old.notificationSettings) }
+        : old,
+    );
 
-  useEffect(() => {
-    if (emailSettings) {
-      setDailyNewItemNotification(emailSettings.dailyNewItemNotification);
-      setBirthdayReminder(emailSettings.birthdayReminder);
+  const { mutateAsync: updatePreference } = useUpdateNotificationPreferenceMutation();
+
+  // Saved right away, shown before the API answers, put back when it refuses
+  const handleChange = async (type: NotificationType, channel: NotificationChannel, previous: NotificationChannel) => {
+    const rollback = () => setSettings(current => withChannel(current, type, previous));
+    setSettings(current => withChannel(current, type, channel));
+
+    try {
+      const res = await updatePreference({ input: { type, channel } });
+
+      match(res.updateNotificationPreference)
+        .with({ __typename: 'NotificationPreference' }, () => undefined)
+        .with({ __typename: 'BusinessRuleRejection' }, rejection => {
+          rollback();
+          addToast({ message: rejection.message, variant: 'error' });
+        })
+        .with(rejectionPattern, rejection => {
+          rollback();
+          addToast({ message: rejectionMessage(rejection), variant: 'error' });
+        })
+        .exhaustive();
+    } catch {
+      rollback();
+      addToast({ message: "Votre choix n'a pas pu être enregistré", variant: 'error' });
     }
-  }, [emailSettings]);
-
-  const onSubmit = async (event: FormEvent) => {
-    event.preventDefault();
-
-    const res = await updateEmailSettings({
-      input: {
-        dailyNewItemNotification,
-        birthdayReminder,
-      },
-    });
-
-    match(res.updateUserEmailSettings)
-      .with({ __typename: 'UserEmailSettings' }, () => {
-        addToast({ message: 'Préférences de notification mis à jour', variant: 'info' });
-        void queryClient.invalidateQueries({ queryKey: ['UserProfileEmailSettings'] });
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
   };
 
   return (
-    <Card>
-      <Loader loading={loadingNotificationSettings}>
-        <Subtitle sx={{ mb: 3 }}>Notifications par e-mail</Subtitle>
-        <Intro variant="body2">Choisissez les e-mails que vous souhaitez recevoir.</Intro>
+    <Stack spacing={3}>
+      {withPush && <PushDeviceCard />}
 
-        {queryRejection ? <Alert severity="error">{rejectionMessage(queryRejection)}</Alert> : null}
+      <Card>
+        <Loader loading={isLoading}>
+          <Subtitle>Vos notifications</Subtitle>
+          <Intro variant="body2">
+            {withPush
+              ? 'Choisissez comment être prévenu pour chaque notification. Vos choix sont enregistrés automatiquement.'
+              : 'Choisissez les e-mails que vous souhaitez recevoir. Vos choix sont enregistrés automatiquement.'}
+          </Intro>
 
-        <Form onSubmit={onSubmit} noValidate>
-          <PreferenceRow
-            icon={<CardGiftcardIcon fontSize="small" />}
-            title="Nouveaux souhaits"
-            description="Un e-mail quotidien lorsqu'un participant ajoute un souhait."
-            checked={dailyNewItemNotification}
-            disabled={loading}
-            onChange={setDailyNewItemNotification}
-          />
-          <PreferenceRow
-            icon={<CakeIcon fontSize="small" />}
-            title="Rappel d'anniversaire"
-            description="30 jours avant, pour créer l'événement et votre liste."
-            checked={birthdayReminder}
-            disabled={loading}
-            onChange={setBirthdayReminder}
-          />
-          <Actions>
-            <Button
-              type="submit"
-              variant="contained"
-              size="medium"
-              loading={loading}
-              loadingPosition="start"
-              disabled={loading}
-              startIcon={<SaveIcon />}
-            >
-              Mettre à jour
-            </Button>
-          </Actions>
-        </Form>
-      </Loader>
-    </Card>
+          {queryRejection && <Alert severity="error">{rejectionMessage(queryRejection)}</Alert>}
+
+          {pushWithoutDevice && (
+            <NoDeviceAlert severity="info">
+              Aucun appareil ne reçoit encore les notifications push : elles vous arrivent par e-mail en attendant.
+            </NoDeviceAlert>
+          )}
+
+          {settings && (
+            <Preferences>
+              {settings.preferences.map(preference => {
+                const copy = NOTIFICATION_COPY[preference.type];
+
+                return (
+                  <Preference key={preference.type}>
+                    <Description>
+                      <IconBadge>{copy.icon}</IconBadge>
+                      <PreferenceTexts>
+                        <PreferenceTitle variant="body1">{copy.title}</PreferenceTitle>
+                        <PreferenceDescription variant="body2">{copy.description}</PreferenceDescription>
+                      </PreferenceTexts>
+                    </Description>
+                    <ChannelPicker
+                      label={copy.title}
+                      value={preference.channel}
+                      withPush={withPush}
+                      canBeDisabled={preference.canBeDisabled}
+                      onChange={channel => void handleChange(preference.type, channel, preference.channel)}
+                    />
+                  </Preference>
+                );
+              })}
+            </Preferences>
+          )}
+        </Loader>
+      </Card>
+    </Stack>
   );
 };

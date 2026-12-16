@@ -3,15 +3,16 @@ import { getLogger } from '@znight/observability';
 import { chunk as createChunks } from 'lodash';
 
 import { FrontendRoutesService } from '../../../core/frontend-routes/frontend-routes.service';
-import { MailService } from '../../../core/mail/mail.service';
 import { MailTemplate } from '../../../core/mail/mail.type';
+import { Notifier } from '../../../notification/application/notifier';
+import { NotificationType } from '../../../notification/domain/notification-type.enum';
 import { SecretSantaStartedEvent } from '../../domain/event/secret-santa-started.event';
 
 export class SecretSantaStartedHandler {
   private readonly logger = getLogger(SecretSantaStartedHandler.name);
 
   constructor(
-    private readonly mailService: MailService,
+    private readonly notifier: Notifier,
     private readonly frontendRoutes: FrontendRoutesService,
   ) {}
 
@@ -29,24 +30,33 @@ export class SecretSantaStartedHandler {
 
     const chunks = createChunks(drawns, 10);
 
-    this.logger.info('Sending emails to attendees...', { eventTitle, eventId, drawns });
+    this.logger.info('Notifying attendees...', { eventTitle, eventId, drawns });
     for (const chunk of chunks) {
       await Promise.all(
-        chunk.map(({ email }) =>
-          this.mailService.sendMail({
-            to: email,
-            subject: 'Votre tirage au sort secret santa',
-            template: MailTemplate.SECRET_SANTA_DRAW,
-            context: {
-              eventTitle,
-              eventUrl,
-              budget: budgetFormatted,
-              description: descriptionFormatted,
+        chunk.map(({ email, userId }) =>
+          this.notifier.notify({
+            type: NotificationType.SECRET_SANTA,
+            recipient: { email, userId },
+            mail: {
+              subject: 'Votre tirage au sort secret santa',
+              template: MailTemplate.SECRET_SANTA_DRAW,
+              context: {
+                eventTitle,
+                eventUrl,
+                budget: budgetFormatted,
+                description: descriptionFormatted,
+              },
+            },
+            push: {
+              title: '🎅 Le tirage Secret Santa est fait !',
+              body: `Découvrez à qui vous offrez un cadeau pour « ${eventTitle} »${budget ? ` (budget ${budgetFormatted})` : ''}.`,
+              url: eventUrl,
+              tag: `secret-santa-${eventId}`,
             },
           }),
         ),
       );
     }
-    this.logger.info('Emails sent to attendees', { eventTitle, eventId, drawns });
+    this.logger.info('Attendees notified', { eventTitle, eventId, drawns });
   }
 }

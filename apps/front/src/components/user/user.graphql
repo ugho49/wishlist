@@ -39,19 +39,6 @@ query UserProfileCurrentUser {
   }
 }
 
-query UserProfileEmailSettings {
-  currentUser {
-    __typename
-    ... on CurrentUser {
-      id
-      emailSettings {
-        dailyNewItemNotification
-        birthdayReminder
-      }
-    }
-  }
-}
-
 query UserPendingEmailChange {
   pendingEmailChange {
     __typename
@@ -161,22 +148,6 @@ mutation ChangeUserPassword($input: ChangeUserPasswordInput!) {
     ... on BusinessRuleRejection {
       code
       message
-    }
-  }
-}
-
-mutation UpdateUserEmailSettings($input: UpdateUserEmailSettingsInput!) {
-  updateUserEmailSettings(input: $input) {
-    __typename
-    ... on UserEmailSettings {
-      dailyNewItemNotification
-      birthdayReminder
-    }
-    ... on ValidationRejection {
-      errors {
-        field
-        message
-      }
     }
   }
 }

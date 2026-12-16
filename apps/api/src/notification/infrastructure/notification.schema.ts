@@ -1,0 +1,66 @@
+import { match } from 'ts-pattern';
+import z from 'zod';
+
+import {
+  NotificationChannel as GqlNotificationChannel,
+  NotificationType as GqlNotificationType,
+  type RegisterPushSubscriptionInput,
+  type SendTestPushNotificationInput,
+  type UnregisterPushSubscriptionInput,
+  type UpdateNotificationPreferenceInput,
+} from '../../gql/generated-types';
+import { NotificationChannel } from '../domain/notification-channel.enum';
+import { NotificationType } from '../domain/notification-type.enum';
+
+const toNotificationType = (type: GqlNotificationType): NotificationType =>
+  match(type)
+    .with(GqlNotificationType.NewItems, () => NotificationType.NEW_ITEMS)
+    .with(GqlNotificationType.AddedToEvent, () => NotificationType.ADDED_TO_EVENT)
+    .with(GqlNotificationType.WishlistReminder, () => NotificationType.WISHLIST_REMINDER)
+    .with(GqlNotificationType.AddedAsCoOwner, () => NotificationType.ADDED_AS_CO_OWNER)
+    .with(GqlNotificationType.SecretSanta, () => NotificationType.SECRET_SANTA)
+    .with(GqlNotificationType.BirthdayReminder, () => NotificationType.BIRTHDAY_REMINDER)
+    .exhaustive();
+
+const toNotificationChannel = (channel: GqlNotificationChannel): NotificationChannel =>
+  match(channel)
+    .with(GqlNotificationChannel.Email, () => NotificationChannel.EMAIL)
+    .with(GqlNotificationChannel.EmailAndPush, () => NotificationChannel.EMAIL_AND_PUSH)
+    .with(GqlNotificationChannel.Push, () => NotificationChannel.PUSH)
+    .with(GqlNotificationChannel.None, () => NotificationChannel.NONE)
+    .exhaustive();
+
+/** Push services only take https endpoints (Apple, Google, Mozilla, Microsoft). */
+const PushEndpointSchema = z.url({ protocol: /^https$/ }).max(1000);
+
+/** Base64url keys of the browser: 65-byte public key (p256dh) and 16-byte secret (auth). */
+const Base64UrlKeySchema = z
+  .string()
+  .max(200)
+  .regex(/^[A-Za-z0-9_-]+=*$/);
+
+export const UpdateNotificationPreferenceInputSchema = z
+  .object({
+    type: z.enum(GqlNotificationType),
+    channel: z.enum(GqlNotificationChannel),
+  })
+  .transform(input => ({
+    type: toNotificationType(input.type),
+    channel: toNotificationChannel(input.channel),
+  })) satisfies z.ZodType<unknown, UpdateNotificationPreferenceInput>;
+
+export type UpdateNotificationPreferenceParsedInput = z.output<typeof UpdateNotificationPreferenceInputSchema>;
+
+export const RegisterPushSubscriptionInputSchema = z.object({
+  endpoint: PushEndpointSchema,
+  p256dh: Base64UrlKeySchema,
+  auth: Base64UrlKeySchema,
+}) satisfies z.ZodType<RegisterPushSubscriptionInput>;
+
+export const UnregisterPushSubscriptionInputSchema = z.object({
+  endpoint: PushEndpointSchema,
+}) satisfies z.ZodType<UnregisterPushSubscriptionInput>;
+
+export const SendTestPushNotificationInputSchema = z.object({
+  endpoint: PushEndpointSchema,
+}) satisfies z.ZodType<SendTestPushNotificationInput>;

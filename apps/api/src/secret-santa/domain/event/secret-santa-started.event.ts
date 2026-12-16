@@ -1,7 +1,9 @@
-import type { EventId } from '@wishlist/common';
+import type { EventId, UserId } from '@wishlist/common';
 
 type Drawn = {
   email: string;
+  /** Undefined for a temporary attendee (no account yet) */
+  userId?: UserId;
 };
 
 export class SecretSantaStartedEvent {

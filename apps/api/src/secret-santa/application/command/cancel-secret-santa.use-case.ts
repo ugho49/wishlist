@@ -46,15 +46,15 @@ export class CancelSecretSantaUseCase {
     });
 
     const secretSantaAttendeeIds = cancelledSecretSanta.users.map(user => user.attendeeId);
-    const attendeeEmails = event.attendees
+    const attendees = event.attendees
       .filter(attendee => secretSantaAttendeeIds.includes(attendee.id))
-      .map(attendee => attendee.getEmail());
+      .map(attendee => ({ email: attendee.getEmail(), userId: attendee.user?.id }));
 
     await this.eventBus.publish(
       new SecretSantaCancelledEvent({
         eventTitle: event.title,
         eventId: cancelledSecretSanta.eventId,
-        attendeeEmails,
+        attendees,
       }),
     );
   }

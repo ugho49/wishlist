@@ -4,12 +4,14 @@ import { schema } from '@wishlist/api-drizzle';
 import { type UserId, uuid } from '@wishlist/common';
 import { Injectable } from '@znight/core';
 import { NotFoundException } from '@znight/http';
-import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, like, ne, or, type SQL, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, like, ne, or, type SQL, sql } from 'drizzle-orm';
 
 import { containsPattern } from '../../core/database/like-pattern';
 import { type DrizzleTransaction } from '../../core/database/transaction-manager';
+import { NotificationType } from '../../notification/domain/notification-type.enum';
 import { User } from '../../user/domain/model/user.model';
 import { type UserRepository } from '../../user/domain/repository/user.repository';
+import { notificationEnabled } from './notification-enabled.condition';
 
 @Injectable()
 export class PostgresUserRepository implements UserRepository {
@@ -204,12 +206,11 @@ export class PostgresUserRepository implements UserRepository {
     const rows = await this.db
       .select({ user: schema.user })
       .from(schema.user)
-      .leftJoin(schema.userEmailSetting, eq(schema.userEmailSetting.userId, schema.user.id))
       .where(
         and(
           isNotNull(schema.user.birthday),
           eq(schema.user.isEnabled, true),
-          or(isNull(schema.userEmailSetting.id), eq(schema.userEmailSetting.birthdayReminder, true)),
+          notificationEnabled(this.db, schema.user.id, NotificationType.BIRTHDAY_REMINDER),
           or(birthdayOnTarget, leapDay),
         ),
       );

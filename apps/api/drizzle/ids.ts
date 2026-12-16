@@ -2,11 +2,11 @@ import type {
   AttendeeId,
   EventId,
   ItemId,
+  PushSubscriptionId,
   SecretSantaId,
   SecretSantaUserId,
   UserAccountId,
   UserEmailChangeVerificationId,
-  UserEmailSettingId,
   UserId,
   UserPasswordVerificationId,
   UserSessionId,
@@ -20,7 +20,7 @@ export const attendeeId = brandedUuid<AttendeeId>();
 export const userId = brandedUuid<UserId>();
 export const userPasswordVerificationId = brandedUuid<UserPasswordVerificationId>();
 export const userEmailChangeVerificationId = brandedUuid<UserEmailChangeVerificationId>();
-export const userEmailSettingId = brandedUuid<UserEmailSettingId>();
+export const pushSubscriptionId = brandedUuid<PushSubscriptionId>();
 export const userAccountId = brandedUuid<UserAccountId>();
 export const userSessionId = brandedUuid<UserSessionId>();
 export const secretSantaId = brandedUuid<SecretSantaId>();

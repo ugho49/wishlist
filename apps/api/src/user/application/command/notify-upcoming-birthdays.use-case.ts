@@ -6,8 +6,9 @@ import { getLogger } from '@znight/observability';
 import { DateTime } from 'luxon';
 
 import { FrontendRoutesService } from '../../../core/frontend-routes/frontend-routes.service';
-import { MailService } from '../../../core/mail/mail.service';
 import { MailTemplate } from '../../../core/mail/mail.type';
+import { Notifier } from '../../../notification/application/notifier';
+import { NotificationType } from '../../../notification/domain/notification-type.enum';
 
 const BIRTHDAY_REMINDER_LEAD_DAYS = 30;
 
@@ -28,7 +29,7 @@ export class NotifyUpcomingBirthdaysUseCase {
 
   constructor(
     private readonly userRepository: UserRepository,
-    private readonly mailService: MailService,
+    private readonly notifier: Notifier,
     private readonly frontendRoutes: FrontendRoutesService,
   ) {}
 
@@ -53,14 +54,24 @@ export class NotifyUpcomingBirthdaysUseCase {
 
   private async notify(user: User): Promise<void> {
     try {
-      await this.mailService.sendMail({
-        to: user.email,
-        subject: 'Votre anniversaire est dans 30 jours',
-        template: MailTemplate.BIRTHDAY_REMINDER,
-        context: {
-          firstName: user.firstName,
-          createEventUrl: this.frontendRoutes.routes.event.create(),
-          createWishlistUrl: this.frontendRoutes.routes.wishlist.create(),
+      const createEventUrl = this.frontendRoutes.routes.event.create();
+      await this.notifier.notify({
+        type: NotificationType.BIRTHDAY_REMINDER,
+        recipient: { email: user.email, userId: user.id },
+        mail: {
+          subject: 'Votre anniversaire est dans 30 jours',
+          template: MailTemplate.BIRTHDAY_REMINDER,
+          context: {
+            firstName: user.firstName,
+            createEventUrl,
+            createWishlistUrl: this.frontendRoutes.routes.wishlist.create(),
+          },
+        },
+        push: {
+          title: `🎂 Votre anniversaire approche, ${user.firstName} !`,
+          body: 'Plus que 30 jours : créez votre événement et votre liste pour que vos proches puissent s’organiser.',
+          url: createEventUrl,
+          tag: 'birthday-reminder',
         },
       });
     } catch (error) {

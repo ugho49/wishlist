@@ -1,6 +1,5 @@
 import type { User } from '../domain/model/user.model';
 import type { UserAccount } from '../domain/model/user-account.model';
-import type { UserEmailSetting } from '../domain/model/user-email-setting.model';
 import type { UserSession } from '../domain/model/user-session.model';
 
 import { DateTime } from 'luxon';
@@ -13,7 +12,6 @@ import {
   type UserAccount as GqlUserAccount,
   UserAccountProvider as GqlUserAccountProvider,
   UserAuthorities as GqlUserAuthorities,
-  type UserEmailSettings as GqlUserEmailSettings,
   type UserFull as GqlUserFull,
   type UserSession as GqlUserSession,
   type UserSessionDevice as GqlUserSessionDevice,
@@ -99,14 +97,6 @@ function toGqlUserAccount(account: UserAccount): GqlUserAccount {
   };
 }
 
-function toGqlUserEmailSettings(userEmailSetting: UserEmailSetting): GqlUserEmailSettings {
-  return {
-    __typename: 'UserEmailSettings',
-    dailyNewItemNotification: userEmailSetting.dailyNewItemNotification,
-    birthdayReminder: userEmailSetting.birthdayReminder,
-  };
-}
-
 function toGqlUserSessionDevice(session: UserSession): GqlUserSessionDevice {
   const type = match(session.deviceType)
     .with(UserSessionDeviceType.MOBILE, () => GqlUserSessionDeviceType.Mobile)
@@ -145,6 +135,5 @@ export const userMapper = {
   toGqlCurrentUser,
   toGqlUserFull,
   toGqlUserAccount,
-  toGqlUserEmailSettings,
   toGqlUserSession,
 };

@@ -216,6 +216,8 @@ enum BusinessRuleCode {
   EMAIL_ALREADY_TAKEN
   INVALID_USER_MERGE
   INVALID_WISHLIST_MANAGEMENT
+  NOTIFICATION_CANNOT_BE_DISABLED
+  PUSH_NOT_CONFIGURED
   RATE_LIMITED
   USER_IN_STARTED_SECRET_SANTA
   WRONG_OLD_PASSWORD
@@ -290,7 +292,6 @@ type CurrentUser {
   birthday: String
   createdAt: String!
   email: String!
-  emailSettings: UserEmailSettings @resolved
   firstName: String!
   id: UserId!
   isEnabled: Boolean!
@@ -386,6 +387,8 @@ union GetMySecretSantaDrawResult = ForbiddenRejection | InternalErrorRejection |
 union GetMySecretSantasResult = ForbiddenRejection | GetSecretSantasPagedResponse | InternalErrorRejection | UnauthorizedRejection
 
 union GetMyWishlistsResult = ForbiddenRejection | GetWishlistsPagedResponse | InternalErrorRejection | UnauthorizedRejection
+
+union GetNotificationSettingsResult = ForbiddenRejection | InternalErrorRejection | NotificationSettings | UnauthorizedRejection
 
 union GetPendingEmailChangeResult = ForbiddenRejection | InternalErrorRejection | PendingEmailChange | UnauthorizedRejection
 
@@ -549,6 +552,10 @@ type Mutation {
   loginWithGoogle(input: LoginWithGoogleInput!): LoginWithGoogleResult!
   logout(input: LogoutInput!): LogoutResult!
   refreshSession(input: RefreshSessionInput!): RefreshSessionResult!
+  """
+  Subscribes the current browser to push; send it again on every visit (keys and account may change)
+  """
+  registerPushSubscription(input: RegisterPushSubscriptionInput!): RegisterPushSubscriptionResult!
   registerUser(input: RegisterUserInput!): RegisterUserResult!
   remindEventAttendees(attendeeIds: [AttendeeId!]!, eventId: EventId!): RemindEventAttendeesResult!
   removeEventAttendee(attendeeId: AttendeeId!, eventId: EventId!): RemoveEventAttendeeResult!
@@ -561,6 +568,7 @@ type Mutation {
   revokeSession(input: RevokeSessionInput!): RevokeSessionResult!
   scanItemUrl(input: ScanItemUrlInput!): ScanItemUrlResult!
   sendResetPasswordEmail(input: SendResetPasswordEmailInput!): SendResetPasswordEmailResult!
+  sendTestPushNotification(input: SendTestPushNotificationInput!): SendTestPushNotificationResult!
   """
   Marks or unmarks as bought gifts the current user reserved. All or nothing: one unknown or unreserved gift rejects the whole call.
   """
@@ -570,12 +578,13 @@ type Mutation {
   toggleItem(itemId: ItemId!): ToggleItemResult!
   unlinkCurrentUserAccount(accountId: UserAccountId!): UnlinkCurrentUserAccountResult!
   unlinkWishlistFromEvent(eventId: EventId!, id: WishlistId!): UnlinkWishlistFromEventResult!
+  unregisterPushSubscription(input: UnregisterPushSubscriptionInput!): UnregisterPushSubscriptionResult!
   updateEvent(id: EventId!, input: UpdateEventInput!): UpdateEventResult!
   updateEventAttendeeRole(attendeeId: AttendeeId!, eventId: EventId!, role: AttendeeRole!): UpdateEventAttendeeRoleResult!
   updateItem(input: UpdateItemInput!, itemId: ItemId!): UpdateItemResult!
+  updateNotificationPreference(input: UpdateNotificationPreferenceInput!): UpdateNotificationPreferenceResult!
   updateSecretSanta(id: SecretSantaId!, input: UpdateSecretSantaInput!): UpdateSecretSantaResult!
   updateSecretSantaUser(id: SecretSantaId!, input: UpdateSecretSantaUserInput!, secretSantaUserId: SecretSantaUserId!): UpdateSecretSantaUserResult!
-  updateUserEmailSettings(input: UpdateUserEmailSettingsInput!): UpdateUserEmailSettingsResult!
   updateUserPictureFromAccount(input: UpdateUserPictureFromAccountInput!): UpdateUserPictureFromAccountResult!
   updateUserProfile(input: UpdateUserProfileInput!): UpdateUserProfileResult!
   updateWishlist(id: WishlistId!, input: UpdateWishlistInput!): UpdateWishlistResult!
@@ -594,6 +603,51 @@ type MySecretSantaDraw {
 
 type NotFoundRejection {
   message: String!
+}
+
+enum NotificationChannel {
+  EMAIL
+  EMAIL_AND_PUSH
+  """Turned off, only for the notifications whose canBeDisabled is true"""
+  NONE
+  """Push only: without any subscribed device, the email is sent instead"""
+  PUSH
+}
+
+type NotificationPreference {
+  canBeDisabled: Boolean!
+  channel: NotificationChannel!
+  type: NotificationType!
+}
+
+type NotificationSettings {
+  """Every notification type with its channel, in display order"""
+  preferences: [NotificationPreference!]!
+  """Number of the current user's browsers subscribed to push"""
+  pushDeviceCount: Int!
+  """
+  VAPID public key (the browser's applicationServerKey); null when push is not configured
+  """
+  pushPublicKey: String
+}
+
+"""
+The notifications a user can receive by email and/or push. Account emails (welcome, password,
+email change) always go by email.
+"""
+enum NotificationType {
+  """Added as co-owner of a wishlist"""
+  ADDED_AS_CO_OWNER
+  """Added to an event"""
+  ADDED_TO_EVENT
+  """30 days before the user's birthday"""
+  BIRTHDAY_REMINDER
+  """Daily digest of the items the other attendees added"""
+  NEW_ITEMS
+  """Secret Santa draw and cancellation"""
+  SECRET_SANTA
+  """An admin of an event asked to fill the wishlist"""
+  WISHLIST_REMINDER
 }
 
 type Pagination {
@@ -632,6 +686,7 @@ type Query {
   myReservedItems(filters: MyReservedItemsFilters!): GetMyReservedItemsResult!
   mySecretSantaDraw(eventId: EventId!): GetMySecretSantaDrawResult
   mySecretSantas(filters: PaginationFilters!): GetMySecretSantasResult!
+  notificationSettings: GetNotificationSettingsResult!
   pendingEmailChange: GetPendingEmailChangeResult
   """
   Users of the current user's circle (who attend an event with them) matching the keyword
@@ -651,6 +706,15 @@ input RefreshSessionInput {
 }
 
 union RefreshSessionResult = InternalErrorRejection | LoginOutput | UnauthorizedRejection | ValidationRejection
+
+"""The subscription returned by PushManager.subscribe() in the browser"""
+input RegisterPushSubscriptionInput {
+  auth: String!
+  endpoint: String!
+  p256dh: String!
+}
+
+union RegisterPushSubscriptionResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
 input RegisterUserInput {
   birthday: String
@@ -794,6 +858,12 @@ input SendResetPasswordEmailInput {
 
 union SendResetPasswordEmailResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
+input SendTestPushNotificationInput {
+  endpoint: String!
+}
+
+union SendTestPushNotificationResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
+
 input SetItemsPurchasedInput {
   itemIds: [ItemId!]!
   purchased: Boolean!
@@ -835,6 +905,12 @@ union UnlinkCurrentUserAccountResult = ForbiddenRejection | InternalErrorRejecti
 
 union UnlinkWishlistFromEventResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
+input UnregisterPushSubscriptionInput {
+  endpoint: String!
+}
+
+union UnregisterPushSubscriptionResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
+
 union UpdateEventAttendeeRoleResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
 input UpdateEventInput {
@@ -856,6 +932,13 @@ input UpdateItemInput {
 
 union UpdateItemResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
+input UpdateNotificationPreferenceInput {
+  channel: NotificationChannel!
+  type: NotificationType!
+}
+
+union UpdateNotificationPreferenceResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotificationPreference | UnauthorizedRejection | ValidationRejection
+
 input UpdateSecretSantaInput {
   budget: Int
   description: String
@@ -868,13 +951,6 @@ input UpdateSecretSantaUserInput {
 }
 
 union UpdateSecretSantaUserResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
-
-input UpdateUserEmailSettingsInput {
-  birthdayReminder: Boolean!
-  dailyNewItemNotification: Boolean!
-}
-
-union UpdateUserEmailSettingsResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | UserEmailSettings | ValidationRejection
 
 input UpdateUserPictureFromAccountInput {
   accountId: UserAccountId!
@@ -940,11 +1016,6 @@ type UserByEmailOutput {
 }
 
 union UserByEmailResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | UserByEmailOutput | ValidationRejection
-
-type UserEmailSettings {
-  birthdayReminder: Boolean!
-  dailyNewItemNotification: Boolean!
-}
 
 type UserFull {
   accounts: [UserAccount!]! @resolved
