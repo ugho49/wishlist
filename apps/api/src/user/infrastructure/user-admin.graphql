@@ -19,6 +19,14 @@ type UserFull {
   accounts: [UserAccount!]! @resolved
   sessions: [UserSession!]! @resolved
   authorities: [UserAuthorities!]!
+  """
+  The browsers that receive the user's push notifications, oldest first; empty when push is off everywhere
+  """
+  pushDevices: [PushDevice!]! @resolved
+  """
+  Every notification type with the channel the user chose, in display order
+  """
+  notificationPreferences: [NotificationPreference!]! @resolved
 }
 
 type AdminGetAllUsers {

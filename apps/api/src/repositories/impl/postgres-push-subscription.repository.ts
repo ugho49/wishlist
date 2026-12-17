@@ -3,7 +3,7 @@ import type { DrizzleDatabase } from '../../core/database/database.factory';
 import { schema } from '@wishlist/api-drizzle';
 import { type PushSubscriptionId, type UserId, uuid } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { asc, count, eq } from 'drizzle-orm';
+import { asc, count, eq, inArray } from 'drizzle-orm';
 
 import { PushSubscription } from '../../notification/domain/model/push-subscription.model';
 import { type PushSubscriptionRepository } from '../../notification/domain/repository/push-subscription.repository';
@@ -29,11 +29,17 @@ export class PostgresPushSubscriptionRepository implements PushSubscriptionRepos
     return row ? PostgresPushSubscriptionRepository.toModel(row) : undefined;
   }
 
-  async findByUserId(userId: UserId): Promise<PushSubscription[]> {
+  findByUserId(userId: UserId): Promise<PushSubscription[]> {
+    return this.findByUserIds([userId]);
+  }
+
+  async findByUserIds(userIds: UserId[]): Promise<PushSubscription[]> {
+    if (userIds.length === 0) return [];
+
     const rows = await this.db
       .select()
       .from(schema.pushSubscription)
-      .where(eq(schema.pushSubscription.userId, userId))
+      .where(inArray(schema.pushSubscription.userId, userIds))
       .orderBy(asc(schema.pushSubscription.createdAt));
     return rows.map(row => PostgresPushSubscriptionRepository.toModel(row));
   }

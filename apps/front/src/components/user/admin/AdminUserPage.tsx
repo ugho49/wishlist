@@ -8,6 +8,8 @@ import DevicesIcon from '@mui/icons-material/Devices';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
 import LinkIcon from '@mui/icons-material/Link';
 import MergeTypeIcon from '@mui/icons-material/MergeType';
+import NotificationsActiveOutlinedIcon from '@mui/icons-material/NotificationsActiveOutlined';
+import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone';
 import PortraitIcon from '@mui/icons-material/Portrait';
 import SaveIcon from '@mui/icons-material/Save';
 import {
@@ -57,6 +59,7 @@ import { CharsRemaining } from '../../common/CharsRemaining';
 import { ConfirmButton } from '../../common/ConfirmButton';
 import { WishlistDatePicker } from '../../common/DatePicker';
 import { Loader } from '../../common/Loader';
+import { AdminUserNotifications } from '../../notifications/admin/AdminUserNotifications';
 import { formatSignupSource } from '../../onboarding/signup-source';
 import { AdminListWishlistsForUser } from '../../wishlist/admin/AdminListWishlistsForUser';
 import { AvatarUpdateButton } from '../AvatarUpdateButton';
@@ -70,6 +73,7 @@ export enum AdminUserTab {
   profile = 'profile',
   accounts = 'accounts',
   sessions = 'sessions',
+  notifications = 'notifications',
   events = 'events',
   wishlists = 'wishlists',
 }
@@ -78,6 +82,7 @@ const userTabs = [
   { value: AdminUserTab.profile, label: 'Profil', icon: <PortraitIcon /> },
   { value: AdminUserTab.accounts, label: 'Comptes', icon: <LinkIcon /> },
   { value: AdminUserTab.sessions, label: 'Sessions', icon: <DevicesIcon /> },
+  { value: AdminUserTab.notifications, label: 'Notifications', icon: <NotificationsNoneIcon /> },
   { value: AdminUserTab.events, label: 'Évènements', icon: <CalendarMonthIcon /> },
   { value: AdminUserTab.wishlists, label: 'Listes', icon: <FormatListBulletedIcon /> },
 ];
@@ -231,6 +236,7 @@ export const AdminUserPage = ({ userId }: AdminUserPageProps) => {
     .with({ isSuperAdmin: true }, () => 'Un super-admin ne peut pas être modifié.')
     .otherwise(() => 'Vous ne pouvez pas modifier un autre admin.');
   const displayName = [firstname, lastname].filter(Boolean).join(' ') || 'Utilisateur';
+  const pushDeviceCount = value?.pushDevices.length ?? 0;
   const roleChip = match({ isSuperAdmin, isAdmin })
     .with({ isSuperAdmin: true }, () => <Chip size="small" color="warning" label="Super-admin" />)
     .with({ isAdmin: true }, () => <Chip size="small" color="primary" label="Admin" />)
@@ -348,6 +354,15 @@ export const AdminUserPage = ({ userId }: AdminUserPageProps) => {
           <>
             <Chip size="small" color={enabled ? 'success' : 'default'} label={enabled ? 'Actif' : 'Désactivé'} />
             {roleChip}
+            {pushDeviceCount > 0 ? (
+              <Chip
+                size="small"
+                color="primary"
+                variant="outlined"
+                icon={<NotificationsActiveOutlinedIcon />}
+                label="Push activé"
+              />
+            ) : null}
           </>
         }
         meta={
@@ -570,6 +585,13 @@ export const AdminUserPage = ({ userId }: AdminUserPageProps) => {
             onRevoke={sessionId => void revokeUserSession(sessionId)}
           />
         </AdminSection>
+      )}
+
+      {tab === AdminUserTab.notifications && (
+        <AdminUserNotifications
+          pushDevices={value?.pushDevices ?? []}
+          preferences={value?.notificationPreferences ?? []}
+        />
       )}
 
       {tab === AdminUserTab.events && (

@@ -1,11 +1,9 @@
 import type { ReactNode } from 'react';
 
-import MailOutlineIcon from '@mui/icons-material/MailOutlined';
-import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone';
-import NotificationsOffOutlinedIcon from '@mui/icons-material/NotificationsOffOutlined';
 import { alpha, styled, ToggleButton, ToggleButtonGroup, toggleButtonGroupClasses } from '@mui/material';
 
 import { NotificationChannel } from '../../gql';
+import { CHANNEL_COPY, NOTIFICATION_CHANNELS } from './notification-copy';
 
 type ChannelOption = {
   value: NotificationChannel;
@@ -13,28 +11,7 @@ type ChannelOption = {
   icon: ReactNode;
 };
 
-const EmailAndPushIcon = styled('span')({
-  display: 'inline-flex',
-  '& svg + svg': {
-    marginLeft: -3,
-  },
-});
-
-const OPTIONS: ChannelOption[] = [
-  { value: NotificationChannel.Email, label: 'E-mail', icon: <MailOutlineIcon /> },
-  {
-    value: NotificationChannel.EmailAndPush,
-    label: 'E-mail + push',
-    icon: (
-      <EmailAndPushIcon>
-        <MailOutlineIcon />
-        <NotificationsNoneIcon />
-      </EmailAndPushIcon>
-    ),
-  },
-  { value: NotificationChannel.Push, label: 'Push', icon: <NotificationsNoneIcon /> },
-  { value: NotificationChannel.None, label: 'Aucune', icon: <NotificationsOffOutlinedIcon /> },
-];
+const OPTIONS: ChannelOption[] = NOTIFICATION_CHANNELS.map(value => ({ value, ...CHANNEL_COPY[value] }));
 
 /** Desktop widths of the E-mail, E-mail + push, Push and Aucune columns. */
 const CHANNEL_COLUMN_WIDTHS = [96, 148, 88, 100];

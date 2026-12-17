@@ -1,5 +1,7 @@
 import type { PushSubscriptionId, UserId } from '@wishlist/common';
 
+import { type PushService, pushServiceOf } from '../push-service.enum';
+
 export type PushSubscriptionProps = {
   id: PushSubscriptionId;
   userId: UserId;
@@ -53,5 +55,10 @@ export class PushSubscription {
 
   belongsTo(userId: UserId): boolean {
     return this.userId === userId;
+  }
+
+  /** The push service of the endpoint: the browser family of this device. */
+  get service(): PushService {
+    return pushServiceOf(this.endpoint);
   }
 }

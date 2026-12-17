@@ -667,6 +667,37 @@ type PendingEmailChange {
   newEmail: String!
 }
 
+"""
+A browser subscribed to the push notifications of a user, as the admins see it (no endpoint nor keys)
+"""
+type PushDevice {
+  """When push was turned on in this browser"""
+  createdAt: String!
+  id: PushSubscriptionId!
+  service: PushService!
+  """
+  Last time the app sent the subscription again: it does once per visit while push is on
+  """
+  updatedAt: String!
+}
+
+"""
+The push service a browser subscribed through, read from its endpoint: it tells the browser family
+"""
+enum PushService {
+  """Safari on Mac, and the app added to the home screen on iPhone and iPad"""
+  APPLE
+  """Chrome, Android and the other Chromium browsers"""
+  GOOGLE
+  """Edge on Windows"""
+  MICROSOFT
+  """Firefox"""
+  MOZILLA
+  OTHER
+}
+
+scalar PushSubscriptionId
+
 type Query {
   adminEvent(id: EventId!): AdminGetEventByIdResult!
   adminEvents(filters: AdminEventPaginationFilters!): AdminGetEventsResult!
@@ -1027,7 +1058,15 @@ type UserFull {
   id: UserId!
   isEnabled: Boolean!
   lastName: String!
+  """
+  Every notification type with the channel the user chose, in display order
+  """
+  notificationPreferences: [NotificationPreference!]! @resolved
   pictureUrl: String
+  """
+  The browsers that receive the user's push notifications, oldest first; empty when push is off everywhere
+  """
+  pushDevices: [PushDevice!]! @resolved
   sessions: [UserSession!]! @resolved
   signupSource: SignupSource
   signupSourceDetail: String

@@ -3,7 +3,8 @@ import type { FormEvent } from 'react';
 import type { AdminUsersListQuery } from '../../../gql';
 
 import MergeTypeIcon from '@mui/icons-material/MergeType';
-import { Alert, Avatar, Button, Chip, styled, TextField } from '@mui/material';
+import NotificationsActiveOutlinedIcon from '@mui/icons-material/NotificationsActiveOutlined';
+import { Alert, Avatar, Button, Chip, styled, TextField, Tooltip } from '@mui/material';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { DateTime } from 'luxon';
 import { useEffect, useState } from 'react';
@@ -34,6 +35,17 @@ const UserAvatar = styled(Avatar)({
   width: 28,
   height: 28,
 });
+
+const PushCell = styled('span', { shouldForwardProp: prop => prop !== 'enabled' })<{ enabled: boolean }>(
+  ({ theme, enabled }) => ({
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: theme.spacing(0.5),
+    fontSize: '0.8125rem',
+    fontWeight: 600,
+    color: enabled ? theme.palette.primary.main : theme.palette.text.disabled,
+  }),
+);
 
 const lastSessionUsedAt = (sessions: AdminUserRow['sessions']): Date | undefined => {
   let latest: Date | undefined;
@@ -74,6 +86,29 @@ const columns: GridColDef<AdminUserRow>[] = [
   { field: 'firstName', headerName: 'Prénom', width: 170 },
   { field: 'lastName', headerName: 'Nom', width: 170 },
   { field: 'email', headerName: 'Email', flex: 1, minWidth: 250 },
+  {
+    field: 'pushDevices',
+    headerName: 'Push',
+    width: 90,
+    type: 'number',
+    align: 'left',
+    headerAlign: 'left',
+    display: 'flex',
+    valueGetter: (_, row) => row.pushDevices.length,
+    renderCell: ({ value }) =>
+      value > 0 ? (
+        <Tooltip title={`Notifications push activées sur ${value} appareil${value > 1 ? 's' : ''}`}>
+          <PushCell enabled>
+            <NotificationsActiveOutlinedIcon fontSize="small" />
+            {value}
+          </PushCell>
+        </Tooltip>
+      ) : (
+        <Tooltip title="Notifications push non activées">
+          <PushCell enabled={false}>—</PushCell>
+        </Tooltip>
+      ),
+  },
   {
     field: 'lastSeenAt',
     headerName: 'Dernière activité',

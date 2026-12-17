@@ -7,10 +7,14 @@ import {
   type NotificationPreference as GqlNotificationPreference,
   type NotificationSettings as GqlNotificationSettings,
   NotificationType as GqlNotificationType,
+  type PushDevice as GqlPushDevice,
+  PushService as GqlPushService,
 } from '../../gql/generated-types';
 import { canBeDisabled, type NotificationPreference } from '../domain/model/notification-preferences.model';
+import { type PushSubscription } from '../domain/model/push-subscription.model';
 import { NotificationChannel } from '../domain/notification-channel.enum';
 import { NotificationType } from '../domain/notification-type.enum';
+import { PushService } from '../domain/push-service.enum';
 
 function toGqlNotificationType(type: NotificationType): GqlNotificationType {
   return match(type)
@@ -50,7 +54,29 @@ function toGqlNotificationSettings(settings: GetNotificationSettingsOutput): Gql
   };
 }
 
+function toGqlPushService(service: PushService): GqlPushService {
+  return match(service)
+    .with(PushService.APPLE, () => GqlPushService.Apple)
+    .with(PushService.GOOGLE, () => GqlPushService.Google)
+    .with(PushService.MOZILLA, () => GqlPushService.Mozilla)
+    .with(PushService.MICROSOFT, () => GqlPushService.Microsoft)
+    .with(PushService.OTHER, () => GqlPushService.Other)
+    .exhaustive();
+}
+
+/** For the admins: the endpoint and the keys stay on the server. */
+function toGqlPushDevice(subscription: PushSubscription): GqlPushDevice {
+  return {
+    __typename: 'PushDevice',
+    id: subscription.id,
+    service: toGqlPushService(subscription.service),
+    createdAt: subscription.createdAt.toISOString(),
+    updatedAt: subscription.updatedAt.toISOString(),
+  };
+}
+
 export const notificationMapper = {
   toGqlNotificationPreference,
   toGqlNotificationSettings,
+  toGqlPushDevice,
 };
