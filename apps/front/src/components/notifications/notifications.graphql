@@ -1,3 +1,20 @@
+fragment PushDeviceFields on PushDevice {
+  id
+  service
+  device {
+    browser
+    browserVersion
+    os
+    osVersion
+    type
+    vendor
+    model
+    label
+  }
+  createdAt
+  updatedAt
+}
+
 query NotificationSettings {
   notificationSettings {
     __typename
@@ -8,7 +25,9 @@ query NotificationSettings {
         canBeDisabled
       }
       pushPublicKey
-      pushDeviceCount
+      pushDevices {
+        ...PushDeviceFields
+      }
     }
   }
 }
@@ -31,14 +50,32 @@ mutation UpdateNotificationPreference($input: UpdateNotificationPreferenceInput!
 mutation RegisterPushSubscription($input: RegisterPushSubscriptionInput!) {
   registerPushSubscription(input: $input) {
     __typename
+    ... on PushDevice {
+      ...PushDeviceFields
+    }
     ... on BusinessRuleRejection {
       code
     }
   }
 }
 
+mutation SyncPushSubscription($input: SyncPushSubscriptionInput!) {
+  syncPushSubscription(input: $input) {
+    __typename
+    ... on PushDevice {
+      ...PushDeviceFields
+    }
+  }
+}
+
 mutation UnregisterPushSubscription($input: UnregisterPushSubscriptionInput!) {
   unregisterPushSubscription(input: $input) {
+    __typename
+  }
+}
+
+mutation RemovePushDevice($input: RemovePushDeviceInput!) {
+  removePushDevice(input: $input) {
     __typename
   }
 }

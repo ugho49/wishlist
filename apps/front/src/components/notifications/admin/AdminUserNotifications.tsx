@@ -7,8 +7,10 @@ import { DateTime } from 'luxon';
 import { NotificationChannel } from '../../../gql';
 import { brandColors } from '../../../theme';
 import { AdminSection } from '../../admin/AdminSection';
+import { SessionDeviceIcon } from '../../user/SessionDeviceIcon';
 import { CHANNEL_COPY, includesPush, NOTIFICATION_COPY } from '../notification-copy';
-import { PUSH_SERVICE_COPY } from './push-service-copy';
+import { pushDeviceDetails, pushDeviceName, sortPushDevices } from '../push-device';
+import { PUSH_SERVICE_COPY } from '../push-service-copy';
 
 type AdminUser = Extract<AdminUserDetailQuery['adminUser'], { __typename: 'UserFull' }>;
 type AdminPushDevice = AdminUser['pushDevices'][number];
@@ -179,7 +181,7 @@ export const AdminUserNotifications = ({ pushDevices, preferences }: AdminUserNo
   const pushEnabled = pushDevices.length > 0;
   const pushWithoutDevice = !pushEnabled && preferences.some(preference => includesPush(preference.channel));
   // The device used last comes first
-  const devices = [...pushDevices].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const devices = sortPushDevices(pushDevices);
 
   return (
     <Sections>
@@ -199,27 +201,23 @@ export const AdminUserNotifications = ({ pushDevices, preferences }: AdminUserNo
         </SectionHint>
         {pushEnabled ? (
           <Rows>
-            {devices.map(device => {
-              const service = PUSH_SERVICE_COPY[device.service];
-
-              return (
-                <ReadOnlyRow
-                  key={device.id}
-                  icon={service.icon}
-                  tone="neutral"
-                  title={service.label}
-                  description={service.browsers}
-                  value={
-                    <DeviceDates>
-                      <dt>Activées le</dt>
-                      <dd>{formatDateTime(device.createdAt)}</dd>
-                      <dt>Dernière ouverture</dt>
-                      <dd>{formatDateTime(device.updatedAt)}</dd>
-                    </DeviceDates>
-                  }
-                />
-              );
-            })}
+            {devices.map(device => (
+              <ReadOnlyRow
+                key={device.id}
+                icon={<SessionDeviceIcon type={device.device.type} fontSize="small" />}
+                tone="neutral"
+                title={pushDeviceName(device)}
+                description={`${pushDeviceDetails(device)} · Push ${PUSH_SERVICE_COPY[device.service].label}`}
+                value={
+                  <DeviceDates>
+                    <dt>Activées le</dt>
+                    <dd>{formatDateTime(device.createdAt)}</dd>
+                    <dt>Dernière ouverture</dt>
+                    <dd>{formatDateTime(device.updatedAt)}</dd>
+                  </DeviceDates>
+                }
+              />
+            ))}
           </Rows>
         ) : null}
       </AdminSection>

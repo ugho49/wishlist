@@ -7,7 +7,6 @@ export interface PushSubscriptionRepository {
   findByEndpoint(endpoint: string): Promise<PushSubscription | undefined>;
   findByUserId(userId: UserId): Promise<PushSubscription[]>;
   findByUserIds(userIds: UserId[]): Promise<PushSubscription[]>;
-  countByUserId(userId: UserId): Promise<number>;
   save(subscription: PushSubscription): Promise<void>;
   delete(id: PushSubscriptionId): Promise<void>;
 }

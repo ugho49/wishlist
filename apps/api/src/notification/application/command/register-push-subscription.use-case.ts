@@ -13,6 +13,8 @@ export type RegisterPushSubscriptionInput = {
   endpoint: string;
   p256dh: string;
   auth: string;
+  /** The user agent of the request, to name the device. */
+  userAgent?: string;
 };
 
 export type RegisterPushSubscriptionOutput = {
@@ -20,9 +22,10 @@ export type RegisterPushSubscriptionOutput = {
 };
 
 /**
- * Subscribes the current browser to the user's push notifications. The browser sends it again on
- * every visit: the endpoint is the same, the keys may have changed, and the account may be another
- * one (logout then login with another account on the same device).
+ * Subscribes the current browser to the user's push notifications, when the user turns push on. The
+ * browser may already be known: the keys may have changed, and the account may be another one (push
+ * turned on by another account in the same browser). The visits that follow only refresh it, with
+ * SyncPushSubscriptionUseCase.
  */
 @Injectable()
 export class RegisterPushSubscriptionUseCase {
@@ -34,7 +37,7 @@ export class RegisterPushSubscriptionUseCase {
   ) {}
 
   async execute(input: RegisterPushSubscriptionInput): Promise<RegisterPushSubscriptionOutput> {
-    const { currentUser, endpoint, p256dh, auth } = input;
+    const { currentUser, endpoint, p256dh, auth, userAgent } = input;
 
     if (!this.webPushSender.isEnabled()) {
       throw new BusinessRuleException('PUSH_NOT_CONFIGURED', 'Push notifications are not configured');
@@ -43,13 +46,14 @@ export class RegisterPushSubscriptionUseCase {
     const existing = await this.pushSubscriptionRepository.findByEndpoint(endpoint);
 
     const subscription = existing
-      ? existing.renew({ userId: currentUser.id, p256dh, auth })
+      ? existing.renew({ userId: currentUser.id, p256dh, auth, userAgent })
       : PushSubscription.create({
           id: this.pushSubscriptionRepository.newId(),
           userId: currentUser.id,
           endpoint,
           p256dh,
           auth,
+          userAgent,
         });
 
     this.logger.info('Saving push subscription...', {

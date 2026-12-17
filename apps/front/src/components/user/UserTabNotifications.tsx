@@ -115,7 +115,7 @@ export const UserTabNotifications = () => {
   const queryRejection = data && isRejection(data) ? data : undefined;
   const withPush = Boolean(settings?.pushPublicKey);
   const pushWithoutDevice =
-    withPush && settings?.pushDeviceCount === 0 && settings.preferences.some(p => includesPush(p.channel));
+    withPush && settings?.pushDevices.length === 0 && settings.preferences.some(p => includesPush(p.channel));
 
   const setSettings = (update: (settings: Settings) => Settings) =>
     queryClient.setQueryData<NotificationSettingsQuery>(QUERY_KEY, old =>

@@ -553,12 +553,17 @@ type Mutation {
   logout(input: LogoutInput!): LogoutResult!
   refreshSession(input: RefreshSessionInput!): RefreshSessionResult!
   """
-  Subscribes the current browser to push; send it again on every visit (keys and account may change)
+  Subscribes the current browser to push when the user turns it on; moves it to the current user when
+  another account subscribed it before. The device is read from the request's user agent
   """
   registerPushSubscription(input: RegisterPushSubscriptionInput!): RegisterPushSubscriptionResult!
   registerUser(input: RegisterUserInput!): RegisterUserResult!
   remindEventAttendees(attendeeIds: [AttendeeId!]!, eventId: EventId!): RemindEventAttendeesResult!
   removeEventAttendee(attendeeId: AttendeeId!, eventId: EventId!): RemoveEventAttendeeResult!
+  """
+  Turns push off for one of the current user's devices, from any other one
+  """
+  removePushDevice(input: RemovePushDeviceInput!): RemovePushDeviceResult!
   removeUserPicture: RemoveUserPictureResult!
   removeWishlistCoOwner(id: WishlistId!): RemoveWishlistCoOwnerResult!
   removeWishlistLogo(id: WishlistId!): RemoveWishlistLogoResult!
@@ -575,9 +580,16 @@ type Mutation {
   setItemsPurchased(input: SetItemsPurchasedInput!): SetItemsPurchasedResult!
   setSignupSource(input: SetSignupSourceInput!): SetSignupSourceResult!
   startSecretSanta(id: SecretSantaId!): StartSecretSantaResult!
+  """
+  Sent on each visit while push is on: refreshes the keys and the device of a browser the current user
+  subscribed, never subscribes one. NotFoundRejection when the device was removed or dropped: the
+  browser unsubscribes then
+  """
+  syncPushSubscription(input: SyncPushSubscriptionInput!): SyncPushSubscriptionResult!
   toggleItem(itemId: ItemId!): ToggleItemResult!
   unlinkCurrentUserAccount(accountId: UserAccountId!): UnlinkCurrentUserAccountResult!
   unlinkWishlistFromEvent(eventId: EventId!, id: WishlistId!): UnlinkWishlistFromEventResult!
+  """Turns push off in the current browser"""
   unregisterPushSubscription(input: UnregisterPushSubscriptionInput!): UnregisterPushSubscriptionResult!
   updateEvent(id: EventId!, input: UpdateEventInput!): UpdateEventResult!
   updateEventAttendeeRole(attendeeId: AttendeeId!, eventId: EventId!, role: AttendeeRole!): UpdateEventAttendeeRoleResult!
@@ -623,8 +635,8 @@ type NotificationPreference {
 type NotificationSettings {
   """Every notification type with its channel, in display order"""
   preferences: [NotificationPreference!]!
-  """Number of the current user's browsers subscribed to push"""
-  pushDeviceCount: Int!
+  """The current user's browsers subscribed to push, oldest first"""
+  pushDevices: [PushDevice!]!
   """
   VAPID public key (the browser's applicationServerKey); null when push is not configured
   """
@@ -668,15 +680,18 @@ type PendingEmailChange {
 }
 
 """
-A browser subscribed to the push notifications of a user, as the admins see it (no endpoint nor keys)
+A browser subscribed to the push notifications of a user, as the user and the admins see it: the
+endpoint and the keys stay on the server
 """
 type PushDevice {
   """When push was turned on in this browser"""
   createdAt: String!
+  """Read from the user agent of the browser, like the device of a session"""
+  device: UserSessionDevice!
   id: PushSubscriptionId!
   service: PushService!
   """
-  Last time the app sent the subscription again: it does once per visit while push is on
+  Last visit of the app in this browser: it syncs the subscription once per visit while push is on
   """
   updatedAt: String!
 }
@@ -745,7 +760,7 @@ input RegisterPushSubscriptionInput {
   p256dh: String!
 }
 
-union RegisterPushSubscriptionResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
+union RegisterPushSubscriptionResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | PushDevice | UnauthorizedRejection | ValidationRejection
 
 input RegisterUserInput {
   birthday: String
@@ -767,6 +782,12 @@ type RemindEventAttendeesOutput {
 union RemindEventAttendeesResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | RemindEventAttendeesOutput | UnauthorizedRejection | ValidationRejection
 
 union RemoveEventAttendeeResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
+
+input RemovePushDeviceInput {
+  id: PushSubscriptionId!
+}
+
+union RemovePushDeviceResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
 union RemoveUserPictureResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
@@ -921,6 +942,17 @@ enum SignupSource {
 }
 
 union StartSecretSantaResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
+
+"""
+The subscription of a browser that still has push on, sent again on each visit
+"""
+input SyncPushSubscriptionInput {
+  auth: String!
+  endpoint: String!
+  p256dh: String!
+}
+
+union SyncPushSubscriptionResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | PushDevice | UnauthorizedRejection | ValidationRejection
 
 type ToggleItemOutput {
   takers: [ItemTaker!]!

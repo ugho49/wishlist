@@ -10,6 +10,7 @@ import {
   type PushDevice as GqlPushDevice,
   PushService as GqlPushService,
 } from '../../gql/generated-types';
+import { userMapper } from '../../user/infrastructure/user.mapper';
 import { canBeDisabled, type NotificationPreference } from '../domain/model/notification-preferences.model';
 import { type PushSubscription } from '../domain/model/push-subscription.model';
 import { NotificationChannel } from '../domain/notification-channel.enum';
@@ -50,7 +51,7 @@ function toGqlNotificationSettings(settings: GetNotificationSettingsOutput): Gql
     __typename: 'NotificationSettings',
     preferences: settings.preferences.map(toGqlNotificationPreference),
     pushPublicKey: settings.pushPublicKey,
-    pushDeviceCount: settings.pushDeviceCount,
+    pushDevices: settings.pushDevices.map(toGqlPushDevice),
   };
 }
 
@@ -64,12 +65,13 @@ function toGqlPushService(service: PushService): GqlPushService {
     .exhaustive();
 }
 
-/** For the admins: the endpoint and the keys stay on the server. */
+/** For the user and the admins: the endpoint and the keys stay on the server. */
 function toGqlPushDevice(subscription: PushSubscription): GqlPushDevice {
   return {
     __typename: 'PushDevice',
     id: subscription.id,
     service: toGqlPushService(subscription.service),
+    device: userMapper.toGqlUserSessionDevice(subscription.device),
     createdAt: subscription.createdAt.toISOString(),
     updatedAt: subscription.updatedAt.toISOString(),
   };

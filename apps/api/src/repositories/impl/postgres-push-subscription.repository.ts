@@ -3,7 +3,7 @@ import type { DrizzleDatabase } from '../../core/database/database.factory';
 import { schema } from '@wishlist/api-drizzle';
 import { type PushSubscriptionId, type UserId, uuid } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { asc, count, eq, inArray } from 'drizzle-orm';
+import { asc, eq, inArray } from 'drizzle-orm';
 
 import { PushSubscription } from '../../notification/domain/model/push-subscription.model';
 import { type PushSubscriptionRepository } from '../../notification/domain/repository/push-subscription.repository';
@@ -44,14 +44,6 @@ export class PostgresPushSubscriptionRepository implements PushSubscriptionRepos
     return rows.map(row => PostgresPushSubscriptionRepository.toModel(row));
   }
 
-  async countByUserId(userId: UserId): Promise<number> {
-    const [result] = await this.db
-      .select({ value: count() })
-      .from(schema.pushSubscription)
-      .where(eq(schema.pushSubscription.userId, userId));
-    return result?.value ?? 0;
-  }
-
   async save(subscription: PushSubscription): Promise<void> {
     await this.db
       .insert(schema.pushSubscription)
@@ -61,6 +53,7 @@ export class PostgresPushSubscriptionRepository implements PushSubscriptionRepos
         endpoint: subscription.endpoint,
         p256dh: subscription.p256dh,
         auth: subscription.auth,
+        ...PostgresPushSubscriptionRepository.toDeviceColumns(subscription),
         createdAt: subscription.createdAt,
         updatedAt: subscription.updatedAt,
       })
@@ -70,6 +63,7 @@ export class PostgresPushSubscriptionRepository implements PushSubscriptionRepos
           userId: subscription.userId,
           p256dh: subscription.p256dh,
           auth: subscription.auth,
+          ...PostgresPushSubscriptionRepository.toDeviceColumns(subscription),
           updatedAt: subscription.updatedAt,
         },
       });
@@ -86,8 +80,34 @@ export class PostgresPushSubscriptionRepository implements PushSubscriptionRepos
       endpoint: row.endpoint,
       p256dh: row.p256dh,
       auth: row.auth,
+      userAgent: row.userAgent ?? undefined,
+      device: {
+        browser: row.browser,
+        browserVersion: row.browserVersion ?? undefined,
+        os: row.os,
+        osVersion: row.osVersion ?? undefined,
+        type: row.deviceType,
+        vendor: row.vendor ?? undefined,
+        model: row.model ?? undefined,
+        label: row.label,
+      },
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     });
+  }
+
+  private static toDeviceColumns(subscription: PushSubscription) {
+    const { device } = subscription;
+    return {
+      userAgent: subscription.userAgent ?? null,
+      browser: device.browser,
+      browserVersion: device.browserVersion ?? null,
+      os: device.os,
+      osVersion: device.osVersion ?? null,
+      deviceType: device.type,
+      vendor: device.vendor ?? null,
+      model: device.model ?? null,
+      label: device.label,
+    } satisfies Partial<typeof schema.pushSubscription.$inferInsert>;
   }
 }

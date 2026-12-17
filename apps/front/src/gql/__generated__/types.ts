@@ -577,11 +577,16 @@ export type Mutation = {
   loginWithGoogle: LoginWithGoogleResult;
   logout: LogoutResult;
   refreshSession: RefreshSessionResult;
-  /** Subscribes the current browser to push; send it again on every visit (keys and account may change) */
+  /**
+   * Subscribes the current browser to push when the user turns it on; moves it to the current user when
+   * another account subscribed it before. The device is read from the request's user agent
+   */
   registerPushSubscription: RegisterPushSubscriptionResult;
   registerUser: RegisterUserResult;
   remindEventAttendees: RemindEventAttendeesResult;
   removeEventAttendee: RemoveEventAttendeeResult;
+  /** Turns push off for one of the current user's devices, from any other one */
+  removePushDevice: RemovePushDeviceResult;
   removeUserPicture: RemoveUserPictureResult;
   removeWishlistCoOwner: RemoveWishlistCoOwnerResult;
   removeWishlistLogo: RemoveWishlistLogoResult;
@@ -596,9 +601,16 @@ export type Mutation = {
   setItemsPurchased: SetItemsPurchasedResult;
   setSignupSource: SetSignupSourceResult;
   startSecretSanta: StartSecretSantaResult;
+  /**
+   * Sent on each visit while push is on: refreshes the keys and the device of a browser the current user
+   * subscribed, never subscribes one. NotFoundRejection when the device was removed or dropped: the
+   * browser unsubscribes then
+   */
+  syncPushSubscription: SyncPushSubscriptionResult;
   toggleItem: ToggleItemResult;
   unlinkCurrentUserAccount: UnlinkCurrentUserAccountResult;
   unlinkWishlistFromEvent: UnlinkWishlistFromEventResult;
+  /** Turns push off in the current browser */
   unregisterPushSubscription: UnregisterPushSubscriptionResult;
   updateEvent: UpdateEventResult;
   updateEventAttendeeRole: UpdateEventAttendeeRoleResult;
@@ -833,6 +845,11 @@ export type MutationRemoveEventAttendeeArgs = {
 };
 
 
+export type MutationRemovePushDeviceArgs = {
+  input: RemovePushDeviceInput;
+};
+
+
 export type MutationRemoveWishlistCoOwnerArgs = {
   id: Scalars['WishlistId']['input'];
 };
@@ -890,6 +907,11 @@ export type MutationSetSignupSourceArgs = {
 
 export type MutationStartSecretSantaArgs = {
   id: Scalars['SecretSantaId']['input'];
+};
+
+
+export type MutationSyncPushSubscriptionArgs = {
+  input: SyncPushSubscriptionInput;
 };
 
 
@@ -1003,8 +1025,8 @@ export type NotificationSettings = {
   __typename?: 'NotificationSettings';
   /** Every notification type with its channel, in display order */
   preferences: Array<NotificationPreference>;
-  /** Number of the current user's browsers subscribed to push */
-  pushDeviceCount: Scalars['Int']['output'];
+  /** The current user's browsers subscribed to push, oldest first */
+  pushDevices: Array<PushDevice>;
   /** VAPID public key (the browser's applicationServerKey); null when push is not configured */
   pushPublicKey?: Maybe<Scalars['String']['output']>;
 };
@@ -1047,14 +1069,19 @@ export type PendingEmailChange = {
   newEmail: Scalars['String']['output'];
 };
 
-/** A browser subscribed to the push notifications of a user, as the admins see it (no endpoint nor keys) */
+/**
+ * A browser subscribed to the push notifications of a user, as the user and the admins see it: the
+ * endpoint and the keys stay on the server
+ */
 export type PushDevice = {
   __typename?: 'PushDevice';
   /** When push was turned on in this browser */
   createdAt: Scalars['String']['output'];
+  /** Read from the user agent of the browser, like the device of a session */
+  device: UserSessionDevice;
   id: Scalars['PushSubscriptionId']['output'];
   service: PushService;
-  /** Last time the app sent the subscription again: it does once per visit while push is on */
+  /** Last visit of the app in this browser: it syncs the subscription once per visit while push is on */
   updatedAt: Scalars['String']['output'];
 };
 
@@ -1211,7 +1238,7 @@ export type RegisterPushSubscriptionInput = {
   p256dh: Scalars['String']['input'];
 };
 
-export type RegisterPushSubscriptionResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
+export type RegisterPushSubscriptionResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | PushDevice | UnauthorizedRejection | ValidationRejection;
 
 export type RegisterUserInput = {
   birthday?: InputMaybe<Scalars['String']['input']>;
@@ -1232,6 +1259,12 @@ export type RemindEventAttendeesOutput = {
 export type RemindEventAttendeesResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | RemindEventAttendeesOutput | UnauthorizedRejection | ValidationRejection;
 
 export type RemoveEventAttendeeResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
+
+export type RemovePushDeviceInput = {
+  id: Scalars['PushSubscriptionId']['input'];
+};
+
+export type RemovePushDeviceResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
 export type RemoveUserPictureResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
@@ -1388,6 +1421,15 @@ export enum SignupSource {
 }
 
 export type StartSecretSantaResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
+
+/** The subscription of a browser that still has push on, sent again on each visit */
+export type SyncPushSubscriptionInput = {
+  auth: Scalars['String']['input'];
+  endpoint: Scalars['String']['input'];
+  p256dh: Scalars['String']['input'];
+};
+
+export type SyncPushSubscriptionResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | PushDevice | UnauthorizedRejection | ValidationRejection;
 
 export type ToggleItemOutput = {
   __typename?: 'ToggleItemOutput';

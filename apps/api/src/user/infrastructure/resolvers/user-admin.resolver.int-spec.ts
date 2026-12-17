@@ -340,6 +340,12 @@ describe('UserAdminResolver (GraphQL)', () => {
                 pushDevices {
                   id
                   service
+                  device {
+                    browser
+                    os
+                    type
+                    label
+                  }
                   createdAt
                   updatedAt
                 }
@@ -353,7 +359,7 @@ describe('UserAdminResolver (GraphQL)', () => {
           }
         `;
 
-        it('should return the browsers subscribed to push without their endpoint', async () => {
+        it('should return the browsers subscribed to push with their device, without their endpoint', async () => {
           const targetUserId = await fixtures.insertUser({
             email: 'push@test.fr',
             firstname: 'Push',
@@ -365,7 +371,12 @@ describe('UserAdminResolver (GraphQL)', () => {
             lastname: 'User',
           });
           const iphoneEndpoint = `https://web.push.apple.com/${uuid()}`;
-          const iphoneId = await fixtures.insertPushSubscription({ userId: targetUserId, endpoint: iphoneEndpoint });
+          const iphoneId = await fixtures.insertPushSubscription({
+            userId: targetUserId,
+            endpoint: iphoneEndpoint,
+            userAgent:
+              'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
+          });
           const chromeId = await fixtures.insertPushSubscription({
             userId: targetUserId,
             endpoint: `https://fcm.googleapis.com/fcm/send/${uuid()}`,
@@ -384,8 +395,25 @@ describe('UserAdminResolver (GraphQL)', () => {
           expect(res.body.data.adminUser.pushDevices).toHaveLength(2);
           expect(res.body.data.adminUser.pushDevices).toEqual(
             expect.arrayContaining([
-              { id: iphoneId, service: 'APPLE', createdAt: expect.any(String), updatedAt: expect.any(String) },
-              { id: chromeId, service: 'GOOGLE', createdAt: expect.any(String), updatedAt: expect.any(String) },
+              {
+                id: iphoneId,
+                service: 'APPLE',
+                device: { browser: 'Mobile Safari', os: 'iOS', type: 'MOBILE', label: 'Apple iPhone' },
+                createdAt: expect.any(String),
+                updatedAt: expect.any(String),
+              },
+              {
+                id: chromeId,
+                service: 'GOOGLE',
+                device: {
+                  browser: 'Navigateur inconnu',
+                  os: 'Système inconnu',
+                  type: 'UNKNOWN',
+                  label: 'Appareil inconnu',
+                },
+                createdAt: expect.any(String),
+                updatedAt: expect.any(String),
+              },
             ]),
           );
           expect(JSON.stringify(res.body)).not.toContain(iphoneEndpoint);
