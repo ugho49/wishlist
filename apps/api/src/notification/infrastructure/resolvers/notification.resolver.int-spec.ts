@@ -44,7 +44,6 @@ describe('NotificationResolver (GraphQL)', () => {
               canBeDisabled
             }
             pushPublicKey
-            pushDeviceCount
             pushDevices {
               id
               service
@@ -80,7 +79,6 @@ describe('NotificationResolver (GraphQL)', () => {
           { type: 'BIRTHDAY_REMINDER', channel: 'EMAIL_AND_PUSH', canBeDisabled: true },
         ],
         pushPublicKey: process.env.VAPID_PUBLIC_KEY,
-        pushDeviceCount: 0,
         pushDevices: [],
       });
     });
@@ -112,7 +110,6 @@ describe('NotificationResolver (GraphQL)', () => {
       const res = await request.post(GRAPHQL_PATH).send({ query }).expect(200);
 
       const settings = res.body.data.notificationSettings;
-      expect(settings.pushDeviceCount).toBe(1);
       expect(settings.pushDevices).toEqual([
         {
           id: deviceId,

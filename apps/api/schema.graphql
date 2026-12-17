@@ -635,8 +635,6 @@ type NotificationPreference {
 type NotificationSettings {
   """Every notification type with its channel, in display order"""
   preferences: [NotificationPreference!]!
-  """Number of the current user's browsers subscribed to push"""
-  pushDeviceCount: Int! @deprecated(reason: "Use pushDevices")
   """The current user's browsers subscribed to push, oldest first"""
   pushDevices: [PushDevice!]!
   """

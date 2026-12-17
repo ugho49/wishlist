@@ -52,7 +52,6 @@ function toGqlNotificationSettings(settings: GetNotificationSettingsOutput): Gql
     preferences: settings.preferences.map(toGqlNotificationPreference),
     pushPublicKey: settings.pushPublicKey,
     pushDevices: settings.pushDevices.map(toGqlPushDevice),
-    pushDeviceCount: settings.pushDevices.length,
   };
 }
 

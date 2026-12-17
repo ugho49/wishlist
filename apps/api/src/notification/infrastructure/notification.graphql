@@ -63,10 +63,6 @@ type NotificationSettings {
   The current user's browsers subscribed to push, oldest first
   """
   pushDevices: [PushDevice!]!
-  """
-  Number of the current user's browsers subscribed to push
-  """
-  pushDeviceCount: Int! @deprecated(reason: "Use pushDevices")
 }
 
 """

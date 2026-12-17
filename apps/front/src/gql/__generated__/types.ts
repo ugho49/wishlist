@@ -1025,11 +1025,6 @@ export type NotificationSettings = {
   __typename?: 'NotificationSettings';
   /** Every notification type with its channel, in display order */
   preferences: Array<NotificationPreference>;
-  /**
-   * Number of the current user's browsers subscribed to push
-   * @deprecated Use pushDevices
-   */
-  pushDeviceCount: Scalars['Int']['output'];
   /** The current user's browsers subscribed to push, oldest first */
   pushDevices: Array<PushDevice>;
   /** VAPID public key (the browser's applicationServerKey); null when push is not configured */
