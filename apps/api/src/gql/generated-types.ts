@@ -16,6 +16,7 @@ export type Scalars = {
   AttendeeId: { input: Ids["AttendeeId"]; output: Ids["AttendeeId"]; }
   EventId: { input: Ids["EventId"]; output: Ids["EventId"]; }
   ItemId: { input: Ids["ItemId"]; output: Ids["ItemId"]; }
+  PushSubscriptionId: { input: Ids["PushSubscriptionId"]; output: Ids["PushSubscriptionId"]; }
   SecretSantaId: { input: Ids["SecretSantaId"]; output: Ids["SecretSantaId"]; }
   SecretSantaUserId: { input: Ids["SecretSantaUserId"]; output: Ids["SecretSantaUserId"]; }
   UserAccountId: { input: Ids["UserAccountId"]; output: Ids["UserAccountId"]; }
@@ -1042,6 +1043,30 @@ export type PendingEmailChange = {
   expiredAt: Scalars['String']['output'];
   newEmail: Scalars['String']['output'];
 };
+
+/** A browser subscribed to the push notifications of a user, as the admins see it (no endpoint nor keys) */
+export type PushDevice = {
+  __typename: 'PushDevice';
+  /** When push was turned on in this browser */
+  createdAt: Scalars['String']['output'];
+  id: Scalars['PushSubscriptionId']['output'];
+  service: PushService;
+  /** Last time the app sent the subscription again: it does once per visit while push is on */
+  updatedAt: Scalars['String']['output'];
+};
+
+/** The push service a browser subscribed through, read from its endpoint: it tells the browser family */
+export enum PushService {
+  /** Safari on Mac, and the app added to the home screen on iPhone and iPad */
+  Apple = 'APPLE',
+  /** Chrome, Android and the other Chromium browsers */
+  Google = 'GOOGLE',
+  /** Edge on Windows */
+  Microsoft = 'MICROSOFT',
+  /** Firefox */
+  Mozilla = 'MOZILLA',
+  Other = 'OTHER'
+}
 
 export type Query = {
   __typename: 'Query';

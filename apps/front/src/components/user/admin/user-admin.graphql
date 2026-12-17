@@ -13,6 +13,9 @@ query AdminUsersList($input: AdminGetAllUsersPaginationFilters) {
         sessions {
           lastUsedAt
         }
+        pushDevices {
+          id
+        }
       }
       pagination {
         totalPages
@@ -61,6 +64,17 @@ query AdminUserDetail($userId: UserId!) {
         lastUsedAt
         expiresAt
         current
+      }
+      pushDevices {
+        id
+        service
+        createdAt
+        updatedAt
+      }
+      notificationPreferences {
+        type
+        channel
+        canBeDisabled
       }
     }
   }

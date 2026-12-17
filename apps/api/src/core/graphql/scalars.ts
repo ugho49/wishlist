@@ -2,6 +2,7 @@ import type {
   AttendeeId,
   EventId,
   ItemId,
+  PushSubscriptionId,
   SecretSantaId,
   SecretSantaUserId,
   UserAccountId,
@@ -21,6 +22,10 @@ const identity = <T>(value: unknown): T => value as T;
 export const AttendeeIdScalar = scalar<AttendeeId>('AttendeeId', { serialize: identity, parseValue: identity });
 export const EventIdScalar = scalar<EventId>('EventId', { serialize: identity, parseValue: identity });
 export const ItemIdScalar = scalar<ItemId>('ItemId', { serialize: identity, parseValue: identity });
+export const PushSubscriptionIdScalar = scalar<PushSubscriptionId>('PushSubscriptionId', {
+  serialize: identity,
+  parseValue: identity,
+});
 export const SecretSantaIdScalar = scalar<SecretSantaId>('SecretSantaId', {
   serialize: identity,
   parseValue: identity,

@@ -4,6 +4,8 @@ import { Fixtures, useTestApp } from '@wishlist/api-test-utils';
 import { uuid } from '@wishlist/common';
 import { DateTime } from 'luxon';
 
+import { NotificationChannel } from '../../../notification/domain/notification-channel.enum';
+import { NotificationType } from '../../../notification/domain/notification-type.enum';
 import { SecretSantaStatus } from '../../../secret-santa/domain/secret-santa-status.enum';
 import { Authorities } from '../../domain/authorities.enum';
 
@@ -327,6 +329,121 @@ describe('UserAdminResolver (GraphQL)', () => {
           sessions: [],
         });
       });
+
+      describe('notifications', () => {
+        const queryWithNotifications = /* GraphQL */ `
+          query AdminGetUserNotifications($userId: UserId!) {
+            adminUser(userId: $userId) {
+              __typename
+              ... on UserFull {
+                id
+                pushDevices {
+                  id
+                  service
+                  createdAt
+                  updatedAt
+                }
+                notificationPreferences {
+                  type
+                  channel
+                  canBeDisabled
+                }
+              }
+            }
+          }
+        `;
+
+        it('should return the browsers subscribed to push without their endpoint', async () => {
+          const targetUserId = await fixtures.insertUser({
+            email: 'push@test.fr',
+            firstname: 'Push',
+            lastname: 'User',
+          });
+          const otherUserId = await fixtures.insertUser({
+            email: 'other-push@test.fr',
+            firstname: 'Other',
+            lastname: 'User',
+          });
+          const iphoneEndpoint = `https://web.push.apple.com/${uuid()}`;
+          const iphoneId = await fixtures.insertPushSubscription({ userId: targetUserId, endpoint: iphoneEndpoint });
+          const chromeId = await fixtures.insertPushSubscription({
+            userId: targetUserId,
+            endpoint: `https://fcm.googleapis.com/fcm/send/${uuid()}`,
+          });
+          await fixtures.insertPushSubscription({
+            userId: otherUserId,
+            endpoint: `https://updates.push.services.mozilla.com/wpush/v2/${uuid()}`,
+          });
+
+          const res = await request
+            .post(GRAPHQL_PATH)
+            .send({ query: queryWithNotifications, variables: { userId: targetUserId } })
+            .expect(200);
+
+          expect(res.body.data.adminUser.__typename).toBe('UserFull');
+          expect(res.body.data.adminUser.pushDevices).toHaveLength(2);
+          expect(res.body.data.adminUser.pushDevices).toEqual(
+            expect.arrayContaining([
+              { id: iphoneId, service: 'APPLE', createdAt: expect.any(String), updatedAt: expect.any(String) },
+              { id: chromeId, service: 'GOOGLE', createdAt: expect.any(String), updatedAt: expect.any(String) },
+            ]),
+          );
+          expect(JSON.stringify(res.body)).not.toContain(iphoneEndpoint);
+        });
+
+        it('should return every notification with the channel the user chose, the default for the others', async () => {
+          const targetUserId = await fixtures.insertUser({
+            email: 'channels@test.fr',
+            firstname: 'Channels',
+            lastname: 'User',
+          });
+          await fixtures.insertNotificationPreference({
+            userId: targetUserId,
+            type: NotificationType.NEW_ITEMS,
+            channel: NotificationChannel.NONE,
+          });
+          await fixtures.insertNotificationPreference({
+            userId: targetUserId,
+            type: NotificationType.SECRET_SANTA,
+            channel: NotificationChannel.PUSH,
+          });
+
+          const res = await request
+            .post(GRAPHQL_PATH)
+            .send({ query: queryWithNotifications, variables: { userId: targetUserId } })
+            .expect(200);
+
+          expect(res.body.data.adminUser.notificationPreferences).toEqual([
+            { type: 'ADDED_TO_EVENT', channel: 'EMAIL_AND_PUSH', canBeDisabled: false },
+            { type: 'WISHLIST_REMINDER', channel: 'EMAIL_AND_PUSH', canBeDisabled: false },
+            { type: 'NEW_ITEMS', channel: 'NONE', canBeDisabled: true },
+            { type: 'ADDED_AS_CO_OWNER', channel: 'EMAIL_AND_PUSH', canBeDisabled: false },
+            { type: 'SECRET_SANTA', channel: 'PUSH', canBeDisabled: false },
+            { type: 'BIRTHDAY_REMINDER', channel: 'EMAIL_AND_PUSH', canBeDisabled: true },
+          ]);
+        });
+
+        it('should return no device and the default channels for a user who never set up notifications', async () => {
+          const targetUserId = await fixtures.insertUser({
+            email: 'no-notifications@test.fr',
+            firstname: 'No',
+            lastname: 'Notifications',
+          });
+
+          const res = await request
+            .post(GRAPHQL_PATH)
+            .send({ query: queryWithNotifications, variables: { userId: targetUserId } })
+            .expect(200);
+
+          expect(res.body.data.adminUser.pushDevices).toEqual([]);
+          expect(res.body.data.adminUser.notificationPreferences).toHaveLength(6);
+          expect(
+            res.body.data.adminUser.notificationPreferences.every(
+              (preference: { channel: string }) => preference.channel === 'EMAIL_AND_PUSH',
+            ),
+          ).toBe(true);
+        });
+      });
     });
   });
 
@@ -453,6 +570,41 @@ describe('UserAdminResolver (GraphQL)', () => {
         expect(res.body.data.adminUsers.__typename).toBe('AdminGetAllUsers');
         expect(res.body.data.adminUsers.data).toHaveLength(1);
         expect(res.body.data.adminUsers.data[0]).toMatchObject({ email: 'alice@test.fr' });
+      });
+
+      it('should return the push devices of every user of the page', async () => {
+        const aliceId = await fixtures.insertUser({ email: 'alice@test.fr', firstname: 'Alice', lastname: 'A' });
+        const bobId = await fixtures.insertUser({ email: 'bob@test.fr', firstname: 'Bob', lastname: 'B' });
+        await fixtures.insertPushSubscription({ userId: aliceId, endpoint: `https://web.push.apple.com/${uuid()}` });
+        await fixtures.insertPushSubscription({
+          userId: aliceId,
+          endpoint: `https://fcm.googleapis.com/fcm/send/${uuid()}`,
+        });
+
+        const queryWithPushDevices = /* GraphQL */ `
+          query AdminGetAllUsersWithPushDevices($input: AdminGetAllUsersPaginationFilters) {
+            adminUsers(input: $input) {
+              __typename
+              ... on AdminGetAllUsers {
+                data {
+                  id
+                  pushDevices {
+                    service
+                  }
+                }
+              }
+            }
+          }
+        `;
+
+        const res = await request
+          .post(GRAPHQL_PATH)
+          .send({ query: queryWithPushDevices, variables: { input: { page: 1, limit: 50 } } })
+          .expect(200);
+
+        const users: Array<{ id: string; pushDevices: Array<{ service: string }> }> = res.body.data.adminUsers.data;
+        expect(users.find(user => user.id === aliceId)?.pushDevices).toHaveLength(2);
+        expect(users.find(user => user.id === bobId)?.pushDevices).toEqual([]);
       });
 
       it.each([
