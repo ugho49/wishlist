@@ -1,5 +1,5 @@
 import { type ICurrentUser } from '@wishlist/common';
-import { Args, Mutation, Query, Resolver } from '@znight/graphql';
+import { Args, Ctx, type GraphQLContext, Mutation, Query, Resolver } from '@znight/graphql';
 
 import { Authenticated } from '../../../auth/infrastructure/decorators/public.metadata';
 import { CurrentUser } from '../../../auth/infrastructure/decorators/user.decorator';
@@ -7,21 +7,29 @@ import {
   type GetNotificationSettingsResult,
   type RegisterPushSubscriptionInput,
   type RegisterPushSubscriptionResult,
+  type RemovePushDeviceInput,
+  type RemovePushDeviceResult,
   type SendTestPushNotificationInput,
   type SendTestPushNotificationResult,
+  type SyncPushSubscriptionInput,
+  type SyncPushSubscriptionResult,
   type UnregisterPushSubscriptionInput,
   type UnregisterPushSubscriptionResult,
   type UpdateNotificationPreferenceResult,
 } from '../../../gql/generated-types';
 import { RegisterPushSubscriptionUseCase } from '../../application/command/register-push-subscription.use-case';
+import { RemovePushDeviceUseCase } from '../../application/command/remove-push-device.use-case';
 import { SendTestPushNotificationUseCase } from '../../application/command/send-test-push-notification.use-case';
+import { SyncPushSubscriptionUseCase } from '../../application/command/sync-push-subscription.use-case';
 import { UnregisterPushSubscriptionUseCase } from '../../application/command/unregister-push-subscription.use-case';
 import { UpdateNotificationPreferenceUseCase } from '../../application/command/update-notification-preference.use-case';
 import { GetNotificationSettingsUseCase } from '../../application/query/get-notification-settings.use-case';
 import { notificationMapper } from '../notification.mapper';
 import {
   RegisterPushSubscriptionInputSchema,
+  RemovePushDeviceInputSchema,
   SendTestPushNotificationInputSchema,
+  SyncPushSubscriptionInputSchema,
   UnregisterPushSubscriptionInputSchema,
   UpdateNotificationPreferenceInputSchema,
   type UpdateNotificationPreferenceParsedInput,
@@ -34,7 +42,9 @@ export class NotificationResolver {
     private readonly getNotificationSettingsUseCase: GetNotificationSettingsUseCase,
     private readonly updateNotificationPreferenceUseCase: UpdateNotificationPreferenceUseCase,
     private readonly registerPushSubscriptionUseCase: RegisterPushSubscriptionUseCase,
+    private readonly syncPushSubscriptionUseCase: SyncPushSubscriptionUseCase,
     private readonly unregisterPushSubscriptionUseCase: UnregisterPushSubscriptionUseCase,
+    private readonly removePushDeviceUseCase: RemovePushDeviceUseCase,
     private readonly sendTestPushNotificationUseCase: SendTestPushNotificationUseCase,
   ) {}
 
@@ -61,14 +71,32 @@ export class NotificationResolver {
   async registerPushSubscription(
     @Args('input', RegisterPushSubscriptionInputSchema) input: RegisterPushSubscriptionInput,
     @CurrentUser() currentUser: ICurrentUser,
+    @Ctx() ctx: GraphQLContext,
   ): Promise<RegisterPushSubscriptionResult> {
-    await this.registerPushSubscriptionUseCase.execute({
+    const { subscription } = await this.registerPushSubscriptionUseCase.execute({
       currentUser,
       endpoint: input.endpoint,
       p256dh: input.p256dh,
       auth: input.auth,
+      userAgent: ctx.http?.header('user-agent'),
     });
-    return { __typename: 'VoidOutput', success: true };
+    return notificationMapper.toGqlPushDevice(subscription);
+  }
+
+  @Mutation()
+  async syncPushSubscription(
+    @Args('input', SyncPushSubscriptionInputSchema) input: SyncPushSubscriptionInput,
+    @CurrentUser() currentUser: ICurrentUser,
+    @Ctx() ctx: GraphQLContext,
+  ): Promise<SyncPushSubscriptionResult> {
+    const { subscription } = await this.syncPushSubscriptionUseCase.execute({
+      currentUser,
+      endpoint: input.endpoint,
+      p256dh: input.p256dh,
+      auth: input.auth,
+      userAgent: ctx.http?.header('user-agent'),
+    });
+    return notificationMapper.toGqlPushDevice(subscription);
   }
 
   @Mutation()
@@ -77,6 +105,15 @@ export class NotificationResolver {
     @CurrentUser() currentUser: ICurrentUser,
   ): Promise<UnregisterPushSubscriptionResult> {
     await this.unregisterPushSubscriptionUseCase.execute({ currentUser, endpoint: input.endpoint });
+    return { __typename: 'VoidOutput', success: true };
+  }
+
+  @Mutation()
+  async removePushDevice(
+    @Args('input', RemovePushDeviceInputSchema) input: RemovePushDeviceInput,
+    @CurrentUser() currentUser: ICurrentUser,
+  ): Promise<RemovePushDeviceResult> {
+    await this.removePushDeviceUseCase.execute({ currentUser, deviceId: input.id });
     return { __typename: 'VoidOutput', success: true };
   }
 

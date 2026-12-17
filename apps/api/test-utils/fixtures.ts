@@ -181,12 +181,32 @@ export class Fixtures {
     endpoint: string;
     p256dh?: string;
     auth?: string;
+    userAgent?: string;
+    updatedAt?: Date;
   }): Promise<string> {
     const id = uuid();
+    const { userId, endpoint, p256dh, auth, userAgent, updatedAt } = parameters;
+    const device = parseUserAgent(userAgent);
 
     await this.sql.unsafe(
-      `INSERT INTO ${Fixtures.PUSH_SUBSCRIPTION_TABLE} (id, user_id, endpoint, p256dh, auth) VALUES ($1, $2, $3, $4, $5)`,
-      [id, parameters.userId, parameters.endpoint, parameters.p256dh ?? 'p256dh-key', parameters.auth ?? 'auth-key'],
+      `INSERT INTO ${Fixtures.PUSH_SUBSCRIPTION_TABLE} (id, user_id, endpoint, p256dh, auth, user_agent, browser, browser_version, os, os_version, device_type, vendor, model, label, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
+      [
+        id,
+        userId,
+        endpoint,
+        p256dh ?? 'p256dh-key',
+        auth ?? 'auth-key',
+        userAgent ?? null,
+        device.browser,
+        device.browserVersion ?? null,
+        device.os,
+        device.osVersion ?? null,
+        device.type,
+        device.vendor ?? null,
+        device.model ?? null,
+        device.label,
+        (updatedAt ?? new Date()).toISOString(),
+      ],
     );
 
     return id;

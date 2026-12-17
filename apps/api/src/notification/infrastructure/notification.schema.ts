@@ -1,3 +1,4 @@
+import { type PushSubscriptionId } from '@wishlist/common';
 import { match } from 'ts-pattern';
 import z from 'zod';
 
@@ -5,7 +6,9 @@ import {
   NotificationChannel as GqlNotificationChannel,
   NotificationType as GqlNotificationType,
   type RegisterPushSubscriptionInput,
+  type RemovePushDeviceInput,
   type SendTestPushNotificationInput,
+  type SyncPushSubscriptionInput,
   type UnregisterPushSubscriptionInput,
   type UpdateNotificationPreferenceInput,
 } from '../../gql/generated-types';
@@ -56,6 +59,16 @@ export const RegisterPushSubscriptionInputSchema = z.object({
   p256dh: Base64UrlKeySchema,
   auth: Base64UrlKeySchema,
 }) satisfies z.ZodType<RegisterPushSubscriptionInput>;
+
+export const SyncPushSubscriptionInputSchema = z.object({
+  endpoint: PushEndpointSchema,
+  p256dh: Base64UrlKeySchema,
+  auth: Base64UrlKeySchema,
+}) satisfies z.ZodType<SyncPushSubscriptionInput>;
+
+export const RemovePushDeviceInputSchema = z.object({
+  id: z.uuid().transform(id => id as PushSubscriptionId),
+}) satisfies z.ZodType<RemovePushDeviceInput>;
 
 export const UnregisterPushSubscriptionInputSchema = z.object({
   endpoint: PushEndpointSchema,

@@ -16,9 +16,9 @@ import { PushPromptService } from '../../core/services/push-prompt.service';
 import { usePushNotifications } from '../../hooks/usePushNotifications';
 import { useToast } from '../../hooks/useToast';
 import { isIosSafariUserAgent } from '../../pwa/pwa-install';
-import { brandColors } from '../../theme';
 import { Card } from '../common/Card';
 import { InstallAppDialog } from '../pwa/InstallAppDialog';
+import { PushDeviceList } from './PushDeviceList';
 
 type Tone = 'active' | 'neutral' | 'warning';
 
@@ -88,24 +88,10 @@ const Description = styled(Typography)(({ theme }) => ({
   color: theme.palette.text.secondary,
 }));
 
-const Footer = styled(Box)(({ theme }) => ({
+const Actions = styled(Box)(({ theme }) => ({
   display: 'flex',
-  flexWrap: 'wrap',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  gap: theme.spacing(1),
-  marginTop: theme.spacing(2),
-  paddingTop: theme.spacing(2),
-  borderTop: `1px solid ${theme.palette.grey[200]}`,
-}));
-
-const DeviceCount = styled(Typography)(({ theme }) => ({
-  padding: theme.spacing(0.5, 1.25),
-  borderRadius: 999,
-  fontSize: '0.8rem',
-  fontWeight: 500,
-  color: theme.palette.primary.main,
-  backgroundColor: brandColors.mistLight,
+  justifyContent: 'flex-end',
+  marginTop: theme.spacing(1.5),
 }));
 
 const StatusAlert = styled(Alert)(({ theme }) => ({
@@ -152,17 +138,14 @@ const STATUS_COPY: Record<Exclude<PushStatus, 'loading' | 'unconfigured'>, Statu
   },
 };
 
-const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? 's' : ''}`;
-
 const mapState = (state: RootState) => state.auth.user?.id;
 
 export const PushDeviceCard = () => {
   const userId = useSelector(mapState);
   const { addToast } = useToast();
-  const { status, busy, settings, enable, disable, sendTest } = usePushNotifications();
+  const { status, currentDeviceId, busy, settings, enable, disable, sendTest } = usePushNotifications();
   const [testing, setTesting] = useState(false);
   const [installHelpOpen, setInstallHelpOpen] = useState(false);
-  const deviceCount = settings?.pushDeviceCount ?? 0;
 
   if (status === 'unconfigured') {
     return null;
@@ -215,7 +198,6 @@ export const PushDeviceCard = () => {
 
   const copy = STATUS_COPY[status];
   const toggleable = status === 'on' || status === 'off';
-  const otherDevices = status === 'on' ? deviceCount - 1 : deviceCount;
 
   return (
     <Card>
@@ -244,37 +226,29 @@ export const PushDeviceCard = () => {
         </StatusAlert>
       )}
 
-      {(status === 'on' || status === 'install' || otherDevices > 0) && (
-        <Footer>
-          {deviceCount > 0 ? (
-            <DeviceCount>
-              {status === 'on'
-                ? `Activées sur ${plural(deviceCount, 'appareil')}`
-                : `Activées sur ${plural(otherDevices, 'autre appareil')}`}
-            </DeviceCount>
-          ) : (
-            <span />
-          )}
+      {status === 'on' ? (
+        <Actions>
+          <Button
+            size="small"
+            startIcon={<SendOutlinedIcon />}
+            loading={testing}
+            loadingPosition="start"
+            onClick={() => void handleTest()}
+          >
+            Envoyer un test
+          </Button>
+        </Actions>
+      ) : null}
 
-          {status === 'on' && (
-            <Button
-              size="small"
-              startIcon={<SendOutlinedIcon />}
-              loading={testing}
-              loadingPosition="start"
-              onClick={() => void handleTest()}
-            >
-              Envoyer un test
-            </Button>
-          )}
+      {status === 'install' ? (
+        <Actions>
+          <Button size="small" variant="outlined" onClick={() => setInstallHelpOpen(true)}>
+            Voir comment
+          </Button>
+        </Actions>
+      ) : null}
 
-          {status === 'install' && (
-            <Button size="small" variant="outlined" onClick={() => setInstallHelpOpen(true)}>
-              Voir comment
-            </Button>
-          )}
-        </Footer>
-      )}
+      <PushDeviceList devices={settings?.pushDevices ?? []} currentDeviceId={currentDeviceId} />
 
       <InstallAppDialog
         open={installHelpOpen}

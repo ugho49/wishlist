@@ -1,9 +1,16 @@
-import { useQueryClient } from '@tanstack/react-query';
+import type { UserId } from '@wishlist/common';
+import type { RootState } from '../core/store';
+
+import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useSelector } from 'react-redux';
 import { match } from 'ts-pattern';
 
+import { PushPromptService } from '../core/services/push-prompt.service';
 import {
   fetchGql,
+  type NotificationSettingsQuery,
+  type PushDeviceFieldsFragment,
   RegisterPushSubscriptionDocument,
   type RegisterPushSubscriptionMutation,
   type RegisterPushSubscriptionMutationVariables,
@@ -11,6 +18,9 @@ import {
   SendTestPushNotificationDocument,
   type SendTestPushNotificationMutation,
   type SendTestPushNotificationMutationVariables,
+  SyncPushSubscriptionDocument,
+  type SyncPushSubscriptionMutation,
+  type SyncPushSubscriptionMutationVariables,
   UnregisterPushSubscriptionDocument,
   type UnregisterPushSubscriptionMutation,
   type UnregisterPushSubscriptionMutationVariables,
@@ -34,17 +44,25 @@ export type EnablePushOutcome = 'enabled' | 'denied' | 'dismissed';
 const NOTIFICATION_SETTINGS_QUERY_KEY = ['NotificationSettings'];
 const UNREGISTER_TIMEOUT_IN_MS = 2000;
 
-// The status is shared by every component of the page (mobile prompt, profile tab)
-let currentStatus: PushStatus = 'loading';
+type PushState = {
+  status: PushStatus;
+  /** The id the API gave this browser's subscription, known once registered or synced. */
+  deviceId?: string;
+};
+
+// The state is shared by every component of the page (mobile prompt, profile tab)
+let currentState: PushState = { status: 'loading' };
 const listeners = new Set<() => void>();
 // The endpoint already sent to the API during this page load
 let syncedEndpoint: string | undefined;
 
-function setStatus(status: PushStatus): void {
-  if (status === currentStatus) return;
-  currentStatus = status;
+function setState(state: PushState): void {
+  if (state.status === currentState.status && state.deviceId === currentState.deviceId) return;
+  currentState = state;
   for (const listener of listeners) listener();
 }
+
+const setStatus = (status: PushStatus) => setState({ status });
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
@@ -53,29 +71,69 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
-const getStatus = () => currentStatus;
+const getState = () => currentState;
 
 function isStandalone(): boolean {
   const displayModeMatches = window.matchMedia?.('(display-mode: standalone)').matches ?? false;
   return isStandaloneDisplay(displayModeMatches, (navigator as Navigator & { standalone?: boolean }).standalone);
 }
 
-async function registerSubscription(input: PushSubscriptionInput): Promise<void> {
+async function registerSubscription(input: PushSubscriptionInput): Promise<PushDeviceFieldsFragment> {
   const res = await fetchGql<RegisterPushSubscriptionMutation, RegisterPushSubscriptionMutationVariables>(
     RegisterPushSubscriptionDocument,
     { input },
   )();
 
-  match(res.registerPushSubscription)
-    .with({ __typename: 'VoidOutput' }, () => undefined)
+  return match(res.registerPushSubscription)
+    .with({ __typename: 'PushDevice' }, device => device)
     .with(rejectionPattern, rejection => {
       throw new Error(rejection.__typename);
     })
     .exhaustive();
 }
 
-/** Reads the status of this device and sends its subscription to the API once per page load. */
-async function refreshStatus(publicKey: string | null | undefined): Promise<void> {
+/** Undefined when the API no longer knows this browser for the user: removed from another device. */
+async function syncSubscription(input: PushSubscriptionInput): Promise<PushDeviceFieldsFragment | undefined> {
+  const res = await fetchGql<SyncPushSubscriptionMutation, SyncPushSubscriptionMutationVariables>(
+    SyncPushSubscriptionDocument,
+    { input },
+  )();
+
+  return match(res.syncPushSubscription)
+    .with({ __typename: 'PushDevice' }, device => device)
+    .with({ __typename: 'NotFoundRejection' }, () => undefined)
+    .with(rejectionPattern, rejection => {
+      throw new Error(rejection.__typename);
+    })
+    .exhaustive();
+}
+
+/** Shows the last opening the sync just saved, without fetching the settings again. */
+function putDevice(queryClient: QueryClient, device: PushDeviceFieldsFragment): void {
+  queryClient.setQueryData<NotificationSettingsQuery>(NOTIFICATION_SETTINGS_QUERY_KEY, old =>
+    old?.notificationSettings.__typename === 'NotificationSettings'
+      ? {
+          notificationSettings: {
+            ...old.notificationSettings,
+            pushDevices: old.notificationSettings.pushDevices.map(d => (d.id === device.id ? device : d)),
+          },
+        }
+      : old,
+  );
+}
+
+type RefreshContext = {
+  publicKey: string | null | undefined;
+  userId: UserId | undefined;
+  queryClient: QueryClient;
+};
+
+/**
+ * Reads the status of this device and syncs its subscription with the API once per page load. The sync
+ * never subscribes a browser: when the user removed this device from another one, the browser
+ * unsubscribes and push stays off here until the user turns it on again.
+ */
+async function refreshStatus({ publicKey, userId, queryClient }: RefreshContext): Promise<void> {
   const supported = isPushSupported();
   let subscription = supported && publicKey ? await getPushSubscription() : undefined;
 
@@ -94,16 +152,37 @@ async function refreshStatus(publicKey: string | null | undefined): Promise<void
     subscribed: subscription !== undefined,
   });
 
-  // Sent again on every visit: the API may have dropped it (expired, another account signed in meanwhile)
   const input = subscription ? toPushSubscriptionInput(subscription) : undefined;
-  if (status === 'on' && input && syncedEndpoint !== input.endpoint) {
-    syncedEndpoint = input.endpoint;
-    await registerSubscription(input).catch(() => {
-      syncedEndpoint = undefined;
-    });
+  if (status !== 'on' || !subscription || !input) {
+    setStatus(status);
+    return;
   }
 
-  setStatus(status);
+  if (syncedEndpoint === input.endpoint) {
+    setState({ status, deviceId: currentState.deviceId });
+    return;
+  }
+
+  syncedEndpoint = input.endpoint;
+  try {
+    const device = await syncSubscription(input);
+
+    if (device) {
+      putDevice(queryClient, device);
+      setState({ status, deviceId: device.id });
+      return;
+    }
+
+    // Removed from another device (or subscribed by another account): turned off here as well
+    await subscription.unsubscribe().catch(() => undefined);
+    syncedEndpoint = undefined;
+    if (userId) new PushPromptService(userId).markTurnedOff();
+    setStatus('off');
+  } catch {
+    // Offline or API down: still on, synced on the next visit
+    syncedEndpoint = undefined;
+    setState({ status, deviceId: currentState.deviceId });
+  }
 }
 
 /**
@@ -128,9 +207,12 @@ export async function forgetPushSubscription(): Promise<void> {
   setStatus('loading');
 }
 
+const mapState = (state: RootState) => state.auth.user?.id;
+
 export function usePushNotifications() {
   const queryClient = useQueryClient();
-  const status = useSyncExternalStore(subscribe, getStatus, getStatus);
+  const userId = useSelector(mapState);
+  const { status, deviceId } = useSyncExternalStore(subscribe, getState, getState);
   const [busy, setBusy] = useState(false);
   const { data, isSuccess } = useNotificationSettingsQuery(undefined, {
     select: d => d.notificationSettings,
@@ -139,10 +221,10 @@ export function usePushNotifications() {
   const publicKey = settings?.pushPublicKey;
 
   useEffect(() => {
-    if (isSuccess) void refreshStatus(publicKey);
-  }, [isSuccess, publicKey]);
+    if (isSuccess) void refreshStatus({ publicKey, userId, queryClient });
+  }, [isSuccess, publicKey, userId, queryClient]);
 
-  const refreshDeviceCount = useCallback(
+  const refreshDevices = useCallback(
     () => queryClient.invalidateQueries({ queryKey: NOTIFICATION_SETTINGS_QUERY_KEY }),
     [queryClient],
   );
@@ -189,10 +271,10 @@ export function usePushNotifications() {
       const input = toPushSubscriptionInput(subscription);
       if (!input) throw new Error('Incomplete push subscription');
 
-      await registerSubscription(input);
+      const device = await registerSubscription(input);
       syncedEndpoint = input.endpoint;
-      setStatus('on');
-      void refreshDeviceCount();
+      setState({ status: 'on', deviceId: device.id });
+      void refreshDevices();
       // A first notification right away: the user sees it works on this device
       void sendTest().catch(() => undefined);
 
@@ -200,7 +282,7 @@ export function usePushNotifications() {
     } finally {
       setBusy(false);
     }
-  }, [publicKey, refreshDeviceCount, sendTest]);
+  }, [publicKey, refreshDevices, sendTest]);
 
   const disable = useCallback(async (): Promise<void> => {
     setBusy(true);
@@ -217,14 +299,16 @@ export function usePushNotifications() {
 
       syncedEndpoint = undefined;
       setStatus('off');
-      void refreshDeviceCount();
+      void refreshDevices();
     } finally {
       setBusy(false);
     }
-  }, [refreshDeviceCount]);
+  }, [refreshDevices]);
 
   return {
     status,
+    /** The id of this browser among settings.pushDevices, while push is on here. */
+    currentDeviceId: deviceId,
     busy,
     settings,
     enable,

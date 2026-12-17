@@ -96,10 +96,11 @@ Nested containers are fine when they differ by semantics (`<section><ul>`), anim
 ## Push notifications
 
 - `public/sw.js` (plain service worker, also the PWA fetch handler) shows the `push` messages and opens their `url` on click
-- `usePushNotifications()` (`src/hooks/`) holds the device status shared by the page (`src/pwa/push-notifications.ts`: `unconfigured`, `install` on an iPhone browser tab, `unsupported`, `denied`, `off`, `on`), sends the subscription to the API again on every visit and enables, disables or tests push. `Notification.requestPermission()` must run straight from a tap (Safari)
+- `usePushNotifications()` (`src/hooks/`) holds the device status shared by the page (`src/pwa/push-notifications.ts`: `unconfigured`, `install` on an iPhone browser tab, `unsupported`, `denied`, `off`, `on`) and the id of this browser's subscription (`currentDeviceId`), and enables, disables or tests push. While push is on, each visit calls `syncPushSubscription` once: when the API answers `NotFoundRejection` (device removed from another one), the browser unsubscribes and push shows off. Only the "Activer" tap calls `registerPushSubscription`. `Notification.requestPermission()` must run straight from a tap (Safari)
 - `PushNotificationPrompt` asks on phones when the app opens (`AuthenticatedContainerOutlet`); "Plus tard" and turning push off are remembered per user on the device (`PushPromptService`)
 - The profile Notifications tab sets one channel per notification type (`ChannelPicker`), saved right away with an optimistic update; logout forgets the device (`forgetPushSubscription`)
-- Admin, read only: the « Push » column of the users list, and the user page's Notifications tab (`AdminUserNotifications`: subscribed devices, channel per notification). Channel labels and icons come from `CHANNEL_COPY` (`notification-copy.tsx`), shared with `ChannelPicker`
+- `PushDeviceList` (in `PushDeviceCard`) lists the user's devices with push on: « Cet appareil » for this browser (it keeps the switch), « Retirer » (`removePushDevice`) for the others. Names, details and order come from `push-device.ts`, shared with the admin
+- Admin, read only: the « Push » column of the users list, and the user page's Notifications tab (`AdminUserNotifications`: subscribed devices, channel per notification, no remove action). Channel labels and icons come from `CHANNEL_COPY` (`notification-copy.tsx`), shared with `ChannelPicker`
 
 ## Tests
 

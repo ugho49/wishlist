@@ -1,6 +1,8 @@
 import type { RequestApp } from '@wishlist/api-test-utils';
 
 import { Fixtures, useTestApp } from '@wishlist/api-test-utils';
+import { uuid } from '@wishlist/common';
+import { DateTime } from 'luxon';
 
 import { NotificationChannel } from '../../domain/notification-channel.enum';
 import { NotificationType } from '../../domain/notification-type.enum';
@@ -11,6 +13,10 @@ const ENDPOINT = 'https://fcm.googleapis.com/fcm/send/device-1';
 const OTHER_ENDPOINT = 'https://web.push.apple.com/device-2';
 const P256DH = 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM';
 const AUTH = 'tBHItJI5svbpez7KI4CCXg';
+const IPHONE_UA =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+const CHROME_MAC_UA =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 describe('NotificationResolver (GraphQL)', () => {
   const { getRequest, getFixtures, expectTable, waitForPushes } = useTestApp();
@@ -39,6 +45,16 @@ describe('NotificationResolver (GraphQL)', () => {
             }
             pushPublicKey
             pushDeviceCount
+            pushDevices {
+              id
+              service
+              device {
+                browser
+                os
+                type
+                label
+              }
+            }
           }
         }
       }
@@ -65,10 +81,11 @@ describe('NotificationResolver (GraphQL)', () => {
         ],
         pushPublicKey: process.env.VAPID_PUBLIC_KEY,
         pushDeviceCount: 0,
+        pushDevices: [],
       });
     });
 
-    it('should return the stored channels and count only the current user devices', async () => {
+    it('should return the stored channels and only the current user devices', async () => {
       const otherUserId = await insertOtherUser();
       await fixtures.insertNotificationPreference({
         userId: currentUserId,
@@ -85,13 +102,24 @@ describe('NotificationResolver (GraphQL)', () => {
         type: NotificationType.ADDED_TO_EVENT,
         channel: NotificationChannel.EMAIL,
       });
-      await fixtures.insertPushSubscription({ userId: currentUserId, endpoint: ENDPOINT });
-      await fixtures.insertPushSubscription({ userId: otherUserId, endpoint: OTHER_ENDPOINT });
+      const deviceId = await fixtures.insertPushSubscription({
+        userId: currentUserId,
+        endpoint: ENDPOINT,
+        userAgent: CHROME_MAC_UA,
+      });
+      await fixtures.insertPushSubscription({ userId: otherUserId, endpoint: OTHER_ENDPOINT, userAgent: IPHONE_UA });
 
       const res = await request.post(GRAPHQL_PATH).send({ query }).expect(200);
 
       const settings = res.body.data.notificationSettings;
       expect(settings.pushDeviceCount).toBe(1);
+      expect(settings.pushDevices).toEqual([
+        {
+          id: deviceId,
+          service: 'GOOGLE',
+          device: { browser: 'Chrome', os: 'macOS', type: 'DESKTOP', label: 'Apple Macintosh' },
+        },
+      ]);
       expect(settings.preferences).toEqual(
         expect.arrayContaining([
           { type: 'ADDED_TO_EVENT', channel: 'EMAIL_AND_PUSH', canBeDisabled: false },
@@ -172,6 +200,15 @@ describe('NotificationResolver (GraphQL)', () => {
       mutation RegisterPushSubscription($input: RegisterPushSubscriptionInput!) {
         registerPushSubscription(input: $input) {
           __typename
+          ... on PushDevice {
+            id
+            device {
+              browser
+              os
+              type
+              label
+            }
+          }
           ... on ValidationRejection {
             errors {
               field
@@ -182,13 +219,13 @@ describe('NotificationResolver (GraphQL)', () => {
       }
     `;
 
-    const register = (req: RequestApp, input: Record<string, string>) =>
-      req.post(GRAPHQL_PATH).send({ query: mutation, variables: { input } }).expect(200);
+    const register = (req: RequestApp, input: Record<string, string>, userAgent = IPHONE_UA) =>
+      req.post(GRAPHQL_PATH).set('User-Agent', userAgent).send({ query: mutation, variables: { input } }).expect(200);
 
     it('should not succeed when not authenticated', async () => {
       const res = await register(await getRequest(), { endpoint: ENDPOINT, p256dh: P256DH, auth: AUTH });
 
-      expect(res.body.data?.registerPushSubscription?.__typename).not.toBe('VoidOutput');
+      expect(res.body.data?.registerPushSubscription?.__typename).not.toBe('PushDevice');
       await expectTable(Fixtures.PUSH_SUBSCRIPTION_TABLE).hasNumberOfRows(0);
     });
 
@@ -204,12 +241,35 @@ describe('NotificationResolver (GraphQL)', () => {
       await expectTable(Fixtures.PUSH_SUBSCRIPTION_TABLE).hasNumberOfRows(0);
     });
 
-    it('should subscribe the browser, then renew its keys without a second row', async () => {
-      const res = await register(request, { endpoint: ENDPOINT, p256dh: 'old-key', auth: 'old-auth' });
-      expect(res.body.data.registerPushSubscription.__typename).toBe('VoidOutput');
+    it('should subscribe the browser with the device of the request user agent', async () => {
+      const res = await register(request, { endpoint: ENDPOINT, p256dh: P256DH, auth: AUTH });
 
-      await register(request, { endpoint: ENDPOINT, p256dh: P256DH, auth: AUTH });
+      const device = res.body.data.registerPushSubscription;
+      expect(device).toEqual({
+        __typename: 'PushDevice',
+        id: expect.any(String),
+        device: { browser: 'Mobile Safari', os: 'iOS', type: 'MOBILE', label: 'Apple iPhone' },
+      });
+      await expectTable(Fixtures.PUSH_SUBSCRIPTION_TABLE).hasNumberOfRows(1).row(0).toMatchObject({
+        id: device.id,
+        user_id: currentUserId,
+        endpoint: ENDPOINT,
+        user_agent: IPHONE_UA,
+        browser: 'Mobile Safari',
+        os: 'iOS',
+        device_type: 'mobile',
+        vendor: 'Apple',
+        model: 'iPhone',
+        label: 'Apple iPhone',
+      });
+    });
 
+    it('should renew the keys of a browser subscribed again, without a second row', async () => {
+      const first = await register(request, { endpoint: ENDPOINT, p256dh: 'old-key', auth: 'old-auth' });
+
+      const second = await register(request, { endpoint: ENDPOINT, p256dh: P256DH, auth: AUTH });
+
+      expect(second.body.data.registerPushSubscription.id).toBe(first.body.data.registerPushSubscription.id);
       await expectTable(Fixtures.PUSH_SUBSCRIPTION_TABLE)
         .hasNumberOfRows(1)
         .row(0)
@@ -226,6 +286,102 @@ describe('NotificationResolver (GraphQL)', () => {
         .hasNumberOfRows(1)
         .row(0)
         .toMatchObject({ user_id: currentUserId, endpoint: ENDPOINT });
+    });
+  });
+
+  describe('Mutation syncPushSubscription', () => {
+    const mutation = /* GraphQL */ `
+      mutation SyncPushSubscription($input: SyncPushSubscriptionInput!) {
+        syncPushSubscription(input: $input) {
+          __typename
+          ... on PushDevice {
+            id
+            device {
+              browser
+              label
+            }
+            updatedAt
+          }
+        }
+      }
+    `;
+
+    const sync = (req: RequestApp, input: Record<string, string>) =>
+      req
+        .post(GRAPHQL_PATH)
+        .set('User-Agent', CHROME_MAC_UA)
+        .send({ query: mutation, variables: { input } })
+        .expect(200);
+
+    it('should not succeed when not authenticated', async () => {
+      await fixtures.insertPushSubscription({ userId: currentUserId, endpoint: ENDPOINT, p256dh: 'old-key' });
+
+      const res = await sync(await getRequest(), { endpoint: ENDPOINT, p256dh: P256DH, auth: AUTH });
+
+      expect(res.body.data?.syncPushSubscription?.__typename).not.toBe('PushDevice');
+      await expectTable(Fixtures.PUSH_SUBSCRIPTION_TABLE)
+        .hasNumberOfRows(1)
+        .row(0)
+        .toMatchObject({ p256dh: 'old-key' });
+    });
+
+    it.each([
+      { case: 'an http endpoint', input: { endpoint: 'http://push.example.com/1', p256dh: P256DH, auth: AUTH } },
+      { case: 'a key that is not base64url', input: { endpoint: ENDPOINT, p256dh: 'abc+/def', auth: AUTH } },
+    ])('should reject $case', async ({ input }) => {
+      const res = await sync(request, input);
+
+      expect(res.body.data.syncPushSubscription.__typename).toBe('ValidationRejection');
+    });
+
+    it('should not subscribe an unknown browser', async () => {
+      const res = await sync(request, { endpoint: ENDPOINT, p256dh: P256DH, auth: AUTH });
+
+      expect(res.body.data.syncPushSubscription.__typename).toBe('NotFoundRejection');
+      await expectTable(Fixtures.PUSH_SUBSCRIPTION_TABLE).hasNumberOfRows(0);
+    });
+
+    it('should leave a browser subscribed by another account to that account', async () => {
+      const otherUserId = await insertOtherUser();
+      await fixtures.insertPushSubscription({ userId: otherUserId, endpoint: ENDPOINT, p256dh: 'old-key' });
+
+      const res = await sync(request, { endpoint: ENDPOINT, p256dh: P256DH, auth: AUTH });
+
+      expect(res.body.data.syncPushSubscription.__typename).toBe('NotFoundRejection');
+      await expectTable(Fixtures.PUSH_SUBSCRIPTION_TABLE)
+        .hasNumberOfRows(1)
+        .row(0)
+        .toMatchObject({ user_id: otherUserId, p256dh: 'old-key' });
+    });
+
+    it('should refresh the keys, the device and the last visit of the user browser', async () => {
+      const lastVisit = DateTime.now().minus({ days: 3 }).toJSDate();
+      const deviceId = await fixtures.insertPushSubscription({
+        userId: currentUserId,
+        endpoint: ENDPOINT,
+        p256dh: 'old-key',
+        userAgent: IPHONE_UA,
+        updatedAt: lastVisit,
+      });
+
+      const res = await sync(request, { endpoint: ENDPOINT, p256dh: P256DH, auth: AUTH });
+
+      const device = res.body.data.syncPushSubscription;
+      expect(device).toMatchObject({
+        __typename: 'PushDevice',
+        id: deviceId,
+        device: { browser: 'Chrome', label: 'Apple Macintosh' },
+      });
+      expect(new Date(device.updatedAt).getTime()).toBeGreaterThan(lastVisit.getTime());
+      await expectTable(Fixtures.PUSH_SUBSCRIPTION_TABLE).hasNumberOfRows(1).row(0).toMatchObject({
+        id: deviceId,
+        user_id: currentUserId,
+        p256dh: P256DH,
+        auth: AUTH,
+        user_agent: CHROME_MAC_UA,
+        browser: 'Chrome',
+        device_type: 'desktop',
+      });
     });
   });
 
@@ -267,6 +423,63 @@ describe('NotificationResolver (GraphQL)', () => {
         .hasNumberOfRows(1)
         .row(0)
         .toMatchObject({ user_id: otherUserId, endpoint: OTHER_ENDPOINT });
+    });
+  });
+
+  describe('Mutation removePushDevice', () => {
+    const mutation = /* GraphQL */ `
+      mutation RemovePushDevice($input: RemovePushDeviceInput!) {
+        removePushDevice(input: $input) {
+          __typename
+        }
+      }
+    `;
+
+    const remove = (req: RequestApp, id: string) =>
+      req
+        .post(GRAPHQL_PATH)
+        .send({ query: mutation, variables: { input: { id } } })
+        .expect(200);
+
+    it('should not succeed when not authenticated', async () => {
+      const deviceId = await fixtures.insertPushSubscription({ userId: currentUserId, endpoint: ENDPOINT });
+
+      const res = await remove(await getRequest(), deviceId);
+
+      expect(res.body.data?.removePushDevice?.__typename).not.toBe('VoidOutput');
+      await expectTable(Fixtures.PUSH_SUBSCRIPTION_TABLE).hasNumberOfRows(1);
+    });
+
+    it('should reject an id that is not a UUID', async () => {
+      const res = await remove(request, 'not-a-uuid');
+
+      expect(res.body.data.removePushDevice.__typename).toBe('ValidationRejection');
+    });
+
+    it.each([
+      { case: 'an unknown device', owner: 'nobody' },
+      { case: 'the device of another user', owner: 'other' },
+    ])('should answer not found for $case', async ({ owner }) => {
+      const otherUserId = await insertOtherUser();
+      const otherDeviceId = await fixtures.insertPushSubscription({ userId: otherUserId, endpoint: OTHER_ENDPOINT });
+
+      const res = await remove(request, owner === 'other' ? otherDeviceId : uuid());
+
+      expect(res.body.data.removePushDevice.__typename).toBe('NotFoundRejection');
+      await expectTable(Fixtures.PUSH_SUBSCRIPTION_TABLE)
+        .hasNumberOfRows(1)
+        .row(0)
+        .toMatchObject({ id: otherDeviceId });
+    });
+
+    it('should remove one device of the user and keep the others', async () => {
+      const phoneId = await fixtures.insertPushSubscription({ userId: currentUserId, endpoint: ENDPOINT });
+      const laptopId = await fixtures.insertPushSubscription({ userId: currentUserId, endpoint: OTHER_ENDPOINT });
+
+      const res = await remove(request, phoneId);
+
+      expect(res.body.data.removePushDevice.__typename).toBe('VoidOutput');
+      await expectTable(Fixtures.PUSH_SUBSCRIPTION_TABLE).hasNumberOfRows(1).row(0).toMatchObject({ id: laptopId });
     });
   });
 

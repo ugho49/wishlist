@@ -60,9 +60,13 @@ type NotificationSettings {
   """
   pushPublicKey: String
   """
+  The current user's browsers subscribed to push, oldest first
+  """
+  pushDevices: [PushDevice!]!
+  """
   Number of the current user's browsers subscribed to push
   """
-  pushDeviceCount: Int!
+  pushDeviceCount: Int! @deprecated(reason: "Use pushDevices")
 }
 
 """
@@ -89,17 +93,22 @@ enum PushService {
 }
 
 """
-A browser subscribed to the push notifications of a user, as the admins see it (no endpoint nor keys)
+A browser subscribed to the push notifications of a user, as the user and the admins see it: the
+endpoint and the keys stay on the server
 """
 type PushDevice {
   id: PushSubscriptionId!
   service: PushService!
   """
+  Read from the user agent of the browser, like the device of a session
+  """
+  device: UserSessionDevice!
+  """
   When push was turned on in this browser
   """
   createdAt: String!
   """
-  Last time the app sent the subscription again: it does once per visit while push is on
+  Last visit of the app in this browser: it syncs the subscription once per visit while push is on
   """
   updatedAt: String!
 }
@@ -118,8 +127,21 @@ input RegisterPushSubscriptionInput {
   auth: String!
 }
 
+"""
+The subscription of a browser that still has push on, sent again on each visit
+"""
+input SyncPushSubscriptionInput {
+  endpoint: String!
+  p256dh: String!
+  auth: String!
+}
+
 input UnregisterPushSubscriptionInput {
   endpoint: String!
+}
+
+input RemovePushDeviceInput {
+  id: PushSubscriptionId!
 }
 
 input SendTestPushNotificationInput {
@@ -141,9 +163,17 @@ union UpdateNotificationPreferenceResult =
   | InternalErrorRejection
 
 union RegisterPushSubscriptionResult =
-  | VoidOutput
+  | PushDevice
   | ValidationRejection
   | BusinessRuleRejection
+  | UnauthorizedRejection
+  | ForbiddenRejection
+  | InternalErrorRejection
+
+union SyncPushSubscriptionResult =
+  | PushDevice
+  | ValidationRejection
+  | NotFoundRejection
   | UnauthorizedRejection
   | ForbiddenRejection
   | InternalErrorRejection
@@ -151,6 +181,14 @@ union RegisterPushSubscriptionResult =
 union UnregisterPushSubscriptionResult =
   | VoidOutput
   | ValidationRejection
+  | UnauthorizedRejection
+  | ForbiddenRejection
+  | InternalErrorRejection
+
+union RemovePushDeviceResult =
+  | VoidOutput
+  | ValidationRejection
+  | NotFoundRejection
   | UnauthorizedRejection
   | ForbiddenRejection
   | InternalErrorRejection
@@ -171,9 +209,23 @@ extend type Query {
 extend type Mutation {
   updateNotificationPreference(input: UpdateNotificationPreferenceInput!): UpdateNotificationPreferenceResult!
   """
-  Subscribes the current browser to push; send it again on every visit (keys and account may change)
+  Subscribes the current browser to push when the user turns it on; moves it to the current user when
+  another account subscribed it before. The device is read from the request's user agent
   """
   registerPushSubscription(input: RegisterPushSubscriptionInput!): RegisterPushSubscriptionResult!
+  """
+  Sent on each visit while push is on: refreshes the keys and the device of a browser the current user
+  subscribed, never subscribes one. NotFoundRejection when the device was removed or dropped: the
+  browser unsubscribes then
+  """
+  syncPushSubscription(input: SyncPushSubscriptionInput!): SyncPushSubscriptionResult!
+  """
+  Turns push off in the current browser
+  """
   unregisterPushSubscription(input: UnregisterPushSubscriptionInput!): UnregisterPushSubscriptionResult!
+  """
+  Turns push off for one of the current user's devices, from any other one
+  """
+  removePushDevice(input: RemovePushDeviceInput!): RemovePushDeviceResult!
   sendTestPushNotification(input: SendTestPushNotificationInput!): SendTestPushNotificationResult!
 }

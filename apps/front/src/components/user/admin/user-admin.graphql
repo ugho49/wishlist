@@ -66,10 +66,7 @@ query AdminUserDetail($userId: UserId!) {
         current
       }
       pushDevices {
-        id
-        service
-        createdAt
-        updatedAt
+        ...PushDeviceFields
       }
       notificationPreferences {
         type

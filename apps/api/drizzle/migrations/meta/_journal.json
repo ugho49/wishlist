@@ -183,6 +183,13 @@
       "when": 1797455096873,
       "tag": "0025_add-notification-preferences-and-push-subscriptions",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797510848110,
+      "tag": "0026_add-push-subscription-device",
+      "breakpoints": true
     }
   ]
 }

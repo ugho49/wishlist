@@ -504,13 +504,15 @@ export type SetItemsPurchasedMutation = { setItemsPurchased:
     | { __typename: 'ValidationRejection' }
    };
 
+export type PushDeviceFieldsFragment = { id: Ids["PushSubscriptionId"], service: Types.PushService, createdAt: string, updatedAt: string, device: { browser: string, browserVersion: string | null, os: string, osVersion: string | null, type: Types.UserSessionDeviceType, vendor: string | null, model: string | null, label: string } };
+
 export type NotificationSettingsQueryVariables = Exact<{ [key: string]: never; }>;
 
 
 export type NotificationSettingsQuery = { notificationSettings:
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
-    | { __typename: 'NotificationSettings', pushPublicKey: string | null, pushDeviceCount: number, preferences: Array<{ type: Types.NotificationType, channel: Types.NotificationChannel, canBeDisabled: boolean }> }
+    | { __typename: 'NotificationSettings', pushPublicKey: string | null, preferences: Array<{ type: Types.NotificationType, channel: Types.NotificationChannel, canBeDisabled: boolean }>, pushDevices: Array<{ id: Ids["PushSubscriptionId"], service: Types.PushService, createdAt: string, updatedAt: string, device: { browser: string, browserVersion: string | null, os: string, osVersion: string | null, type: Types.UserSessionDeviceType, vendor: string | null, model: string | null, label: string } }> }
     | { __typename: 'UnauthorizedRejection' }
    };
 
@@ -537,9 +539,23 @@ export type RegisterPushSubscriptionMutation = { registerPushSubscription:
     | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'PushDevice', id: Ids["PushSubscriptionId"], service: Types.PushService, createdAt: string, updatedAt: string, device: { browser: string, browserVersion: string | null, os: string, osVersion: string | null, type: Types.UserSessionDeviceType, vendor: string | null, model: string | null, label: string } }
     | { __typename: 'UnauthorizedRejection' }
     | { __typename: 'ValidationRejection' }
-    | { __typename: 'VoidOutput' }
+   };
+
+export type SyncPushSubscriptionMutationVariables = Exact<{
+  input: Types.SyncPushSubscriptionInput;
+}>;
+
+
+export type SyncPushSubscriptionMutation = { syncPushSubscription:
+    | { __typename: 'ForbiddenRejection' }
+    | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotFoundRejection' }
+    | { __typename: 'PushDevice', id: Ids["PushSubscriptionId"], service: Types.PushService, createdAt: string, updatedAt: string, device: { browser: string, browserVersion: string | null, os: string, osVersion: string | null, type: Types.UserSessionDeviceType, vendor: string | null, model: string | null, label: string } }
+    | { __typename: 'UnauthorizedRejection' }
+    | { __typename: 'ValidationRejection' }
    };
 
 export type UnregisterPushSubscriptionMutationVariables = Exact<{
@@ -550,6 +566,20 @@ export type UnregisterPushSubscriptionMutationVariables = Exact<{
 export type UnregisterPushSubscriptionMutation = { unregisterPushSubscription:
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'UnauthorizedRejection' }
+    | { __typename: 'ValidationRejection' }
+    | { __typename: 'VoidOutput' }
+   };
+
+export type RemovePushDeviceMutationVariables = Exact<{
+  input: Types.RemovePushDeviceInput;
+}>;
+
+
+export type RemovePushDeviceMutation = { removePushDevice:
+    | { __typename: 'ForbiddenRejection' }
+    | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotFoundRejection' }
     | { __typename: 'UnauthorizedRejection' }
     | { __typename: 'ValidationRejection' }
     | { __typename: 'VoidOutput' }
@@ -784,7 +814,7 @@ export type AdminUserDetailQuery = { adminUser:
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'UnauthorizedRejection' }
-    | { __typename: 'UserFull', id: Ids["UserId"], firstName: string, lastName: string, email: string, birthday: string | null, signupSource: Types.SignupSource | null, signupSourceDetail: string | null, pictureUrl: string | null, isEnabled: boolean, authorities: Array<Types.UserAuthorities>, createdAt: string, accounts: Array<{ id: Ids["UserAccountId"], provider: Types.UserAccountProvider, email: string, pictureUrl: string | null, createdAt: string }>, sessions: Array<{ id: Ids["UserSessionId"], ip: string | null, createdAt: string, lastUsedAt: string, expiresAt: string, current: boolean, device: { browser: string, browserVersion: string | null, os: string, osVersion: string | null, type: Types.UserSessionDeviceType, label: string } }>, pushDevices: Array<{ id: Ids["PushSubscriptionId"], service: Types.PushService, createdAt: string, updatedAt: string }>, notificationPreferences: Array<{ type: Types.NotificationType, channel: Types.NotificationChannel, canBeDisabled: boolean }> }
+    | { __typename: 'UserFull', id: Ids["UserId"], firstName: string, lastName: string, email: string, birthday: string | null, signupSource: Types.SignupSource | null, signupSourceDetail: string | null, pictureUrl: string | null, isEnabled: boolean, authorities: Array<Types.UserAuthorities>, createdAt: string, accounts: Array<{ id: Ids["UserAccountId"], provider: Types.UserAccountProvider, email: string, pictureUrl: string | null, createdAt: string }>, sessions: Array<{ id: Ids["UserSessionId"], ip: string | null, createdAt: string, lastUsedAt: string, expiresAt: string, current: boolean, device: { browser: string, browserVersion: string | null, os: string, osVersion: string | null, type: Types.UserSessionDeviceType, label: string } }>, pushDevices: Array<{ id: Ids["PushSubscriptionId"], service: Types.PushService, createdAt: string, updatedAt: string, device: { browser: string, browserVersion: string | null, os: string, osVersion: string | null, type: Types.UserSessionDeviceType, vendor: string | null, model: string | null, label: string } }>, notificationPreferences: Array<{ type: Types.NotificationType, channel: Types.NotificationChannel, canBeDisabled: boolean }> }
     | { __typename: 'ValidationRejection' }
    };
 
@@ -1319,6 +1349,24 @@ export class TypedDocumentString<TResult, TVariables>
     return this.value;
   }
 }
+export const PushDeviceFieldsFragmentDoc = new TypedDocumentString(`
+    fragment PushDeviceFields on PushDevice {
+  id
+  service
+  device {
+    browser
+    browserVersion
+    os
+    osVersion
+    type
+    vendor
+    model
+    label
+  }
+  createdAt
+  updatedAt
+}
+    `, {"fragmentName":"PushDeviceFields"});
 export const SecretSantaUserItemFragmentDoc = new TypedDocumentString(`
     fragment SecretSantaUserItem on SecretSantaUser {
   id
@@ -2749,11 +2797,28 @@ export const NotificationSettingsDocument = new TypedDocumentString(`
         canBeDisabled
       }
       pushPublicKey
-      pushDeviceCount
+      pushDevices {
+        ...PushDeviceFields
+      }
     }
   }
 }
-    `);
+    fragment PushDeviceFields on PushDevice {
+  id
+  service
+  device {
+    browser
+    browserVersion
+    os
+    osVersion
+    type
+    vendor
+    model
+    label
+  }
+  createdAt
+  updatedAt
+}`);
 
 export const useNotificationSettingsQuery = <
       TData = NotificationSettingsQuery,
@@ -2805,12 +2870,30 @@ export const RegisterPushSubscriptionDocument = new TypedDocumentString(`
     mutation RegisterPushSubscription($input: RegisterPushSubscriptionInput!) {
   registerPushSubscription(input: $input) {
     __typename
+    ... on PushDevice {
+      ...PushDeviceFields
+    }
     ... on BusinessRuleRejection {
       code
     }
   }
 }
-    `);
+    fragment PushDeviceFields on PushDevice {
+  id
+  service
+  device {
+    browser
+    browserVersion
+    os
+    osVersion
+    type
+    vendor
+    model
+    label
+  }
+  createdAt
+  updatedAt
+}`);
 
 export const useRegisterPushSubscriptionMutation = <
       TError = unknown,
@@ -2821,6 +2904,45 @@ export const useRegisterPushSubscriptionMutation = <
       {
     mutationKey: ['RegisterPushSubscription'],
     mutationFn: (variables?: RegisterPushSubscriptionMutationVariables) => fetchGql<RegisterPushSubscriptionMutation, RegisterPushSubscriptionMutationVariables>(RegisterPushSubscriptionDocument, variables)(),
+    ...options
+  }
+    )};
+
+export const SyncPushSubscriptionDocument = new TypedDocumentString(`
+    mutation SyncPushSubscription($input: SyncPushSubscriptionInput!) {
+  syncPushSubscription(input: $input) {
+    __typename
+    ... on PushDevice {
+      ...PushDeviceFields
+    }
+  }
+}
+    fragment PushDeviceFields on PushDevice {
+  id
+  service
+  device {
+    browser
+    browserVersion
+    os
+    osVersion
+    type
+    vendor
+    model
+    label
+  }
+  createdAt
+  updatedAt
+}`);
+
+export const useSyncPushSubscriptionMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<SyncPushSubscriptionMutation, TError, SyncPushSubscriptionMutationVariables, TContext>) => {
+    
+    return useMutation<SyncPushSubscriptionMutation, TError, SyncPushSubscriptionMutationVariables, TContext>(
+      {
+    mutationKey: ['SyncPushSubscription'],
+    mutationFn: (variables?: SyncPushSubscriptionMutationVariables) => fetchGql<SyncPushSubscriptionMutation, SyncPushSubscriptionMutationVariables>(SyncPushSubscriptionDocument, variables)(),
     ...options
   }
     )};
@@ -2842,6 +2964,27 @@ export const useUnregisterPushSubscriptionMutation = <
       {
     mutationKey: ['UnregisterPushSubscription'],
     mutationFn: (variables?: UnregisterPushSubscriptionMutationVariables) => fetchGql<UnregisterPushSubscriptionMutation, UnregisterPushSubscriptionMutationVariables>(UnregisterPushSubscriptionDocument, variables)(),
+    ...options
+  }
+    )};
+
+export const RemovePushDeviceDocument = new TypedDocumentString(`
+    mutation RemovePushDevice($input: RemovePushDeviceInput!) {
+  removePushDevice(input: $input) {
+    __typename
+  }
+}
+    `);
+
+export const useRemovePushDeviceMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<RemovePushDeviceMutation, TError, RemovePushDeviceMutationVariables, TContext>) => {
+    
+    return useMutation<RemovePushDeviceMutation, TError, RemovePushDeviceMutationVariables, TContext>(
+      {
+    mutationKey: ['RemovePushDevice'],
+    mutationFn: (variables?: RemovePushDeviceMutationVariables) => fetchGql<RemovePushDeviceMutation, RemovePushDeviceMutationVariables>(RemovePushDeviceDocument, variables)(),
     ...options
   }
     )};
@@ -3504,10 +3647,7 @@ export const AdminUserDetailDocument = new TypedDocumentString(`
         current
       }
       pushDevices {
-        id
-        service
-        createdAt
-        updatedAt
+        ...PushDeviceFields
       }
       notificationPreferences {
         type
@@ -3517,7 +3657,22 @@ export const AdminUserDetailDocument = new TypedDocumentString(`
     }
   }
 }
-    `);
+    fragment PushDeviceFields on PushDevice {
+  id
+  service
+  device {
+    browser
+    browserVersion
+    os
+    osVersion
+    type
+    vendor
+    model
+    label
+  }
+  createdAt
+  updatedAt
+}`);
 
 export const useAdminUserDetailQuery = <
       TData = AdminUserDetailQuery,

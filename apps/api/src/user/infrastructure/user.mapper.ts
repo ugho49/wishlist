@@ -21,6 +21,7 @@ import { Authorities } from '../domain/authorities.enum';
 import { SignupSource } from '../domain/signup-source.enum';
 import { UserAccountProvider } from '../domain/user-account-provider.enum';
 import { UserSessionDeviceType } from '../domain/user-session-device-type.enum';
+import { type ParsedSessionDevice } from './user-agent.parser';
 
 function toGqlSignupSource(source: SignupSource): GqlSignupSource {
   return match(source)
@@ -97,8 +98,9 @@ function toGqlUserAccount(account: UserAccount): GqlUserAccount {
   };
 }
 
-function toGqlUserSessionDevice(session: UserSession): GqlUserSessionDevice {
-  const type = match(session.deviceType)
+/** A device read from a user agent: the browser of a session or of a push subscription. */
+function toGqlUserSessionDevice(device: ParsedSessionDevice): GqlUserSessionDevice {
+  const type = match(device.type)
     .with(UserSessionDeviceType.MOBILE, () => GqlUserSessionDeviceType.Mobile)
     .with(UserSessionDeviceType.TABLET, () => GqlUserSessionDeviceType.Tablet)
     .with(UserSessionDeviceType.DESKTOP, () => GqlUserSessionDeviceType.Desktop)
@@ -107,14 +109,14 @@ function toGqlUserSessionDevice(session: UserSession): GqlUserSessionDevice {
 
   return {
     __typename: 'UserSessionDevice',
-    browser: session.browser,
-    browserVersion: session.browserVersion,
-    os: session.os,
-    osVersion: session.osVersion,
+    browser: device.browser,
+    browserVersion: device.browserVersion,
+    os: device.os,
+    osVersion: device.osVersion,
     type,
-    vendor: session.vendor,
-    model: session.model,
-    label: session.label,
+    vendor: device.vendor,
+    model: device.model,
+    label: device.label,
   };
 }
 
@@ -123,7 +125,16 @@ function toGqlUserSession(session: UserSession): GqlUserSession {
     __typename: 'UserSession',
     id: session.id,
     ip: session.ip,
-    device: toGqlUserSessionDevice(session),
+    device: toGqlUserSessionDevice({
+      browser: session.browser,
+      browserVersion: session.browserVersion,
+      os: session.os,
+      osVersion: session.osVersion,
+      type: session.deviceType,
+      vendor: session.vendor,
+      model: session.model,
+      label: session.label,
+    }),
     createdAt: session.createdAt.toISOString(),
     lastUsedAt: session.lastUsedAt.toISOString(),
     expiresAt: session.expiresAt.toISOString(),
@@ -136,4 +147,5 @@ export const userMapper = {
   toGqlUserFull,
   toGqlUserAccount,
   toGqlUserSession,
+  toGqlUserSessionDevice,
 };
