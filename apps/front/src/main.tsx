@@ -1,13 +1,9 @@
-import { ThemeProvider } from '@mui/material';
-import { LocalizationProvider } from '@mui/x-date-pickers';
-import { AdapterLuxon } from '@mui/x-date-pickers/AdapterLuxon';
 import { TanStackDevtools } from '@tanstack/react-devtools';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtoolsPanel } from '@tanstack/react-query-devtools';
 import { RouterProvider } from '@tanstack/react-router';
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools';
 import { LDProvider } from 'launchdarkly-react-client-sdk';
-import { type PropsWithChildren, useMemo } from 'react';
 import * as ReactDOM from 'react-dom/client';
 import { HelmetProvider } from 'react-helmet-async';
 import { Toaster } from 'react-hot-toast';
@@ -17,15 +13,7 @@ import { store } from './core/store';
 import { environment } from './environment';
 import { startPwa } from './pwa/pwa-install';
 import { router } from './router';
-import { createMuiTheme } from './theme';
-import { AppThemeProvider, useAppTheme } from './theme/ThemeProvider';
-
-const MuiTheme = ({ children }: PropsWithChildren) => {
-  const { theme } = useAppTheme();
-  const muiTheme = useMemo(() => createMuiTheme(theme), [theme]);
-
-  return <ThemeProvider theme={muiTheme}>{children}</ThemeProvider>;
-};
+import { AppThemeProvider } from './theme/ThemeProvider';
 
 function main() {
   const needRedirect =
@@ -80,25 +68,21 @@ function main() {
         <QueryClientProvider client={queryClient}>
           <ReduxProvider store={store}>
             <AppThemeProvider>
-              <MuiTheme>
-                <LocalizationProvider dateAdapter={AdapterLuxon} adapterLocale="fr">
-                  <RouterProvider router={router} context={{ queryClient }} />
-                  <TanStackDevtools
-                    plugins={[
-                      {
-                        name: 'TanStack Query',
-                        render: <ReactQueryDevtoolsPanel client={queryClient} />,
-                        defaultOpen: true,
-                      },
-                      {
-                        name: 'TanStack Router',
-                        render: <TanStackRouterDevtoolsPanel router={router} />,
-                        defaultOpen: false,
-                      },
-                    ]}
-                  />
-                </LocalizationProvider>
-              </MuiTheme>
+              <RouterProvider router={router} context={{ queryClient }} />
+              <TanStackDevtools
+                plugins={[
+                  {
+                    name: 'TanStack Query',
+                    render: <ReactQueryDevtoolsPanel client={queryClient} />,
+                    defaultOpen: true,
+                  },
+                  {
+                    name: 'TanStack Router',
+                    render: <TanStackRouterDevtoolsPanel router={router} />,
+                    defaultOpen: false,
+                  },
+                ]}
+              />
             </AppThemeProvider>
           </ReduxProvider>
         </QueryClientProvider>
