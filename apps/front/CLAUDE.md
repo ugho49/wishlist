@@ -1,6 +1,6 @@
 # Frontend (`apps/front`)
 
-React app (Vite, MUI, TanStack Router). Server data comes from GraphQL; REST is only used for the four multipart uploads.
+React app (Vite, Tailwind CSS, TanStack Router). Server data comes from GraphQL; REST is only used for the four multipart uploads.
 
 ## Running
 
@@ -11,8 +11,8 @@ React app (Vite, MUI, TanStack Router). Server data comes from GraphQL; REST is 
 
 - **Server state**: React Query via GraphQL codegen (`typescript-react-query`) from colocated `*.graphql` documents
 - **Client state**: Redux Toolkit (auth token, profile, drawer — not API resources)
-- **UI**: Material-UI with custom theming
-- **Styling**: Prefer `styled()` over `sx` for reusable styles
+- **UI**: own components in `src/components/ui`, in the shadcn/ui style: Radix primitives styled with Tailwind
+- **Styling**: Tailwind CSS v4, colors and breakpoints set in `src/styles.css`
 - **Routing**: TanStack Router, file-based, type-safe
 - **Forms**: React Hook Form + Zod
 - **Build**: Vite + SWC, SVGR for SVG imports
@@ -60,18 +60,19 @@ Do not add new REST helpers unless the operation needs a file.
 
 ## Styling
 
-- **Use `styled()`** whenever possible instead of `sx`
-- **Reserve `sx`** for one-off styles or rapid prototyping
-- Always use theme values via the `theme` parameter
-- Breakpoints: `theme.breakpoints.up('md')`
-- Naming: descriptive names with `Styled` suffix (`HeaderStyled`, `ContainerWrapper`)
+- Start from `src/components/ui` (button, field, dialog, select, tabs…) and `src/components/common` (Title, Card, PageHero, EmptyState…) before writing a new element
+- **Mobile first**: classes without a prefix are the phone version, `sm:` / `md:` / `lg:` add to it. The side navigation replaces the bottom bar from `md`. In JS, use `useBreakpoint('md')`, only when CSS can't do it
+- **Colors are tokens** (`bg-card`, `text-muted-foreground`, `text-primary`, `border-input`…), never raw hex or Tailwind palette colors (`gray-200`): the tokens carry both themes, so `dark:` is rarely needed
+- Merge classes with `cn()` (`src/utils/cn.ts`), and let a component accept `className`. Variants use `class-variance-authority`
+- `Dialog` is a bottom sheet on phones (`mobile="fullscreen"` for long forms)
+- Icons: `lucide-react`. An icon alone needs an `aria-label` on its button
+- Layers: bars 30, sheet 40, dialog 50, popover and confirm 60, tooltip 70
+- `ReactNode` tests: use `hasContent()` rather than `node &&`
 
-## MUI (important)
+### Dark mode
 
-- Be careful with `component` prop — it often causes TypeScript errors
-- Button navigation: `component={Link}` may need type assertions. Prefer `onClick={() => navigate('/')}` with `useNavigate()`
-- Lists: avoid `<Typography component="ul">`; use `<Box component="ul">`
-- For simple navigation, `useNavigate()` is more reliable than `component` prop
+- The `dark` class on `<html>` switches the tokens. The choice (light, dark, automatic) is saved on the device by `src/theme/theme-preference.ts`; a script in `index.html` applies it before the first paint, so keep both in sync
+- Check every screen in both themes. `Logo` picks its version from the theme
 
 ## DOM structure
 
@@ -118,3 +119,5 @@ Nested containers are fine when they differ by semantics (`<section><ul>`), anim
 ## Tests
 
 Vitest. Run `bun test:unit` from the repo root, or `bun nx test front`.
+
+`bun typecheck` does not cover this app: run `bunx tsc --noEmit -p apps/front/tsconfig.app.json` from the repo root.

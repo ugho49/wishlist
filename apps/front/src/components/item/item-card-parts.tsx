@@ -34,7 +34,10 @@ export const ItemCardStyled = ({ className, reservedBy, ...props }: ItemCardStyl
 
 export const ItemImageContainer = ({ className, ...props }: ComponentProps<'div'>) => (
   <div
-    className={cn('relative flex aspect-4/3 w-full items-center justify-center overflow-hidden bg-muted', className)}
+    className={cn(
+      'relative flex aspect-square w-full @3xs:aspect-4/3 items-center justify-center overflow-hidden bg-muted',
+      className,
+    )}
     {...props}
   />
 );
@@ -43,7 +46,7 @@ export const SuggestedBadge = ({ className, ...props }: BadgeProps) => (
   <Badge
     variant="gold"
     className={cn(
-      'absolute top-3 left-3 z-2 max-w-[calc(100%-4.75rem)] shadow-soft [&>span]:truncate [&>svg]:shrink-0',
+      'absolute top-2 left-2 z-2 max-w-[calc(100%-4rem)] @3xs:top-3 @3xs:left-3 @3xs:max-w-[calc(100%-4.75rem)] shadow-soft [&>span]:truncate [&>svg]:shrink-0',
       className,
     )}
     {...props}
@@ -57,7 +60,7 @@ export const ReservedIndicator = ({ isReservedByMe, className, ...props }: Reser
     type="button"
     className={cn(
       // The invisible border makes the tap target taller than the pill
-      'absolute top-3 left-3 z-2 flex h-8 max-w-[calc(100%-1.5rem)] items-center gap-1.5 rounded-full pr-1 pl-3 font-medium text-sm shadow-soft transition-shadow before:absolute before:-inset-2 hover:shadow-lifted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&>svg]:size-4 [&>svg]:shrink-0',
+      'absolute top-2 left-2 z-2 flex h-8 max-w-[calc(100%-1rem)] @3xs:top-3 @3xs:left-3 @3xs:max-w-[calc(100%-1.5rem)] items-center gap-1.5 rounded-full pr-1 pl-3 font-medium text-sm shadow-soft transition-shadow before:absolute before:-inset-2 hover:shadow-lifted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&>svg]:size-4 [&>svg]:shrink-0',
       isReservedByMe ? 'bg-primary text-primary-foreground' : 'bg-success-soft text-success',
       className,
     )}
@@ -70,7 +73,7 @@ export const ReservedAvatarGroup = ({ className, ...props }: AvatarGroupProps) =
 );
 
 export const RatingBubbleStyled = ({ className, ...props }: ComponentProps<typeof RatingBubble>) => (
-  <RatingBubble className={cn('absolute right-3 bottom-3 z-2', className)} {...props} />
+  <RatingBubble className={cn('absolute right-2 bottom-2 z-2 @3xs:right-3 @3xs:bottom-3', className)} {...props} />
 );
 
 export const ItemContent = ({ className, ...props }: ComponentProps<'div'>) => (
@@ -85,7 +88,13 @@ export const ItemTitle = ({ className, ...props }: ComponentProps<'div'>) => (
 );
 
 export const ItemDescription = ({ className, ...props }: ComponentProps<'p'>) => (
-  <p className={cn('wrap-anywhere line-clamp-3 text-muted-foreground text-sm leading-normal', className)} {...props} />
+  <p
+    className={cn(
+      'wrap-anywhere line-clamp-2 text-muted-foreground text-sm leading-normal @3xs:line-clamp-3',
+      className,
+    )}
+    {...props}
+  />
 );
 
 /** Above the link that covers the card content. */
