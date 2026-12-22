@@ -17,6 +17,23 @@
     <meta name="apple-mobile-web-app-title" content="Wishlist" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
 
+    <!-- Theme before the first paint, so the dark theme never flashes white (see src/theme) -->
+    <script>
+      (() => {
+        let stored = null;
+        try {
+          stored = localStorage.getItem('wl_theme');
+        } catch {
+          // Storage blocked: follow the system
+        }
+        const dark = stored === 'dark' || (stored !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) {
+          document.documentElement.classList.add('dark');
+          document.querySelector('meta[name="theme-color"]').content = '#10293c';
+        }
+      })();
+    </script>
+
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://wishlistapp.fr/" />
@@ -43,8 +60,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons" />
-    <link rel="stylesheet" href="/src/styles.scss" />
+    <link rel="stylesheet" href="/src/styles.css" />
 
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-F80Q6QS9RW"></script>
@@ -56,7 +72,7 @@
       gtag('config', 'G-F80Q6QS9RW');
     </script>
   </head>
-  <body style="background-color: #f9fafb">
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

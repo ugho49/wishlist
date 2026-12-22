@@ -1,26 +1,24 @@
-import type { LinkComponent } from '@tanstack/react-router';
+import type { ComponentProps } from 'react';
 
-import { Link } from '@mui/material';
-import { Link as TanStackLink } from '@tanstack/react-router';
+import { createLink } from '@tanstack/react-router';
+
+import { cn } from '../../utils/cn';
+
+const StyledAnchor = ({ className, ...props }: ComponentProps<'a'>) => (
+  <a
+    className={cn(
+      'rounded-sm text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+      className,
+    )}
+    {...props}
+  />
+);
 
 /**
- * RouterLink component that combines MUI Link styling with TanStack Router navigation.
- * Provides full TypeScript autocompletion for routes, params, and search parameters.
- * The `search` and `params` props are typed based on the `to` route.
+ * Text link to a route, with typed `to`, `params` and `search`.
+ * For a button that navigates, use `<Button asChild><Link to="…">` (TanStack `Link`) instead.
  *
  * @example
- * // Simple navigation
- * <RouterLink to="/events">Events</RouterLink>
- *
- * @example
- * // With route parameters - params are typed based on the route
- * <RouterLink to="/events/$eventId" params={{ eventId: '123' }}>View Event</RouterLink>
- *
- * @example
- * // With search parameters - search is typed based on the route definition
- * <RouterLink to="/login" search={{ redirectUrl: '/events' }}>Login</RouterLink>
+ * <RouterLink to="/events/$eventId" params={{ eventId }}>Voir l'évènement</RouterLink>
  */
-export const RouterLink: LinkComponent<typeof Link> = props => {
-  // biome-ignore lint/suspicious/noExplicitAny: MUI component prop type incompatibility with TanStack Router Link
-  return <Link {...(props as any)} component={TanStackLink} />;
-};
+export const RouterLink = createLink(StyledAnchor);
