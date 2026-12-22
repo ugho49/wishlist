@@ -2,6 +2,7 @@ import type { WishlistItem } from './wishlist.types';
 
 import { ExternalLink } from 'lucide-react';
 
+import { ShopLink } from '../partner/ShopLink';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 
@@ -21,9 +22,9 @@ export const WishlistImageDialog = ({ item, open, onClose }: WishlistImageDialog
     footer={
       item?.url ? (
         <Button asChild variant="outline">
-          <a href={item.url} target="_blank" rel="noopener noreferrer">
+          <ShopLink item={item}>
             <ExternalLink /> Voir le produit
-          </a>
+          </ShopLink>
         </Button>
       ) : undefined
     }

@@ -1,6 +1,6 @@
 import type { RootState } from '../../core/store';
 
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { Bell, IdCard, Lock, MonitorSmartphone } from 'lucide-react';
 import { useSelector } from 'react-redux';
 
@@ -93,6 +93,12 @@ export const UserProfilePage = () => {
           <UserTabPassword />
         </TabsContent>
       </Tabs>
+
+      <p className="mt-10 text-center text-muted-foreground text-sm">
+        <Link to="/funding" className="underline underline-offset-4 hover:text-foreground">
+          Comment Wishlist reste gratuit
+        </Link>
+      </p>
     </>
   );
 };

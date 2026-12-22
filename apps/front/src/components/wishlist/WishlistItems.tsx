@@ -13,6 +13,7 @@ import { FabAutoGrow } from '../common/FabAutoGrow';
 import { ItemCard } from '../item/ItemCard';
 import { ItemCardSkeleton } from '../item/ItemCardSkeleton';
 import { ItemFormDialog } from '../item/ItemFormDialog';
+import { PartnerNotice } from '../partner/PartnerNotice';
 import { EmptyItemsState } from './EmptyItemsState';
 import { SecretSantaReservationsBanner } from './SecretSantaReservationsBanner';
 import { SharedReservationIntro } from './SharedReservationIntro';
@@ -99,6 +100,7 @@ const WishlistItemsLoaded = ({
               />
             ))}
           </div>
+          <PartnerNotice items={wishlist.items} />
 
           <FabAutoGrow
             label={ownerOrCoOwnerOfTheList ? 'Ajouter un souhait' : 'Suggérer un souhait'}

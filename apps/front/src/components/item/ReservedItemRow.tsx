@@ -5,6 +5,7 @@ import { DateTime } from 'luxon';
 import { useState } from 'react';
 
 import { cn } from '../../utils/cn';
+import { ShopLink } from '../partner/ShopLink';
 import { Button } from '../ui/button';
 import { Checkbox } from '../ui/choice';
 import { Skeleton } from '../ui/feedback';
@@ -70,9 +71,9 @@ export const ReservedItemRow = ({ item, onPurchasedChange }: ReservedItemRowProp
       </button>
       {item.url && (
         <Button asChild variant="ghost" size="icon">
-          <a href={item.url} target="_blank" rel="noopener noreferrer" aria-label={`Ouvrir ${item.name}`}>
+          <ShopLink item={item} aria-label={`Ouvrir ${item.name}`}>
             <ExternalLink />
-          </a>
+          </ShopLink>
         </Button>
       )}
       <ReservedItemDetailsDialog

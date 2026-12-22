@@ -3,6 +3,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { isRejection, ReservedItemPeriod, rejectionMessage, useReservedItemsListPageQuery } from '../../gql';
 import { Pagination } from '../common/Pagination';
 import { Title } from '../common/Title';
+import { PartnerNotice } from '../partner/PartnerNotice';
 import { Alert } from '../ui/alert';
 import { Checkbox, ChoiceLabel } from '../ui/choice';
 import { Progress } from '../ui/feedback';
@@ -114,6 +115,7 @@ export const ReservedItemsListPage = () => {
               />
             ))}
           </ul>
+          <PartnerNotice items={items} />
         </>
       )}
 

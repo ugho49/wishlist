@@ -7,6 +7,7 @@ import { CalendarDays, ExternalLink, List } from 'lucide-react';
 import { DateTime } from 'luxon';
 
 import { useFeatureFlag } from '../../hooks/useFeatureFlag';
+import { ShopLink } from '../partner/ShopLink';
 import { Button } from '../ui/button';
 import { Checkbox, ChoiceLabel } from '../ui/choice';
 import { Dialog } from '../ui/dialog';
@@ -91,10 +92,10 @@ export const ReservedItemDetailsDialog = ({ item, onClose, onPurchasedChange }: 
       footer={
         item.url ? (
           <Button asChild fullWidth>
-            <a href={item.url} target="_blank" rel="noopener noreferrer">
+            <ShopLink item={item}>
               Voir le produit
               <ExternalLink />
-            </a>
+            </ShopLink>
           </Button>
         ) : undefined
       }

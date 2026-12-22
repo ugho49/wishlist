@@ -1,7 +1,8 @@
+import { RouterLink } from '../common/RouterLink';
 import { LegalContact, LegalPage, LegalSection } from './LegalPage';
 
 export const PrivacyPolicyPage = () => (
-  <LegalPage title="Politique de Confidentialité" updatedAt="25 juillet 2025">
+  <LegalPage title="Politique de Confidentialité" updatedAt="23 décembre 2026">
     <p>
       Chez Wishlist, nous nous engageons à protéger votre vie privée et vos données personnelles. Cette politique de
       confidentialité explique comment nous collectons, utilisons, stockons et protégeons vos informations lorsque vous
@@ -48,6 +49,11 @@ export const PrivacyPolicyPage = () => (
         <li>Avec nos prestataires de services techniques (hébergement, analytics)</li>
         <li>Si la loi l'exige ou pour protéger nos droits légaux</li>
       </ul>
+      <p>
+        Quand vous suivez un lien partenaire, la boutique voit que vous venez de Wishlist. Nous ne lui transmettons ni
+        votre nom, ni votre e-mail, ni le nom de la personne à qui le cadeau est destiné. Sa propre politique de
+        confidentialité s'applique ensuite.
+      </p>
     </LegalSection>
 
     <LegalSection title="4. Conservation des données">
@@ -90,8 +96,13 @@ export const PrivacyPolicyPage = () => (
     <LegalSection title="7. Cookies">
       <p>
         Nous utilisons des cookies essentiels pour le fonctionnement du site (authentification, préférences). Nous
-        n'utilisons pas de cookies publicitaires ou de tracking tiers. Vous pouvez gérer les cookies dans les paramètres
-        de votre navigateur.
+        n'utilisons pas de cookies publicitaires. Vous pouvez gérer les cookies dans les paramètres de votre navigateur.
+      </p>
+      <p>
+        Pour certaines boutiques partenaires, le réseau d'affiliation Awin dépose un cookie quand vous ouvrez leur lien,
+        afin de relier votre achat à Wishlist. Il ne le fait que si vous l'avez accepté. Nous gardons votre réponse six
+        mois sur votre appareil, et vous pouvez la changer à tout moment sur la page{' '}
+        <RouterLink to="/funding">Comment Wishlist reste gratuit</RouterLink>.
       </p>
     </LegalSection>
 

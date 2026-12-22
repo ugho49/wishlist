@@ -9,6 +9,7 @@ import { match } from 'ts-pattern';
 
 import { rejectionMessage, rejectionPattern, useImportItemsMutation } from '../../gql';
 import { Rating } from '../common/Rating';
+import { ShopLink } from '../partner/ShopLink';
 import { Button } from '../ui/button';
 import { Checkbox } from '../ui/choice';
 import { Dialog } from '../ui/dialog';
@@ -134,14 +135,12 @@ export const ImportItemsDialog = ({
                 <ItemPicture src={item.pictureUrl} className="size-20 rounded-xl" />
                 <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
                   {item.url ? (
-                    <a
-                      href={item.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                    <ShopLink
+                      item={item}
                       className="wrap-anywhere line-clamp-2 font-medium text-sm underline decoration-primary/30 underline-offset-4 hover:text-primary"
                     >
                       {item.name}
-                    </a>
+                    </ShopLink>
                   ) : (
                     <span className="wrap-anywhere line-clamp-2 font-medium text-sm">{item.name}</span>
                   )}
