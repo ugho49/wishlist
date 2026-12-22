@@ -1,396 +1,79 @@
-import type { RootState } from '../../core/store';
+import type { StartIntent } from './start-intents';
 
-import { Box, Button, Stack, styled, Typography } from '@mui/material';
-import { alpha } from '@mui/material/styles';
-import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { match } from 'ts-pattern';
+import { ArrowLeft } from 'lucide-react';
+import { useState } from 'react';
 
-import { uploadUserPicture } from '../../api/upload';
-import { OnboardingService } from '../../core/services/onboarding.service';
-import { updatePicture } from '../../core/store/features/userProfileSlice';
-import {
-  rejectionMessage,
-  rejectionPattern,
-  useRemoveCurrentUserPictureMutation,
-  useUpdateUserPictureFromAccountMutation,
-  useUserProfileCurrentUserQuery,
-} from '../../gql';
-import { useToast } from '../../hooks/useToast';
+import { useUserProfileCurrentUserQuery } from '../../gql';
 import { Genie } from '../common/Genie';
-import { AvatarUpdateButton } from '../user/AvatarUpdateButton';
-import { ProfilePicturePromptModal } from '../user/ProfilePicturePromptModal';
-import { WelcomeBirthdayStep, type WelcomeBirthdayStepHandle } from './WelcomeBirthdayStep';
-import { WelcomeSignupSourceStep, type WelcomeSignupSourceStepHandle } from './WelcomeSignupSourceStep';
+import { Logo } from '../common/Logo';
+import { Button } from '../ui/button';
+import { StartIntentList } from './StartIntentList';
+import { START_INTENTS } from './start-intents';
+import { WelcomeProfileStep } from './WelcomeProfileStep';
 
-const mapState = (state: RootState) => ({
-  pictureUrl: state.userProfile.pictureUrl,
-  userId: state.auth.user?.id,
-});
+/** `browse`: no idea yet, only having a look. */
+type Choice = StartIntent | 'browse';
 
-const WelcomeStage = styled(Box)(({ theme }) => ({
-  minHeight: '100vh',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  padding: theme.spacing(3),
-  background: `radial-gradient(900px 420px at 50% -8%, ${alpha(theme.palette.primary.main, 0.18)}, transparent 62%), ${theme.palette.grey[50]}`,
-}));
-
-const Panel = styled(Stack)(({ theme }) => ({
-  width: '100%',
-  maxWidth: 520,
-  gap: theme.spacing(3),
-  padding: theme.spacing(4),
-  borderRadius: theme.spacing(3),
-  backgroundColor: theme.palette.background.paper,
-  border: `1px solid ${alpha(theme.palette.primary.main, 0.08)}`,
-  boxShadow: '0 24px 60px rgba(37, 83, 118, 0.12)',
-  [theme.breakpoints.up('sm')]: {
-    padding: theme.spacing(5),
-  },
-}));
-
-const Celebration = styled(Stack)(({ theme }) => ({
-  alignItems: 'center',
-  textAlign: 'center',
-  gap: theme.spacing(1.5),
-  padding: theme.spacing(4, 0, 2),
-}));
-
-const CelebrationMark = styled(Box)({
-  marginBottom: 8,
-  animation: 'welcomePop 520ms cubic-bezier(0.2, 0.8, 0.2, 1)',
-  '@keyframes welcomePop': {
-    from: { transform: 'scale(0.35)', opacity: 0 },
-    to: { transform: 'scale(1)', opacity: 1 },
-  },
-});
-
-const Progress = styled(Stack)(({ theme }) => ({
-  flexDirection: 'row',
-  gap: theme.spacing(1),
-}));
-
-const ProgressSegment = styled('span', { shouldForwardProp: prop => prop !== 'active' })<{ active: boolean }>(
-  ({ theme, active }) => ({
-    flex: 1,
-    height: 4,
-    borderRadius: 999,
-    backgroundColor: active ? theme.palette.primary.main : theme.palette.grey[200],
-    transition: 'background-color 200ms ease',
-  }),
-);
-
-const Kicker = styled(Typography)(({ theme }) => ({
-  color: theme.palette.primary.main,
-  fontSize: '0.8rem',
-  fontWeight: 700,
-  letterSpacing: '0.08em',
-  textTransform: 'uppercase',
-}));
-
-const Headline = styled(Typography)(({ theme }) => ({
-  fontSize: '2rem',
-  fontWeight: 700,
-  lineHeight: 1.15,
-  letterSpacing: '-0.03em',
-  color: theme.palette.text.primary,
-  [theme.breakpoints.down('sm')]: {
-    fontSize: '1.7rem',
-  },
-}));
-
-const Lead = styled(Typography)(({ theme }) => ({
-  color: theme.palette.text.secondary,
-  fontSize: '1.05rem',
-  lineHeight: 1.5,
-}));
-
-const StepBody = styled(Box)({
-  minHeight: 180,
-  animation: 'welcomeStepIn 280ms ease',
-  '@keyframes welcomeStepIn': {
-    from: { opacity: 0, transform: 'translateY(8px)' },
-    to: { opacity: 1, transform: 'translateY(0)' },
-  },
-});
-
-const AvatarHalo = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  width: 176,
-  height: 176,
-  margin: '8px auto 0',
-  borderRadius: '50%',
-  background: `radial-gradient(circle, ${alpha(theme.palette.primary.main, 0.16)}, transparent 68%)`,
-}));
-
-const SkipHint = styled(Typography)(({ theme }) => ({
-  marginTop: theme.spacing(1),
-  color: theme.palette.text.secondary,
-  fontSize: '0.8rem',
-  lineHeight: 1.4,
-  textAlign: 'right',
-}));
-
-const ActionButtons = styled(Stack)(({ theme }) => ({
-  flexDirection: 'row',
-  alignItems: 'center',
-  gap: theme.spacing(1),
-}));
-
-const PrimaryAction = styled(Button)({
-  flex: 1,
-});
-
-const ProfileStep = () => {
-  const { pictureUrl, userId } = useSelector(mapState);
-  const { addToast } = useToast();
-  const [openModal, setOpenModal] = useState(false);
-  const { data } = useUserProfileCurrentUserQuery(undefined, {
-    select: d => d.currentUser,
-  });
-  const user = data?.__typename === 'CurrentUser' ? data : undefined;
-  const dispatch = useDispatch();
-  const queryClient = useQueryClient();
-
-  const { mutateAsync: updatePictureFromAccount } = useUpdateUserPictureFromAccountMutation();
-  const { mutateAsync: removePicture } = useRemoveCurrentUserPictureMutation();
-
-  useEffect(() => {
-    if (userId) {
-      const onboardingService = new OnboardingService(userId);
-      onboardingService.markSetProfilePictureAsShown();
-    }
-  }, [userId]);
-
-  const handlePictureUpdated = (newPictureUrl: string | undefined) => {
-    dispatch(updatePicture(newPictureUrl));
-    void queryClient.invalidateQueries({ queryKey: ['UserProfileCurrentUser'] });
-  };
-
-  return (
-    <>
-      <AvatarHalo>
-        <AvatarUpdateButton
-          pictureUrl={pictureUrl || user?.pictureUrl || undefined}
-          accounts={user?.accounts || []}
-          onPictureUpdated={handlePictureUpdated}
-          uploadPictureHandler={file => uploadUserPicture(file)}
-          updatePictureFromAccountHandler={async accountId => {
-            const res = await updatePictureFromAccount({ input: { accountId } });
-            match(res.updateUserPictureFromAccount)
-              .with({ __typename: 'VoidOutput' }, () => undefined)
-              .with(rejectionPattern, rejection => {
-                addToast({ message: rejectionMessage(rejection), variant: 'error' });
-                // AvatarUpdateButton applies the new picture unless the handler throws
-                throw new Error(rejectionMessage(rejection));
-              })
-              .exhaustive();
-          }}
-          deletePictureHandler={async () => {
-            const res = await removePicture({});
-            match(res.removeUserPicture)
-              .with({ __typename: 'VoidOutput' }, () => undefined)
-              .with(rejectionPattern, rejection => {
-                addToast({ message: rejectionMessage(rejection), variant: 'error' });
-                // AvatarUpdateButton removes the picture unless the handler throws
-                throw new Error(rejectionMessage(rejection));
-              })
-              .exhaustive();
-          }}
-          size="128px"
-        />
-      </AvatarHalo>
-
-      <ProfilePicturePromptModal open={openModal} onClose={() => setOpenModal(false)} />
-    </>
-  );
-};
-
-function welcomeCopy(stepId: string | undefined, firstName?: string) {
-  if (stepId === 'birthday') {
-    return {
-      kicker: '🎂 Votre anniversaire',
-      title: 'On pense à vous',
-      lead: 'Trente jours avant votre anniversaire, vous recevrez un e-mail pour préparer l’évènement.',
-      optional: true,
-    };
-  }
-
-  if (stepId === 'source') {
-    return {
-      kicker: '✨ Une dernière chose',
-      title: 'Comment nous avez-vous trouvés ?',
-      lead: 'Cela nous aide à comprendre ce qui vous a amené ici.',
-      optional: true,
-    };
-  }
-
-  return {
-    kicker: '👋 Bienvenue',
-    title: `Bonjour${firstName ? ` ${firstName}` : ''}`,
-    lead: 'Une photo, et vos proches vous reconnaissent tout de suite.',
-    optional: false,
-  };
-}
-
-const profileStep = {
-  id: 'profile',
-  title: 'Profil',
-  component: <ProfileStep />,
-};
-
+/** What new users see first: what they came for, a few words about them, and straight to it. */
 export const WelcomePage = () => {
   const navigate = useNavigate();
-  const birthdayStepRef = useRef<WelcomeBirthdayStepHandle>(null);
-  const sourceStepRef = useRef<WelcomeSignupSourceStepHandle>(null);
-  const { data } = useUserProfileCurrentUserQuery(undefined, {
-    select: d => d.currentUser,
-  });
-  const user = data?.__typename === 'CurrentUser' ? data : undefined;
-  const [activeStep, setActiveStep] = useState(0);
-  const [saving, setSaving] = useState(false);
-  const [celebrating, setCelebrating] = useState(false);
-  const steps = useMemo(
-    () => [
-      profileStep,
-      {
-        id: 'birthday',
-        title: 'Anniversaire',
-        component: <WelcomeBirthdayStep ref={birthdayStepRef} disabled={saving} />,
-      },
-      {
-        id: 'source',
-        title: 'Découverte',
-        component: <WelcomeSignupSourceStep ref={sourceStepRef} disabled={saving} />,
-      },
-    ],
-    [saving],
-  );
-  const currentStep = steps[activeStep];
+  const [choice, setChoice] = useState<Choice>();
+  const { data } = useUserProfileCurrentUserQuery(undefined, { select: d => d.currentUser });
+  const firstName = data?.__typename === 'CurrentUser' ? data.firstName : undefined;
 
-  const handleNext = async () => {
-    if (currentStep?.id === 'birthday') {
-      const birthdayStep = birthdayStepRef.current;
-      if (!birthdayStep) {
-        return;
-      }
-
-      setSaving(true);
-      try {
-        const saved = await birthdayStep.save();
-        if (!saved) {
-          return;
-        }
-      } finally {
-        setSaving(false);
-      }
-    }
-
-    if (activeStep < steps.length - 1) {
-      setActiveStep(activeStep + 1);
-    }
+  const choose = (next: Choice) => {
+    setChoice(next);
+    window.scrollTo({ top: 0 });
   };
 
-  const handleBack = () => {
-    if (activeStep > 0) {
-      setActiveStep(activeStep - 1);
-    }
-  };
-
-  const handleFinishOnboarding = async () => {
-    const sourceStep = sourceStepRef.current;
-    if (!sourceStep) {
-      return;
-    }
-
-    setSaving(true);
-    try {
-      const saved = await sourceStep.save();
-      if (!saved) {
-        setSaving(false);
-        return;
-      }
-      setCelebrating(true);
-    } catch {
-      setSaving(false);
-    }
-  };
-
-  useEffect(() => {
-    if (!celebrating) {
-      return;
-    }
-
-    const timeout = window.setTimeout(() => {
-      void navigate({ to: '/events' });
-    }, 1700);
-
-    return () => window.clearTimeout(timeout);
-  }, [celebrating, navigate]);
-
-  const copy = welcomeCopy(currentStep?.id, user?.firstName);
+  // Replaces the welcome page: going back must not start it again
+  const leave = () =>
+    choice && choice !== 'browse'
+      ? void navigate({ ...START_INTENTS[choice].link, replace: true })
+      : void navigate({ to: '/events', replace: true });
 
   return (
-    <WelcomeStage>
-      <Panel>
-        {celebrating ? (
-          <Celebration>
-            <CelebrationMark>
-              <Genie size={170} floating grounded />
-            </CelebrationMark>
-            <Kicker>Bravo</Kicker>
-            <Headline variant="h1">Vous y êtes{user?.firstName ? `, ${user.firstName}` : ''} !</Headline>
-            <Lead>Wishlist vous attend. On vous emmène vers vos évènements.</Lead>
-          </Celebration>
+    <div className="flex min-h-dvh flex-col bg-background text-foreground">
+      <header className="bg-brand text-brand-foreground">
+        <div className="mx-auto flex h-14 w-full max-w-xl items-center px-4">
+          <Logo variant="wordmark" tone="dark" height={26} />
+        </div>
+      </header>
+
+      <main
+        key={choice ? 'profile' : 'intent'}
+        className="mx-auto flex w-full max-w-xl flex-1 animate-fade-in-up flex-col px-4 pt-6 pb-6 sm:flex-none sm:pt-12"
+      >
+        {choice ? (
+          <>
+            <Button variant="link" className="mb-3 self-start" onClick={() => setChoice(undefined)}>
+              <ArrowLeft />
+              Retour
+            </Button>
+            <h1 className="text-2xl leading-tight sm:text-3xl">Faisons connaissance</h1>
+            <p className="mt-1 mb-5 text-muted-foreground">Trois petites questions, toutes facultatives.</p>
+            <WelcomeProfileStep
+              action={choice === 'browse' ? 'Découvrir Wishlist' : START_INTENTS[choice].action}
+              onDone={leave}
+            />
+          </>
         ) : (
           <>
-            <Progress>
-              {steps.map((step, index) => (
-                <ProgressSegment key={step.id} active={index <= activeStep} />
-              ))}
-            </Progress>
-
-            <Stack spacing={1}>
-              <Kicker>{copy.kicker}</Kicker>
-              <Headline variant="h1">{copy.title}</Headline>
-              <Lead>{copy.lead}</Lead>
-            </Stack>
-
-            <StepBody key={currentStep?.id}>{currentStep?.component}</StepBody>
-
-            {copy.optional && <SkipHint>Vous pouvez continuer sans répondre.</SkipHint>}
-
-            <ActionButtons>
-              {activeStep > 0 && (
-                <Button variant="text" onClick={handleBack} size="large" disabled={saving}>
-                  Retour
-                </Button>
-              )}
-              {activeStep < steps.length - 1 ? (
-                <PrimaryAction variant="contained" onClick={handleNext} size="large" loading={saving} disabled={saving}>
-                  Continuer
-                </PrimaryAction>
-              ) : (
-                <PrimaryAction
-                  variant="contained"
-                  onClick={handleFinishOnboarding}
-                  size="large"
-                  loading={saving}
-                  disabled={saving}
-                >
-                  C’est parti
-                </PrimaryAction>
-              )}
-            </ActionButtons>
+            <div className="mb-6 flex items-center gap-4">
+              <Genie variant="hello" size={96} floating eager />
+              <div>
+                <p className="text-muted-foreground">Bienvenue{firstName ? ` ${firstName}` : ''} !</p>
+                <h1 className="text-2xl leading-tight sm:text-3xl">Par quoi on commence ?</h1>
+              </div>
+            </div>
+            <StartIntentList onSelect={choose} />
+            <Button variant="ghost" className="mt-4 self-center" onClick={() => choose('browse')}>
+              Je regarde d'abord
+            </Button>
           </>
         )}
-      </Panel>
-    </WelcomeStage>
+      </main>
+    </div>
   );
 };
