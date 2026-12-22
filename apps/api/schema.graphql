@@ -216,9 +216,11 @@ enum BusinessRuleCode {
   EMAIL_ALREADY_TAKEN
   INVALID_USER_MERGE
   INVALID_WISHLIST_MANAGEMENT
+  ITEM_ALREADY_RESERVED
   NOTIFICATION_CANNOT_BE_DISABLED
   PUSH_NOT_CONFIGURED
   RATE_LIMITED
+  SECRET_SANTA_ALREADY_STARTED
   USER_IN_STARTED_SECRET_SANTA
   WRONG_OLD_PASSWORD
 }
@@ -276,6 +278,18 @@ input CreateItemInput {
 
 union CreateItemResult = ForbiddenRejection | InternalErrorRejection | Item | UnauthorizedRejection | ValidationRejection
 
+"""A list without an event, open to anyone holding its link."""
+input CreatePublicWishlistInput {
+  description: String
+  mode: WishlistMode!
+  occasion: WishlistOccasion!
+  """YYYY-MM-DD"""
+  occasionDate: String
+  title: String!
+}
+
+union CreatePublicWishlistResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | Wishlist
+
 input CreateSecretSantaInput {
   budget: Int
   description: String
@@ -283,6 +297,21 @@ input CreateSecretSantaInput {
 }
 
 union CreateSecretSantaResult = ForbiddenRejection | InternalErrorRejection | SecretSanta | UnauthorizedRejection | ValidationRejection
+
+"""A Secret Santa without an event: everything it needs in one go."""
+input CreateStandaloneSecretSantaInput {
+  budget: Int
+  description: String
+  """The day the gifts are exchanged (YYYY-MM-DD)."""
+  eventDate: String!
+  """False when the organizer only runs the draw. Default true."""
+  organizerParticipates: Boolean
+  """May be empty: people can also join with the invitation link."""
+  participants: [SecretSantaParticipantInput!]!
+  title: String!
+}
+
+union CreateStandaloneSecretSantaResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | SecretSanta | UnauthorizedRejection | ValidationRejection
 
 """
 The logged-in user, with their private data. Only returned to that user.
@@ -324,7 +353,12 @@ type Event {
   eventDate: String!
   icon: String
   id: EventId!
+  kind: EventKind!
   secretSanta: SecretSanta @resolved
+  """
+  The secret of the link to share. For a Secret Santa, anyone holding it can join before the draw.
+  """
+  shareToken: String
   title: String!
   updatedAt: String!
   wishlistIds: [WishlistId!]!
@@ -342,13 +376,25 @@ type EventAttendee {
   """
   lastRemindedAt: String
   pendingEmail: String
+  """How the organizer named an invitee without an account yet."""
+  pendingName: String
   role: AttendeeRole!
   user: User
 }
 
 scalar EventId
 
+enum EventKind {
+  EVENT
+  """
+  The container of a Secret Santa organized on its own: shown as a Secret Santa, never as an event.
+  """
+  SECRET_SANTA
+}
+
 input EventPaginationFilters {
+  """Every kind when left out."""
+  kind: EventKind
   limit: Int
   onlyFuture: Boolean
   page: Int
@@ -392,6 +438,8 @@ union GetNotificationSettingsResult = ForbiddenRejection | InternalErrorRejectio
 
 union GetPendingEmailChangeResult = ForbiddenRejection | InternalErrorRejection | PendingEmailChange | UnauthorizedRejection
 
+union GetPublicWishlistResult = InternalErrorRejection | NotFoundRejection | PublicWishlist
+
 type GetReservedItemsPagedResponse {
   data: [ReservedItem!]!
   pagination: Pagination!
@@ -402,6 +450,10 @@ type GetReservedItemsPagedResponse {
 }
 
 union GetSecretSantaForEventResult = ForbiddenRejection | InternalErrorRejection | SecretSanta | UnauthorizedRejection
+
+union GetSecretSantaGuestDrawResult = InternalErrorRejection | NotFoundRejection | SecretSantaGuestDraw
+
+union GetSecretSantaInvitationResult = InternalErrorRejection | NotFoundRejection | SecretSantaInvitation
 
 type GetSecretSantasPagedResponse {
   data: [SecretSanta!]!
@@ -441,6 +493,8 @@ type InternalErrorRejection {
   message: String!
 }
 
+union InviteSecretSantaParticipantsResult = AddSecretSantaUsersOutput | BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection
+
 type Item {
   createdAt: String!
   description: String
@@ -477,6 +531,12 @@ type ItemTaker {
   """Null when the reserver is anonymous."""
   userId: UserId
 }
+
+type JoinSecretSantaOutput {
+  eventId: EventId!
+}
+
+union JoinSecretSantaResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | JoinSecretSantaOutput | NotFoundRejection | UnauthorizedRejection
 
 input LinkUserToGoogleInput {
   code: String!
@@ -543,13 +603,17 @@ type Mutation {
   confirmEmailChange(input: ConfirmEmailChangeInput!): ConfirmEmailChangeResult!
   createEvent(input: CreateEventInput!): CreateEventResult!
   createItem(input: CreateItemInput!): CreateItemResult!
+  createPublicWishlist(input: CreatePublicWishlistInput!): CreatePublicWishlistResult!
   createSecretSanta(input: CreateSecretSantaInput!): CreateSecretSantaResult!
+  createStandaloneSecretSanta(input: CreateStandaloneSecretSantaInput!): CreateStandaloneSecretSantaResult!
   deleteEvent(id: EventId!): DeleteEventResult!
   deleteItem(itemId: ItemId!): DeleteItemResult!
   deleteSecretSanta(id: SecretSantaId!): DeleteSecretSantaResult!
   deleteSecretSantaUser(id: SecretSantaId!, secretSantaUserId: SecretSantaUserId!): DeleteSecretSantaUserResult!
   deleteWishlist(id: WishlistId!): DeleteWishlistResult!
   importItems(input: ImportItemsInput!): ImportItemsResult!
+  inviteSecretSantaParticipants(id: SecretSantaId!, participants: [SecretSantaParticipantInput!]!): InviteSecretSantaParticipantsResult!
+  joinSecretSanta(token: String!): JoinSecretSantaResult!
   linkCurrentUserWithGoogle(input: LinkUserToGoogleInput!): LinkUserToGoogleResult!
   linkWishlistToEvent(eventId: EventId!, id: WishlistId!): LinkWishlistToEventResult!
   login(input: LoginInput!): LoginResult!
@@ -582,7 +646,13 @@ type Mutation {
   Marks or unmarks as bought gifts the current user reserved. All or nothing: one unknown or unreserved gift rejects the whole call.
   """
   setItemsPurchased(input: SetItemsPurchasedInput!): SetItemsPurchasedResult!
+  """
+  Reserves an item of a public list, or gives it back. Asking twice for the same thing changes nothing.
+  """
+  setPublicItemReservation(itemId: ItemId!, reserved: Boolean!, token: String!): SetPublicItemReservationResult!
   setSignupSource(input: SetSignupSourceInput!): SetSignupSourceResult!
+  """Opens or closes the public link. Reopening gives the same link again."""
+  setWishlistPublic(id: WishlistId!, isPublic: Boolean!): SetWishlistPublicResult!
   startSecretSanta(id: SecretSantaId!): StartSecretSantaResult!
   """
   Sent on each visit while push is on: refreshes the keys and the device of a browser the current user
@@ -708,6 +778,45 @@ type PendingEmailChange {
   newEmail: String!
 }
 
+"""What the public link shows to anyone holding it, signed in or not."""
+type PublicWishlist {
+  description: String
+  items: [PublicWishlistItem!]!
+  logoUrl: String
+  """Set for the managers only: the list they edit."""
+  managedWishlistId: WishlistId
+  """
+  In shared mode, the managers see who reserves what: the guests must know it.
+  """
+  mode: WishlistMode!
+  occasion: WishlistOccasion
+  occasionDate: String
+  """First names of the managers."""
+  ownerNames: [String!]!
+  """True for the managers of a list in surprise mode."""
+  reservationsHidden: Boolean!
+  title: String!
+}
+
+"""An item of a public list. It never says who reserved it."""
+type PublicWishlistItem {
+  description: String
+  id: ItemId!
+  """
+  Always false for the managers of a list in surprise mode, see PublicWishlist.reservationsHidden.
+  """
+  isReserved: Boolean!
+  isReservedByMe: Boolean!
+  name: String!
+  """
+  The same page through our partner program. Null when the shop has none.
+  """
+  partnerLink: PartnerLink @resolved
+  pictureUrl: String
+  score: Int
+  url: String
+}
+
 """
 A browser subscribed to the push notifications of a user, as the user and the admins see it: the
 endpoint and the keys stay on the server
@@ -764,11 +873,17 @@ type Query {
   notificationSettings: GetNotificationSettingsResult!
   partnerProgram: PartnerProgram!
   pendingEmailChange: GetPendingEmailChangeResult
+  """Public: the token is the secret of the link."""
+  publicWishlist(token: String!): GetPublicWishlistResult!
   """
   Users of the current user's circle (who attend an event with them) matching the keyword
   """
   searchUsers(keyword: String!): SearchUsersResult!
   secretSanta(eventId: EventId!): GetSecretSantaForEventResult
+  """Public: the token is the secret of the participant's personal link."""
+  secretSantaGuestDraw(token: String!): GetSecretSantaGuestDrawResult!
+  """Public: the token is the secret of the invitation link."""
+  secretSantaInvitation(token: String!): GetSecretSantaInvitationResult!
   """
   The account owning that exact email, rate limited (RATE_LIMITED business rule)
   """
@@ -922,7 +1037,37 @@ type SecretSanta {
   users: [SecretSantaUser!]!
 }
 
+"""The draw of one participant, opened from their personal link."""
+type SecretSantaGuestDraw {
+  budget: Int
+  description: String
+  drawnName: String!
+  eventDate: String!
+  participantName: String!
+  title: String!
+}
+
 scalar SecretSantaId
+
+"""
+What the invitation link shows to anyone holding it: never who takes part.
+"""
+type SecretSantaInvitation {
+  budget: Int
+  """False once the draw is done or the date has passed."""
+  canJoin: Boolean!
+  description: String
+  eventDate: String!
+  organizerFirstName: String!
+  participantsCount: Int!
+  title: String!
+}
+
+input SecretSantaParticipantInput {
+  email: String!
+  """How the organizer calls them: shown until they have an account."""
+  name: String
+}
 
 enum SecretSantaStatus {
   CREATED
@@ -961,12 +1106,16 @@ type SetItemsPurchasedOutput {
 
 union SetItemsPurchasedResult = InternalErrorRejection | NotFoundRejection | SetItemsPurchasedOutput | UnauthorizedRejection | ValidationRejection
 
+union SetPublicItemReservationResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | PublicWishlistItem | UnauthorizedRejection
+
 input SetSignupSourceInput {
   detail: String
   source: SignupSource!
 }
 
 union SetSignupSourceResult = CurrentUser | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection
+
+union SetWishlistPublicResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | Wishlist
 
 enum SignupSource {
   FRIENDS
@@ -1065,6 +1214,10 @@ union UpdateUserProfileResult = CurrentUser | ForbiddenRejection | InternalError
 
 input UpdateWishlistInput {
   description: String
+  """Null removes it, left out it does not change."""
+  occasion: WishlistOccasion
+  """YYYY-MM-DD. Null removes it, left out it does not change."""
+  occasionDate: String
   title: String!
 }
 
@@ -1187,11 +1340,18 @@ type Wishlist {
   eventIds: [EventId!]!
   events: [Event!]! @resolved
   id: WishlistId!
+  """Anyone holding the link can read the list."""
+  isPublic: Boolean!
   items: [Item!]! @resolved
   logoUrl: String
   mode: WishlistMode!
+  occasion: WishlistOccasion
+  """YYYY-MM-DD"""
+  occasionDate: String
   owner: User! @resolved
   ownerId: UserId!
+  """The secret of the public link; null while the list is private."""
+  publicToken: String
   title: String!
   updatedAt: String!
 }
@@ -1210,4 +1370,13 @@ enum WishlistMode {
   The managers do not see who reserved what, nor the items suggested by the others. A list for oneself.
   """
   SURPRISE
+}
+
+"""What a public list is for."""
+enum WishlistOccasion {
+  BIRTH
+  BIRTHDAY
+  HOUSEWARMING
+  OTHER
+  WEDDING
 }

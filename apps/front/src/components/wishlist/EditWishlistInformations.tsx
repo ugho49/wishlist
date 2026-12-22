@@ -25,6 +25,7 @@ import { Card } from '../common/Card';
 import { ConfirmButton } from '../common/ConfirmButton';
 import { Subtitle } from '../common/Subtitle';
 import { TextareaMarkdown } from '../common/TextareaMarkdown';
+import { PublicLinkSettings } from './public/PublicLinkSettings';
 import { WishlistModeNotice } from './WishlistModeNotice';
 import { WishlistPreview } from './WishlistPreview';
 
@@ -211,6 +212,8 @@ export const EditWishlistInformations = ({ wishlist }: EditWishlistInformationsP
           </Stack>
         </Stack>
       </Card>
+
+      <PublicLinkSettings wishlist={wishlist} />
 
       <Stack
         sx={{

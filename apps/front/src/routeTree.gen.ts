@@ -20,14 +20,20 @@ import { Route as AnonymousWithLayoutLoginRouteImport } from './routes/_anonymou
 import { Route as AnonymousWithLayoutRegisterRouteImport } from './routes/_anonymous-with-layout/register'
 import { Route as AuthenticatedWithLayoutRouteImport } from './routes/_authenticated/_with-layout'
 import { Route as AuthenticatedWelcomeRouteImport } from './routes/_authenticated/welcome'
+import { Route as ListsTokenRouteImport } from './routes/lists/$token'
+import { Route as ListsNewRouteImport } from './routes/lists/new'
+import { Route as SecretSantasNewRouteImport } from './routes/secret-santas/new'
 import { Route as AnonymousWithLayoutForgotPasswordIndexRouteImport } from './routes/_anonymous-with-layout/forgot-password/index'
 import { Route as AnonymousWithLayoutForgotPasswordRenewRouteImport } from './routes/_anonymous-with-layout/forgot-password/renew'
 import { Route as AuthenticatedWithLayoutAdminRouteImport } from './routes/_authenticated/_with-layout/admin'
+import { Route as SecretSantasDrawTokenRouteImport } from './routes/secret-santas/draw/$token'
+import { Route as SecretSantasJoinTokenRouteImport } from './routes/secret-santas/join/$token'
 import { Route as AuthenticatedWithLayoutAdminIndexRouteImport } from './routes/_authenticated/_with-layout/admin/index'
 import { Route as AuthenticatedWithLayoutEventsIndexRouteImport } from './routes/_authenticated/_with-layout/events/index'
 import { Route as AuthenticatedWithLayoutEventsNewRouteImport } from './routes/_authenticated/_with-layout/events/new'
 import { Route as AuthenticatedWithLayoutReservedItemsIndexRouteImport } from './routes/_authenticated/_with-layout/reserved-items/index'
 import { Route as AuthenticatedWithLayoutSecretSantasIndexRouteImport } from './routes/_authenticated/_with-layout/secret-santas/index'
+import { Route as AuthenticatedWithLayoutSecretSantasEventIdRouteImport } from './routes/_authenticated/_with-layout/secret-santas/$eventId'
 import { Route as AuthenticatedWithLayoutUserProfileRouteImport } from './routes/_authenticated/_with-layout/user/profile'
 import { Route as AuthenticatedWithLayoutWishlistsIndexRouteImport } from './routes/_authenticated/_with-layout/wishlists/index'
 import { Route as AuthenticatedWithLayoutWishlistsNewRouteImport } from './routes/_authenticated/_with-layout/wishlists/new'
@@ -96,6 +102,21 @@ const AuthenticatedWelcomeRoute = AuthenticatedWelcomeRouteImport.update({
   path: '/welcome',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const ListsTokenRoute = ListsTokenRouteImport.update({
+  id: '/lists/$token',
+  path: '/lists/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ListsNewRoute = ListsNewRouteImport.update({
+  id: '/lists/new',
+  path: '/lists/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SecretSantasNewRoute = SecretSantasNewRouteImport.update({
+  id: '/secret-santas/new',
+  path: '/secret-santas/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AnonymousWithLayoutForgotPasswordIndexRoute =
   AnonymousWithLayoutForgotPasswordIndexRouteImport.update({
     id: '/forgot-password/',
@@ -114,6 +135,16 @@ const AuthenticatedWithLayoutAdminRoute =
     path: '/admin',
     getParentRoute: () => AuthenticatedWithLayoutRoute,
   } as any)
+const SecretSantasDrawTokenRoute = SecretSantasDrawTokenRouteImport.update({
+  id: '/secret-santas/draw/$token',
+  path: '/secret-santas/draw/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SecretSantasJoinTokenRoute = SecretSantasJoinTokenRouteImport.update({
+  id: '/secret-santas/join/$token',
+  path: '/secret-santas/join/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedWithLayoutAdminIndexRoute =
   AuthenticatedWithLayoutAdminIndexRouteImport.update({
     id: '/',
@@ -142,6 +173,12 @@ const AuthenticatedWithLayoutSecretSantasIndexRoute =
   AuthenticatedWithLayoutSecretSantasIndexRouteImport.update({
     id: '/secret-santas/',
     path: '/secret-santas/',
+    getParentRoute: () => AuthenticatedWithLayoutRoute,
+  } as any)
+const AuthenticatedWithLayoutSecretSantasEventIdRoute =
+  AuthenticatedWithLayoutSecretSantasEventIdRouteImport.update({
+    id: '/secret-santas/$eventId',
+    path: '/secret-santas/$eventId',
     getParentRoute: () => AuthenticatedWithLayoutRoute,
   } as any)
 const AuthenticatedWithLayoutUserProfileRoute =
@@ -232,10 +269,16 @@ export interface FileRoutesByFullPath {
   '/login': typeof AnonymousWithLayoutLoginRoute
   '/register': typeof AnonymousWithLayoutRegisterRoute
   '/welcome': typeof AuthenticatedWelcomeRoute
+  '/lists/$token': typeof ListsTokenRoute
+  '/lists/new': typeof ListsNewRoute
+  '/secret-santas/new': typeof SecretSantasNewRoute
   '/forgot-password/renew': typeof AnonymousWithLayoutForgotPasswordRenewRoute
   '/admin': typeof AuthenticatedWithLayoutAdminRouteWithChildren
+  '/secret-santas/draw/$token': typeof SecretSantasDrawTokenRoute
+  '/secret-santas/join/$token': typeof SecretSantasJoinTokenRoute
   '/forgot-password/': typeof AnonymousWithLayoutForgotPasswordIndexRoute
   '/events/new': typeof AuthenticatedWithLayoutEventsNewRoute
+  '/secret-santas/$eventId': typeof AuthenticatedWithLayoutSecretSantasEventIdRoute
   '/user/profile': typeof AuthenticatedWithLayoutUserProfileRoute
   '/wishlists/new': typeof AuthenticatedWithLayoutWishlistsNewRoute
   '/admin/': typeof AuthenticatedWithLayoutAdminIndexRoute
@@ -263,9 +306,15 @@ export interface FileRoutesByTo {
   '/login': typeof AnonymousWithLayoutLoginRoute
   '/register': typeof AnonymousWithLayoutRegisterRoute
   '/welcome': typeof AuthenticatedWelcomeRoute
+  '/lists/$token': typeof ListsTokenRoute
+  '/lists/new': typeof ListsNewRoute
+  '/secret-santas/new': typeof SecretSantasNewRoute
   '/forgot-password/renew': typeof AnonymousWithLayoutForgotPasswordRenewRoute
+  '/secret-santas/draw/$token': typeof SecretSantasDrawTokenRoute
+  '/secret-santas/join/$token': typeof SecretSantasJoinTokenRoute
   '/forgot-password': typeof AnonymousWithLayoutForgotPasswordIndexRoute
   '/events/new': typeof AuthenticatedWithLayoutEventsNewRoute
+  '/secret-santas/$eventId': typeof AuthenticatedWithLayoutSecretSantasEventIdRoute
   '/user/profile': typeof AuthenticatedWithLayoutUserProfileRoute
   '/wishlists/new': typeof AuthenticatedWithLayoutWishlistsNewRoute
   '/admin': typeof AuthenticatedWithLayoutAdminIndexRoute
@@ -297,10 +346,16 @@ export interface FileRoutesById {
   '/_anonymous-with-layout/register': typeof AnonymousWithLayoutRegisterRoute
   '/_authenticated/_with-layout': typeof AuthenticatedWithLayoutRouteWithChildren
   '/_authenticated/welcome': typeof AuthenticatedWelcomeRoute
+  '/lists/$token': typeof ListsTokenRoute
+  '/lists/new': typeof ListsNewRoute
+  '/secret-santas/new': typeof SecretSantasNewRoute
   '/_anonymous-with-layout/forgot-password/renew': typeof AnonymousWithLayoutForgotPasswordRenewRoute
   '/_authenticated/_with-layout/admin': typeof AuthenticatedWithLayoutAdminRouteWithChildren
+  '/secret-santas/draw/$token': typeof SecretSantasDrawTokenRoute
+  '/secret-santas/join/$token': typeof SecretSantasJoinTokenRoute
   '/_anonymous-with-layout/forgot-password/': typeof AnonymousWithLayoutForgotPasswordIndexRoute
   '/_authenticated/_with-layout/events/new': typeof AuthenticatedWithLayoutEventsNewRoute
+  '/_authenticated/_with-layout/secret-santas/$eventId': typeof AuthenticatedWithLayoutSecretSantasEventIdRoute
   '/_authenticated/_with-layout/user/profile': typeof AuthenticatedWithLayoutUserProfileRoute
   '/_authenticated/_with-layout/wishlists/new': typeof AuthenticatedWithLayoutWishlistsNewRoute
   '/_authenticated/_with-layout/admin/': typeof AuthenticatedWithLayoutAdminIndexRoute
@@ -330,10 +385,16 @@ export interface FileRouteTypes {
     | '/login'
     | '/register'
     | '/welcome'
+    | '/lists/$token'
+    | '/lists/new'
+    | '/secret-santas/new'
     | '/forgot-password/renew'
     | '/admin'
+    | '/secret-santas/draw/$token'
+    | '/secret-santas/join/$token'
     | '/forgot-password/'
     | '/events/new'
+    | '/secret-santas/$eventId'
     | '/user/profile'
     | '/wishlists/new'
     | '/admin/'
@@ -361,9 +422,15 @@ export interface FileRouteTypes {
     | '/login'
     | '/register'
     | '/welcome'
+    | '/lists/$token'
+    | '/lists/new'
+    | '/secret-santas/new'
     | '/forgot-password/renew'
+    | '/secret-santas/draw/$token'
+    | '/secret-santas/join/$token'
     | '/forgot-password'
     | '/events/new'
+    | '/secret-santas/$eventId'
     | '/user/profile'
     | '/wishlists/new'
     | '/admin'
@@ -394,10 +461,16 @@ export interface FileRouteTypes {
     | '/_anonymous-with-layout/register'
     | '/_authenticated/_with-layout'
     | '/_authenticated/welcome'
+    | '/lists/$token'
+    | '/lists/new'
+    | '/secret-santas/new'
     | '/_anonymous-with-layout/forgot-password/renew'
     | '/_authenticated/_with-layout/admin'
+    | '/secret-santas/draw/$token'
+    | '/secret-santas/join/$token'
     | '/_anonymous-with-layout/forgot-password/'
     | '/_authenticated/_with-layout/events/new'
+    | '/_authenticated/_with-layout/secret-santas/$eventId'
     | '/_authenticated/_with-layout/user/profile'
     | '/_authenticated/_with-layout/wishlists/new'
     | '/_authenticated/_with-layout/admin/'
@@ -425,6 +498,11 @@ export interface RootRouteChildren {
   FundingRoute: typeof FundingRoute
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
+  ListsTokenRoute: typeof ListsTokenRoute
+  ListsNewRoute: typeof ListsNewRoute
+  SecretSantasNewRoute: typeof SecretSantasNewRoute
+  SecretSantasDrawTokenRoute: typeof SecretSantasDrawTokenRoute
+  SecretSantasJoinTokenRoute: typeof SecretSantasJoinTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -506,6 +584,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWelcomeRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/lists/$token': {
+      id: '/lists/$token'
+      path: '/lists/$token'
+      fullPath: '/lists/$token'
+      preLoaderRoute: typeof ListsTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lists/new': {
+      id: '/lists/new'
+      path: '/lists/new'
+      fullPath: '/lists/new'
+      preLoaderRoute: typeof ListsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/secret-santas/new': {
+      id: '/secret-santas/new'
+      path: '/secret-santas/new'
+      fullPath: '/secret-santas/new'
+      preLoaderRoute: typeof SecretSantasNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_anonymous-with-layout/forgot-password/': {
       id: '/_anonymous-with-layout/forgot-password/'
       path: '/forgot-password'
@@ -526,6 +625,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin'
       preLoaderRoute: typeof AuthenticatedWithLayoutAdminRouteImport
       parentRoute: typeof AuthenticatedWithLayoutRoute
+    }
+    '/secret-santas/draw/$token': {
+      id: '/secret-santas/draw/$token'
+      path: '/secret-santas/draw/$token'
+      fullPath: '/secret-santas/draw/$token'
+      preLoaderRoute: typeof SecretSantasDrawTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/secret-santas/join/$token': {
+      id: '/secret-santas/join/$token'
+      path: '/secret-santas/join/$token'
+      fullPath: '/secret-santas/join/$token'
+      preLoaderRoute: typeof SecretSantasJoinTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/_with-layout/admin/': {
       id: '/_authenticated/_with-layout/admin/'
@@ -560,6 +673,13 @@ declare module '@tanstack/react-router' {
       path: '/secret-santas'
       fullPath: '/secret-santas/'
       preLoaderRoute: typeof AuthenticatedWithLayoutSecretSantasIndexRouteImport
+      parentRoute: typeof AuthenticatedWithLayoutRoute
+    }
+    '/_authenticated/_with-layout/secret-santas/$eventId': {
+      id: '/_authenticated/_with-layout/secret-santas/$eventId'
+      path: '/secret-santas/$eventId'
+      fullPath: '/secret-santas/$eventId'
+      preLoaderRoute: typeof AuthenticatedWithLayoutSecretSantasEventIdRouteImport
       parentRoute: typeof AuthenticatedWithLayoutRoute
     }
     '/_authenticated/_with-layout/user/profile': {
@@ -711,6 +831,7 @@ const AuthenticatedWithLayoutAdminRouteWithChildren =
 interface AuthenticatedWithLayoutRouteChildren {
   AuthenticatedWithLayoutAdminRoute: typeof AuthenticatedWithLayoutAdminRouteWithChildren
   AuthenticatedWithLayoutEventsNewRoute: typeof AuthenticatedWithLayoutEventsNewRoute
+  AuthenticatedWithLayoutSecretSantasEventIdRoute: typeof AuthenticatedWithLayoutSecretSantasEventIdRoute
   AuthenticatedWithLayoutUserProfileRoute: typeof AuthenticatedWithLayoutUserProfileRoute
   AuthenticatedWithLayoutWishlistsNewRoute: typeof AuthenticatedWithLayoutWishlistsNewRoute
   AuthenticatedWithLayoutEventsIndexRoute: typeof AuthenticatedWithLayoutEventsIndexRoute
@@ -729,6 +850,8 @@ const AuthenticatedWithLayoutRouteChildren: AuthenticatedWithLayoutRouteChildren
       AuthenticatedWithLayoutAdminRouteWithChildren,
     AuthenticatedWithLayoutEventsNewRoute:
       AuthenticatedWithLayoutEventsNewRoute,
+    AuthenticatedWithLayoutSecretSantasEventIdRoute:
+      AuthenticatedWithLayoutSecretSantasEventIdRoute,
     AuthenticatedWithLayoutUserProfileRoute:
       AuthenticatedWithLayoutUserProfileRoute,
     AuthenticatedWithLayoutWishlistsNewRoute:
@@ -778,6 +901,11 @@ const rootRouteChildren: RootRouteChildren = {
   FundingRoute: FundingRoute,
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,
+  ListsTokenRoute: ListsTokenRoute,
+  ListsNewRoute: ListsNewRoute,
+  SecretSantasNewRoute: SecretSantasNewRoute,
+  SecretSantasDrawTokenRoute: SecretSantasDrawTokenRoute,
+  SecretSantasJoinTokenRoute: SecretSantasJoinTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

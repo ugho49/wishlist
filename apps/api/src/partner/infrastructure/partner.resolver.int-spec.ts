@@ -89,4 +89,28 @@ describe('Partner links (GraphQL)', () => {
       expect(res.body.data.myReservedItems.data).toEqual([{ url: AMAZON_URL, partnerLink: AMAZON_PARTNER_LINK }]);
     });
   });
+
+  describe('Field PublicWishlistItem.partnerLink', () => {
+    it('should give the partner link to a guest without an account', async () => {
+      const request = await getRequest();
+      const userId = await fixtures.insertUser({ email: 'owner@test.fr', firstname: 'Ada', lastname: 'Lovelace' });
+      const publicToken = crypto.randomUUID();
+      const wishlistId = await fixtures.insertWishlist({ eventIds: [], userId, title: 'Naissance', publicToken });
+      await fixtures.insertItem({ wishlistId, name: 'Une veilleuse', url: AMAZON_URL });
+
+      const res = await request
+        .post(GRAPHQL_PATH)
+        .send({
+          query: `query Public($token: String!) {
+            publicWishlist(token: $token) {
+              ... on PublicWishlist { items { url partnerLink { url needsConsent } } }
+            }
+          }`,
+          variables: { token: publicToken },
+        })
+        .expect(200);
+
+      expect(res.body.data.publicWishlist.items).toEqual([{ url: AMAZON_URL, partnerLink: AMAZON_PARTNER_LINK }]);
+    });
+  });
 });

@@ -2,7 +2,7 @@ import AddIcon from '@mui/icons-material/Add';
 import { Alert, Box, Grid } from '@mui/material';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
-import { isRejection, rejectionMessage, useEventListPageGetEventsQuery } from '../../gql';
+import { EventKind, isRejection, rejectionMessage, useEventListPageGetEventsQuery } from '../../gql';
 import { FabAutoGrow } from '../common/FabAutoGrow';
 import { Pagination } from '../common/Pagination';
 import { Title } from '../common/Title';
@@ -16,7 +16,7 @@ export const EventListPage = () => {
   const { page: currentPage } = useSearch({ from: '/_authenticated/_with-layout/events/' });
   const navigate = useNavigate();
   const { data, isLoading: loading } = useEventListPageGetEventsQuery(
-    { filters: { page: currentPage } },
+    { filters: { page: currentPage, kind: EventKind.Event } },
     { select: d => d.events },
   );
   const pagedEvents = data?.__typename === 'GetEventsPagedResponse' ? data : undefined;
@@ -75,9 +75,7 @@ export const EventListPage = () => {
         </>
       )}
 
-      {totalElements === 0 && !loading && !queryRejection && (
-        <EmptyEventsState sx={{ marginTop: '100px' }} onAddEventClick={() => handleAddEventClick()} />
-      )}
+      {totalElements === 0 && !loading && !queryRejection && <EmptyEventsState />}
     </Box>
   );
 };

@@ -28,9 +28,11 @@ import { SearchEventSelect } from '../event/SearchEventSelect';
 export type EditWishlistEventsProps = {
   wishlistId: WishlistId;
   events: WishlistEvent[];
+  /** A public list can do without any event. */
+  isPublic: boolean;
 };
 
-export const EditWishlistEvent = ({ wishlistId, events }: EditWishlistEventsProps) => {
+export const EditWishlistEvent = ({ wishlistId, events, isPublic }: EditWishlistEventsProps) => {
   const { addToast } = useToast();
   const queryClient = useQueryClient();
   const { data: availableEventsData, isLoading: availableEventsLoading } = useEventSelectAvailableEventsQuery(
@@ -126,7 +128,7 @@ export const EditWishlistEvent = ({ wishlistId, events }: EditWishlistEventsProp
                   </>
                 }
                 onClick={() => detachEventFromWishlist(event.id)}
-                disabled={loading || events.length === 1}
+                disabled={loading || (events.length === 1 && !isPublic)}
               >
                 <DeleteIcon />
               </ConfirmIconButton>

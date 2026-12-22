@@ -1,6 +1,8 @@
 import type { RootState } from '../../core/store';
 import type { WishlistListItem } from './wishlist.types';
 
+import LinkIcon from '@mui/icons-material/Link';
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import PublicIcon from '@mui/icons-material/Public';
 import { styled, Typography } from '@mui/material';
 import { useNavigate } from '@tanstack/react-router';
@@ -8,10 +10,11 @@ import clsx from 'clsx';
 import { DateTime } from 'luxon';
 import { useSelector } from 'react-redux';
 
-import { WishlistMode } from '../../gql';
+import { WishlistMode, WishlistOccasion } from '../../gql';
 import { getAvatarUrl } from '../../utils/wishlist.utils';
 import { Card } from '../common/Card';
 import { EventIcon } from '../event/EventIcon';
+import { OCCASIONS } from './public/wishlist-occasion';
 import { WishlistAvatar } from './WishlistAvatar';
 
 export type WishlistCardWithEventsProps = {
@@ -137,12 +140,20 @@ const MoreEventsIndicator = styled('span')(({ theme }) => ({
   textAlign: 'center',
 }));
 
+const withoutEventLabel = ({ isPublic, occasion }: WishlistListItem) => {
+  if (!isPublic) return 'Visible par vous seul';
+  return occasion && occasion !== WishlistOccasion.Other
+    ? `${OCCASIONS[occasion].label}, partagée par un lien`
+    : 'Partagée par un lien';
+};
+
 export const WishlistCardWithEvents = ({ wishlist }: WishlistCardWithEventsProps) => {
   const userProfile = useSelector((state: RootState) => state.userProfile);
   const navigate = useNavigate();
   const past =
+    wishlist.events.length > 0 &&
     wishlist.events.filter(e => DateTime.fromISO(e.eventDate) < DateTime.now().minus({ days: 1 })).length ===
-    wishlist.events.length;
+      wishlist.events.length;
 
   const isShared = wishlist.mode === WishlistMode.Shared;
   const maxEventsToShow = 1;
@@ -179,6 +190,12 @@ export const WishlistCardWithEvents = ({ wishlist }: WishlistCardWithEventsProps
             <EventName>{event.title}</EventName>
           </EventItem>
         ))}
+        {wishlist.events.length === 0 && (
+          <EventItem>
+            {wishlist.isPublic ? <LinkIcon fontSize="small" /> : <LockOutlinedIcon fontSize="small" />}
+            <EventName>{withoutEventLabel(wishlist)}</EventName>
+          </EventItem>
+        )}
         {remainingEventsCount > 0 && (
           <MoreEventsIndicator>
             et {remainingEventsCount} autre{remainingEventsCount > 1 ? 's' : ''} événement

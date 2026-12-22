@@ -15,6 +15,7 @@ import {
   ResetPasswordEmail,
   SecretSantaCancelEmail,
   SecretSantaDrawEmail,
+  SecretSantaInvitationEmail,
   WelcomeUserEmail,
   WishlistReminderEmail,
 } from '@wishlist/mail';
@@ -36,6 +37,7 @@ export const mapPayloadToTemplate = (payload: MailPayload): ReactElement =>
         description={context.description}
         eventTitle={context.eventTitle}
         eventUrl={context.eventUrl}
+        isStandalone={context.isStandalone}
       />
     ))
     .with({ template: MailTemplate.SECRET_SANTA_CANCEL }, ({ context }) => (
@@ -86,6 +88,14 @@ export const mapPayloadToTemplate = (payload: MailPayload): ReactElement =>
         eventTitle={context.eventTitle}
         hasAccount={context.hasAccount}
         remindedBy={context.remindedBy}
+        url={context.url}
+      />
+    ))
+    .with({ template: MailTemplate.SECRET_SANTA_INVITATION }, ({ context }) => (
+      <SecretSantaInvitationEmail
+        date={context.date}
+        invitedBy={context.invitedBy}
+        title={context.title}
         url={context.url}
       />
     ))

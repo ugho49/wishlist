@@ -8,6 +8,8 @@ query WishlistListPage($filters: PaginationFilters!) {
         description
         logoUrl
         mode
+        isPublic
+        occasion
         events {
           id
           title

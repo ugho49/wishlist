@@ -3,6 +3,7 @@ import type { DetailedWishlist } from './wishlist.types';
 import AutoFixHighIcon from '@mui/icons-material/AutoFixHigh';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import EditIcon from '@mui/icons-material/Edit';
+import LinkIcon from '@mui/icons-material/Link';
 import PersonIcon from '@mui/icons-material/Person';
 import PublicIcon from '@mui/icons-material/Public';
 import { Button, Container, IconButton, styled, Tooltip, useMediaQuery } from '@mui/material';
@@ -101,10 +102,18 @@ export const WishlistHeader = ({
             <PersonIcon />
             {owners}
           </MetaChip>
-          <MetaChipButton type="button" onClick={onOpenEventDialog}>
-            <CalendarMonthIcon />
-            {eventsCount} {eventsCount > 1 ? 'évènements' : 'évènement'}
-          </MetaChipButton>
+          {eventsCount > 0 && (
+            <MetaChipButton type="button" onClick={onOpenEventDialog}>
+              <CalendarMonthIcon />
+              {eventsCount} {eventsCount > 1 ? 'évènements' : 'évènement'}
+            </MetaChipButton>
+          )}
+          {wishlist.isPublic && (
+            <MetaChip>
+              <LinkIcon />
+              Lien public
+            </MetaChip>
+          )}
           {isShared && (
             <Tooltip title="Tout le monde peut ajouter, cocher ou voir les souhaits cochés, même les gestionnaires de la liste">
               <MetaChip className="success" tabIndex={0}>

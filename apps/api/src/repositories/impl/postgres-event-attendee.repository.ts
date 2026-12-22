@@ -87,6 +87,7 @@ export class PostgresEventAttendeeRepository implements EventAttendeeRepository 
         eventId: attendee.eventId,
         userId: attendee.user?.id ?? null,
         tempUserEmail: attendee.pendingEmail ?? null,
+        tempUserName: attendee.pendingName ?? null,
         role: attendee.role,
         lastRemindedAt: attendee.lastRemindedAt ?? null,
       })
@@ -95,6 +96,7 @@ export class PostgresEventAttendeeRepository implements EventAttendeeRepository 
         set: {
           userId: attendee.user?.id ?? null,
           tempUserEmail: attendee.pendingEmail ?? null,
+          tempUserName: attendee.pendingName ?? null,
           role: attendee.role,
           lastRemindedAt: attendee.lastRemindedAt ?? null,
         },
@@ -115,6 +117,7 @@ export class PostgresEventAttendeeRepository implements EventAttendeeRepository 
       eventId: attendee.eventId,
       user: attendee.user ? PostgresUserRepository.toModel(attendee.user) : undefined,
       pendingEmail: attendee.tempUserEmail ?? undefined,
+      pendingName: attendee.tempUserName ?? undefined,
       role: attendee.role,
       lastRemindedAt: attendee.lastRemindedAt ?? undefined,
     });

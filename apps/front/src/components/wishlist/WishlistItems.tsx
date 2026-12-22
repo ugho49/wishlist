@@ -176,7 +176,8 @@ const WishlistItemsLoaded = ({
     <Box className="items">
       {nbOfItems > 0 && (
         <>
-          {canReserveItems && <SharedReservationIntro />}
+          {/* On the public page, a gift is reserved by one person */}
+          {canReserveItems && !wishlist.isPublic && <SharedReservationIntro />}
           {hasAnonymousReservations ? <SecretSantaReservationsBanner /> : null}
           <Grid container spacing={3}>
             {itemsFilteredAndSorted.map(item => (

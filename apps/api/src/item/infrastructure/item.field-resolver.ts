@@ -2,7 +2,13 @@ import { Loader, Parent, ResolveField, Resolver } from '@znight/graphql';
 import { NotFoundException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
-import { type Item, type ItemTaker, type ReservedItem, type User } from '../../gql/generated-types';
+import {
+  type Item,
+  type ItemTaker,
+  type PublicWishlistItem,
+  type ReservedItem,
+  type User,
+} from '../../gql/generated-types';
 import { type PartnerLink, PartnerLinks } from '../../partner/partner-links';
 import { UsersById } from '../../user/infrastructure/user.dataloader';
 
@@ -40,6 +46,16 @@ export class ReservedItemFieldResolver {
 
   @ResolveField()
   partnerLink(@Parent() item: ReservedItem): PartnerLink | undefined {
+    return this.partnerLinks.toPartnerLink(item.url);
+  }
+}
+
+@Resolver('PublicWishlistItem')
+export class PublicWishlistItemFieldResolver {
+  constructor(private readonly partnerLinks: PartnerLinks) {}
+
+  @ResolveField()
+  partnerLink(@Parent() item: PublicWishlistItem): PartnerLink | undefined {
     return this.partnerLinks.toPartnerLink(item.url);
   }
 }

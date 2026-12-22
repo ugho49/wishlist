@@ -42,6 +42,15 @@ export class PostgresWishlistRepository implements WishlistRepository {
     return wishlist;
   }
 
+  async findByPublicToken(token: string): Promise<Wishlist | undefined> {
+    const result = await this.db.query.wishlist.findFirst({
+      where: and(eq(schema.wishlist.publicToken, token), eq(schema.wishlist.isPublic, true)),
+      with: { eventWishlists: true },
+    });
+
+    return result ? PostgresWishlistRepository.toModel(result) : undefined;
+  }
+
   async findByEvent(eventId: EventId): Promise<Wishlist[]> {
     const result = await this.db.query.wishlist.findMany({
       where: wishlist =>
@@ -146,6 +155,10 @@ export class PostgresWishlistRepository implements WishlistRepository {
           coOwnerId: wishlist.coOwnerId,
           mode: wishlist.mode,
           logoUrl: wishlist.logoUrl,
+          isPublic: wishlist.isPublic,
+          publicToken: wishlist.publicToken,
+          occasion: wishlist.occasion,
+          occasionDate: wishlist.occasionDate,
           createdAt: wishlist.createdAt,
           updatedAt: wishlist.updatedAt,
         })
@@ -158,12 +171,18 @@ export class PostgresWishlistRepository implements WishlistRepository {
             coOwnerId: wishlist.coOwnerId ?? null,
             mode: wishlist.mode,
             logoUrl: wishlist.logoUrl ?? null,
+            isPublic: wishlist.isPublic,
+            publicToken: wishlist.publicToken ?? null,
+            occasion: wishlist.occasion ?? null,
+            occasionDate: wishlist.occasionDate ?? null,
             updatedAt: wishlist.updatedAt,
           },
         });
 
       // Remove all eventWishlists
       await subTx.delete(schema.eventWishlist).where(eq(schema.eventWishlist.wishlistId, wishlist.id));
+
+      if (wishlist.eventIds.length === 0) return;
 
       // Add new eventWishlists
       await subTx.insert(schema.eventWishlist).values(
@@ -225,6 +244,10 @@ export class PostgresWishlistRepository implements WishlistRepository {
       coOwnerId: row.coOwnerId ?? undefined,
       mode: row.mode,
       logoUrl: row.logoUrl ?? undefined,
+      isPublic: row.isPublic,
+      publicToken: row.publicToken ?? undefined,
+      occasion: row.occasion ?? undefined,
+      occasionDate: row.occasionDate ?? undefined,
       eventIds: row.eventWishlists.map(eventWishlist => eventWishlist.eventId),
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,

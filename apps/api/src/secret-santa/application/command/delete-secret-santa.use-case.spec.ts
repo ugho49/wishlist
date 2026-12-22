@@ -1,3 +1,4 @@
+import type { TransactionManager } from '../../../core/database/transaction-manager';
 import type { EventRepository } from '../../../event/domain/repository/event.repository';
 import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
 
@@ -17,6 +18,7 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test';
 describe('DeleteSecretSantaUseCase', () => {
   const secretSantaRepository = createMock<SecretSantaRepository>();
   const eventRepository = createMock<EventRepository>();
+  const transactionManager = createMock<TransactionManager>();
 
   let useCase: DeleteSecretSantaUseCase;
   let creator: User;
@@ -36,7 +38,9 @@ describe('DeleteSecretSantaUseCase', () => {
     secretSantaRepository.findByIdOrFail.mockResolvedValue(santa);
     eventRepository.findByIdOrFail.mockResolvedValue(event);
 
-    useCase = new DeleteSecretSantaUseCase(secretSantaRepository, eventRepository);
+    transactionManager.runInTransaction.mockImplementation(async fn => fn({} as never));
+
+    useCase = new DeleteSecretSantaUseCase(secretSantaRepository, eventRepository, transactionManager);
   });
 
   it('should reject when the current user cannot edit the event', async () => {
@@ -65,5 +69,16 @@ describe('DeleteSecretSantaUseCase', () => {
     await useCase.execute({ currentUser: toCurrentUser(creator), secretSantaId: santa.id });
 
     expect(secretSantaRepository.delete).toHaveBeenCalledWith(santa.id);
+    expect(eventRepository.delete).not.toHaveBeenCalled();
+  });
+
+  it('should delete the event of a standalone secret santa with it', async () => {
+    const container = new EventBuilder().withCreator(creator).asStandaloneSecretSanta().build();
+    eventRepository.findByIdOrFail.mockResolvedValueOnce(container);
+
+    await useCase.execute({ currentUser: toCurrentUser(creator), secretSantaId: santa.id });
+
+    expect(secretSantaRepository.delete).toHaveBeenCalledWith(santa.id, expect.anything());
+    expect(eventRepository.delete).toHaveBeenCalledWith(container.id, expect.anything());
   });
 });

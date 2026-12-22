@@ -7,6 +7,8 @@ export interface WishlistRepository {
   findById(wishlistId: WishlistId): Promise<Wishlist | undefined>;
   findByIdOrFail(wishlistId: WishlistId): Promise<Wishlist>;
   findByIds(wishlistIds: WishlistId[]): Promise<Wishlist[]>;
+  /** Only while the list is public. */
+  findByPublicToken(token: string): Promise<Wishlist | undefined>;
   findByEvent(eventId: EventId): Promise<Wishlist[]>;
   /** The lists linked to one of these events with at least one item added by their managers (not suggested). */
   findFilledByEventIds(eventIds: EventId[]): Promise<Wishlist[]>;

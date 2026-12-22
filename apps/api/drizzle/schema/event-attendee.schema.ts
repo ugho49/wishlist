@@ -18,6 +18,7 @@ export const eventAttendee = pgTable(
     eventId: eventId('event_id').notNull(),
     userId: userId('user_id'),
     tempUserEmail: varchar('temp_user_email', { length: 200 }),
+    tempUserName: varchar('temp_user_name', { length: 100 }),
     role: attendeeRoleEnum().default(AttendeeRole.PARTICIPANT).notNull(),
     lastRemindedAt: timestampWithTimezone('last_reminded_at'),
   },

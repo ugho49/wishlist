@@ -1,7 +1,11 @@
 import type { EventId, ICurrentUser, UserId, WishlistId } from '@wishlist/common';
 import type { User } from '../../user/domain/model/user.model';
 
+import { generateRandomToken } from '../../core/common/random-token';
 import { WishlistMode } from './wishlist-mode.enum';
+import { WishlistOccasion } from './wishlist-occasion.enum';
+
+const PUBLIC_TOKEN_LENGTH = 24;
 
 export type WishlistProps = {
   id: WishlistId;
@@ -12,6 +16,12 @@ export type WishlistProps = {
   mode: WishlistMode;
   logoUrl?: string;
   eventIds: EventId[];
+  isPublic: boolean;
+  /** The secret of the public link. Outlives a return to private, see `makePrivate`. */
+  publicToken?: string;
+  occasion?: WishlistOccasion;
+  /** ISO date (yyyy-MM-dd). */
+  occasionDate?: string;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -25,6 +35,10 @@ export class Wishlist {
   public readonly mode: WishlistMode;
   public readonly logoUrl?: string;
   public readonly eventIds: EventId[];
+  public readonly isPublic: boolean;
+  public readonly publicToken?: string;
+  public readonly occasion?: WishlistOccasion;
+  public readonly occasionDate?: string;
   public readonly createdAt: Date;
   public readonly updatedAt: Date;
 
@@ -37,6 +51,10 @@ export class Wishlist {
     this.mode = props.mode;
     this.logoUrl = props.logoUrl;
     this.eventIds = props.eventIds;
+    this.isPublic = props.isPublic;
+    this.publicToken = props.publicToken;
+    this.occasion = props.occasion;
+    this.occasionDate = props.occasionDate;
     this.createdAt = props.createdAt;
     this.updatedAt = props.updatedAt;
   }
@@ -49,6 +67,8 @@ export class Wishlist {
     ownerId: UserId;
     mode: WishlistMode;
     logoUrl?: string;
+    occasion?: WishlistOccasion;
+    occasionDate?: string;
   }): Wishlist {
     const now = new Date();
 
@@ -60,6 +80,9 @@ export class Wishlist {
       mode: params.mode,
       logoUrl: params.logoUrl,
       eventIds: params.eventIds,
+      isPublic: false,
+      occasion: params.occasion,
+      occasionDate: params.occasionDate,
       createdAt: now,
       updatedAt: now,
     });
@@ -80,6 +103,36 @@ export class Wishlist {
       logoUrl,
       updatedAt: new Date(),
     });
+  }
+
+  /** Null removes the occasion or its date, undefined leaves it as it is. */
+  updateOccasion(params: { occasion?: WishlistOccasion | null; occasionDate?: string | null }) {
+    return new Wishlist({
+      ...this,
+      occasion: params.occasion === undefined ? this.occasion : (params.occasion ?? undefined),
+      occasionDate: params.occasionDate === undefined ? this.occasionDate : (params.occasionDate ?? undefined),
+      updatedAt: new Date(),
+    });
+  }
+
+  /** Anyone holding the link can read the list. */
+  makePublic() {
+    return new Wishlist({
+      ...this,
+      isPublic: true,
+      publicToken: this.publicToken ?? generateRandomToken(PUBLIC_TOKEN_LENGTH),
+      updatedAt: new Date(),
+    });
+  }
+
+  /** The link stops working, but is kept: an invitation already printed works again if the list reopens. */
+  makePrivate() {
+    return new Wishlist({ ...this, isPublic: false, updatedAt: new Date() });
+  }
+
+  /** A private list is only seen through its events; a public one has its link. */
+  canStandWithoutEvent(): boolean {
+    return this.isPublic;
   }
 
   isLinkedToEvent(id: EventId): boolean {
