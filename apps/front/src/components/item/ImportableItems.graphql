@@ -7,6 +7,10 @@ query ImportableItems($wishlistId: WishlistId!) {
         name
         description
         url
+        partnerLink {
+          url
+          needsConsent
+        }
         score
         isSuggested
         pictureUrl

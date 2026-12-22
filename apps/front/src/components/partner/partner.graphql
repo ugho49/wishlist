@@ -1,6 +1,7 @@
 query PartnerProgram {
   partnerProgram {
-    isActive
+    hasAmazon
+    networkShops
     tipUrl
   }
 }

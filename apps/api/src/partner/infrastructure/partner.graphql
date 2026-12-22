@@ -1,7 +1,16 @@
+"The same page as the `url` of an item, through a partner program."
+type PartnerLink {
+  url: String!
+  "The link goes through a network that drops a cookie: open it only when the visitor accepted that, else open `url` of the item."
+  needsConsent: Boolean!
+}
+
 "How Wishlist is funded, so that the app can say it plainly. Public: guests without an account see the links too."
 type PartnerProgram {
-  "Whether the Amazon links are partner links (`Item.partnerUrl`). Amazon then requires its mention on the site."
-  isActive: Boolean!
+  "Whether Amazon links are partner links. Amazon then requires its mention on the site."
+  hasAmazon: Boolean!
+  "Domains of the other partner shops, whose links need the visitor's consent (`PartnerLink.needsConsent`)."
+  networkShops: [String!]!
   "Page where people can leave a tip, when there is one."
   tipUrl: String
 }

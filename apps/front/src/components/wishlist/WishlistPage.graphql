@@ -34,7 +34,10 @@ query WishlistPage($wishlistId: WishlistId!) {
         name
         description
         url
-        partnerUrl
+        partnerLink {
+          url
+          needsConsent
+        }
         score
         isSuggested
         pictureUrl

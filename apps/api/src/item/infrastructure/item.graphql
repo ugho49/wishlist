@@ -20,7 +20,7 @@ type Item {
   description: String
   url: String
   "The same page through our partner program. Null when the shop has none. Edit forms keep using `url`."
-  partnerUrl: String @resolved
+  partnerLink: PartnerLink @resolved
   score: Int
   isSuggested: Boolean
   pictureUrl: String
@@ -193,7 +193,7 @@ type ReservedItem {
   description: String
   url: String
   "The same page through our partner program. Null when the shop has none. Edit forms keep using `url`."
-  partnerUrl: String @resolved
+  partnerLink: PartnerLink @resolved
   score: Int
   pictureUrl: String
   takenAt: String!

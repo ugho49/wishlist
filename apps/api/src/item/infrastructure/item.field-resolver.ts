@@ -3,7 +3,7 @@ import { NotFoundException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { type Item, type ItemTaker, type ReservedItem, type User } from '../../gql/generated-types';
-import { PartnerLinks } from '../../partner/partner-links';
+import { type PartnerLink, PartnerLinks } from '../../partner/partner-links';
 import { UsersById } from '../../user/infrastructure/user.dataloader';
 
 @Resolver('ItemTaker')
@@ -29,8 +29,8 @@ export class ItemFieldResolver {
   constructor(private readonly partnerLinks: PartnerLinks) {}
 
   @ResolveField()
-  partnerUrl(@Parent() item: Item): string | undefined {
-    return this.partnerLinks.toPartnerUrl(item.url);
+  partnerLink(@Parent() item: Item): PartnerLink | undefined {
+    return this.partnerLinks.toPartnerLink(item.url);
   }
 }
 
@@ -39,7 +39,7 @@ export class ReservedItemFieldResolver {
   constructor(private readonly partnerLinks: PartnerLinks) {}
 
   @ResolveField()
-  partnerUrl(@Parent() item: ReservedItem): string | undefined {
-    return this.partnerLinks.toPartnerUrl(item.url);
+  partnerLink(@Parent() item: ReservedItem): PartnerLink | undefined {
+    return this.partnerLinks.toPartnerLink(item.url);
   }
 }

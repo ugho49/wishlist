@@ -13,7 +13,8 @@ export class PartnerResolver {
   partnerProgram(): PartnerProgram {
     return {
       __typename: 'PartnerProgram',
-      isActive: this.partnerLinks.isActive,
+      hasAmazon: this.partnerLinks.hasAmazon,
+      networkShops: this.partnerLinks.networkShops,
       tipUrl: this.partnerLinks.tipUrl,
     };
   }

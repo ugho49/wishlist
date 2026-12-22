@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 
 const GRAPHQL_PATH = '/graphql';
 const AMAZON_URL = 'https://www.amazon.fr/dp/B01';
-const AMAZON_PARTNER_URL = 'https://www.amazon.fr/dp/B01?tag=wishlist-test-21';
+const AMAZON_PARTNER_LINK = { url: 'https://www.amazon.fr/dp/B01?tag=wishlist-test-21', needsConsent: false };
 
 describe('Partner links (GraphQL)', () => {
   const { getRequest, getFixtures, expectTable } = useTestApp();
@@ -22,30 +22,35 @@ describe('Partner links (GraphQL)', () => {
 
       const res = await request
         .post(GRAPHQL_PATH)
-        .send({ query: '{ partnerProgram { __typename isActive tipUrl } }' })
+        .send({ query: '{ partnerProgram { __typename hasAmazon networkShops tipUrl } }' })
         .expect(200);
 
-      expect(res.body.data.partnerProgram).toEqual({ __typename: 'PartnerProgram', isActive: true, tipUrl: null });
+      expect(res.body.data.partnerProgram).toEqual({
+        __typename: 'PartnerProgram',
+        hasAmazon: true,
+        networkShops: [],
+        tipUrl: null,
+      });
     });
   });
 
-  describe('Field Item.partnerUrl', () => {
+  describe('Field Item.partnerLink', () => {
     const mutation = /* GraphQL */ `
       mutation CreateItem($input: CreateItemInput!) {
         createItem(input: $input) {
           __typename
           ... on Item {
             url
-            partnerUrl
+            partnerLink { url needsConsent }
           }
         }
       }
     `;
 
     it.each([
-      { case: 'a partner shop', url: AMAZON_URL, partnerUrl: AMAZON_PARTNER_URL },
-      { case: 'another shop', url: 'https://example.com/book', partnerUrl: null },
-    ])('should keep the url as it is for $case', async ({ url, partnerUrl }) => {
+      { case: 'a partner shop', url: AMAZON_URL, partnerLink: AMAZON_PARTNER_LINK },
+      { case: 'another shop', url: 'https://example.com/book', partnerLink: null },
+    ])('should keep the url as it is for $case', async ({ url, partnerLink }) => {
       const request = await getRequest({ signedAs: 'BASE_USER' });
       const userId = await fixtures.getSignedUserId('BASE_USER');
       const wishlistId = await fixtures.insertWishlist({ eventIds: [], userId, title: 'My Wishlist' });
@@ -55,12 +60,12 @@ describe('Partner links (GraphQL)', () => {
         .send({ query: mutation, variables: { input: { wishlistId, name: 'Un livre', url } } })
         .expect(200);
 
-      expect(res.body.data.createItem).toEqual({ __typename: 'Item', url, partnerUrl });
+      expect(res.body.data.createItem).toEqual({ __typename: 'Item', url, partnerLink });
       await expectTable(Fixtures.ITEM_TABLE).hasNumberOfRows(1).row(0).toMatchObject({ url });
     });
   });
 
-  describe('Field ReservedItem.partnerUrl', () => {
+  describe('Field ReservedItem.partnerLink', () => {
     it('should return the partner link of a reserved gift', async () => {
       const request = await getRequest({ signedAs: 'BASE_USER' });
       const takerId = await fixtures.getSignedUserId('BASE_USER');
@@ -77,11 +82,11 @@ describe('Partner links (GraphQL)', () => {
         .post(GRAPHQL_PATH)
         .send({
           query:
-            '{ myReservedItems(filters: {}) { ... on GetReservedItemsPagedResponse { data { url partnerUrl } } } }',
+            '{ myReservedItems(filters: {}) { ... on GetReservedItemsPagedResponse { data { url partnerLink { url needsConsent } } } } }',
         })
         .expect(200);
 
-      expect(res.body.data.myReservedItems.data).toEqual([{ url: AMAZON_URL, partnerUrl: AMAZON_PARTNER_URL }]);
+      expect(res.body.data.myReservedItems.data).toEqual([{ url: AMAZON_URL, partnerLink: AMAZON_PARTNER_LINK }]);
     });
   });
 });

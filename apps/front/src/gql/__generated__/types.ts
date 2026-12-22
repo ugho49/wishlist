@@ -470,7 +470,7 @@ export type Item = {
   isSuggested?: Maybe<Scalars['Boolean']['output']>;
   name: Scalars['String']['output'];
   /** The same page through our partner program. Null when the shop has none. Edit forms keep using `url`. */
-  partnerUrl?: Maybe<Scalars['String']['output']>;
+  partnerLink?: Maybe<PartnerLink>;
   pictureUrl?: Maybe<Scalars['String']['output']>;
   score?: Maybe<Scalars['Int']['output']>;
   takers: Array<ItemTaker>;
@@ -1065,11 +1065,21 @@ export type PaginationFilters = {
   page?: InputMaybe<Scalars['Int']['input']>;
 };
 
+/** The same page as the `url` of an item, through a partner program. */
+export type PartnerLink = {
+  __typename?: 'PartnerLink';
+  /** The link goes through a network that drops a cookie: open it only when the visitor accepted that, else open `url` of the item. */
+  needsConsent: Scalars['Boolean']['output'];
+  url: Scalars['String']['output'];
+};
+
 /** How Wishlist is funded, so that the app can say it plainly. Public: guests without an account see the links too. */
 export type PartnerProgram = {
   __typename?: 'PartnerProgram';
-  /** Whether the Amazon links are partner links (`Item.partnerUrl`). Amazon then requires its mention on the site. */
-  isActive: Scalars['Boolean']['output'];
+  /** Whether Amazon links are partner links. Amazon then requires its mention on the site. */
+  hasAmazon: Scalars['Boolean']['output'];
+  /** Domains of the other partner shops, whose links need the visitor's consent (`PartnerLink.needsConsent`). */
+  networkShops: Array<Scalars['String']['output']>;
   /** Page where people can leave a tip, when there is one. */
   tipUrl?: Maybe<Scalars['String']['output']>;
 };
@@ -1299,7 +1309,7 @@ export type ReservedItem = {
   ownerFirstName: Scalars['String']['output'];
   ownerLastName: Scalars['String']['output'];
   /** The same page through our partner program. Null when the shop has none. Edit forms keep using `url`. */
-  partnerUrl?: Maybe<Scalars['String']['output']>;
+  partnerLink?: Maybe<PartnerLink>;
   pictureUrl?: Maybe<Scalars['String']['output']>;
   /** When the current user marked the gift as bought. */
   purchasedAt?: Maybe<Scalars['String']['output']>;

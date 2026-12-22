@@ -395,7 +395,7 @@ export type ImportableItemsQueryVariables = Exact<{
 
 export type ImportableItemsQuery = { importableItems:
     | { __typename: 'ForbiddenRejection' }
-    | { __typename: 'GetImportableItemsOutput', items: Array<{ id: Ids["ItemId"], name: string, description: string | null, url: string | null, score: number | null, isSuggested: boolean | null, pictureUrl: string | null, createdAt: string, takers: Array<{ userId: Ids["UserId"] | null, takenAt: string, isAnonymous: boolean, user: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } | null }> }> }
+    | { __typename: 'GetImportableItemsOutput', items: Array<{ id: Ids["ItemId"], name: string, description: string | null, url: string | null, score: number | null, isSuggested: boolean | null, pictureUrl: string | null, createdAt: string, partnerLink: { url: string, needsConsent: boolean } | null, takers: Array<{ userId: Ids["UserId"] | null, takenAt: string, isAnonymous: boolean, user: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } | null }> }> }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'UnauthorizedRejection' }
    };
@@ -486,7 +486,7 @@ export type ReservedItemsListPageQueryVariables = Exact<{
 
 export type ReservedItemsListPageQuery = { myReservedItems:
     | { __typename: 'ForbiddenRejection' }
-    | { __typename: 'GetReservedItemsPagedResponse', purchasedCount: number, data: Array<{ id: Ids["ItemId"], name: string, description: string | null, url: string | null, partnerUrl: string | null, pictureUrl: string | null, takenAt: string, purchasedAt: string | null, wishlistId: Ids["WishlistId"], wishlistTitle: string, ownerFirstName: string, ownerLastName: string, events: Array<{ id: Ids["EventId"], title: string, eventDate: string }>, takers: Array<{ userId: Ids["UserId"] | null, firstName: string | null, lastName: string | null, pictureUrl: string | null, takenAt: string, purchasedAt: string | null, isAnonymous: boolean }> }>, pagination: { totalPages: number, totalElements: number, pageNumber: number, pageSize: number } }
+    | { __typename: 'GetReservedItemsPagedResponse', purchasedCount: number, data: Array<{ id: Ids["ItemId"], name: string, description: string | null, url: string | null, pictureUrl: string | null, takenAt: string, purchasedAt: string | null, wishlistId: Ids["WishlistId"], wishlistTitle: string, ownerFirstName: string, ownerLastName: string, partnerLink: { url: string, needsConsent: boolean } | null, events: Array<{ id: Ids["EventId"], title: string, eventDate: string }>, takers: Array<{ userId: Ids["UserId"] | null, firstName: string | null, lastName: string | null, pictureUrl: string | null, takenAt: string, purchasedAt: string | null, isAnonymous: boolean }> }>, pagination: { totalPages: number, totalElements: number, pageNumber: number, pageSize: number } }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'UnauthorizedRejection' }
    };
@@ -603,7 +603,7 @@ export type SendTestPushNotificationMutation = { sendTestPushNotification:
 export type PartnerProgramQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type PartnerProgramQuery = { partnerProgram: { isActive: boolean, tipUrl: string | null } };
+export type PartnerProgramQuery = { partnerProgram: { hasAmazon: boolean, networkShops: Array<string>, tipUrl: string | null } };
 
 export type SecretSantaUserItemFragment = { id: Ids["SecretSantaUserId"], attendeeId: Ids["AttendeeId"], exclusions: Array<Ids["SecretSantaUserId"]>, attendee: { id: Ids["AttendeeId"], pendingEmail: string | null, role: Types.AttendeeRole, user: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null } };
 
@@ -1232,7 +1232,7 @@ export type WishlistPageQuery = { wishlist:
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'NotFoundRejection' }
     | { __typename: 'UnauthorizedRejection' }
-    | { __typename: 'Wishlist', id: Ids["WishlistId"], title: string, description: string | null, logoUrl: string | null, ownerId: Ids["UserId"], coOwnerId: Ids["UserId"] | null, mode: Types.WishlistMode, createdAt: string, updatedAt: string, owner: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null }, coOwner: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null, events: Array<{ id: Ids["EventId"], title: string, icon: string | null, eventDate: string }>, items: Array<{ id: Ids["ItemId"], name: string, description: string | null, url: string | null, partnerUrl: string | null, score: number | null, isSuggested: boolean | null, pictureUrl: string | null, createdAt: string, takers: Array<{ userId: Ids["UserId"] | null, takenAt: string, isAnonymous: boolean, user: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } | null }> }> }
+    | { __typename: 'Wishlist', id: Ids["WishlistId"], title: string, description: string | null, logoUrl: string | null, ownerId: Ids["UserId"], coOwnerId: Ids["UserId"] | null, mode: Types.WishlistMode, createdAt: string, updatedAt: string, owner: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null }, coOwner: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null, events: Array<{ id: Ids["EventId"], title: string, icon: string | null, eventDate: string }>, items: Array<{ id: Ids["ItemId"], name: string, description: string | null, url: string | null, score: number | null, isSuggested: boolean | null, pictureUrl: string | null, createdAt: string, partnerLink: { url: string, needsConsent: boolean } | null, takers: Array<{ userId: Ids["UserId"] | null, takenAt: string, isAnonymous: boolean, user: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } | null }> }> }
    | null };
 
 export type AdminListWishlistsForUserQueryVariables = Exact<{
@@ -2457,6 +2457,10 @@ export const ImportableItemsDocument = new TypedDocumentString(`
         name
         description
         url
+        partnerLink {
+          url
+          needsConsent
+        }
         score
         isSuggested
         pictureUrl
@@ -2714,7 +2718,10 @@ export const ReservedItemsListPageDocument = new TypedDocumentString(`
         name
         description
         url
-        partnerUrl
+        partnerLink {
+          url
+          needsConsent
+        }
         pictureUrl
         takenAt
         purchasedAt
@@ -3019,7 +3026,8 @@ export const useSendTestPushNotificationMutation = <
 export const PartnerProgramDocument = new TypedDocumentString(`
     query PartnerProgram {
   partnerProgram {
-    isActive
+    hasAmazon
+    networkShops
     tipUrl
   }
 }
@@ -4672,7 +4680,10 @@ export const WishlistPageDocument = new TypedDocumentString(`
         name
         description
         url
-        partnerUrl
+        partnerLink {
+          url
+          needsConsent
+        }
         score
         isSuggested
         pictureUrl
