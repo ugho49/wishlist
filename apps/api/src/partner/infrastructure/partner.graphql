@@ -1,0 +1,11 @@
+"How Wishlist is funded, so that the app can say it plainly. Public: guests without an account see the links too."
+type PartnerProgram {
+  "Whether the Amazon links are partner links (`Item.partnerUrl`). Amazon then requires its mention on the site."
+  isActive: Boolean!
+  "Page where people can leave a tip, when there is one."
+  tipUrl: String
+}
+
+extend type Query {
+  partnerProgram: PartnerProgram!
+}

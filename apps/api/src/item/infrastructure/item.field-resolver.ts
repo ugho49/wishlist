@@ -2,7 +2,8 @@ import { Loader, Parent, ResolveField, Resolver } from '@znight/graphql';
 import { NotFoundException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
-import { type ItemTaker, type User } from '../../gql/generated-types';
+import { type Item, type ItemTaker, type ReservedItem, type User } from '../../gql/generated-types';
+import { PartnerLinks } from '../../partner/partner-links';
 import { UsersById } from '../../user/infrastructure/user.dataloader';
 
 @Resolver('ItemTaker')
@@ -20,5 +21,25 @@ export class ItemTakerFieldResolver {
       throw new NotFoundException(`Taker user ${taker.userId} not found`);
     }
     return user;
+  }
+}
+
+@Resolver('Item')
+export class ItemFieldResolver {
+  constructor(private readonly partnerLinks: PartnerLinks) {}
+
+  @ResolveField()
+  partnerUrl(@Parent() item: Item): string | undefined {
+    return this.partnerLinks.toPartnerUrl(item.url);
+  }
+}
+
+@Resolver('ReservedItem')
+export class ReservedItemFieldResolver {
+  constructor(private readonly partnerLinks: PartnerLinks) {}
+
+  @ResolveField()
+  partnerUrl(@Parent() item: ReservedItem): string | undefined {
+    return this.partnerLinks.toPartnerUrl(item.url);
   }
 }

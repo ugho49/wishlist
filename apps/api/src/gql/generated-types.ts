@@ -1060,6 +1060,15 @@ export type PaginationFilters = {
   page?: InputMaybe<Scalars['Int']['input']>;
 };
 
+/** How Wishlist is funded, so that the app can say it plainly. Public: guests without an account see the links too. */
+export type PartnerProgram = {
+  __typename: 'PartnerProgram';
+  /** Whether the Amazon links are partner links (`Item.partnerUrl`). Amazon then requires its mention on the site. */
+  isActive: Scalars['Boolean']['output'];
+  /** Page where people can leave a tip, when there is one. */
+  tipUrl?: Maybe<Scalars['String']['output']>;
+};
+
 export type PendingEmailChange = {
   __typename: 'PendingEmailChange';
   expiredAt: Scalars['String']['output'];
@@ -1116,6 +1125,7 @@ export type Query = {
   mySecretSantaDraw?: Maybe<GetMySecretSantaDrawResult>;
   mySecretSantas: GetMySecretSantasResult;
   notificationSettings: GetNotificationSettingsResult;
+  partnerProgram: PartnerProgram;
   pendingEmailChange?: Maybe<GetPendingEmailChangeResult>;
   /** Users of the current user's circle (who attend an event with them) matching the keyword */
   searchUsers: SearchUsersResult;
