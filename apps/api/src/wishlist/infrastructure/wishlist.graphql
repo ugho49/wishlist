@@ -10,6 +10,15 @@ enum WishlistMode {
   SHARED
 }
 
+"What a public list is for."
+enum WishlistOccasion {
+  WEDDING
+  BIRTH
+  BIRTHDAY
+  HOUSEWARMING
+  OTHER
+}
+
 type Wishlist {
   id: WishlistId!
   title: String!
@@ -23,9 +32,47 @@ type Wishlist {
   events: [Event!]! @resolved
   items: [Item!]! @resolved
   mode: WishlistMode!
+  "Anyone holding the link can read the list."
+  isPublic: Boolean!
+  "The secret of the public link; null while the list is private."
+  publicToken: String
+  occasion: WishlistOccasion
+  "YYYY-MM-DD"
+  occasionDate: String
   createdAt: String!
   updatedAt: String!
 }
+
+"An item of a public list. It never says who reserved it."
+type PublicWishlistItem {
+  id: ItemId!
+  name: String!
+  description: String
+  url: String
+  pictureUrl: String
+  score: Int
+  "Always false for the managers of a list in surprise mode, see PublicWishlist.reservationsHidden."
+  isReserved: Boolean!
+  isReservedByMe: Boolean!
+}
+
+"What the public link shows to anyone holding it, signed in or not."
+type PublicWishlist {
+  title: String!
+  description: String
+  logoUrl: String
+  occasion: WishlistOccasion
+  occasionDate: String
+  "First names of the managers."
+  ownerNames: [String!]!
+  items: [PublicWishlistItem!]!
+  "Set for the managers only: the list they edit."
+  managedWishlistId: WishlistId
+  "True for the managers of a list in surprise mode."
+  reservationsHidden: Boolean!
+}
+
+union GetPublicWishlistResult = PublicWishlist | NotFoundRejection | InternalErrorRejection
 
 type GetWishlistsPagedResponse {
   data: [Wishlist!]!
@@ -48,6 +95,8 @@ union GetMyWishlistsResult =
 extend type Query {
   wishlist(id: WishlistId!): GetWishlistByIdResult
   wishlists(filters: PaginationFilters!): GetMyWishlistsResult!
+  "Public: the token is the secret of the link."
+  publicWishlist(token: String!): GetPublicWishlistResult!
 }
 
 ########################################################
@@ -57,6 +106,20 @@ extend type Query {
 input UpdateWishlistInput {
   title: String!
   description: String
+  "Null removes it, left out it does not change."
+  occasion: WishlistOccasion
+  "YYYY-MM-DD. Null removes it, left out it does not change."
+  occasionDate: String
+}
+
+"A list without an event, open to anyone holding its link."
+input CreatePublicWishlistInput {
+  title: String!
+  description: String
+  occasion: WishlistOccasion!
+  "YYYY-MM-DD"
+  occasionDate: String
+  mode: WishlistMode!
 }
 
 input AddWishlistCoOwnerInput {
@@ -70,6 +133,28 @@ input AddWishlistCoOwnerInput {
 union UpdateWishlistResult =
   | VoidOutput
   | ValidationRejection
+  | UnauthorizedRejection
+  | ForbiddenRejection
+  | NotFoundRejection
+  | InternalErrorRejection
+
+union CreatePublicWishlistResult =
+  | Wishlist
+  | ValidationRejection
+  | UnauthorizedRejection
+  | ForbiddenRejection
+  | InternalErrorRejection
+
+union SetWishlistPublicResult =
+  | Wishlist
+  | UnauthorizedRejection
+  | ForbiddenRejection
+  | NotFoundRejection
+  | InternalErrorRejection
+
+union SetPublicItemReservationResult =
+  | PublicWishlistItem
+  | BusinessRuleRejection
   | UnauthorizedRejection
   | ForbiddenRejection
   | NotFoundRejection
@@ -124,6 +209,11 @@ union RemoveWishlistLogoResult =
   | InternalErrorRejection
 
 extend type Mutation {
+  createPublicWishlist(input: CreatePublicWishlistInput!): CreatePublicWishlistResult!
+  "Opens or closes the public link. Reopening gives the same link again."
+  setWishlistPublic(id: WishlistId!, isPublic: Boolean!): SetWishlistPublicResult!
+  "Reserves an item of a public list, or gives it back. Asking twice for the same thing changes nothing."
+  setPublicItemReservation(token: String!, itemId: ItemId!, reserved: Boolean!): SetPublicItemReservationResult!
   updateWishlist(id: WishlistId!, input: UpdateWishlistInput!): UpdateWishlistResult!
   deleteWishlist(id: WishlistId!): DeleteWishlistResult!
   linkWishlistToEvent(id: WishlistId!, eventId: EventId!): LinkWishlistToEventResult!

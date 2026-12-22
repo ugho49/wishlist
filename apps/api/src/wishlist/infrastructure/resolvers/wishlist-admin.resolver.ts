@@ -16,7 +16,6 @@ import {
   type AdminUpdateWishlistManagementResult,
   type AdminUpdateWishlistResult,
   type AdminWishlistPaginationFilters,
-  type UpdateWishlistInput,
 } from '../../../gql/generated-types';
 import { DeleteWishlistUseCase } from '../../application/command/delete-wishlist.use-case';
 import { RemoveCoOwnerUseCase } from '../../application/command/remove-co-owner.use-case';
@@ -31,6 +30,7 @@ import {
   type AdminUpdateWishlistManagementParsedInput,
   AdminWishlistPaginationFiltersSchema,
   UpdateWishlistInputSchema,
+  type UpdateWishlistParsedInput,
   WishlistIdSchema,
 } from '../wishlist.schema';
 
@@ -93,13 +93,13 @@ export class WishlistAdminResolver {
   @Mutation()
   async adminUpdateWishlist(
     @Args('id', WishlistIdSchema) wishlistId: WishlistId,
-    @Args('input', UpdateWishlistInputSchema) input: UpdateWishlistInput,
+    @Args('input', UpdateWishlistInputSchema) input: UpdateWishlistParsedInput,
     @CurrentUser() currentUser: ICurrentUser,
   ): Promise<AdminUpdateWishlistResult> {
     await this.updateWishlistUseCase.execute({
       wishlistId,
       currentUser,
-      updateWishlist: { title: input.title, description: input.description ?? undefined },
+      updateWishlist: input,
     });
     return { __typename: 'VoidOutput', success: true };
   }

@@ -5,12 +5,17 @@ import { Injectable } from '@znight/core';
 import { UnauthorizedException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
+import { WishlistOccasion } from '../../domain/wishlist-occasion.enum';
+
 export type UpdateWishlistInput = {
   currentUser: ICurrentUser;
   wishlistId: WishlistId;
   updateWishlist: {
     title: string;
     description?: string;
+    /** Null removes it, undefined leaves it as it is. */
+    occasion?: WishlistOccasion | null;
+    occasionDate?: string | null;
   };
 };
 
@@ -28,12 +33,13 @@ export class UpdateWishlistUseCase {
       throw new UnauthorizedException('You cannot modify this wishlist');
     }
 
-    const updatedWishlist = wishlist.update({
-      title: command.updateWishlist.title,
-      description: command.updateWishlist.description,
-    });
+    const { title, description, occasion, occasionDate } = command.updateWishlist;
+    const updatedWishlist = wishlist.update({ title, description }).updateOccasion({ occasion, occasionDate });
 
-    this.logger.info('Saving wishlist...', { wishlistId: updatedWishlist.id, updatedFields: ['title', 'description'] });
+    this.logger.info('Saving wishlist...', {
+      wishlistId: updatedWishlist.id,
+      updatedFields: ['title', 'description', 'occasion', 'occasionDate'],
+    });
     await this.wishlistRepository.save(updatedWishlist);
   }
 }

@@ -290,4 +290,18 @@ describe('DeleteAttendeeUseCase', () => {
       expect(attendeeRepository.delete).not.toHaveBeenCalled();
     });
   });
+
+  it('should unlink and keep a public list which has only this event', async () => {
+    const wishlist = new WishlistBuilder().withOwner(participant).withEventIds([event.id]).asPublic().build();
+    wishlistRepository.findByEvent.mockResolvedValueOnce([wishlist]);
+
+    await useCase.execute({
+      currentUser: toCurrentUser(creator),
+      eventId: event.id,
+      attendeeId: participantAttendee.id,
+    });
+
+    expect(wishlistRepository.save.mock.calls[0]?.[0].eventIds).toEqual([]);
+    expect(wishlistRepository.delete).not.toHaveBeenCalled();
+  });
 });

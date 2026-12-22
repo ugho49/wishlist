@@ -109,4 +109,15 @@ describe('Wishlist mode', () => {
       expect(WishlistItem.canDisplaySensitiveInformations({ isSurpriseForUser: false })).toBe(true);
     });
   });
+
+  describe('public link', () => {
+    it('should give the same link again when the list reopens', () => {
+      const opened = new WishlistBuilder().withOwner(owner).asPublic().build();
+      const closed = opened.makePrivate();
+
+      expect(opened.publicToken).toHaveLength(24);
+      expect(closed.isPublic).toBe(false);
+      expect(closed.makePublic().publicToken).toBe(opened.publicToken!);
+    });
+  });
 });

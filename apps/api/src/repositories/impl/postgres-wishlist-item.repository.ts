@@ -77,6 +77,14 @@ export class PostgresWishlistItemRepository implements WishlistItemRepository {
     return result;
   }
 
+  async findByIdForUpdate(id: ItemId, tx: DrizzleTransaction): Promise<WishlistItem | undefined> {
+    await tx.select({ id: schema.item.id }).from(schema.item).where(eq(schema.item.id, id)).for('update');
+
+    const result = await tx.query.item.findFirst({ where: eq(schema.item.id, id), with: { takers: true } });
+
+    return result ? PostgresWishlistItemRepository.toModel(result) : undefined;
+  }
+
   async findByWishlist(wishlistId: WishlistId): Promise<WishlistItem[]> {
     const result = await this.db.query.item.findMany({
       where: eq(schema.item.wishlistId, wishlistId),

@@ -216,6 +216,7 @@ enum BusinessRuleCode {
   EMAIL_ALREADY_TAKEN
   INVALID_USER_MERGE
   INVALID_WISHLIST_MANAGEMENT
+  ITEM_ALREADY_RESERVED
   NOTIFICATION_CANNOT_BE_DISABLED
   PUSH_NOT_CONFIGURED
   RATE_LIMITED
@@ -276,6 +277,18 @@ input CreateItemInput {
 }
 
 union CreateItemResult = ForbiddenRejection | InternalErrorRejection | Item | UnauthorizedRejection | ValidationRejection
+
+"""A list without an event, open to anyone holding its link."""
+input CreatePublicWishlistInput {
+  description: String
+  mode: WishlistMode!
+  occasion: WishlistOccasion!
+  """YYYY-MM-DD"""
+  occasionDate: String
+  title: String!
+}
+
+union CreatePublicWishlistResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | Wishlist
 
 input CreateSecretSantaInput {
   budget: Int
@@ -424,6 +437,8 @@ union GetMyWishlistsResult = ForbiddenRejection | GetWishlistsPagedResponse | In
 union GetNotificationSettingsResult = ForbiddenRejection | InternalErrorRejection | NotificationSettings | UnauthorizedRejection
 
 union GetPendingEmailChangeResult = ForbiddenRejection | InternalErrorRejection | PendingEmailChange | UnauthorizedRejection
+
+union GetPublicWishlistResult = InternalErrorRejection | NotFoundRejection | PublicWishlist
 
 type GetReservedItemsPagedResponse {
   data: [ReservedItem!]!
@@ -584,6 +599,7 @@ type Mutation {
   confirmEmailChange(input: ConfirmEmailChangeInput!): ConfirmEmailChangeResult!
   createEvent(input: CreateEventInput!): CreateEventResult!
   createItem(input: CreateItemInput!): CreateItemResult!
+  createPublicWishlist(input: CreatePublicWishlistInput!): CreatePublicWishlistResult!
   createSecretSanta(input: CreateSecretSantaInput!): CreateSecretSantaResult!
   createStandaloneSecretSanta(input: CreateStandaloneSecretSantaInput!): CreateStandaloneSecretSantaResult!
   deleteEvent(id: EventId!): DeleteEventResult!
@@ -626,7 +642,13 @@ type Mutation {
   Marks or unmarks as bought gifts the current user reserved. All or nothing: one unknown or unreserved gift rejects the whole call.
   """
   setItemsPurchased(input: SetItemsPurchasedInput!): SetItemsPurchasedResult!
+  """
+  Reserves an item of a public list, or gives it back. Asking twice for the same thing changes nothing.
+  """
+  setPublicItemReservation(itemId: ItemId!, reserved: Boolean!, token: String!): SetPublicItemReservationResult!
   setSignupSource(input: SetSignupSourceInput!): SetSignupSourceResult!
+  """Opens or closes the public link. Reopening gives the same link again."""
+  setWishlistPublic(id: WishlistId!, isPublic: Boolean!): SetWishlistPublicResult!
   startSecretSanta(id: SecretSantaId!): StartSecretSantaResult!
   """
   Sent on each visit while push is on: refreshes the keys and the device of a browser the current user
@@ -727,6 +749,37 @@ type PendingEmailChange {
   newEmail: String!
 }
 
+"""What the public link shows to anyone holding it, signed in or not."""
+type PublicWishlist {
+  description: String
+  items: [PublicWishlistItem!]!
+  logoUrl: String
+  """Set for the managers only: the list they edit."""
+  managedWishlistId: WishlistId
+  occasion: WishlistOccasion
+  occasionDate: String
+  """First names of the managers."""
+  ownerNames: [String!]!
+  """True for the managers of a list in surprise mode."""
+  reservationsHidden: Boolean!
+  title: String!
+}
+
+"""An item of a public list. It never says who reserved it."""
+type PublicWishlistItem {
+  description: String
+  id: ItemId!
+  """
+  Always false for the managers of a list in surprise mode, see PublicWishlist.reservationsHidden.
+  """
+  isReserved: Boolean!
+  isReservedByMe: Boolean!
+  name: String!
+  pictureUrl: String
+  score: Int
+  url: String
+}
+
 """
 A browser subscribed to the push notifications of a user, as the user and the admins see it: the
 endpoint and the keys stay on the server
@@ -782,6 +835,8 @@ type Query {
   mySecretSantas(filters: PaginationFilters!): GetMySecretSantasResult!
   notificationSettings: GetNotificationSettingsResult!
   pendingEmailChange: GetPendingEmailChangeResult
+  """Public: the token is the secret of the link."""
+  publicWishlist(token: String!): GetPublicWishlistResult!
   """
   Users of the current user's circle (who attend an event with them) matching the keyword
   """
@@ -1009,12 +1064,16 @@ type SetItemsPurchasedOutput {
 
 union SetItemsPurchasedResult = InternalErrorRejection | NotFoundRejection | SetItemsPurchasedOutput | UnauthorizedRejection | ValidationRejection
 
+union SetPublicItemReservationResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | PublicWishlistItem | UnauthorizedRejection
+
 input SetSignupSourceInput {
   detail: String
   source: SignupSource!
 }
 
 union SetSignupSourceResult = CurrentUser | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection
+
+union SetWishlistPublicResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | Wishlist
 
 enum SignupSource {
   FRIENDS
@@ -1113,6 +1172,10 @@ union UpdateUserProfileResult = CurrentUser | ForbiddenRejection | InternalError
 
 input UpdateWishlistInput {
   description: String
+  """Null removes it, left out it does not change."""
+  occasion: WishlistOccasion
+  """YYYY-MM-DD. Null removes it, left out it does not change."""
+  occasionDate: String
   title: String!
 }
 
@@ -1235,11 +1298,18 @@ type Wishlist {
   eventIds: [EventId!]!
   events: [Event!]! @resolved
   id: WishlistId!
+  """Anyone holding the link can read the list."""
+  isPublic: Boolean!
   items: [Item!]! @resolved
   logoUrl: String
   mode: WishlistMode!
+  occasion: WishlistOccasion
+  """YYYY-MM-DD"""
+  occasionDate: String
   owner: User! @resolved
   ownerId: UserId!
+  """The secret of the public link; null while the list is private."""
+  publicToken: String
   title: String!
   updatedAt: String!
 }
@@ -1258,4 +1328,13 @@ enum WishlistMode {
   The managers do not see who reserved what, nor the items suggested by the others. A list for oneself.
   """
   SURPRISE
+}
+
+"""What a public list is for."""
+enum WishlistOccasion {
+  BIRTH
+  BIRTHDAY
+  HOUSEWARMING
+  OTHER
+  WEDDING
 }

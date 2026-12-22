@@ -33,8 +33,8 @@ export class UnlinkWishlistFromEventUseCase {
       throw new BadRequestException('Wishlist is not linked to this event');
     }
 
-    // 3. Check if wishlist has at least 2 events (must keep at least one)
-    if (wishlist.eventIds.length === 1) {
+    // 3. Check if the wishlist stays reachable (a private one must keep at least one event)
+    if (wishlist.eventIds.length === 1 && !wishlist.canStandWithoutEvent()) {
       throw new BadRequestException('A wishlist must be linked to at least one event. Delete the wishlist instead.');
     }
 

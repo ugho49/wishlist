@@ -260,13 +260,25 @@ export class Fixtures {
     mode?: WishlistMode;
     coOwnerId?: string;
     logoUrl?: string;
+    /** Makes the list public, behind this token. */
+    publicToken?: string;
   }): Promise<string> {
     const id = uuid();
-    const { eventIds, title, description, userId, mode, coOwnerId, logoUrl } = parameters;
+    const { eventIds, title, description, userId, mode, coOwnerId, logoUrl, publicToken } = parameters;
 
     await this.sql.unsafe(
-      `INSERT INTO ${Fixtures.WISHLIST_TABLE} (id, title, description, owner_id, mode, co_owner_id, logo_url) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [id, title, description, userId, mode ?? WishlistMode.SURPRISE, coOwnerId ?? null, logoUrl ?? null],
+      `INSERT INTO ${Fixtures.WISHLIST_TABLE} (id, title, description, owner_id, mode, co_owner_id, logo_url, is_public, public_token) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+      [
+        id,
+        title,
+        description,
+        userId,
+        mode ?? WishlistMode.SURPRISE,
+        coOwnerId ?? null,
+        logoUrl ?? null,
+        publicToken !== undefined,
+        publicToken ?? null,
+      ],
     );
 
     for (const eventId of eventIds) {
