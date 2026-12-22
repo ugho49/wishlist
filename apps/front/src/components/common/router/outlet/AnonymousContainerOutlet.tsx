@@ -41,7 +41,7 @@ export const AnonymousContainerOutlet = () => {
           }}
         >
           <LogoContainer onClick={() => navigate({ to: '/' })}>
-            <Logo tone="light" height={isSmallScreen ? 72 : 100} />
+            <Logo height={isSmallScreen ? 72 : 100} />
           </LogoContainer>
 
           <OutletContainer>
