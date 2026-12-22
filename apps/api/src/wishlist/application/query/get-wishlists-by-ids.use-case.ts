@@ -19,19 +19,12 @@ export class GetWishlistsByIdsUseCase {
       return this.wishlistRepository.findByIds(input.wishlistIds);
     }
 
-    const wishlistIds = (
-      await Promise.all(
-        input.wishlistIds.map(wishlistId =>
-          this.wishlistRepository.hasAccess({
-            wishlistId,
-            userId: input.currentUser.id,
-          }),
-        ),
-      )
-    )
-      .filter(Boolean)
-      .map((hasAccess, index) => (hasAccess ? input.wishlistIds[index] : undefined))
-      .filter((wishlistId): wishlistId is WishlistId => wishlistId !== undefined);
+    const accesses = await Promise.all(
+      input.wishlistIds.map(wishlistId =>
+        this.wishlistRepository.hasAccess({ wishlistId, userId: input.currentUser.id }),
+      ),
+    );
+    const wishlistIds = input.wishlistIds.filter((_, index) => accesses[index]);
 
     return this.wishlistRepository.findByIds(wishlistIds);
   }
