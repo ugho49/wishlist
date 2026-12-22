@@ -232,7 +232,7 @@ export const ItemCard = ({ item, wishlist, onImageClick }: ItemCardProps) => {
             onClick={() => setTakersDialogOpen(true)}
           >
             <Gift aria-hidden />
-            <span>Réservé</span>
+            <span className="@max-[9.5rem]:hidden">Réservé</span>
             <ReservedAvatarGroup max={3}>
               {badgeTakers.map(taker =>
                 isShownAsAnonymous(taker) ? (

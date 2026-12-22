@@ -30,7 +30,7 @@ const ToolbarMenu = <T extends string>({ label, icon, active, value, options, on
       <Button
         variant="outline"
         className={cn(
-          'h-10 px-3.5',
+          'h-10 px-3.5 max-[22.5rem]:gap-1 max-[22.5rem]:px-2.5',
           active ? 'border-primary bg-accent' : 'border-border text-muted-foreground hover:text-primary',
         )}
       >
