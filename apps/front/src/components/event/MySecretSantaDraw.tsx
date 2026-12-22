@@ -192,7 +192,9 @@ export const MySecretSantaDraw = ({
     );
   }
 
-  const displayName = draw.pendingEmail ? draw.pendingEmail : `${draw.user?.firstName} ${draw.user?.lastName}`;
+  const displayName = draw.pendingEmail
+    ? (draw.pendingName ?? draw.pendingEmail)
+    : `${draw.user?.firstName} ${draw.user?.lastName}`;
   const pictureUrl = draw.user?.pictureUrl ?? undefined;
   const initials = draw.user ? `${draw.user.firstName[0] ?? ''}${draw.user.lastName[0] ?? ''}`.toUpperCase() : '?';
   const eventIsPast = DateTime.fromISO(eventDate).startOf('day') < DateTime.now().startOf('day');

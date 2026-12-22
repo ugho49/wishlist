@@ -7,6 +7,7 @@ query EventSelectAvailableEvents($filters: EventPaginationFilters!) {
         title
         icon
         eventDate
+        kind
         attendees {
           role
           user {

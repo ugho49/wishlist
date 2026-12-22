@@ -14,7 +14,8 @@ const PaperStyled = styled(Paper)<{ isDrawerOpen: boolean }>(({ theme, isDrawerO
   right: 0,
   display: 'block',
   '-webkit-backface-visibility': 'hidden',
-  zIndex: theme.zIndex.drawer + 1,
+  // Over the drawer it opens, under the dialogs of components/ui
+  zIndex: isDrawerOpen ? theme.zIndex.drawer + 1 : 30,
   borderTop: `1px solid ${theme.palette.grey[200]}`,
   backdropFilter: 'blur(16px)',
   boxShadow: isDrawerOpen ? 'none' : '0 -1px 4px rgba(0, 0, 0, 0.04), 0 -2px 8px rgba(0, 0, 0, 0.02)',

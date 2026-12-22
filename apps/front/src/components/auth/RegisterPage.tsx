@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import PersonAddIcon from '@mui/icons-material/PersonAdd';
 import { Alert, Button, Divider, Stack, styled, TextField, Typography } from '@mui/material';
-import { useNavigate } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { match } from 'ts-pattern';
@@ -17,6 +17,7 @@ import {
 } from '../../gql';
 import { useStartSession } from '../../hooks/useStartSession';
 import { useToast } from '../../hooks/useToast';
+import { safeRedirectUrl } from '../../utils/auth-redirect';
 import { zodRequiredString } from '../../utils/validation';
 import { RouterLink } from '../common/RouterLink';
 import { SIGN_UP_RATE_LIMITED_MESSAGE } from './auth.messages';
@@ -59,6 +60,7 @@ const DividerStyled = styled(Divider)(() => ({
 export const RegisterPage = () => {
   const startSession = useStartSession();
   const navigate = useNavigate();
+  const { redirectUrl } = useSearch({ from: '/_anonymous-with-layout/register' });
   const { addToast } = useToast();
   const [socialLoading, setSocialLoading] = useState(false);
 
@@ -74,8 +76,10 @@ export const RegisterPage = () => {
 
     startSession({ accessToken, refreshToken });
 
-    // Redirect to welcome page for new users
-    void navigate({ to: '/welcome', search: { from } });
+    // Back to what they were doing; otherwise new users get the welcome page
+    void (redirectUrl
+      ? navigate({ href: safeRedirectUrl(redirectUrl) })
+      : navigate({ to: '/welcome', search: { from } }));
   };
 
   const onSocialError = () => {
@@ -122,7 +126,7 @@ export const RegisterPage = () => {
       .with(rejectionPattern, () => {
         // Account created but auto-login failed: let the user sign in manually
         addToast({ message: 'Votre compte a été créé, veuillez vous connecter', variant: 'info' });
-        void navigate({ to: '/login', search: { email: data.email } });
+        void navigate({ to: '/login', search: { email: data.email, redirectUrl } });
       })
       .exhaustive();
   };
@@ -268,7 +272,9 @@ export const RegisterPage = () => {
           >
             Déjà inscrit ?
           </Typography>
-          <RouterLink to="/login">Se connecter</RouterLink>
+          <RouterLink to="/login" search={{ redirectUrl }}>
+            Se connecter
+          </RouterLink>
         </Stack>
         <RouterLink to="/forgot-password">Mot de passe oublié ?</RouterLink>
       </Stack>

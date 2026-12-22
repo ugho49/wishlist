@@ -7,9 +7,11 @@ query EventPageGetEvent($eventId: EventId!) {
       description
       icon
       eventDate
+      kind
       attendees {
         id
         pendingEmail
+        pendingName
         role
         user {
           id
