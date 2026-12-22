@@ -26,6 +26,14 @@ export class PostgresSecretSantaUserRepository implements SecretSantaUserReposit
     return user ? PostgresSecretSantaUserRepository.toModel(user) : undefined;
   }
 
+  async findByRevealToken(revealToken: string): Promise<SecretSantaUser | undefined> {
+    const user = await this.db.query.secretSantaUser.findFirst({
+      where: eq(schema.secretSantaUser.revealToken, revealToken),
+    });
+
+    return user ? PostgresSecretSantaUserRepository.toModel(user) : undefined;
+  }
+
   async findBySecretSantaId(secretSantaId: SecretSantaId): Promise<SecretSantaUser[]> {
     const users = await this.db.query.secretSantaUser.findMany({
       where: eq(schema.secretSantaUser.secretSantaId, secretSantaId),
@@ -48,6 +56,7 @@ export class PostgresSecretSantaUserRepository implements SecretSantaUserReposit
           attendeeId: user.attendeeId,
           drawUserId: user.drawUserId,
           drawRevealedAt: user.drawRevealedAt ?? null,
+          revealToken: user.revealToken ?? null,
           exclusions: user.exclusions,
           createdAt: user.createdAt,
           updatedAt: user.updatedAt,
@@ -58,6 +67,7 @@ export class PostgresSecretSantaUserRepository implements SecretSantaUserReposit
         set: {
           drawUserId: sql`excluded.draw_user_id`,
           drawRevealedAt: sql`excluded.draw_revealed_at`,
+          revealToken: sql`excluded.reveal_token`,
           exclusions: sql`excluded.exclusions`,
           updatedAt: sql`excluded.updated_at`,
         },
@@ -113,6 +123,7 @@ export class PostgresSecretSantaUserRepository implements SecretSantaUserReposit
       secretSantaId: row.secretSantaId,
       drawUserId: row.drawUserId || undefined,
       drawRevealedAt: row.drawRevealedAt ?? undefined,
+      revealToken: row.revealToken ?? undefined,
       exclusions: row.exclusions,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,

@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useNavigate } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -16,6 +16,7 @@ import {
 } from '../../gql';
 import { useStartSession } from '../../hooks/useStartSession';
 import { useToast } from '../../hooks/useToast';
+import { safeRedirectUrl } from '../../utils/auth-redirect';
 import { zodRequiredString } from '../../utils/validation';
 import { RouterLink } from '../common/RouterLink';
 import { Alert } from '../ui/alert';
@@ -37,6 +38,7 @@ type FormFields = z.infer<typeof schema>;
 export const RegisterPage = () => {
   const startSession = useStartSession();
   const navigate = useNavigate();
+  const { redirectUrl } = useSearch({ from: '/_anonymous-with-layout/register' });
   const { addToast } = useToast();
   const [socialLoading, setSocialLoading] = useState(false);
 
@@ -52,8 +54,10 @@ export const RegisterPage = () => {
 
     startSession({ accessToken, refreshToken });
 
-    // Redirect to welcome page for new users
-    void navigate({ to: '/welcome', search: { from } });
+    // Back to what they were doing; otherwise new users get the welcome page
+    void (redirectUrl
+      ? navigate({ href: safeRedirectUrl(redirectUrl) })
+      : navigate({ to: '/welcome', search: { from } }));
   };
 
   const onSocialError = () => {
@@ -100,7 +104,7 @@ export const RegisterPage = () => {
       .with(rejectionPattern, () => {
         // Account created but auto-login failed: let the user sign in manually
         addToast({ message: 'Votre compte a été créé, veuillez vous connecter', variant: 'info' });
-        void navigate({ to: '/login', search: { email: data.email } });
+        void navigate({ to: '/login', search: { email: data.email, redirectUrl } });
       })
       .exhaustive();
   };
@@ -198,7 +202,10 @@ export const RegisterPage = () => {
 
       <AuthLinks>
         <AuthLinkRow>
-          Déjà inscrit ?<RouterLink to="/login">Se connecter</RouterLink>
+          Déjà inscrit ?
+          <RouterLink to="/login" search={{ redirectUrl }}>
+            Se connecter
+          </RouterLink>
         </AuthLinkRow>
         <RouterLink to="/forgot-password">Mot de passe oublié ?</RouterLink>
       </AuthLinks>

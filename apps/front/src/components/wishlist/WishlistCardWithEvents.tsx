@@ -2,15 +2,16 @@ import type { RootState } from '../../core/store';
 import type { WishlistListItem } from './wishlist.types';
 
 import { useNavigate } from '@tanstack/react-router';
-import { ChevronRight, Globe } from 'lucide-react';
+import { ChevronRight, Globe, Link2, Lock } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { useSelector } from 'react-redux';
 
-import { WishlistMode } from '../../gql';
+import { WishlistMode, WishlistOccasion } from '../../gql';
 import { cn } from '../../utils/cn';
 import { getAvatarUrl } from '../../utils/wishlist.utils';
 import { Card } from '../common/Card';
 import { EventIcon } from '../event/EventIcon';
+import { OCCASIONS } from './public/wishlist-occasion';
 import { WishlistAvatar } from './WishlistAvatar';
 import { WISHLIST_MODE_LABELS } from './wishlist-mode';
 
@@ -18,12 +19,20 @@ export type WishlistCardWithEventsProps = {
   wishlist: WishlistListItem;
 };
 
+const withoutEventLabel = ({ isPublic, occasion }: WishlistListItem) => {
+  if (!isPublic) return 'Visible par vous seul';
+  return occasion && occasion !== WishlistOccasion.Other
+    ? `${OCCASIONS[occasion].label}, partagée par un lien`
+    : 'Partagée par un lien';
+};
+
 export const WishlistCardWithEvents = ({ wishlist }: WishlistCardWithEventsProps) => {
   const userProfile = useSelector((state: RootState) => state.userProfile);
   const navigate = useNavigate();
   const past =
+    wishlist.events.length > 0 &&
     wishlist.events.filter(e => DateTime.fromISO(e.eventDate) < DateTime.now().minus({ days: 1 })).length ===
-    wishlist.events.length;
+      wishlist.events.length;
 
   const isShared = wishlist.mode === WishlistMode.Shared;
   const maxEventsToShow = 1;
@@ -68,6 +77,16 @@ export const WishlistCardWithEvents = ({ wishlist }: WishlistCardWithEventsProps
             <span className="truncate">{event.title}</span>
           </div>
         ))}
+        {wishlist.events.length === 0 && (
+          <p className="mt-1 flex items-center gap-1.5 text-muted-foreground text-sm">
+            {wishlist.isPublic ? (
+              <Link2 aria-hidden className="size-4 shrink-0" />
+            ) : (
+              <Lock aria-hidden className="size-4 shrink-0" />
+            )}
+            <span className="truncate">{withoutEventLabel(wishlist)}</span>
+          </p>
+        )}
         {remainingEventsCount > 0 && (
           <p className="mt-0.5 text-muted-foreground text-xs">
             et {remainingEventsCount} autre{remainingEventsCount > 1 ? 's' : ''} événement

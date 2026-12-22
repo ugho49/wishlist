@@ -98,7 +98,7 @@ export const EditWishlistPage = ({ wishlistId }: EditWishlistPageProps) => {
               <EditWishlistInformations wishlist={wishlist} />
             </TabsContent>
             <TabsContent value={TabValues.events}>
-              <EditWishlistEvent wishlistId={wishlist.id} events={wishlist.events} />
+              <EditWishlistEvent wishlistId={wishlist.id} events={wishlist.events} isPublic={wishlist.isPublic} />
             </TabsContent>
             <TabsContent value={TabValues.management}>
               <EditWishlistManagement wishlist={wishlist} />

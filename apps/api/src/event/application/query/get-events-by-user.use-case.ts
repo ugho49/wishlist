@@ -1,3 +1,4 @@
+import type { EventKind } from '../../domain/event-kind.enum';
 import type { Event } from '../../domain/model/event.model';
 import type { EventRepository } from '../../domain/repository/event.repository';
 
@@ -9,6 +10,7 @@ type GetEventsByUserInput = {
   pageNumber: number;
   pageSize: number;
   ignorePastEvents: boolean;
+  kind?: EventKind;
 };
 
 type GetEventsByUserResult = {
@@ -21,7 +23,7 @@ export class GetEventsByUserUseCase {
   constructor(private readonly eventRepository: EventRepository) {}
 
   async execute(input: GetEventsByUserInput): Promise<GetEventsByUserResult> {
-    const { userId, pageNumber, pageSize, ignorePastEvents } = input;
+    const { userId, pageNumber, pageSize, ignorePastEvents, kind } = input;
 
     const skip = (pageNumber - 1) * pageSize;
 
@@ -29,6 +31,7 @@ export class GetEventsByUserUseCase {
       userId,
       pagination: { take: pageSize, skip },
       onlyFuture: ignorePastEvents,
+      kind,
     });
 
     return { events, totalCount };

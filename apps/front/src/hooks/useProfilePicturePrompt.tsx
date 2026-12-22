@@ -11,7 +11,8 @@ const mapState = (state: RootState) => ({
   userId: state.auth.user?.id,
 });
 
-export const useProfilePicturePrompt = () => {
+/** `paused` puts the question off to another page, without counting as shown. */
+export const useProfilePicturePrompt = ({ paused = false } = {}) => {
   const { data } = useUserProfileCurrentUserQuery(undefined, {
     select: d => d.currentUser,
   });
@@ -20,7 +21,7 @@ export const useProfilePicturePrompt = () => {
   const [shouldShowPrompt, setShouldShowPrompt] = useState(false);
 
   useEffect(() => {
-    if (!userId) {
+    if (!userId || paused) {
       return;
     }
 
@@ -49,7 +50,7 @@ export const useProfilePicturePrompt = () => {
     }, 500); // 500ms delay
 
     return () => clearTimeout(timer);
-  }, [user, pictureUrl, userId]);
+  }, [user, pictureUrl, userId, paused]);
 
   const handlePromptClosed = () => {
     setShouldShowPrompt(false);

@@ -11,6 +11,7 @@ import { useFeatureFlag } from '../../hooks/useFeatureFlag';
 import { ImportItemsDialog } from '../item/ImportItemsDialog';
 import { SEO } from '../SEO';
 import { Alert } from '../ui/alert';
+import { PublicLinkCard } from './public/PublicLinkCard';
 import { WishlistEventsDialog } from './WishlistEventsDialog';
 import { WishlistHeader } from './WishlistHeader';
 import { WishlistHeaderSkeleton } from './WishlistHeaderSkeleton';
@@ -104,20 +105,29 @@ export const WishlistPage = ({ wishlistId }: WishlistPageProps) => {
             onOpenImportDialog={() => setShowImportDialog(true)}
           />
 
-          <div className="pt-5 md:pt-6">
-            <WishlistItemsToolbar
-              itemsCount={wishlist.items.length}
-              canFilter={!currentUserCanEdit}
-              sort={sort}
-              filter={filter}
-              onSortChange={setSort}
-              onFilterChange={setFilter}
-            />
-            <WishlistItems
-              wishlist={wishlist}
-              hasImportableItems={importableItems.length > 0}
-              onImportItems={() => setShowImportDialog(true)}
-            />
+          <div className="flex flex-col gap-5 pt-5 md:pt-6">
+            {currentUserCanEdit && wishlist.publicToken ? (
+              <PublicLinkCard
+                title={wishlist.title}
+                publicToken={wishlist.publicToken}
+                isEmpty={wishlist.items.length === 0}
+              />
+            ) : null}
+            <div>
+              <WishlistItemsToolbar
+                itemsCount={wishlist.items.length}
+                canFilter={!currentUserCanEdit}
+                sort={sort}
+                filter={filter}
+                onSortChange={setSort}
+                onFilterChange={setFilter}
+              />
+              <WishlistItems
+                wishlist={wishlist}
+                hasImportableItems={importableItems.length > 0}
+                onImportItems={() => setShowImportDialog(true)}
+              />
+            </div>
           </div>
 
           <WishlistEventsDialog

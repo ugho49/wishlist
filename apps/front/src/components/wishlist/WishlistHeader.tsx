@@ -1,7 +1,7 @@
 import type { DetailedWishlist } from './wishlist.types';
 
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { CalendarDays, Globe, Pencil, UserRound } from 'lucide-react';
+import { CalendarDays, Globe, Link2, Pencil, UserRound } from 'lucide-react';
 
 import { WishlistMode } from '../../gql';
 import { getAvatarUrl } from '../../utils/wishlist.utils';
@@ -80,10 +80,18 @@ export const WishlistHeader = ({
             <UserRound />
             {owners}
           </MetaChip>
-          <MetaChipButton type="button" onClick={onOpenEventDialog}>
-            <CalendarDays />
-            {eventsCount} {eventsCount > 1 ? 'évènements' : 'évènement'}
-          </MetaChipButton>
+          {eventsCount > 0 && (
+            <MetaChipButton type="button" onClick={onOpenEventDialog}>
+              <CalendarDays />
+              {eventsCount} {eventsCount > 1 ? 'évènements' : 'évènement'}
+            </MetaChipButton>
+          )}
+          {wishlist.isPublic && (
+            <MetaChip>
+              <Link2 />
+              Lien public
+            </MetaChip>
+          )}
           {isShared && (
             <Popover>
               <PopoverTrigger asChild>

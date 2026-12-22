@@ -15,6 +15,7 @@ import {
 } from '../../gql';
 import { useStartSession } from '../../hooks/useStartSession';
 import { useToast } from '../../hooks/useToast';
+import { safeRedirectUrl } from '../../utils/auth-redirect';
 import { RouterLink } from '../common/RouterLink';
 import { Alert } from '../ui/alert';
 import { Button } from '../ui/button';
@@ -51,7 +52,7 @@ export const LoginPage = () => {
 
     startSession({ accessToken, refreshToken });
 
-    void navigate({ to: redirectUrl });
+    void navigate({ href: safeRedirectUrl(redirectUrl) });
   };
 
   const onSocialError = () => {
@@ -153,7 +154,10 @@ export const LoginPage = () => {
 
       <AuthLinks>
         <AuthLinkRow>
-          Pas encore inscrit ?<RouterLink to="/register">Créer un compte</RouterLink>
+          Pas encore inscrit ?
+          <RouterLink to="/register" search={{ redirectUrl: redirectUrl === '/' ? undefined : redirectUrl }}>
+            Créer un compte
+          </RouterLink>
         </AuthLinkRow>
         <RouterLink to="/forgot-password">Mot de passe oublié ?</RouterLink>
       </AuthLinks>

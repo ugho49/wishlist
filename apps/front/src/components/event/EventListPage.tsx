@@ -1,7 +1,7 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
 
-import { isRejection, rejectionMessage, useEventListPageGetEventsQuery } from '../../gql';
+import { EventKind, isRejection, rejectionMessage, useEventListPageGetEventsQuery } from '../../gql';
 import { FabAutoGrow } from '../common/FabAutoGrow';
 import { Pagination } from '../common/Pagination';
 import { Title } from '../common/Title';
@@ -18,7 +18,7 @@ export const EventListPage = () => {
   const { page: currentPage } = useSearch({ from: '/_authenticated/_with-layout/events/' });
   const navigate = useNavigate();
   const { data, isLoading: loading } = useEventListPageGetEventsQuery(
-    { filters: { page: currentPage } },
+    { filters: { page: currentPage, kind: EventKind.Event } },
     { select: d => d.events },
   );
   const pagedEvents = data?.__typename === 'GetEventsPagedResponse' ? data : undefined;
@@ -68,9 +68,7 @@ export const EventListPage = () => {
         </>
       )}
 
-      {totalElements === 0 && !loading && !queryRejection && (
-        <EmptyEventsState className="mt-12 md:mt-24" onAddEventClick={() => handleAddEventClick()} />
-      )}
+      {totalElements === 0 && !loading && !queryRejection && <EmptyEventsState />}
     </>
   );
 };

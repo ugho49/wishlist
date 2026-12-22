@@ -25,6 +25,7 @@ import { Subtitle } from '../common/Subtitle';
 import { TextareaMarkdown } from '../common/TextareaMarkdown';
 import { Button } from '../ui/button';
 import { TextField } from '../ui/field';
+import { PublicLinkSettings } from './public/PublicLinkSettings';
 import { WishlistModeNotice } from './WishlistModeNotice';
 import { WishlistPreview } from './WishlistPreview';
 
@@ -180,6 +181,8 @@ export const EditWishlistInformations = ({ wishlist }: EditWishlistInformationsP
           </Button>
         </form>
       </Card>
+
+      <PublicLinkSettings wishlist={wishlist} />
 
       <ConfirmButton
         confirmTitle="Supprimer la liste"

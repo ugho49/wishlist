@@ -56,6 +56,8 @@ export interface WishlistItemRepository {
   findById(id: ItemId): Promise<WishlistItem | undefined>;
   findByIds(ids: ItemId[]): Promise<WishlistItem[]>;
   findByIdOrFail(id: ItemId): Promise<WishlistItem>;
+  /** Locks the item until the end of the transaction, so that two people cannot reserve it at the same time. */
+  findByIdForUpdate(id: ItemId, tx: DrizzleTransaction): Promise<WishlistItem | undefined>;
   findByWishlist(wishlistId: WishlistId): Promise<WishlistItem[]>;
   findByWishlistIds(wishlistIds: WishlistId[]): Promise<WishlistItem[]>;
   findNewItemNotifications(since: Date): Promise<NewItemNotificationRow[]>;

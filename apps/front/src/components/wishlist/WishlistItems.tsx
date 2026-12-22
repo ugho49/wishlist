@@ -78,7 +78,8 @@ const WishlistItemsLoaded = ({
     <>
       {nbOfItems > 0 && (
         <>
-          {canReserveItems && <SharedReservationIntro />}
+          {/* On the public page, a gift is reserved by one person */}
+          {canReserveItems && !wishlist.isPublic && <SharedReservationIntro />}
           {hasAnonymousReservations ? <SecretSantaReservationsBanner /> : null}
           <div className={GRID}>
             {itemsFilteredAndSorted.map(item => (

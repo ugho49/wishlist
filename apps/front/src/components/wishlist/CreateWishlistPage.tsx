@@ -118,7 +118,11 @@ export const CreateWishlistPage = () => {
           {step === 1 && (
             <>
               <Subtitle>Qui va recevoir les cadeaux ?</Subtitle>
-              <WishlistModePicker value={mode} onChange={chooseMode} />
+              <WishlistModePicker
+                value={mode}
+                onChange={chooseMode}
+                onPublicList={fromEvent ? undefined : () => void navigate({ to: '/lists/new' })}
+              />
             </>
           )}
 

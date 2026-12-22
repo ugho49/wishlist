@@ -13,6 +13,8 @@ import { MobileBottomNavigation } from '../../MobileBottomNavigation';
 import { MobileTopBar } from '../../MobileTopBar';
 import { SideNavigation } from '../../SideNavigation';
 
+const MID_FLOW_PATH = /^\/(secret-santas|wishlists)\/./;
+
 export const AuthenticatedContainerOutlet = () => {
   const currentUserQuery = useUserProfileCurrentUserQuery(undefined, { select: d => d.currentUser });
   const { data } = currentUserQuery;
@@ -20,8 +22,10 @@ export const AuthenticatedContainerOutlet = () => {
   const location = useLocation();
   const dispatch = useDispatch();
   const isMobile = !useBreakpoint('md');
+  // Someone who just signed up lands here to share or join something: let them finish first
+  const isMidFlow = MID_FLOW_PATH.test(location.pathname);
   const isAdminRoute = location.pathname.startsWith('/admin');
-  const { shouldShowPrompt, handlePromptClosed } = useProfilePicturePrompt();
+  const { shouldShowPrompt, handlePromptClosed } = useProfilePicturePrompt({ paused: isMidFlow });
 
   // A rejected token leaves the layout half logged in: end the session instead.
   useExpireSessionOnUnauthorized(currentUserQuery);
@@ -64,7 +68,7 @@ export const AuthenticatedContainerOutlet = () => {
       <ProfilePicturePromptModal open={shouldShowPrompt} onClose={() => handlePromptClosed()} />
 
       {/* Push notifications, offered on phones as soon as the app opens */}
-      {isMobile && <PushNotificationPrompt blocked={shouldShowPrompt} />}
+      {isMobile && <PushNotificationPrompt blocked={shouldShowPrompt || isMidFlow} />}
     </>
   );
 };

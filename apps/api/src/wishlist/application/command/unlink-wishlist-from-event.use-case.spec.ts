@@ -104,4 +104,13 @@ describe('UnlinkWishlistFromEventUseCase', () => {
     const savedWishlist = wishlistRepository.save.mock.calls[0]?.[0];
     expect(savedWishlist?.isLinkedToEvent(eventId)).toBe(false);
   });
+
+  it('should unlink the only event of a public list, which keeps its link', async () => {
+    const publicWishlist = new WishlistBuilder().withOwner(owner).withEventIds([eventId]).asPublic().build();
+    wishlistRepository.findByIdOrFail.mockResolvedValueOnce(publicWishlist);
+
+    await useCase.execute({ currentUser: toCurrentUser(owner), wishlistId: publicWishlist.id, eventId });
+
+    expect(wishlistRepository.save.mock.calls[0]?.[0].eventIds).toEqual([]);
+  });
 });
