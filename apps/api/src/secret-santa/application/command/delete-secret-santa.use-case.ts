@@ -5,6 +5,7 @@ import { Injectable } from '@znight/core';
 import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
+import { TransactionManager } from '../../../core/database/transaction-manager';
 import { type EventRepository } from '../../../event/domain/repository/event.repository';
 
 export type DeleteSecretSantaInput = {
@@ -19,6 +20,7 @@ export class DeleteSecretSantaUseCase {
   constructor(
     private readonly secretSantaRepository: SecretSantaRepository,
     private readonly eventRepository: EventRepository,
+    private readonly transactionManager: TransactionManager,
   ) {}
 
   async execute(command: DeleteSecretSantaInput): Promise<void> {
@@ -35,6 +37,15 @@ export class DeleteSecretSantaUseCase {
     }
 
     this.logger.info('Deleting secret santa...', { secretSantaId: secretSanta.id });
+    if (event.isStandaloneSecretSanta()) {
+      // Its event is only a container: nothing would show it anymore. The secret santa goes first, its participants
+      // reference the attendees of the event.
+      await this.transactionManager.runInTransaction(async tx => {
+        await this.secretSantaRepository.delete(secretSanta.id, tx);
+        await this.eventRepository.delete(event.id, tx);
+      });
+      return;
+    }
     await this.secretSantaRepository.delete(secretSanta.id);
   }
 }

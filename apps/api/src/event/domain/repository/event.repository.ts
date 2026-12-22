@@ -1,16 +1,20 @@
 import type { EventId, UserId } from '@wishlist/common';
 import type { DrizzleTransaction } from '../../../core/database/transaction-manager';
+import type { EventKind } from '../event-kind.enum';
 import type { Event } from '../model/event.model';
 
 export interface EventRepository {
   newId(): EventId;
   findById(id: EventId): Promise<Event | undefined>;
   findByIds(ids: EventId[]): Promise<Event[]>;
+  findByShareToken(shareToken: string): Promise<Event | undefined>;
   findByIdOrFail(id: EventId): Promise<Event>;
   findByUserIdPaginated(params: {
     userId: UserId;
     pagination: { take: number; skip: number };
     onlyFuture: boolean;
+    /** Every kind when left out. */
+    kind?: EventKind;
     criteria?: string;
   }): Promise<{ events: Event[]; totalCount: number }>;
   findAllPaginated(params: {

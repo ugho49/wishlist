@@ -1,5 +1,5 @@
 import { relations } from 'drizzle-orm';
-import { foreignKey, pgTable, uniqueIndex } from 'drizzle-orm/pg-core';
+import { foreignKey, pgTable, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
 
 import { timestamps, timestampWithTimezone } from '../helpers';
 import { attendeeId, secretSantaId, secretSantaUserId } from '../ids';
@@ -14,6 +14,7 @@ export const secretSantaUser = pgTable(
     attendeeId: attendeeId('attendee_id').notNull(),
     drawUserId: secretSantaUserId('draw_user_id'),
     drawRevealedAt: timestampWithTimezone('draw_revealed_at'),
+    revealToken: varchar('reveal_token', { length: 40 }),
     exclusions: secretSantaUserId().array().default([]).notNull(),
     ...timestamps,
   },
@@ -21,6 +22,7 @@ export const secretSantaUser = pgTable(
     foreignKey({ columns: [table.secretSantaId], foreignColumns: [secretSanta.id] }).onDelete('cascade'),
     foreignKey({ columns: [table.attendeeId], foreignColumns: [eventAttendee.id] }),
     uniqueIndex('secret_santa_user_secret_santa_id_attendee_id_key').on(table.secretSantaId, table.attendeeId),
+    uniqueIndex('secret_santa_user_reveal_token_key').on(table.revealToken),
   ],
 );
 

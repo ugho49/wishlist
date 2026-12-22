@@ -9,6 +9,7 @@ import { DateTime } from 'luxon';
 
 import { containsPattern } from '../../core/database/like-pattern';
 import { type DrizzleTransaction } from '../../core/database/transaction-manager';
+import { type EventKind } from '../../event/domain/event-kind.enum';
 import { Event } from '../../event/domain/model/event.model';
 import { type EventRepository } from '../../event/domain/repository/event.repository';
 import { type EventAttendeeRepository } from '../../event/domain/repository/event-attendee.repository';
@@ -61,6 +62,15 @@ export class PostgresEventRepository implements EventRepository {
       throw new NotFoundException('Event not found');
     }
     return event;
+  }
+
+  async findByShareToken(shareToken: string): Promise<Event | undefined> {
+    const result = await this.db.query.event.findFirst({
+      where: eq(schema.event.shareToken, shareToken),
+      with: { attendees: { with: { user: true } }, eventWishlists: true },
+    });
+
+    return result ? PostgresEventRepository.toModel(result) : undefined;
   }
 
   async findAllPaginated(params: {
@@ -121,6 +131,7 @@ export class PostgresEventRepository implements EventRepository {
     userId: UserId;
     pagination: { take: number; skip: number };
     onlyFuture: boolean;
+    kind?: EventKind;
     criteria?: string;
   }): Promise<{ events: Event[]; totalCount: number }> {
     // biome-ignore lint/suspicious/noExplicitAny: type is too complex
@@ -133,6 +144,7 @@ export class PostgresEventRepository implements EventRepository {
           and(
             eq(schema.eventAttendee.userId, params.userId),
             ...(params.onlyFuture ? [gte(schema.event.eventDate, DateTime.now().toISODate())] : []),
+            ...(params.kind ? [eq(schema.event.kind, params.kind)] : []),
             titleMatches(params.criteria),
           ),
         );
@@ -179,6 +191,8 @@ export class PostgresEventRepository implements EventRepository {
           description: event.description,
           icon: event.icon,
           eventDate: event.eventDate.toISOString().split('T')[0] as string, // Convert to YYYY-MM-DD format
+          kind: event.kind,
+          shareToken: event.shareToken,
           createdAt: event.createdAt,
           updatedAt: event.updatedAt,
         })
@@ -189,6 +203,7 @@ export class PostgresEventRepository implements EventRepository {
             description: event.description ?? null,
             icon: event.icon ?? null,
             eventDate: event.eventDate.toISOString().split('T')[0] as string, // Convert to YYYY-MM-DD format
+            shareToken: event.shareToken ?? null,
             updatedAt: event.updatedAt,
           },
         });
@@ -225,6 +240,8 @@ export class PostgresEventRepository implements EventRepository {
       description: row.description ?? undefined,
       icon: row.icon ?? undefined,
       eventDate: new Date(row.eventDate),
+      kind: row.kind,
+      shareToken: row.shareToken ?? undefined,
       attendees: row.attendees.map(attendee => PostgresEventAttendeeRepository.toModel(attendee)),
       wishlistIds: row.eventWishlists.map(eventWishlist => eventWishlist.wishlistId),
       createdAt: row.createdAt,

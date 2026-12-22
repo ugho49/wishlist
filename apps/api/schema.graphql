@@ -219,6 +219,7 @@ enum BusinessRuleCode {
   NOTIFICATION_CANNOT_BE_DISABLED
   PUSH_NOT_CONFIGURED
   RATE_LIMITED
+  SECRET_SANTA_ALREADY_STARTED
   USER_IN_STARTED_SECRET_SANTA
   WRONG_OLD_PASSWORD
 }
@@ -284,6 +285,21 @@ input CreateSecretSantaInput {
 
 union CreateSecretSantaResult = ForbiddenRejection | InternalErrorRejection | SecretSanta | UnauthorizedRejection | ValidationRejection
 
+"""A Secret Santa without an event: everything it needs in one go."""
+input CreateStandaloneSecretSantaInput {
+  budget: Int
+  description: String
+  """The day the gifts are exchanged (YYYY-MM-DD)."""
+  eventDate: String!
+  """False when the organizer only runs the draw. Default true."""
+  organizerParticipates: Boolean
+  """May be empty: people can also join with the invitation link."""
+  participants: [SecretSantaParticipantInput!]!
+  title: String!
+}
+
+union CreateStandaloneSecretSantaResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | SecretSanta | UnauthorizedRejection | ValidationRejection
+
 """
 The logged-in user, with their private data. Only returned to that user.
 """
@@ -324,7 +340,12 @@ type Event {
   eventDate: String!
   icon: String
   id: EventId!
+  kind: EventKind!
   secretSanta: SecretSanta @resolved
+  """
+  The secret of the link to share. For a Secret Santa, anyone holding it can join before the draw.
+  """
+  shareToken: String
   title: String!
   updatedAt: String!
   wishlistIds: [WishlistId!]!
@@ -342,13 +363,25 @@ type EventAttendee {
   """
   lastRemindedAt: String
   pendingEmail: String
+  """How the organizer named an invitee without an account yet."""
+  pendingName: String
   role: AttendeeRole!
   user: User
 }
 
 scalar EventId
 
+enum EventKind {
+  EVENT
+  """
+  The container of a Secret Santa organized on its own: shown as a Secret Santa, never as an event.
+  """
+  SECRET_SANTA
+}
+
 input EventPaginationFilters {
+  """Every kind when left out."""
+  kind: EventKind
   limit: Int
   onlyFuture: Boolean
   page: Int
@@ -403,6 +436,10 @@ type GetReservedItemsPagedResponse {
 
 union GetSecretSantaForEventResult = ForbiddenRejection | InternalErrorRejection | SecretSanta | UnauthorizedRejection
 
+union GetSecretSantaGuestDrawResult = InternalErrorRejection | NotFoundRejection | SecretSantaGuestDraw
+
+union GetSecretSantaInvitationResult = InternalErrorRejection | NotFoundRejection | SecretSantaInvitation
+
 type GetSecretSantasPagedResponse {
   data: [SecretSanta!]!
   pagination: Pagination!
@@ -441,6 +478,8 @@ type InternalErrorRejection {
   message: String!
 }
 
+union InviteSecretSantaParticipantsResult = AddSecretSantaUsersOutput | BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection
+
 type Item {
   createdAt: String!
   description: String
@@ -473,6 +512,12 @@ type ItemTaker {
   """Null when the reserver is anonymous."""
   userId: UserId
 }
+
+type JoinSecretSantaOutput {
+  eventId: EventId!
+}
+
+union JoinSecretSantaResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | JoinSecretSantaOutput | NotFoundRejection | UnauthorizedRejection
 
 input LinkUserToGoogleInput {
   code: String!
@@ -540,12 +585,15 @@ type Mutation {
   createEvent(input: CreateEventInput!): CreateEventResult!
   createItem(input: CreateItemInput!): CreateItemResult!
   createSecretSanta(input: CreateSecretSantaInput!): CreateSecretSantaResult!
+  createStandaloneSecretSanta(input: CreateStandaloneSecretSantaInput!): CreateStandaloneSecretSantaResult!
   deleteEvent(id: EventId!): DeleteEventResult!
   deleteItem(itemId: ItemId!): DeleteItemResult!
   deleteSecretSanta(id: SecretSantaId!): DeleteSecretSantaResult!
   deleteSecretSantaUser(id: SecretSantaId!, secretSantaUserId: SecretSantaUserId!): DeleteSecretSantaUserResult!
   deleteWishlist(id: WishlistId!): DeleteWishlistResult!
   importItems(input: ImportItemsInput!): ImportItemsResult!
+  inviteSecretSantaParticipants(id: SecretSantaId!, participants: [SecretSantaParticipantInput!]!): InviteSecretSantaParticipantsResult!
+  joinSecretSanta(token: String!): JoinSecretSantaResult!
   linkCurrentUserWithGoogle(input: LinkUserToGoogleInput!): LinkUserToGoogleResult!
   linkWishlistToEvent(eventId: EventId!, id: WishlistId!): LinkWishlistToEventResult!
   login(input: LoginInput!): LoginResult!
@@ -739,6 +787,10 @@ type Query {
   """
   searchUsers(keyword: String!): SearchUsersResult!
   secretSanta(eventId: EventId!): GetSecretSantaForEventResult
+  """Public: the token is the secret of the participant's personal link."""
+  secretSantaGuestDraw(token: String!): GetSecretSantaGuestDrawResult!
+  """Public: the token is the secret of the invitation link."""
+  secretSantaInvitation(token: String!): GetSecretSantaInvitationResult!
   """
   The account owning that exact email, rate limited (RATE_LIMITED business rule)
   """
@@ -888,7 +940,37 @@ type SecretSanta {
   users: [SecretSantaUser!]!
 }
 
+"""The draw of one participant, opened from their personal link."""
+type SecretSantaGuestDraw {
+  budget: Int
+  description: String
+  drawnName: String!
+  eventDate: String!
+  participantName: String!
+  title: String!
+}
+
 scalar SecretSantaId
+
+"""
+What the invitation link shows to anyone holding it: never who takes part.
+"""
+type SecretSantaInvitation {
+  budget: Int
+  """False once the draw is done or the date has passed."""
+  canJoin: Boolean!
+  description: String
+  eventDate: String!
+  organizerFirstName: String!
+  participantsCount: Int!
+  title: String!
+}
+
+input SecretSantaParticipantInput {
+  email: String!
+  """How the organizer calls them: shown until they have an account."""
+  name: String
+}
 
 enum SecretSantaStatus {
   CREATED

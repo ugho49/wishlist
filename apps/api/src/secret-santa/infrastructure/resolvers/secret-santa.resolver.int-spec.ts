@@ -946,7 +946,7 @@ describe('SecretSantaResolver (GraphQL)', () => {
       await expectMail()
         .waitFor(500)
         .hasNumberOfEmails(2)
-        .hasSubject("Le secret santa viens d'être annulé")
+        .hasSubject("Le secret santa vient d'être annulé")
         .hasReceivers([Fixtures.BASE_USER_EMAIL, 'user2@test.fr']);
     });
 
@@ -1078,6 +1078,7 @@ describe('SecretSantaResolver (GraphQL)', () => {
         attendee_id: attendee2Id,
         draw_user_id: null,
         draw_revealed_at: null,
+        reveal_token: null,
         exclusions: [],
         created_at: expect.toBeDate(),
         updated_at: expect.toBeDate(),

@@ -2,7 +2,11 @@ import type { EventId, ICurrentUser, UserId, WishlistId } from '@wishlist/common
 import type { Wishlist } from '../../../wishlist/domain/wishlist.model';
 import type { EventAttendee } from './event-attendee.model';
 
+import { generateRandomToken } from '../../../core/common/random-token';
 import { AttendeeRole } from '../attendee-role.enum';
+import { EventKind } from '../event-kind.enum';
+
+const SHARE_TOKEN_LENGTH = 20;
 
 export type EventProps = {
   id: EventId;
@@ -10,6 +14,9 @@ export type EventProps = {
   description?: string;
   icon?: string;
   eventDate: Date;
+  kind: EventKind;
+  /** The secret of the link that lets anyone holding it open the event (to join a Secret Santa, for example). */
+  shareToken?: string;
   attendees: EventAttendee[];
   wishlistIds: WishlistId[];
   createdAt: Date;
@@ -22,6 +29,8 @@ export class Event {
   public readonly description?: string;
   public readonly icon?: string;
   public readonly eventDate: Date;
+  public readonly kind: EventKind;
+  public readonly shareToken?: string;
   public readonly attendees: EventAttendee[];
   public readonly wishlistIds: WishlistId[];
   public readonly createdAt: Date;
@@ -33,6 +42,8 @@ export class Event {
     this.description = props.description;
     this.icon = props.icon;
     this.eventDate = props.eventDate;
+    this.kind = props.kind;
+    this.shareToken = props.shareToken;
     this.attendees = orderedAttendees(props.attendees);
     this.wishlistIds = props.wishlistIds;
     this.createdAt = props.createdAt;
@@ -45,6 +56,7 @@ export class Event {
     description?: string;
     icon?: string;
     eventDate: Date;
+    kind?: EventKind;
     attendees: EventAttendee[];
   }): Event {
     if (param.attendees.length === 0) {
@@ -52,6 +64,7 @@ export class Event {
     }
 
     const now = new Date();
+    const kind = param.kind ?? EventKind.EVENT;
 
     return new Event({
       id: param.id,
@@ -59,6 +72,8 @@ export class Event {
       description: param.description,
       icon: param.icon,
       eventDate: param.eventDate,
+      kind,
+      shareToken: kind === EventKind.SECRET_SANTA ? generateRandomToken(SHARE_TOKEN_LENGTH) : undefined,
       attendees: param.attendees,
       wishlistIds: [],
       createdAt: now,
@@ -72,6 +87,19 @@ export class Event {
       ...updates,
       updatedAt: new Date(),
     });
+  }
+
+  addAttendees(attendees: EventAttendee[]): Event {
+    return new Event({
+      ...this,
+      attendees: [...this.attendees, ...attendees],
+      updatedAt: new Date(),
+    });
+  }
+
+  /** A Secret Santa organized on its own: its event is only a container, never shown as an event. */
+  isStandaloneSecretSanta(): boolean {
+    return this.kind === EventKind.SECRET_SANTA;
   }
 
   isFinished(): boolean {
