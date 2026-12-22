@@ -469,6 +469,8 @@ export type Item = {
   id: Scalars['ItemId']['output'];
   isSuggested?: Maybe<Scalars['Boolean']['output']>;
   name: Scalars['String']['output'];
+  /** The same page through our partner program. Null when the shop has none. Edit forms keep using `url`. */
+  partnerUrl?: Maybe<Scalars['String']['output']>;
   pictureUrl?: Maybe<Scalars['String']['output']>;
   score?: Maybe<Scalars['Int']['output']>;
   takers: Array<ItemTaker>;
@@ -1063,6 +1065,15 @@ export type PaginationFilters = {
   page?: InputMaybe<Scalars['Int']['input']>;
 };
 
+/** How Wishlist is funded, so that the app can say it plainly. Public: guests without an account see the links too. */
+export type PartnerProgram = {
+  __typename?: 'PartnerProgram';
+  /** Whether the Amazon links are partner links (`Item.partnerUrl`). Amazon then requires its mention on the site. */
+  isActive: Scalars['Boolean']['output'];
+  /** Page where people can leave a tip, when there is one. */
+  tipUrl?: Maybe<Scalars['String']['output']>;
+};
+
 export type PendingEmailChange = {
   __typename?: 'PendingEmailChange';
   expiredAt: Scalars['String']['output'];
@@ -1119,6 +1130,7 @@ export type Query = {
   mySecretSantaDraw?: Maybe<GetMySecretSantaDrawResult>;
   mySecretSantas: GetMySecretSantasResult;
   notificationSettings: GetNotificationSettingsResult;
+  partnerProgram: PartnerProgram;
   pendingEmailChange?: Maybe<GetPendingEmailChangeResult>;
   /** Users of the current user's circle (who attend an event with them) matching the keyword */
   searchUsers: SearchUsersResult;
@@ -1286,6 +1298,8 @@ export type ReservedItem = {
   name: Scalars['String']['output'];
   ownerFirstName: Scalars['String']['output'];
   ownerLastName: Scalars['String']['output'];
+  /** The same page through our partner program. Null when the shop has none. Edit forms keep using `url`. */
+  partnerUrl?: Maybe<Scalars['String']['output']>;
   pictureUrl?: Maybe<Scalars['String']['output']>;
   /** When the current user marked the gift as bought. */
   purchasedAt?: Maybe<Scalars['String']['output']>;

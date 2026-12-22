@@ -486,7 +486,7 @@ export type ReservedItemsListPageQueryVariables = Exact<{
 
 export type ReservedItemsListPageQuery = { myReservedItems:
     | { __typename: 'ForbiddenRejection' }
-    | { __typename: 'GetReservedItemsPagedResponse', purchasedCount: number, data: Array<{ id: Ids["ItemId"], name: string, description: string | null, url: string | null, pictureUrl: string | null, takenAt: string, purchasedAt: string | null, wishlistId: Ids["WishlistId"], wishlistTitle: string, ownerFirstName: string, ownerLastName: string, events: Array<{ id: Ids["EventId"], title: string, eventDate: string }>, takers: Array<{ userId: Ids["UserId"] | null, firstName: string | null, lastName: string | null, pictureUrl: string | null, takenAt: string, purchasedAt: string | null, isAnonymous: boolean }> }>, pagination: { totalPages: number, totalElements: number, pageNumber: number, pageSize: number } }
+    | { __typename: 'GetReservedItemsPagedResponse', purchasedCount: number, data: Array<{ id: Ids["ItemId"], name: string, description: string | null, url: string | null, partnerUrl: string | null, pictureUrl: string | null, takenAt: string, purchasedAt: string | null, wishlistId: Ids["WishlistId"], wishlistTitle: string, ownerFirstName: string, ownerLastName: string, events: Array<{ id: Ids["EventId"], title: string, eventDate: string }>, takers: Array<{ userId: Ids["UserId"] | null, firstName: string | null, lastName: string | null, pictureUrl: string | null, takenAt: string, purchasedAt: string | null, isAnonymous: boolean }> }>, pagination: { totalPages: number, totalElements: number, pageNumber: number, pageSize: number } }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'UnauthorizedRejection' }
    };
@@ -599,6 +599,11 @@ export type SendTestPushNotificationMutation = { sendTestPushNotification:
     | { __typename: 'ValidationRejection' }
     | { __typename: 'VoidOutput' }
    };
+
+export type PartnerProgramQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type PartnerProgramQuery = { partnerProgram: { isActive: boolean, tipUrl: string | null } };
 
 export type SecretSantaUserItemFragment = { id: Ids["SecretSantaUserId"], attendeeId: Ids["AttendeeId"], exclusions: Array<Ids["SecretSantaUserId"]>, attendee: { id: Ids["AttendeeId"], pendingEmail: string | null, role: Types.AttendeeRole, user: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null } };
 
@@ -1227,7 +1232,7 @@ export type WishlistPageQuery = { wishlist:
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'NotFoundRejection' }
     | { __typename: 'UnauthorizedRejection' }
-    | { __typename: 'Wishlist', id: Ids["WishlistId"], title: string, description: string | null, logoUrl: string | null, ownerId: Ids["UserId"], coOwnerId: Ids["UserId"] | null, mode: Types.WishlistMode, createdAt: string, updatedAt: string, owner: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null }, coOwner: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null, events: Array<{ id: Ids["EventId"], title: string, icon: string | null, eventDate: string }>, items: Array<{ id: Ids["ItemId"], name: string, description: string | null, url: string | null, score: number | null, isSuggested: boolean | null, pictureUrl: string | null, createdAt: string, takers: Array<{ userId: Ids["UserId"] | null, takenAt: string, isAnonymous: boolean, user: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } | null }> }> }
+    | { __typename: 'Wishlist', id: Ids["WishlistId"], title: string, description: string | null, logoUrl: string | null, ownerId: Ids["UserId"], coOwnerId: Ids["UserId"] | null, mode: Types.WishlistMode, createdAt: string, updatedAt: string, owner: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null }, coOwner: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null, events: Array<{ id: Ids["EventId"], title: string, icon: string | null, eventDate: string }>, items: Array<{ id: Ids["ItemId"], name: string, description: string | null, url: string | null, partnerUrl: string | null, score: number | null, isSuggested: boolean | null, pictureUrl: string | null, createdAt: string, takers: Array<{ userId: Ids["UserId"] | null, takenAt: string, isAnonymous: boolean, user: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } | null }> }> }
    | null };
 
 export type AdminListWishlistsForUserQueryVariables = Exact<{
@@ -2709,6 +2714,7 @@ export const ReservedItemsListPageDocument = new TypedDocumentString(`
         name
         description
         url
+        partnerUrl
         pictureUrl
         takenAt
         purchasedAt
@@ -3006,6 +3012,31 @@ export const useSendTestPushNotificationMutation = <
       {
     mutationKey: ['SendTestPushNotification'],
     mutationFn: (variables?: SendTestPushNotificationMutationVariables) => fetchGql<SendTestPushNotificationMutation, SendTestPushNotificationMutationVariables>(SendTestPushNotificationDocument, variables)(),
+    ...options
+  }
+    )};
+
+export const PartnerProgramDocument = new TypedDocumentString(`
+    query PartnerProgram {
+  partnerProgram {
+    isActive
+    tipUrl
+  }
+}
+    `);
+
+export const usePartnerProgramQuery = <
+      TData = PartnerProgramQuery,
+      TError = unknown
+    >(
+      variables?: PartnerProgramQueryVariables,
+      options?: Omit<UseQueryOptions<PartnerProgramQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<PartnerProgramQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<PartnerProgramQuery, TError, TData>(
+      {
+    queryKey: variables === undefined ? ['PartnerProgram'] : ['PartnerProgram', variables],
+    queryFn: fetchGql<PartnerProgramQuery, PartnerProgramQueryVariables>(PartnerProgramDocument, variables),
     ...options
   }
     )};
@@ -4641,6 +4672,7 @@ export const WishlistPageDocument = new TypedDocumentString(`
         name
         description
         url
+        partnerUrl
         score
         isSuggested
         pictureUrl

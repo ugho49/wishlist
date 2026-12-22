@@ -1,0 +1,6 @@
+query PartnerProgram {
+  partnerProgram {
+    isActive
+    tipUrl
+  }
+}
