@@ -106,6 +106,12 @@ Nested containers are fine when they differ by semantics (`<section><ul>`), anim
 - New users land on `/welcome` (`components/onboarding`), unless `redirectUrl` takes them back to what they were doing: what they came for, then one optional screen (photo, birthday, signup source), then straight to that flow
 - `START_INTENTS` (`start-intents.ts`) lists the ways to start; `StartIntentList` shows them there and on the events page while it is empty
 
+## Shop links
+
+- Every link to a shop is a `<ShopLink item={item}>` (`src/components/partner/`), never a plain `<a href={item.url}>`: it opens the partner link when there is one and the visitor allows it, and sets the right `rel`. Ask for `partnerLink { url needsConsent }` next to `url` in the query. Edit forms keep using `url`
+- A page that shows shop links ends its list with `<PartnerNotice items={…} />`: the mention Amazon requires, and the consent for the Awin cookie, asked once. It renders nothing when no program is configured
+- The choices live on the device (`partner-preference.ts`), since guests have no account. `/funding` explains them and lets people change them
+
 ## Push notifications
 
 - `public/sw.js` (plain service worker, also the PWA fetch handler) shows the `push` messages and opens their `url` on click
