@@ -30,7 +30,7 @@ const ContainerStyled = styled(Container)(({ theme }) => ({
   },
 }));
 
-const MID_FLOW_PATH = /^\/secret-santas\/./;
+const MID_FLOW_PATH = /^\/(secret-santas|wishlists)\/./;
 
 export const AuthenticatedContainerOutlet = () => {
   const currentUserQuery = useUserProfileCurrentUserQuery(undefined, { select: d => d.currentUser });

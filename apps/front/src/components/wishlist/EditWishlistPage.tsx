@@ -107,7 +107,9 @@ export const EditWishlistPage = ({ wishlistId }: EditWishlistPageProps) => {
                 </Tabs>
               </Box>
               {tab === TabValues.informations && <EditWishlistInformations wishlist={wishlist} />}
-              {tab === TabValues.events && <EditWishlistEvent wishlistId={wishlist.id} events={wishlist.events} />}
+              {tab === TabValues.events && (
+                <EditWishlistEvent wishlistId={wishlist.id} events={wishlist.events} isPublic={wishlist.isPublic} />
+              )}
               {tab === TabValues.management && <EditWishlistManagement wishlist={wishlist} />}
             </Container>
           )}

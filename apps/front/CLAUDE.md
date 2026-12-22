@@ -95,10 +95,11 @@ Nested containers are fine when they differ by semantics (`<section><ul>`), anim
 
 ## Pages open without an account
 
-- The pages opened from a link (`routes/secret-santas/new`, `join/$token`, `draw/$token`) are outside `_authenticated` and use `PublicPage` (header, « Se connecter » or « Mon espace »)
-- **Fill first, sign up next**: a form filled without an account is saved on the device (`DraftService`), then `/register?redirectUrl=…` brings back to the page with a search param (`resume`, `join`) that finishes the action. `redirectUrl` always goes through `safeRedirectUrl`
+- The pages opened from a link (`routes/lists`, `routes/secret-santas/new`, `join/$token`, `draw/$token`) are outside `_authenticated` and use `PublicPage` (header, « Se connecter » or « Mon espace »)
+- **Fill first, sign up next**: a form filled without an account is saved on the device (`DraftService`), then `/register?redirectUrl=…` brings back to the page with a search param (`resume`, `join`, `reserve`) that finishes the action. `redirectUrl` always goes through `safeRedirectUrl`
 - Profile picture and push prompts wait while the user is in the middle of such a flow (`MID_FLOW_PATH` in `AuthenticatedContainerOutlet`)
 - A Secret Santa made on its own lives in an event of kind `SECRET_SANTA`: its page is `/secret-santas/$eventId` (`components/secret-santa/standalone`), and the lists of events ask for `EventKind.Event`
+- **Public lists** (`components/wishlist/public`): `/lists/new` creates a list without an event, `/lists/$token` is what the link opens, with `reserve` as its return param. Their occasions (label, icon, colors, default of « Garder la surprise ») are in `wishlist-occasion.ts`. A list may have no event: never assume `events[0]`
 
 ## Push notifications
 

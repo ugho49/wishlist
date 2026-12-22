@@ -19,6 +19,8 @@ import { Route as AnonymousWithLayoutLoginRouteImport } from './routes/_anonymou
 import { Route as AnonymousWithLayoutRegisterRouteImport } from './routes/_anonymous-with-layout/register'
 import { Route as AuthenticatedWithLayoutRouteImport } from './routes/_authenticated/_with-layout'
 import { Route as AuthenticatedWelcomeRouteImport } from './routes/_authenticated/welcome'
+import { Route as ListsTokenRouteImport } from './routes/lists/$token'
+import { Route as ListsNewRouteImport } from './routes/lists/new'
 import { Route as SecretSantasNewRouteImport } from './routes/secret-santas/new'
 import { Route as AnonymousWithLayoutForgotPasswordIndexRouteImport } from './routes/_anonymous-with-layout/forgot-password/index'
 import { Route as AnonymousWithLayoutForgotPasswordRenewRouteImport } from './routes/_anonymous-with-layout/forgot-password/renew'
@@ -93,6 +95,16 @@ const AuthenticatedWelcomeRoute = AuthenticatedWelcomeRouteImport.update({
   id: '/welcome',
   path: '/welcome',
   getParentRoute: () => AuthenticatedRoute,
+} as any)
+const ListsTokenRoute = ListsTokenRouteImport.update({
+  id: '/lists/$token',
+  path: '/lists/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ListsNewRoute = ListsNewRouteImport.update({
+  id: '/lists/new',
+  path: '/lists/new',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const SecretSantasNewRoute = SecretSantasNewRouteImport.update({
   id: '/secret-santas/new',
@@ -250,6 +262,8 @@ export interface FileRoutesByFullPath {
   '/login': typeof AnonymousWithLayoutLoginRoute
   '/register': typeof AnonymousWithLayoutRegisterRoute
   '/welcome': typeof AuthenticatedWelcomeRoute
+  '/lists/$token': typeof ListsTokenRoute
+  '/lists/new': typeof ListsNewRoute
   '/secret-santas/new': typeof SecretSantasNewRoute
   '/forgot-password/renew': typeof AnonymousWithLayoutForgotPasswordRenewRoute
   '/admin': typeof AuthenticatedWithLayoutAdminRouteWithChildren
@@ -284,6 +298,8 @@ export interface FileRoutesByTo {
   '/login': typeof AnonymousWithLayoutLoginRoute
   '/register': typeof AnonymousWithLayoutRegisterRoute
   '/welcome': typeof AuthenticatedWelcomeRoute
+  '/lists/$token': typeof ListsTokenRoute
+  '/lists/new': typeof ListsNewRoute
   '/secret-santas/new': typeof SecretSantasNewRoute
   '/forgot-password/renew': typeof AnonymousWithLayoutForgotPasswordRenewRoute
   '/secret-santas/draw/$token': typeof SecretSantasDrawTokenRoute
@@ -321,6 +337,8 @@ export interface FileRoutesById {
   '/_anonymous-with-layout/register': typeof AnonymousWithLayoutRegisterRoute
   '/_authenticated/_with-layout': typeof AuthenticatedWithLayoutRouteWithChildren
   '/_authenticated/welcome': typeof AuthenticatedWelcomeRoute
+  '/lists/$token': typeof ListsTokenRoute
+  '/lists/new': typeof ListsNewRoute
   '/secret-santas/new': typeof SecretSantasNewRoute
   '/_anonymous-with-layout/forgot-password/renew': typeof AnonymousWithLayoutForgotPasswordRenewRoute
   '/_authenticated/_with-layout/admin': typeof AuthenticatedWithLayoutAdminRouteWithChildren
@@ -357,6 +375,8 @@ export interface FileRouteTypes {
     | '/login'
     | '/register'
     | '/welcome'
+    | '/lists/$token'
+    | '/lists/new'
     | '/secret-santas/new'
     | '/forgot-password/renew'
     | '/admin'
@@ -391,6 +411,8 @@ export interface FileRouteTypes {
     | '/login'
     | '/register'
     | '/welcome'
+    | '/lists/$token'
+    | '/lists/new'
     | '/secret-santas/new'
     | '/forgot-password/renew'
     | '/secret-santas/draw/$token'
@@ -427,6 +449,8 @@ export interface FileRouteTypes {
     | '/_anonymous-with-layout/register'
     | '/_authenticated/_with-layout'
     | '/_authenticated/welcome'
+    | '/lists/$token'
+    | '/lists/new'
     | '/secret-santas/new'
     | '/_anonymous-with-layout/forgot-password/renew'
     | '/_authenticated/_with-layout/admin'
@@ -461,6 +485,8 @@ export interface RootRouteChildren {
   ConfirmEmailChangeRoute: typeof ConfirmEmailChangeRoute
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
+  ListsTokenRoute: typeof ListsTokenRoute
+  ListsNewRoute: typeof ListsNewRoute
   SecretSantasNewRoute: typeof SecretSantasNewRoute
   SecretSantasDrawTokenRoute: typeof SecretSantasDrawTokenRoute
   SecretSantasJoinTokenRoute: typeof SecretSantasJoinTokenRoute
@@ -537,6 +563,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/welcome'
       preLoaderRoute: typeof AuthenticatedWelcomeRouteImport
       parentRoute: typeof AuthenticatedRoute
+    }
+    '/lists/$token': {
+      id: '/lists/$token'
+      path: '/lists/$token'
+      fullPath: '/lists/$token'
+      preLoaderRoute: typeof ListsTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lists/new': {
+      id: '/lists/new'
+      path: '/lists/new'
+      fullPath: '/lists/new'
+      preLoaderRoute: typeof ListsNewRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/secret-santas/new': {
       id: '/secret-santas/new'
@@ -840,6 +880,8 @@ const rootRouteChildren: RootRouteChildren = {
   ConfirmEmailChangeRoute: ConfirmEmailChangeRoute,
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,
+  ListsTokenRoute: ListsTokenRoute,
+  ListsNewRoute: ListsNewRoute,
   SecretSantasNewRoute: SecretSantasNewRoute,
   SecretSantasDrawTokenRoute: SecretSantasDrawTokenRoute,
   SecretSantasJoinTokenRoute: SecretSantasJoinTokenRoute,
