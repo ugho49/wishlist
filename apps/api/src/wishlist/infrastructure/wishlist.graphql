@@ -63,6 +63,8 @@ type PublicWishlist {
   logoUrl: String
   occasion: WishlistOccasion
   occasionDate: String
+  "In shared mode, the managers see who reserves what: the guests must know it."
+  mode: WishlistMode!
   "First names of the managers."
   ownerNames: [String!]!
   items: [PublicWishlistItem!]!

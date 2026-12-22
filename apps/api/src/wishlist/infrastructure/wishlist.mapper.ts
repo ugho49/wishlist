@@ -65,6 +65,7 @@ function isAdminView(wishlist: GqlWishlist): boolean {
 
 export const wishlistMapper = {
   toGqlOccasion,
+  toGqlWishlistMode,
   toGqlWishlist,
   toAdminView,
   isAdminView,

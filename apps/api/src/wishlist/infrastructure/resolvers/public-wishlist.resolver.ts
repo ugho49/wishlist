@@ -47,6 +47,7 @@ export class PublicWishlistResolver {
       __typename: 'PublicWishlist',
       ...wishlist,
       occasion: wishlist.occasion && wishlistMapper.toGqlOccasion(wishlist.occasion),
+      mode: wishlistMapper.toGqlWishlistMode(wishlist.mode),
       items: wishlist.items.map(item => ({ __typename: 'PublicWishlistItem', ...item })),
     };
   }

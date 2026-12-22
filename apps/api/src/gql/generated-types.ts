@@ -1173,6 +1173,8 @@ export type PublicWishlist = {
   logoUrl?: Maybe<Scalars['String']['output']>;
   /** Set for the managers only: the list they edit. */
   managedWishlistId?: Maybe<Scalars['WishlistId']['output']>;
+  /** In shared mode, the managers see who reserves what: the guests must know it. */
+  mode: WishlistMode;
   occasion?: Maybe<WishlistOccasion>;
   occasionDate?: Maybe<Scalars['String']['output']>;
   /** First names of the managers. */

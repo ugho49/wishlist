@@ -2,6 +2,7 @@ import type { UserId, WishlistId } from '@wishlist/common';
 import type { WishlistItemRepository } from '../../../item/domain/wishlist-item.repository';
 import type { UserRepository } from '../../../user/domain/repository/user.repository';
 import type { WishlistRepository } from '../../domain/wishlist.repository';
+import type { WishlistMode } from '../../domain/wishlist-mode.enum';
 import type { WishlistOccasion } from '../../domain/wishlist-occasion.enum';
 
 import { Injectable } from '@znight/core';
@@ -21,6 +22,7 @@ export type PublicWishlistView = {
   logoUrl?: string;
   occasion?: WishlistOccasion;
   occasionDate?: string;
+  mode: WishlistMode;
   ownerNames: string[];
   items: PublicWishlistItemView[];
   managedWishlistId?: WishlistId;
@@ -52,6 +54,7 @@ export class GetPublicWishlistUseCase {
       logoUrl: wishlist.logoUrl,
       occasion: wishlist.occasion,
       occasionDate: wishlist.occasionDate,
+      mode: wishlist.mode,
       ownerNames: managerIds.flatMap(id => managers.find(manager => manager.id === id)?.firstName ?? []),
       items: items.filter(item => !item.isSuggested).map(item => toPublicItemView({ wishlist, item, viewerId })),
       managedWishlistId: isManager ? wishlist.id : undefined,

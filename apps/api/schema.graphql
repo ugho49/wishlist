@@ -756,6 +756,10 @@ type PublicWishlist {
   logoUrl: String
   """Set for the managers only: the list they edit."""
   managedWishlistId: WishlistId
+  """
+  In shared mode, the managers see who reserves what: the guests must know it.
+  """
+  mode: WishlistMode!
   occasion: WishlistOccasion
   occasionDate: String
   """First names of the managers."""
