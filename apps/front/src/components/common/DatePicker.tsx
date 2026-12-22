@@ -166,7 +166,7 @@ export const WishlistDatePicker = ({
       <PopoverAnchor asChild>
         <div className="w-full">{field}</div>
       </PopoverAnchor>
-      <PopoverContent align="start" className="z-60 w-80 p-3">
+      <PopoverContent align="start" className="z-60 w-84 p-3">
         {calendar}
       </PopoverContent>
     </Popover>

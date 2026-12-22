@@ -56,8 +56,8 @@ export const ThemeToggle = ({ className }: { className?: string }) => {
   );
 };
 
-/** The three choices side by side, for settings screens. */
-export const ThemePicker = ({ className }: { className?: string }) => {
+/** The three choices side by side. `compact` shows only the icons, for the navigation. */
+export const ThemePicker = ({ className, compact = false }: { className?: string; compact?: boolean }) => {
   const { preference, setPreference } = useAppTheme();
 
   return (
@@ -71,10 +71,11 @@ export const ThemePicker = ({ className }: { className?: string }) => {
         const { label, icon: Icon } = THEME_COPY[value];
         return {
           value,
+          ariaLabel: label,
           label: (
             <>
               <Icon />
-              {value === 'system' ? 'Auto' : label}
+              {!compact && (value === 'system' ? 'Auto' : label)}
             </>
           ),
         };

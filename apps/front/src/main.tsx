@@ -70,6 +70,7 @@ function main() {
             <AppThemeProvider>
               <RouterProvider router={router} context={{ queryClient }} />
               <TanStackDevtools
+                config={{ position: 'middle-right' }}
                 plugins={[
                   {
                     name: 'TanStack Query',

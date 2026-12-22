@@ -76,7 +76,7 @@ const NavigationContent = () => {
       </nav>
 
       <div className="flex shrink-0 flex-col gap-2 border-t p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <ThemePicker />
+        <ThemePicker compact />
         <Link
           to="/user/profile"
           className="flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"

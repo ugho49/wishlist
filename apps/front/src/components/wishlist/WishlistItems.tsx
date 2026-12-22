@@ -26,7 +26,7 @@ export type WishlistTabItemsProps =
   | { loading: true }
   | { loading?: false; wishlist: DetailedWishlist; hasImportableItems: boolean; onImportItems: () => void };
 
-const GRID = 'grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4';
+const GRID = 'grid grid-cols-2 gap-3 sm:gap-4 md:gap-5 lg:grid-cols-3 xl:grid-cols-4';
 
 const mapState = (state: RootState) => state.auth.user?.id;
 

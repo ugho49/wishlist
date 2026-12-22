@@ -186,7 +186,9 @@ export const ItemCard = ({ item, wishlist, onImageClick }: ItemCardProps) => {
         {item.isSuggested && !isTaken && (
           <SuggestedBadge>
             <Lightbulb aria-hidden />
-            <span>Suggéré par un utilisateur</span>
+            <span>
+              Suggéré<span className="hidden @3xs:inline"> par un utilisateur</span>
+            </span>
           </SuggestedBadge>
         )}
 

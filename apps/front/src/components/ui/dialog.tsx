@@ -60,6 +60,11 @@ export const Dialog = ({
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-[#04101a]/60 backdrop-blur-[2px] data-[state=closed]:animate-out data-[state=open]:animate-in" />
       <DialogPrimitive.Content
+        // Focus the dialog itself: otherwise its cross opens with a focus ring. A field with autoFocus keeps it
+        onOpenAutoFocus={event => {
+          event.preventDefault();
+          if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+        }}
         {...(description ? {} : { 'aria-describedby': undefined })}
         className={cn(
           'fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col overflow-hidden rounded-t-3xl border bg-popover text-popover-foreground shadow-lifted outline-none duration-200',
