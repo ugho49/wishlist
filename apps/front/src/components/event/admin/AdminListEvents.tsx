@@ -1,9 +1,8 @@
-import type { GridColDef } from '@mui/x-data-grid';
 import type { UserId } from '@wishlist/common';
 import type { FormEvent } from 'react';
+import type { DataTableColumn } from '../../ui/data-table';
 import type { AdminEventListItem } from './admin.types';
 
-import { Alert, Button, Chip, styled, TextField } from '@mui/material';
 import { keepPreviousData } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { DateTime } from 'luxon';
@@ -16,94 +15,85 @@ import {
   SecretSantaStatus,
   useAdminEventListEventsQuery,
 } from '../../../gql';
-import { AdminDataGrid } from '../../admin/AdminDataGrid';
+import { ADMIN_MAIN_COLUMN, AdminMainCell } from '../../admin/AdminMainCell';
+import { AdminSearchForm } from '../../admin/AdminSearchForm';
+import { Alert } from '../../ui/alert';
+import { Badge } from '../../ui/badge';
+import { DataTable } from '../../ui/data-table';
 import { EventIcon } from '../EventIcon';
 
-const SearchForm = styled('form')(({ theme }) => ({
-  display: 'flex',
-  flexDirection: 'row',
-  justifyContent: 'space-between',
-  alignItems: 'center',
-  gap: theme.spacing(2),
-  marginBottom: theme.spacing(2),
-  flexShrink: 0,
-}));
+const creatorName = (event: AdminEventListItem) => {
+  const creator = event.attendees.find(attendee => attendee.role === AttendeeRole.Creator)?.user;
+  return creator ? `${creator.firstName} ${creator.lastName}` : 'Inconnu';
+};
 
-const SearchButton = styled(Button)(() => ({
-  padding: '8px 10px',
-  flexShrink: 0,
-}));
+const formatDate = (event: AdminEventListItem) => DateTime.fromISO(event.eventDate).toLocaleString(DateTime.DATE_SHORT);
 
-const columns: GridColDef<AdminEventListItem>[] = [
+const columns: DataTableColumn<AdminEventListItem>[] = [
   {
-    field: 'icon',
-    headerName: '',
-    width: 44,
-    sortable: false,
-    filterable: false,
-    display: 'flex',
-    renderCell: ({ row }) => <EventIcon icon={row.icon ?? undefined} size="small" />,
-  },
-  { field: 'title', headerName: 'Titre', minWidth: 250, flex: 1 },
-  {
-    field: 'eventDate',
-    headerName: 'Date',
-    type: 'dateTime',
-    width: 120,
-    valueGetter: (_, row) => new Date(row.eventDate),
-    renderCell: ({ value }) => DateTime.fromJSDate(value).toLocaleString(DateTime.DATE_SHORT),
+    id: 'icon',
+    header: '',
+    className: 'w-10 pr-0',
+    cell: event => (
+      <span className="flex w-6 justify-center">
+        <EventIcon icon={event.icon ?? undefined} size="small" />
+      </span>
+    ),
   },
   {
-    field: 'creator',
-    headerName: 'Créateur',
-    width: 170,
-    valueGetter: (_, row) => {
-      const creator = row.attendees.find(attendee => attendee.role === AttendeeRole.Creator)?.user;
-      if (!creator) return 'Inconnu';
-      return `${creator.firstName} ${creator.lastName}`;
+    id: 'title',
+    header: 'Titre',
+    className: ADMIN_MAIN_COLUMN,
+    sortValue: event => event.title,
+    cell: event => <AdminMainCell details={creatorName(event)}>{event.title}</AdminMainCell>,
+  },
+  {
+    id: 'eventDate',
+    header: 'Date',
+    className: 'whitespace-nowrap',
+    sortValue: event => new Date(event.eventDate),
+    cell: formatDate,
+  },
+  {
+    id: 'creator',
+    header: 'Créateur',
+    className: 'max-md:hidden',
+    sortValue: creatorName,
+    cell: creatorName,
+  },
+  {
+    id: 'nbWishlists',
+    header: 'Listes',
+    align: 'center',
+    className: 'max-md:hidden',
+    sortValue: event => event.wishlistIds.length,
+    cell: event => event.wishlistIds.length,
+  },
+  {
+    id: 'attendees',
+    header: 'Participants',
+    align: 'center',
+    className: 'max-md:hidden',
+    sortValue: event => event.attendees.length,
+    cell: event => event.attendees.length,
+  },
+  {
+    id: 'secretSanta',
+    header: 'Secret Santa',
+    align: 'center',
+    className: 'max-md:hidden',
+    cell: event => {
+      if (!event.secretSanta) return '—';
+      const isActive = event.secretSanta.status === SecretSantaStatus.Started;
+      return <Badge variant={isActive ? 'success' : 'neutral'}>{isActive ? 'Actif' : 'Brouillon'}</Badge>;
     },
   },
   {
-    field: 'nbWishlists',
-    headerName: 'Listes',
-    type: 'number',
-    headerAlign: 'center',
-    align: 'center',
-    width: 90,
-    valueGetter: (_, row) => row.wishlistIds.length,
-  },
-  {
-    field: 'attendees',
-    headerName: 'Participants',
-    type: 'number',
-    headerAlign: 'center',
-    align: 'center',
-    width: 120,
-    valueGetter: (_, row) => row.attendees.length,
-  },
-  {
-    field: 'secretSanta',
-    headerName: 'Secret Santa',
-    headerAlign: 'center',
-    align: 'center',
-    width: 150,
-    sortable: false,
-    filterable: false,
-    display: 'flex',
-    valueGetter: (_, row) => row.secretSanta?.status,
-    renderCell: ({ row }) => {
-      if (!row.secretSanta) return '—';
-      const isActive = row.secretSanta.status === SecretSantaStatus.Started;
-      return <Chip size="small" color={isActive ? 'success' : 'default'} label={isActive ? 'Actif' : 'Brouillon'} />;
-    },
-  },
-  {
-    field: 'createdAt',
-    headerName: 'Créé le',
-    type: 'dateTime',
-    width: 180,
-    valueGetter: (_, row) => new Date(row.createdAt),
-    renderCell: ({ value }) => DateTime.fromJSDate(value).toLocaleString(DateTime.DATETIME_MED),
+    id: 'createdAt',
+    header: 'Créé le',
+    className: 'whitespace-nowrap max-md:hidden',
+    sortValue: event => new Date(event.createdAt),
+    cell: event => DateTime.fromISO(event.createdAt).toLocaleString(DateTime.DATETIME_MED),
   },
 ];
 
@@ -151,47 +141,26 @@ export const AdminListEvents = ({
 
   return (
     <>
-      <SearchForm noValidate onSubmit={applySearch}>
-        <TextField
-          size="small"
-          label="Rechercher un évènement"
-          fullWidth
-          placeholder="Noël, anniversaire, etc..."
-          value={inputSearch}
-          onChange={e => setInputSearch(e.target.value)}
-        />
-        <SearchButton variant="outlined" type="submit" size="small">
-          Rechercher
-        </SearchButton>
-      </SearchForm>
+      <AdminSearchForm
+        label="Rechercher un évènement"
+        placeholder="Noël, anniversaire, etc..."
+        value={inputSearch}
+        onChange={setInputSearch}
+        onSubmit={applySearch}
+      />
 
-      {queryRejection && <Alert severity="error">{rejectionMessage(queryRejection)}</Alert>}
-
-      {!queryRejection && (
-        <AdminDataGrid
+      {queryRejection ? (
+        <Alert severity="error">{rejectionMessage(queryRejection)}</Alert>
+      ) : (
+        <DataTable
           fill={fill}
-          clickableRows
-          isRowSelectable={() => true}
-          onRowClick={({ row }) => navigate({ to: `/admin/events/${row.id}` })}
-          rows={events}
-          loading={loading}
           columns={columns}
-          paginationMode="server"
-          localeText={{
-            noRowsLabel: 'Aucun évènement',
-          }}
-          rowCount={totalElements}
-          paginationModel={{
-            page: currentPage - 1,
-            pageSize,
-          }}
-          pageSizeOptions={[pageSize]}
-          onPaginationModelChange={({ page }) => {
-            const nextPage = page + 1;
-            if (nextPage === currentPage) return;
-            changeCurrentPage(nextPage);
-          }}
-          hideFooter={totalElements <= pageSize}
+          rows={events}
+          getRowKey={event => event.id}
+          onRowClick={event => navigate({ to: '/admin/events/$eventId', params: { eventId: event.id } })}
+          loading={loading}
+          emptyText="Aucun évènement"
+          pagination={{ page: currentPage, pageSize, totalElements, onPageChange: changeCurrentPage }}
         />
       )}
     </>

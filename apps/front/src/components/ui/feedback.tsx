@@ -19,8 +19,17 @@ export const Spinner = ({ className, ...props }: ComponentProps<typeof LoaderCir
 );
 
 /** `value` from 0 to 100. */
-export const Progress = ({ value, className }: { value: number; className?: string }) => (
+export const Progress = ({
+  value,
+  className,
+  ...props
+}: {
+  value: number;
+  className?: string;
+  'aria-label'?: string;
+}) => (
   <ProgressPrimitive.Root
+    {...props}
     value={value}
     className={cn('h-2 w-full overflow-hidden rounded-full bg-secondary', className)}
   >

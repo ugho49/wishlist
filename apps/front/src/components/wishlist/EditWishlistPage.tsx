@@ -1,18 +1,16 @@
 import type { WishlistId } from '@wishlist/common';
 import type { RootState } from '../../core/store';
 
-import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
-import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
-import { Alert, Box, Container, Tab, Tabs } from '@mui/material';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { CalendarDays, Info, UserCog } from 'lucide-react';
 import { useSelector } from 'react-redux';
 
 import { isRejection, rejectionMessage, useWishlistPageQuery, WishlistMode } from '../../gql';
 import { Loader } from '../common/Loader';
 import { Title } from '../common/Title';
 import { SEO } from '../SEO';
+import { Alert } from '../ui/alert';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { EditWishlistEvent } from './EditWishlistEvents';
 import { EditWishlistInformations } from './EditWishlistInformations';
 import { EditWishlistManagement } from './EditWishlistManagement';
@@ -29,19 +27,19 @@ const BASE_TABS = [
   {
     value: TabValues.informations,
     label: 'Informations',
-    icon: <InfoOutlinedIcon />,
+    icon: <Info />,
   },
   {
     value: TabValues.events,
     label: 'Evènements',
-    icon: <CalendarMonthIcon />,
+    icon: <CalendarDays />,
   },
 ];
 
 const MANAGEMENT_TAB = {
   value: TabValues.management,
   label: 'Gestion',
-  icon: <ManageAccountsIcon />,
+  icon: <UserCog />,
 };
 
 const mapState = (state: RootState) => state.auth.user?.id;
@@ -51,7 +49,6 @@ interface EditWishlistPageProps {
 }
 
 export const EditWishlistPage = ({ wishlistId }: EditWishlistPageProps) => {
-  const [tabs, setTabs] = useState(BASE_TABS);
   const { tab, fromEvent } = useSearch({ from: '/_authenticated/_with-layout/wishlists/$wishlistId/edit' });
   const { data, isLoading: loading } = useWishlistPageQuery({ wishlistId }, { select: d => d.wishlist });
   const wishlist = data?.__typename === 'Wishlist' ? data : undefined;
@@ -63,13 +60,9 @@ export const EditWishlistPage = ({ wishlistId }: EditWishlistPageProps) => {
   const isOwner = wishlist?.owner.id === currentUserId;
   const isShared = wishlist?.mode === WishlistMode.Shared;
 
-  const breadcrumbs = wishlistBreadcrumbs(wishlist, fromEvent, 'edit');
+  const tabs = isShared && isOwner ? [...BASE_TABS, MANAGEMENT_TAB] : BASE_TABS;
 
-  useEffect(() => {
-    if (isShared && isOwner) {
-      setTabs(prev => [...prev, MANAGEMENT_TAB]);
-    }
-  }, [isShared, isOwner]);
+  const breadcrumbs = wishlistBreadcrumbs(wishlist, fromEvent, 'edit');
 
   return (
     <>
@@ -78,43 +71,41 @@ export const EditWishlistPage = ({ wishlistId }: EditWishlistPageProps) => {
         description={`Modifier la liste de souhaits ${wishlist?.title || ''}.`}
         canonical={`/wishlists/${wishlistId}/edit`}
       />
-      <Box>
-        <Title breadcrumbs={breadcrumbs}>Modifier la liste</Title>
-        <Loader loading={loading}>
-          {queryRejection && <Alert severity="error">{rejectionMessage(queryRejection)}</Alert>}
-          {!queryRejection && (!wishlist || !currentUserCanEdit) && <WishlistNotFound />}
-          {wishlist && currentUserCanEdit && (
-            <Container maxWidth="md">
-              <Box sx={{ borderBottom: 1, borderColor: 'divider', marginBottom: '20px' }}>
-                <Tabs
-                  value={tab}
-                  onChange={(_, newValue) =>
-                    navigate({ search: prev => ({ ...prev, tab: newValue as TabValues }), replace: true })
-                  }
-                  variant="fullWidth"
-                  scrollButtons="auto"
-                  allowScrollButtonsMobile
+      <Title breadcrumbs={breadcrumbs}>Modifier la liste</Title>
+      <Loader loading={loading}>
+        {queryRejection && <Alert severity="error">{rejectionMessage(queryRejection)}</Alert>}
+        {!queryRejection && (!wishlist || !currentUserCanEdit) && <WishlistNotFound />}
+        {wishlist && currentUserCanEdit && (
+          <Tabs
+            value={tab}
+            onValueChange={newValue =>
+              navigate({ search: prev => ({ ...prev, tab: newValue as TabValues }), replace: true })
+            }
+            className="mx-auto max-w-2xl"
+          >
+            <TabsList className="mb-5">
+              {tabs.map(tabItem => (
+                <TabsTrigger
+                  key={tabItem.value}
+                  value={tabItem.value}
+                  className="grow max-sm:px-2 max-sm:[&_svg]:hidden"
                 >
-                  {tabs.map(tabItem => (
-                    <Tab
-                      key={tabItem.value}
-                      value={tabItem.value}
-                      label={tabItem.label}
-                      iconPosition="start"
-                      icon={tabItem.icon}
-                    />
-                  ))}
-                </Tabs>
-              </Box>
-              {tab === TabValues.informations && <EditWishlistInformations wishlist={wishlist} />}
-              {tab === TabValues.events && (
-                <EditWishlistEvent wishlistId={wishlist.id} events={wishlist.events} isPublic={wishlist.isPublic} />
-              )}
-              {tab === TabValues.management && <EditWishlistManagement wishlist={wishlist} />}
-            </Container>
-          )}
-        </Loader>
-      </Box>
+                  {tabItem.icon} {tabItem.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            <TabsContent value={TabValues.informations}>
+              <EditWishlistInformations wishlist={wishlist} />
+            </TabsContent>
+            <TabsContent value={TabValues.events}>
+              <EditWishlistEvent wishlistId={wishlist.id} events={wishlist.events} isPublic={wishlist.isPublic} />
+            </TabsContent>
+            <TabsContent value={TabValues.management}>
+              <EditWishlistManagement wishlist={wishlist} />
+            </TabsContent>
+          </Tabs>
+        )}
+      </Loader>
     </>
   );
 };

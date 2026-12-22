@@ -1,20 +1,20 @@
-import type { SxProps, Theme } from '@mui/material/styles';
-import type React from 'react';
+import type { ReactNode } from 'react';
 
-import { Button, Checkbox, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle } from '@mui/material';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
+
+import { Checkbox } from '../ui/choice';
+import { ConfirmDialog } from '../ui/confirm-dialog';
 
 export type ConfirmCheckboxProps = {
-  confirmTitle: string | React.ReactNode;
-  confirmText: string | React.ReactNode;
+  confirmTitle: ReactNode;
+  confirmText: ReactNode;
   confirmButton?: string;
   cancelButton?: string;
   onChange: (check: boolean) => void;
   disabled?: boolean;
-  loading?: boolean;
   checked: boolean;
   confirmOnUncheck?: boolean;
-  sx?: SxProps<Theme>;
+  className?: string;
 };
 
 export const ConfirmCheckbox = ({
@@ -26,46 +26,30 @@ export const ConfirmCheckbox = ({
   confirmOnUncheck = false,
   disabled,
   onChange,
-  sx,
+  className,
 }: ConfirmCheckboxProps) => {
-  const [openDialog, setOpenDialog] = useState(false);
-  const [nextState, setNextState] = useState<boolean | undefined>();
-  const closeDialog = useCallback(() => setOpenDialog(false), []);
+  const [open, setOpen] = useState(false);
 
   return (
     <>
       <Checkbox
-        sx={sx}
+        className={className}
         checked={checked}
-        onChange={e => {
-          const nextChecked = e.target.checked;
-          if (checked && !confirmOnUncheck) {
-            onChange(nextChecked);
-            return;
-          }
-          setNextState(nextChecked);
-          setOpenDialog(true);
-        }}
         disabled={disabled}
+        onCheckedChange={() => {
+          if (checked && !confirmOnUncheck) onChange(false);
+          else setOpen(true);
+        }}
       />
-      <Dialog open={openDialog} onClose={() => closeDialog()} disableScrollLock keepMounted>
-        <DialogTitle>{confirmTitle}</DialogTitle>
-        <DialogContent>
-          <DialogContentText component="div">{confirmText}</DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => closeDialog()}>{cancelButton || 'Annuler'}</Button>
-          <Button
-            onClick={() => {
-              onChange(nextState || false);
-              closeDialog();
-            }}
-            autoFocus
-          >
-            {confirmButton || 'Oui'}
-          </Button>
-        </DialogActions>
-      </Dialog>
+      <ConfirmDialog
+        open={open}
+        onCancel={() => setOpen(false)}
+        onConfirm={() => onChange(!checked)}
+        title={confirmTitle}
+        text={confirmText}
+        confirmLabel={confirmButton}
+        cancelLabel={cancelButton}
+      />
     </>
   );
 };

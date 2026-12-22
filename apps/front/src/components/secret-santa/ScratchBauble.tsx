@@ -1,4 +1,3 @@
-import { Avatar, alpha, keyframes, styled } from '@mui/material';
 import {
   type CSSProperties,
   type PointerEvent,
@@ -10,6 +9,11 @@ import {
   useState,
 } from 'react';
 
+import { cn } from '../../utils/cn';
+import { Avatar } from '../ui/avatar';
+
+import './secret-santa-animations.css';
+
 const DEFAULT_REVEAL_THRESHOLD = 0.75;
 const BRUSH_RADIUS = 30;
 const SAMPLE_STEP = 4;
@@ -18,253 +22,16 @@ const INTERACTIVE_DELAY_MS = 400;
 const CANVAS_TITLE_WEIGHT = 800;
 const CANVAS_CAPTION_WEIGHT = 600;
 
-const sway = keyframes`
-  0%, 100% { transform: rotate(-2deg); }
-  50% { transform: rotate(2deg); }
-`;
+type SwapTextProps = { revealed: boolean; before: string; after: string };
 
-const popIn = keyframes`
-  0% { transform: scale(0.94); }
-  55% { transform: scale(1.05); }
-  100% { transform: scale(1); }
-`;
-
-const revealIn = keyframes`
-  from { opacity: 0; transform: scale(0.85); }
-  to { opacity: 1; transform: scale(1); }
-`;
-
-/** The scene sets `--bauble-size`, so the sphere and its cap follow the `size` prop. */
-const SceneRoot = styled('div')(({ theme }) => ({
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  gap: theme.spacing(3),
-  fontFamily: theme.typography.fontFamily,
-  color: theme.palette.common.white,
-  userSelect: 'none',
-  [theme.breakpoints.up('md')]: {
-    gap: theme.spacing(4),
-  },
-}));
-
-const Header = styled('div')(({ theme }) => ({
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  gap: theme.spacing(1),
-  maxWidth: 520,
-  padding: theme.spacing(0, 2),
-  textAlign: 'center',
-}));
-
-const Eyebrow = styled('div')(({ theme }) => ({
-  maxWidth: '100%',
-  padding: theme.spacing(0.5, 1.5),
-  borderRadius: 999,
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-  fontSize: '0.7rem',
-  fontWeight: 700,
-  letterSpacing: '0.1em',
-  textTransform: 'uppercase',
-  color: '#c8e6c9',
-  backgroundColor: alpha(theme.palette.common.white, 0.08),
-  border: `1px solid ${alpha(theme.palette.common.white, 0.14)}`,
-}));
-
-const Title = styled('h2')(({ theme }) => ({
-  display: 'grid',
-  margin: 0,
-  fontSize: '1.5rem',
-  fontWeight: 800,
-  lineHeight: 1.2,
-  letterSpacing: '-0.01em',
-  [theme.breakpoints.up('md')]: {
-    fontSize: '2rem',
-  },
-}));
-
-const Subtitle = styled('p')({
-  display: 'grid',
-  margin: 0,
-  fontSize: '0.95rem',
-  color: 'rgba(255, 255, 255, 0.7)',
-});
-
-/** The before and after texts of a header line share one grid cell, so the line keeps the taller
-    one's height and the bauble does not jump when the text switches on reveal. */
-const HeaderText = styled('span')<{ $shown: boolean }>(({ $shown }) => ({
-  gridArea: '1 / 1',
-  visibility: $shown ? 'visible' : 'hidden',
-}));
-
-const Stage = styled('div')({
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-});
-
-const HangingString = styled('div')({
-  width: 2,
-  height: 'clamp(20px, 5dvh, 40px)',
-  background: 'linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.55) 100%)',
-});
-
-const Ornament = styled('div')<{ $paused: boolean }>(({ $paused }) => ({
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  transformOrigin: 'top center',
-  animation: $paused ? 'none' : `${sway} 4s ease-in-out infinite`,
-  '@media (prefers-reduced-motion: reduce)': {
-    animation: 'none',
-  },
-}));
-
-const Cap = styled('div')({
-  position: 'relative',
-  zIndex: 2,
-  width: 'calc(0.22 * var(--bauble-size))',
-  height: 'clamp(16px, 3.4dvh, 24px)',
-  marginBottom: -4,
-  borderRadius: '6px 6px 3px 3px',
-  background: 'linear-gradient(90deg, #b8c4cf 0%, #f5f8fa 45%, #9aa8b5 100%)',
-  boxShadow: '0 2px 6px rgba(0, 0, 0, 0.35)',
-  '&::before': {
-    content: '""',
-    position: 'absolute',
-    top: -11,
-    left: '50%',
-    width: 14,
-    height: 14,
-    marginLeft: -7,
-    borderRadius: '50%',
-    border: '2px solid #dfe6ec',
-  },
-});
-
-const SphereFrame = styled('div')({
-  position: 'relative',
-  width: 'var(--bauble-size)',
-  height: 'var(--bauble-size)',
-});
-
-const ProgressRing = styled('svg')(({ theme }) => ({
-  position: 'absolute',
-  inset: -12,
-  width: 'calc(100% + 24px)',
-  height: 'calc(100% + 24px)',
-  transform: 'rotate(-90deg)',
-  pointerEvents: 'none',
-  overflow: 'visible',
-  '& circle': {
-    fill: 'none',
-    strokeWidth: 1.6,
-  },
-  '& .track': {
-    stroke: alpha(theme.palette.common.white, 0.12),
-  },
-  '& .value': {
-    stroke: '#81c784',
-    strokeLinecap: 'round',
-    filter: 'drop-shadow(0 0 4px rgba(129, 199, 132, 0.8))',
-    transition: 'stroke-dashoffset 0.25s ease-out',
-  },
-}));
-
-const Sphere = styled('div')<{ $complete: boolean }>(({ theme, $complete }) => ({
-  position: 'relative',
-  width: '100%',
-  height: '100%',
-  borderRadius: '50%',
-  overflow: 'hidden',
-  background: 'radial-gradient(circle at 50% 38%, #ffffff 0%, #f3f7f4 60%, #dfe9e2 100%)',
-  boxShadow: `0 24px 60px -12px rgba(0, 0, 0, 0.55), 0 0 80px -10px ${alpha(theme.palette.success.main, 0.55)}`,
-  animation: $complete ? `${popIn} 0.5s ease-out` : 'none',
-  cursor: $complete ? 'default' : 'grab',
-  '&:active': {
-    cursor: $complete ? 'default' : 'grabbing',
-  },
-  '@media (prefers-reduced-motion: reduce)': {
-    animation: 'none',
-  },
-}));
-
-const InnerReveal = styled('div')<{ $complete: boolean }>(({ theme, $complete }) => ({
-  position: 'absolute',
-  inset: '14%',
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: theme.spacing(1),
-  textAlign: 'center',
-  animation: $complete ? `${revealIn} 0.5s ease-out` : 'none',
-  '@media (prefers-reduced-motion: reduce)': {
-    animation: 'none',
-  },
-}));
-
-const RevealEyebrow = styled('div')(({ theme }) => ({
-  fontSize: 'clamp(0.62rem, 2.4vw, 0.75rem)',
-  fontWeight: 700,
-  letterSpacing: '0.12em',
-  textTransform: 'uppercase',
-  color: theme.palette.success.main,
-}));
-
-const DrawName = styled('div')(({ theme }) => ({
-  maxWidth: '100%',
-  fontSize: 'clamp(1.05rem, 5vw, 1.5rem)',
-  fontWeight: 800,
-  lineHeight: 1.2,
-  color: theme.palette.text.primary,
-  overflowWrap: 'anywhere',
-}));
-
-const DrawAvatar = styled(Avatar)(({ theme }) => ({
-  width: 'clamp(60px, 20vw, 92px)',
-  height: 'clamp(60px, 20vw, 92px)',
-  fontSize: '1.5rem',
-  fontWeight: 700,
-  color: theme.palette.success.dark,
-  backgroundColor: alpha(theme.palette.success.main, 0.14),
-  boxShadow: `0 0 0 3px ${theme.palette.common.white}, 0 0 0 5px ${alpha(theme.palette.success.main, 0.5)}`,
-}));
-
-/** The only element with `touch-action: none`, so the page keeps scrolling around the bauble. */
-const ScratchCanvas = styled('canvas')<{ $fading: boolean }>(({ $fading }) => ({
-  position: 'absolute',
-  inset: 0,
-  width: '100%',
-  height: '100%',
-  borderRadius: '50%',
-  touchAction: 'none',
-  overscrollBehavior: 'none',
-  WebkitUserSelect: 'none',
-  WebkitTouchCallout: 'none',
-  opacity: $fading ? 0 : 1,
-  transition: 'opacity 0.6s ease',
-  pointerEvents: $fading ? 'none' : 'auto',
-  zIndex: 2,
-  '@media (prefers-reduced-motion: reduce)': {
-    transition: 'none',
-  },
-}));
-
-const GlassShine = styled('div')({
-  position: 'absolute',
-  inset: 0,
-  zIndex: 3,
-  borderRadius: '50%',
-  pointerEvents: 'none',
-  background: `
-    radial-gradient(circle at 30% 22%, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.1) 18%, transparent 36%),
-    radial-gradient(circle at 72% 84%, rgba(255, 255, 255, 0.14) 0%, transparent 30%)
-  `,
-});
+/** Both texts share one grid cell, so the line keeps the taller one's height and the bauble does
+    not jump when the text switches on reveal. */
+const SwapText = ({ revealed, before, after }: SwapTextProps) => (
+  <>
+    <span className={cn('[grid-area:1/1]', revealed && 'invisible')}>{before}</span>
+    <span className={cn('[grid-area:1/1]', !revealed && 'invisible')}>{after}</span>
+  </>
+);
 
 export type ScratchBaubleHandle = {
   /** Clears the whole coating at once, for a "reveal" button next to the bauble. */
@@ -296,7 +63,8 @@ export type ScratchBaubleProps = {
 /**
  * Christmas bauble to scratch to discover one's Secret Santa draw: the scene only (texts,
  * bauble, scratch canvas). The app shows it full screen in `SecretSantaBaubleScratch`; the
- * landing page embeds it as a live demo.
+ * landing page embeds it as a live demo. Its texts are white and its colors do not follow the
+ * theme: it is an illustration, to place on a dark surface.
  */
 export function ScratchBauble({
   displayName,
@@ -308,7 +76,7 @@ export function ScratchBauble({
   onRevealed,
   onScratchStart,
   titleId,
-  titleAs = 'h2',
+  titleAs: TitleTag = 'h2',
   ref,
 }: ScratchBaubleProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -496,28 +264,45 @@ export function ScratchBauble({
   const baubleSize = typeof size === 'number' ? `${size}px` : size;
 
   return (
-    <SceneRoot style={{ '--bauble-size': baubleSize } as CSSProperties}>
-      <Header>
-        <Eyebrow>Secret Santa · {eventTitle}</Eyebrow>
-        <Title as={titleAs} id={titleId}>
-          <HeaderText $shown={!complete}>À qui vas-tu offrir ?</HeaderText>
-          <HeaderText $shown={complete}>Et voilà !</HeaderText>
-        </Title>
-        <Subtitle>
-          <HeaderText $shown={!complete}>Gratte la boule du bout du doigt pour le découvrir</HeaderText>
-          <HeaderText $shown={complete}>Chut, ça reste entre nous !</HeaderText>
-        </Subtitle>
-      </Header>
+    <div
+      className="flex select-none flex-col items-center gap-6 text-white md:gap-8"
+      style={{ '--bauble-size': baubleSize } as CSSProperties}
+    >
+      <div className="flex max-w-[520px] flex-col items-center gap-2 px-4 text-center">
+        <p className="max-w-full truncate rounded-full border border-white/15 bg-white/8 px-3 py-1 font-medium text-[#c8e6c9] text-xs">
+          Secret Santa · {eventTitle}
+        </p>
+        <TitleTag id={titleId} className="grid font-heading font-semibold text-2xl leading-tight md:text-4xl">
+          <SwapText revealed={complete} before="À qui vas-tu offrir ?" after="Et voilà !" />
+        </TitleTag>
+        <p className="grid text-[0.95rem] text-white/75">
+          <SwapText
+            revealed={complete}
+            before="Gratte la boule du bout du doigt pour le découvrir"
+            after="Chut, ça reste entre nous !"
+          />
+        </p>
+      </div>
 
-      <Stage>
-        <HangingString />
-        <Ornament $paused={scratching || complete}>
-          <Cap />
-          <SphereFrame>
-            <ProgressRing viewBox="0 0 100 100" aria-hidden>
-              <circle className="track" cx="50" cy="50" r="49" />
+      <div className="flex flex-col items-center">
+        <div className="h-[clamp(20px,5dvh,40px)] w-0.5 bg-linear-to-b from-white/0 to-white/55" />
+        <div
+          className={cn(
+            'flex origin-top flex-col items-center',
+            !scratching && !complete && 'animate-[santa-sway_4s_ease-in-out_infinite]',
+          )}
+        >
+          <div className="relative z-2 -mb-1 h-[clamp(16px,3.4dvh,24px)] w-[calc(0.22*var(--bauble-size))] rounded-t-md rounded-b-[3px] bg-[linear-gradient(90deg,#b8c4cf_0%,#f5f8fa_45%,#9aa8b5_100%)] shadow-[0_2px_6px_rgb(0_0_0/0.35)] before:absolute before:-top-[11px] before:left-1/2 before:-ml-[7px] before:size-3.5 before:rounded-full before:border-2 before:border-[#dfe6ec]" />
+          <div className="relative size-(--bauble-size)">
+            <svg
+              viewBox="0 0 100 100"
+              aria-hidden
+              className="-rotate-90 pointer-events-none absolute -inset-3 size-[calc(100%+24px)] overflow-visible fill-none stroke-[1.6]"
+            >
+              <circle className="stroke-white/12" cx="50" cy="50" r="49" />
               <circle
-                className="value"
+                className="stroke-[#81c784] drop-shadow-[0_0_4px_rgb(129_199_132/0.8)] transition-[stroke-dashoffset] duration-250 ease-out"
+                strokeLinecap="round"
                 cx="50"
                 cy="50"
                 r="49"
@@ -525,18 +310,39 @@ export function ScratchBauble({
                 strokeDasharray="1"
                 strokeDashoffset={1 - progress}
               />
-            </ProgressRing>
-            <Sphere ref={bindSphere} $complete={complete}>
-              <InnerReveal $complete={complete} aria-hidden={!complete}>
-                <DrawAvatar src={pictureUrl} alt="">
+            </svg>
+            <div
+              ref={bindSphere}
+              className={cn(
+                'relative size-full overflow-hidden rounded-full bg-[radial-gradient(circle_at_50%_38%,#ffffff_0%,#f3f7f4_60%,#dfe9e2_100%)] shadow-[0_24px_60px_-12px_rgb(0_0_0/0.55),0_0_80px_-10px_rgb(46_125_50/0.55)]',
+                complete ? 'animate-[santa-pop-in_0.5s_ease-out]' : 'cursor-grab active:cursor-grabbing',
+              )}
+            >
+              <div
+                aria-hidden={!complete}
+                className={cn(
+                  'absolute inset-[14%] flex flex-col items-center justify-center gap-2 text-center text-[#14293a]',
+                  complete && 'animate-[santa-reveal-in_0.5s_ease-out]',
+                )}
+              >
+                <Avatar
+                  src={pictureUrl}
+                  className="size-[clamp(60px,20vw,92px)] bg-[#dcebdd] font-semibold text-2xl text-[#1b5e20] shadow-[0_0_0_3px_#ffffff,0_0_0_5px_rgb(46_125_50/0.5)]"
+                >
                   {avatarInitials}
-                </DrawAvatar>
-                <RevealEyebrow>Tu offres à</RevealEyebrow>
-                <DrawName>{displayName}</DrawName>
-              </InnerReveal>
-              <ScratchCanvas
+                </Avatar>
+                <p className="font-medium text-[#2e7d32] text-[clamp(0.7rem,2.6vw,0.85rem)]">Tu offres à</p>
+                <p className="wrap-anywhere max-w-full font-heading font-semibold text-[clamp(1.05rem,5vw,1.5rem)] leading-tight">
+                  {displayName}
+                </p>
+              </div>
+              {/* The only element with `touch-action: none`, so the page keeps scrolling around the bauble */}
+              <canvas
                 ref={canvasRef}
-                $fading={complete}
+                className={cn(
+                  'absolute inset-0 z-2 size-full touch-none overscroll-none rounded-full transition-opacity duration-600 [-webkit-touch-callout:none]',
+                  complete && 'pointer-events-none opacity-0',
+                )}
                 aria-label="Zone à gratter pour découvrir ton Secret Santa"
                 aria-hidden={complete}
                 onPointerDown={handlePointerDown}
@@ -545,12 +351,12 @@ export function ScratchBauble({
                 onPointerCancel={handlePointerUp}
                 onLostPointerCapture={handlePointerUp}
               />
-              <GlassShine />
-            </Sphere>
-          </SphereFrame>
-        </Ornament>
-      </Stage>
-    </SceneRoot>
+              <div className="pointer-events-none absolute inset-0 z-3 rounded-full bg-[radial-gradient(circle_at_30%_22%,rgb(255_255_255/0.5)_0%,rgb(255_255_255/0.1)_18%,transparent_36%),radial-gradient(circle_at_72%_84%,rgb(255_255_255/0.14)_0%,transparent_30%)]" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 

@@ -1,10 +1,12 @@
 import type { AdminUserDetailQuery } from '../../../gql';
+import type { DataTableColumn } from '../../ui/data-table';
 
-import PersonIcon from '@mui/icons-material/Person';
-import { Avatar, styled } from '@mui/material';
 import { DateTime } from 'luxon';
+import { useMemo } from 'react';
 
-import { AdminDataGrid } from '../../admin/AdminDataGrid';
+import { ADMIN_MAIN_COLUMN, AdminMainCell } from '../../admin/AdminMainCell';
+import { Avatar } from '../../ui/avatar';
+import { DataTable } from '../../ui/data-table';
 import { UserAccountProviderChip } from './UserAccountProviderChip';
 import { getAccountProviderLabel } from './user-account-provider';
 
@@ -14,63 +16,44 @@ type AdminListUserAccountsProps = {
   accounts: AdminUserAccount[];
 };
 
-const AccountAvatar = styled(Avatar)({
-  width: 28,
-  height: 28,
-});
+const formatDateTime = (value: string) => DateTime.fromISO(value).toLocaleString(DateTime.DATETIME_MED);
 
-export const AdminListUserAccounts = ({ accounts }: AdminListUserAccountsProps) => (
-  <AdminDataGrid
-    isRowSelectable={() => false}
-    localeText={{
-      noRowsLabel: 'Aucun compte',
-    }}
-    rows={accounts}
-    columns={[
-      {
-        field: 'pictureUrl',
-        headerName: '',
-        width: 52,
-        sortable: false,
-        filterable: false,
-        display: 'flex',
-        renderCell: ({ row: account }) =>
-          account.pictureUrl ? (
-            <AccountAvatar src={account.pictureUrl}>
-              <PersonIcon />
-            </AccountAvatar>
-          ) : null,
-      },
-      {
-        field: 'provider',
-        headerName: 'Fournisseur',
-        width: 150,
-        display: 'flex',
-        valueGetter: (_, row) => getAccountProviderLabel(row.provider),
-        renderCell: ({ row }) => <UserAccountProviderChip provider={row.provider} />,
-      },
-      {
-        field: 'email',
-        headerName: 'Email',
-        flex: 1,
-        minWidth: 250,
-      },
-      {
-        field: 'createdAt',
-        headerName: 'Ajouté le',
-        type: 'dateTime',
-        width: 200,
-        valueGetter: (_, row) => new Date(row.createdAt),
-        renderCell: ({ value }) => DateTime.fromJSDate(value).toLocaleString(DateTime.DATETIME_MED),
-      },
-    ]}
-    initialState={{
-      sorting: {
-        sortModel: [{ field: 'createdAt', sort: 'desc' }],
-      },
-    }}
-    paginationMode="client"
-    hideFooter
-    disableColumnMenu
-  />
-);
+const columns: DataTableColumn<AdminUserAccount>[] = [
+  {
+    id: 'pictureUrl',
+    header: '',
+    className: 'w-13 pr-0 max-md:hidden',
+    cell: account => (account.pictureUrl ? <Avatar src={account.pictureUrl} className="size-8 align-middle" /> : null),
+  },
+  {
+    id: 'email',
+    header: 'Email',
+    className: ADMIN_MAIN_COLUMN,
+    sortValue: account => account.email,
+    cell: account => (
+      <AdminMainCell details={`Ajouté le ${formatDateTime(account.createdAt)}`}>{account.email}</AdminMainCell>
+    ),
+  },
+  {
+    id: 'provider',
+    header: 'Fournisseur',
+    sortValue: account => getAccountProviderLabel(account.provider),
+    cell: account => <UserAccountProviderChip provider={account.provider} />,
+  },
+  {
+    id: 'createdAt',
+    header: 'Ajouté le',
+    className: 'whitespace-nowrap max-md:hidden',
+    sortValue: account => new Date(account.createdAt),
+    cell: account => formatDateTime(account.createdAt),
+  },
+];
+
+export const AdminListUserAccounts = ({ accounts }: AdminListUserAccountsProps) => {
+  const latestFirst = useMemo(
+    () => [...accounts].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)),
+    [accounts],
+  );
+
+  return <DataTable columns={columns} rows={latestFirst} getRowKey={account => account.id} emptyText="Aucun compte" />;
+};

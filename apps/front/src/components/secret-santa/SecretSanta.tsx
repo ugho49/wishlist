@@ -3,10 +3,9 @@ import type { SecretSantaFormInput } from './EditSecretSantaFormDialog';
 import type { SecretSantaStep } from './SecretSantaStatusCard';
 import type { SecretSantaEvent, SecretSantaItem } from './secret-santa.types';
 
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
-import { styled } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
 import { SecretSantaDrawService } from '@wishlist/common';
+import { Trash2 } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { match } from 'ts-pattern';
@@ -31,16 +30,6 @@ import { ManageStack } from './SecretSantaManageCard';
 import { SecretSantaParticipantsCard } from './SecretSantaParticipantsCard';
 import { SecretSantaSettingsCard } from './SecretSantaSettingsCard';
 import { SecretSantaStatusCard } from './SecretSantaStatusCard';
-
-const DangerZone = styled('div')(({ theme }) => ({
-  display: 'flex',
-  justifyContent: 'center',
-  paddingTop: theme.spacing(1),
-  '& > .MuiButton-root': {
-    borderRadius: 999,
-    fontWeight: 600,
-  },
-}));
 
 type SecretSantaProps = {
   secretSanta: SecretSantaItem;
@@ -255,22 +244,20 @@ export const SecretSanta = ({ secretSanta, event }: SecretSantaProps) => {
       />
 
       {!started && (
-        <DangerZone>
-          <ConfirmButton
-            confirmTitle="Supprimer le Secret Santa ?"
-            confirmText="Les participants, exclusions et réglages seront définitivement supprimés."
-            confirmButton="Supprimer"
-            variant="text"
-            color="error"
-            size="small"
-            startIcon={<DeleteOutlineIcon />}
-            loading={loadingDelete}
-            disabled={loading}
-            onClick={() => void deleteSecretSanta()}
-          >
-            Supprimer le Secret Santa
-          </ConfirmButton>
-        </DangerZone>
+        <ConfirmButton
+          confirmTitle="Supprimer le Secret Santa ?"
+          confirmText="Les participants, exclusions et réglages seront définitivement supprimés."
+          confirmButton="Supprimer"
+          destructive
+          variant="destructive-ghost"
+          className="self-center"
+          loading={loadingDelete}
+          disabled={loading}
+          onClick={() => void deleteSecretSanta()}
+        >
+          <Trash2 />
+          Supprimer le Secret Santa
+        </ConfirmButton>
       )}
 
       <EditSecretSantaFormDialog

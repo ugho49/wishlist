@@ -1,21 +1,17 @@
 import type React from 'react';
 import type { WishlistItem } from './wishlist.types';
 
-import AccessTimeIcon from '@mui/icons-material/AccessTime';
-import CheckBoxIcon from '@mui/icons-material/CheckBox';
-import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank';
-import Diversity3Icon from '@mui/icons-material/Diversity3';
-import FilterListIcon from '@mui/icons-material/FilterList';
-import PersonOutlinedIcon from '@mui/icons-material/PersonOutlined';
-import SortIcon from '@mui/icons-material/Sort';
-import SortByAlphaIcon from '@mui/icons-material/SortByAlpha';
-import StarIcon from '@mui/icons-material/Star';
-import StarBorderIcon from '@mui/icons-material/StarBorder';
-import WatchLaterIcon from '@mui/icons-material/WatchLater';
-import { Box, Grid, inputBaseClasses, MenuItem, menuItemClasses, Select, styled } from '@mui/material';
-import { useEffect } from 'react';
-
-import { InputLabel } from '../common/InputLabel';
+import {
+  ArrowDownAZ,
+  CalendarArrowDown,
+  CalendarArrowUp,
+  Lightbulb,
+  Square,
+  SquareCheck,
+  Star,
+  StarOff,
+  UserRound,
+} from 'lucide-react';
 
 type SelectOption<T> = {
   value: T;
@@ -48,22 +44,22 @@ export const filterOptions: SelectOption<FilterType>[] = [
   {
     value: FilterType.CHECKED,
     label: 'Souhaits cochés',
-    icon: <CheckBoxIcon fontSize="small" />,
+    icon: <SquareCheck />,
   },
   {
     value: FilterType.UNCHECKED,
     label: 'Souhaits décochés',
-    icon: <CheckBoxOutlineBlankIcon fontSize="small" />,
+    icon: <Square />,
   },
   {
     value: FilterType.SUGGESTED,
     label: 'Souhaits suggérés',
-    icon: <Diversity3Icon fontSize="small" />,
+    icon: <Lightbulb />,
   },
   {
     value: FilterType.NOT_SUGGESTED,
     label: 'Souhaits non suggérés',
-    icon: <PersonOutlinedIcon fontSize="small" />,
+    icon: <UserRound />,
   },
 ];
 
@@ -71,27 +67,27 @@ export const sortOptions: SelectOption<SortType>[] = [
   {
     value: SortType.NAME_ASC,
     label: 'Ordre alphabétique',
-    icon: <SortByAlphaIcon fontSize="small" />,
+    icon: <ArrowDownAZ />,
   },
   {
     value: SortType.CREATED_AT_DESC,
     label: 'Du plus récent au plus ancien',
-    icon: <WatchLaterIcon fontSize="small" />,
+    icon: <CalendarArrowDown />,
   },
   {
     value: SortType.CREATED_AT_ASC,
     label: 'Du plus ancien au plus récent',
-    icon: <AccessTimeIcon fontSize="small" />,
+    icon: <CalendarArrowUp />,
   },
   {
     value: SortType.SCORE_DESC,
     label: "Le plus grand nombre d'étoiles",
-    icon: <StarIcon fontSize="small" />,
+    icon: <Star />,
   },
   {
     value: SortType.SCORE_ASC,
     label: "Le plus petit nombre d'étoiles",
-    icon: <StarBorderIcon fontSize="small" />,
+    icon: <StarOff />,
   },
 ];
 
@@ -146,116 +142,4 @@ const compareItems = (a: WishlistItem, b: WishlistItem, sort: SortType): number 
   }
 
   return a.name.localeCompare(b.name);
-};
-
-export type WishFilterSortSelectProps = {
-  sort: SortType;
-  onSortChange: (sort: SortType) => void;
-  filter: FilterType;
-  onFilterChange: (filter: FilterType) => void;
-  items: WishlistItem[];
-  onChange: (items: WishlistItem[]) => void;
-  displayFilterSelect?: boolean;
-  displaySortSelect?: boolean;
-};
-
-const SelectStyled = styled(Select)({
-  [`&.${inputBaseClasses.root}`]: {
-    width: '100%',
-    height: '28px',
-  },
-});
-
-const MenuItemStyled = styled(MenuItem)({
-  [`&, &.${menuItemClasses.root}`]: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '8px',
-  },
-});
-
-const BoxStyled = styled(Box)({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '8px',
-});
-
-export const WishlistFilterAndSortItems = ({
-  items,
-  onChange,
-  sort,
-  onSortChange,
-  filter,
-  onFilterChange,
-  displayFilterSelect = true,
-  displaySortSelect = true,
-}: WishFilterSortSelectProps) => {
-  useEffect(() => {
-    const newItems = items.filter(item => applyFilter(item, filter)).sort((a, b) => applySort(a, b, sort));
-    onChange(newItems);
-  }, [items, sort, filter]);
-
-  return (
-    <Grid container spacing={2} sx={{ marginBottom: '30px' }}>
-      {displaySortSelect && (
-        <Grid size={{ xs: 12, md: 6 }}>
-          <InputLabel sx={{ gap: '6px' }}>
-            <SortIcon fontSize="small" />
-            <span>Trier par</span>
-          </InputLabel>
-
-          <SelectStyled
-            displayEmpty
-            value={sort}
-            onChange={e => onSortChange(e.target.value as SortType)}
-            renderValue={value => {
-              const option = sortOptions.find(opt => opt.value === value);
-              return (
-                <BoxStyled>
-                  {option?.icon}
-                  {option?.label}
-                </BoxStyled>
-              );
-            }}
-          >
-            {sortOptions.map(opt => (
-              <MenuItemStyled key={opt.value} value={opt.value}>
-                {opt.icon}
-                {opt.label}
-              </MenuItemStyled>
-            ))}
-          </SelectStyled>
-        </Grid>
-      )}
-      {displayFilterSelect && (
-        <Grid size={{ xs: 12, md: 6 }}>
-          <InputLabel sx={{ gap: '6px' }}>
-            <FilterListIcon fontSize="small" />
-            <span>Filtrer par</span>
-          </InputLabel>
-          <SelectStyled
-            displayEmpty
-            value={filter}
-            onChange={e => onFilterChange(e.target.value as FilterType)}
-            renderValue={value => {
-              const option = filterOptions.find(opt => opt.value === value);
-              return (
-                <BoxStyled>
-                  {option?.icon}
-                  {option?.label}
-                </BoxStyled>
-              );
-            }}
-          >
-            {filterOptions.map(opt => (
-              <MenuItemStyled key={opt.value} value={opt.value}>
-                {opt.icon}
-                {opt.label}
-              </MenuItemStyled>
-            ))}
-          </SelectStyled>
-        </Grid>
-      )}
-    </Grid>
-  );
 };

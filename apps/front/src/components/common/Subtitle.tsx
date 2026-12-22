@@ -1,24 +1,13 @@
-import type { SxProps, Theme } from '@mui/material';
-import type { PropsWithChildren } from 'react';
+import type { ReactNode } from 'react';
 
-import { styled, Typography } from '@mui/material';
+import { cn } from '../../utils/cn';
 
 export type SubtitleProps = {
   className?: string;
-  sx?: SxProps<Theme>;
+  children: ReactNode;
 };
 
-const TypographyStyled = styled(Typography)(({ theme }) => ({
-  marginBottom: 28,
-  color: theme.palette.primary.dark,
-  fontFamily: theme.typography.h1.fontFamily,
-  fontWeight: 500,
-  fontSize: '1.4rem',
-  lineHeight: '1.334',
-}));
-
-export const Subtitle = ({ children, className, sx }: PropsWithChildren<SubtitleProps>) => (
-  <TypographyStyled className={className} sx={sx}>
-    {children}
-  </TypographyStyled>
+/** Title of a card or of a part of a form. */
+export const Subtitle = ({ children, className }: SubtitleProps) => (
+  <h2 className={cn('mb-5 font-medium text-foreground text-lg leading-snug md:text-xl', className)}>{children}</h2>
 );

@@ -1,101 +1,13 @@
 import type { SecretSantaUserId } from '@wishlist/common';
 import type { SecretSantaUserItem } from './secret-santa.types';
 
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
-import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt';
-import PersonOffOutlinedIcon from '@mui/icons-material/PersonOffOutlined';
-import { Avatar, alpha, Button, styled } from '@mui/material';
+import { Trash2, UserRoundPlus, UserRoundX } from 'lucide-react';
 
+import { cn } from '../../utils/cn';
 import { ConfirmIconButton } from '../common/ConfirmIconButton';
-import { MetaChipButton } from '../common/PageHero';
+import { Avatar } from '../ui/avatar';
+import { Button } from '../ui/button';
 import { ManageCard, ManageCardHeader, ManageCardSubtitle, ManageCardTitle } from './SecretSantaManageCard';
-
-const AddButton = styled(Button)(({ theme }) => ({
-  flexShrink: 0,
-  height: 32,
-  padding: theme.spacing(0, 1.5),
-  borderRadius: 999,
-  fontWeight: 600,
-}));
-
-const List = styled('ul')({
-  listStyle: 'none',
-  margin: 0,
-  padding: 0,
-});
-
-const Row = styled('li')(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(1.5),
-  minHeight: 60,
-  padding: theme.spacing(1, 0),
-  '& + &': {
-    borderTop: `1px solid ${alpha(theme.palette.primary.main, 0.08)}`,
-  },
-}));
-
-const Identity = styled('div')({
-  flex: 1,
-  minWidth: 0,
-});
-
-const Name = styled('div')(({ theme }) => ({
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-  fontSize: '0.9rem',
-  fontWeight: 600,
-  color: theme.palette.text.primary,
-}));
-
-const Secondary = styled('div')(({ theme }) => ({
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-  fontSize: '0.78rem',
-  color: theme.palette.text.secondary,
-  '&.pending': {
-    color: theme.palette.warning.dark,
-  },
-}));
-
-const RowActions = styled('div')(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(0.5),
-  flexShrink: 0,
-}));
-
-const ExclusionChip = styled(MetaChipButton)(({ theme }) => ({
-  '& > .MuiSvgIcon-root': { color: theme.palette.text.secondary },
-  '&.active': {
-    borderColor: alpha(theme.palette.warning.main, 0.35),
-    backgroundColor: alpha(theme.palette.warning.main, 0.08),
-    color: theme.palette.warning.dark,
-    '& > .MuiSvgIcon-root': { color: theme.palette.warning.main },
-  },
-  '& .label': {
-    [theme.breakpoints.down('sm')]: { display: 'none' },
-  },
-  '& .count': {
-    [theme.breakpoints.up('sm')]: { display: 'none' },
-  },
-}));
-
-const ExclusionCount = styled('span')(({ theme }) => ({
-  fontSize: '0.75rem',
-  fontWeight: 600,
-  color: theme.palette.warning.dark,
-}));
-
-const Empty = styled('p')(({ theme }) => ({
-  margin: 0,
-  padding: theme.spacing(3, 1),
-  textAlign: 'center',
-  fontSize: '0.875rem',
-  color: theme.palette.text.secondary,
-}));
 
 const getName = (user: SecretSantaUserItem) =>
   user.attendee.user ? `${user.attendee.user.firstName} ${user.attendee.user.lastName}` : user.attendee.pendingEmail;
@@ -127,79 +39,78 @@ export const SecretSantaParticipantsCard = ({
   <ManageCard aria-labelledby="secret-santa-participants-title">
     <ManageCardHeader>
       <div>
-        <ManageCardTitle id="secret-santa-participants-title">
-          Participants <span className="count">{users.length}</span>
+        <ManageCardTitle id="secret-santa-participants-title" count={users.length}>
+          Participants
         </ManageCardTitle>
         <ManageCardSubtitle>
           Une exclusion empêche un participant de tirer quelqu'un (son conjoint par exemple).
         </ManageCardSubtitle>
       </div>
       {editable && (
-        <AddButton
-          variant="outlined"
-          size="small"
-          startIcon={<PersonAddAltIcon />}
-          disabled={loading || !canAdd}
-          onClick={onAdd}
-        >
+        <Button variant="secondary" className="h-10 px-4" disabled={loading || !canAdd} onClick={onAdd}>
+          <UserRoundPlus />
           Ajouter
-        </AddButton>
+        </Button>
       )}
     </ManageCardHeader>
 
     {users.length === 0 ? (
-      <Empty>Ajoutez au moins 2 participants parmi les invités de l'évènement.</Empty>
+      <p className="px-2 py-6 text-center text-muted-foreground text-sm">
+        Ajoutez au moins 2 participants parmi les invités de l'évènement.
+      </p>
     ) : (
-      <List>
+      <ul className="divide-y">
         {users.map(user => {
           const name = getName(user);
           const isPending = !user.attendee.user;
           const exclusionsCount = user.exclusions.length;
 
           return (
-            <Row key={user.id}>
-              <Avatar src={user.attendee.user?.pictureUrl ?? undefined} alt="" />
-              <Identity>
-                <Name>{name}</Name>
-                {isPending ? (
-                  <Secondary className="pending">Invitation en attente</Secondary>
-                ) : (
-                  <Secondary>{user.attendee.user?.email}</Secondary>
-                )}
-              </Identity>
-              <RowActions>
+            <li key={user.id} className="flex min-h-16 items-center gap-3 py-2">
+              <Avatar src={user.attendee.user?.pictureUrl} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium text-sm">{name}</p>
+                <p className={cn('truncate text-xs', isPending ? 'text-warning' : 'text-muted-foreground')}>
+                  {isPending ? 'Invitation en attente' : user.attendee.user?.email}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
                 {editable && users.length > 1 && (
-                  <ExclusionChip
-                    type="button"
-                    className={exclusionsCount > 0 ? 'active' : undefined}
+                  <Button
+                    variant="ghost"
                     aria-label={`Gérer les exclusions de ${name}`}
                     onClick={() => onManageExclusions(user.id)}
+                    className={cn(
+                      'h-10 min-w-10 gap-1.5 rounded-full px-3 text-muted-foreground',
+                      exclusionsCount > 0 && 'bg-warning-soft text-warning hover:bg-warning-soft/70',
+                    )}
                   >
-                    <PersonOffOutlinedIcon />
-                    {exclusionsCount > 0 && <span className="count">{exclusionsCount}</span>}
-                    <span className="label">{getExclusionLabel(exclusionsCount)}</span>
-                  </ExclusionChip>
+                    <UserRoundX className="size-4.5" />
+                    {exclusionsCount > 0 && <span className="sm:hidden">{exclusionsCount}</span>}
+                    <span className="max-sm:hidden">{getExclusionLabel(exclusionsCount)}</span>
+                  </Button>
                 )}
                 {!editable && exclusionsCount > 0 && (
-                  <ExclusionCount>{getExclusionLabel(exclusionsCount)}</ExclusionCount>
+                  <span className="font-medium text-warning text-xs">{getExclusionLabel(exclusionsCount)}</span>
                 )}
                 {editable && (
                   <ConfirmIconButton
                     confirmTitle="Retirer ce participant ?"
                     confirmText={`${name} ne participera plus au Secret Santa.`}
                     confirmButton="Retirer"
+                    destructive
+                    variant="destructive-ghost"
                     onClick={() => onRemove(user.id)}
                     disabled={loading}
-                    size="small"
                   >
-                    <DeleteOutlineIcon />
+                    <Trash2 />
                   </ConfirmIconButton>
                 )}
-              </RowActions>
-            </Row>
+              </div>
+            </li>
           );
         })}
-      </List>
+      </ul>
     )}
   </ManageCard>
 );

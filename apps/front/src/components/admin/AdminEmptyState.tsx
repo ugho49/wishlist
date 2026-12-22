@@ -1,36 +1,15 @@
 import type { ReactNode } from 'react';
 
-import { Box, styled, Typography } from '@mui/material';
-
 export type AdminEmptyStateProps = {
   title?: string;
   description: string;
   action?: ReactNode;
 };
 
-const EmptyRoot = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'flex-start',
-  gap: theme.spacing(1),
-  padding: theme.spacing(4, 1),
-}));
-
-const EmptyTitle = styled(Typography)(({ theme }) => ({
-  fontWeight: 600,
-  fontSize: '1rem',
-  color: theme.palette.text.primary,
-}));
-
-const EmptyDescription = styled(Typography)(({ theme }) => ({
-  fontSize: '0.875rem',
-  color: theme.palette.text.secondary,
-}));
-
 export const AdminEmptyState = ({ title, description, action }: AdminEmptyStateProps) => (
-  <EmptyRoot>
-    {title ? <EmptyTitle>{title}</EmptyTitle> : null}
-    <EmptyDescription>{description}</EmptyDescription>
+  <div className="flex flex-col items-center gap-1 py-8 text-center">
+    {title ? <p className="font-heading font-semibold text-base">{title}</p> : null}
+    <p className="text-muted-foreground text-sm">{description}</p>
     {action}
-  </EmptyRoot>
+  </div>
 );

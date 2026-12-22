@@ -1,78 +1,18 @@
 import type { UpdateUserPictureHttpResponse, UserAccountId } from '@wishlist/common';
 import type React from 'react';
 
-import AddAPhotoIcon from '@mui/icons-material/AddAPhoto';
-import CloudUploadIcon from '@mui/icons-material/CloudUpload';
-import EditIcon from '@mui/icons-material/Edit';
-import GoogleIcon from '@mui/icons-material/Google';
-import NoPhotographyIcon from '@mui/icons-material/NoPhotography';
-import {
-  Avatar,
-  Box,
-  CircularProgress,
-  IconButton,
-  ListItemIcon,
-  ListItemText,
-  Menu,
-  MenuItem,
-  Stack,
-  styled,
-  Typography,
-} from '@mui/material';
-import clsx from 'clsx';
+import { Camera, CloudUpload, ImageOff, Pencil } from 'lucide-react';
 import { useRef, useState } from 'react';
 
 import { type UserAccount, UserAccountProvider } from '../../gql';
 import { useToast } from '../../hooks/useToast';
+import { cn } from '../../utils/cn';
 import { ACCEPT_IMG, sanitizeImgToUrl } from '../../utils/images.utils';
 import { AvatarCropperModal } from '../common/AvatarCropperModal';
-
-const AvatarSection = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: theme.spacing(2),
-  '&.compact': {
-    display: 'block',
-    gap: 0,
-  },
-}));
-
-const AvatarContainer = styled(Box)(() => ({
-  position: 'relative',
-}));
-
-const StyledAvatar = styled(Avatar)(({ theme }) => ({
-  '&.clickable': {
-    backgroundColor: theme.palette.primary.main,
-    '&:hover': {
-      opacity: 0.9,
-      cursor: 'pointer',
-    },
-  },
-  '&.with-picture': {
-    border: `4px solid ${theme.palette.primary.main}`,
-  },
-  '&.compact.with-picture': {
-    borderWidth: 2,
-  },
-}));
-
-const MenuButton = styled(IconButton)(({ theme }) => ({
-  position: 'absolute',
-  bottom: -4,
-  right: -4,
-  backgroundColor: theme.palette.primary.light,
-  color: theme.palette.primary.contrastText,
-  width: 36,
-  height: 36,
-  '&:hover': {
-    backgroundColor: theme.palette.primary.dark,
-    transform: 'scale(1.1)',
-  },
-  boxShadow: theme.shadows[3],
-}));
+import { CustomIcon } from '../common/CustomIcon';
+import { Avatar } from '../ui/avatar';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
+import { Spinner } from '../ui/feedback';
 
 export type AvatarUpdateButtonProps = {
   uploadPictureHandler: (file: File) => Promise<UpdateUserPictureHttpResponse>;
@@ -97,17 +37,13 @@ export const AvatarUpdateButton = ({
 }: AvatarUpdateButtonProps) => {
   const [loading, setLoading] = useState(false);
   const [imageSrc, setImageSrc] = useState<string | undefined>(undefined);
-  const [anchorElMenu, setAnchorElMenu] = useState<null | HTMLElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const { addToast } = useToast();
   const inputFileRef = useRef<HTMLInputElement | null>(null);
   const googleAccount = accounts.find(account => account.provider === UserAccountProvider.Google);
 
-  const openMenu = (event: React.MouseEvent<HTMLElement>) => setAnchorElMenu(event.currentTarget);
-  const closeMenu = () => setAnchorElMenu(null);
-
   const removePicture = async () => {
     setLoading(true);
-    closeMenu();
     try {
       await deletePictureHandler();
       onPictureUpdated(undefined);
@@ -118,18 +54,7 @@ export const AvatarUpdateButton = ({
     }
   };
 
-  const selectAPicture = () => {
-    closeMenu();
-    inputFileRef.current?.click();
-  };
-
-  const onAvatarClick = (event: React.MouseEvent<HTMLElement>) => {
-    if (!pictureUrl) {
-      selectAPicture();
-      return;
-    }
-    if (compact) openMenu(event);
-  };
+  const selectAPicture = () => inputFileRef.current?.click();
 
   const onFileInputChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files) return;
@@ -160,8 +85,6 @@ export const AvatarUpdateButton = ({
   };
 
   const updateWithAccountPicture = async (account?: UserAccount) => {
-    closeMenu();
-
     if (!account) return;
 
     setLoading(true);
@@ -189,82 +112,67 @@ export const AvatarUpdateButton = ({
         />
       )}
 
-      <AvatarSection className={clsx(compact && 'compact')}>
-        <AvatarContainer>
-          <StyledAvatar
-            src={loading ? undefined : pictureUrl}
-            className={clsx(
-              (!pictureUrl || compact) && 'clickable',
-              pictureUrl && 'with-picture',
-              compact && 'compact',
-            )}
-            onClick={onAvatarClick}
-            sx={{ width: size, height: size }}
+      <div className={cn('flex flex-col items-center gap-3', compact && 'block shrink-0')}>
+        <div className="relative w-fit">
+          <button
+            type="button"
+            aria-label={pictureUrl ? 'Modifier la photo de profil' : 'Ajouter une photo de profil'}
+            onClick={() => (pictureUrl ? setMenuOpen(true) : selectAPicture())}
+            className="block rounded-full transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            {loading && (
-              <CircularProgress
-                thickness={4}
-                sx={{ color: 'white', width: `calc(${size} / 3)`, height: `calc(${size} / 3)` }}
-              />
-            )}
-            {!loading && (
-              <AddAPhotoIcon sx={{ color: 'white', width: `calc(${size} / 3)`, height: `calc(${size} / 3)` }} />
-            )}
-          </StyledAvatar>
-          {pictureUrl && (
-            <MenuButton onClick={openMenu}>
-              <EditIcon fontSize="small" />
-            </MenuButton>
-          )}
-        </AvatarContainer>
-
-        {!pictureUrl && !compact && (
-          <Stack
-            sx={{
-              alignItems: 'center',
-            }}
-          >
-            <Typography
-              variant="body2"
-              sx={{
-                color: 'text.secondary',
-              }}
+            <Avatar
+              src={loading ? undefined : pictureUrl}
+              className={cn(
+                'bg-primary text-primary-foreground',
+                pictureUrl && 'border-4 border-primary/70',
+                pictureUrl && compact && 'border-2',
+              )}
+              style={{ width: size, height: size }}
             >
-              Cliquez sur l'icône ci-dessus pour ajouter une photo
-            </Typography>
-          </Stack>
-        )}
-      </AvatarSection>
+              {loading ? <Spinner className="size-1/3! text-current" /> : <Camera aria-hidden className="size-1/3!" />}
+            </Avatar>
+          </button>
+
+          {pictureUrl ? (
+            <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+              <DropdownMenuTrigger
+                aria-label="Options de la photo de profil"
+                className={cn(
+                  'absolute -right-1 -bottom-1 flex size-10 items-center justify-center rounded-full border-2 border-card bg-primary text-primary-foreground shadow-soft transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                  compact && 'size-7',
+                )}
+              >
+                <Pencil aria-hidden className={compact ? 'size-3.5' : 'size-4.5'} />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="center">
+                <DropdownMenuItem onSelect={selectAPicture}>
+                  <CloudUpload />
+                  Mettre à jour la photo de profil
+                </DropdownMenuItem>
+                {googleAccount ? (
+                  <DropdownMenuItem onSelect={() => void updateWithAccountPicture(googleAccount)}>
+                    <CustomIcon name="google" style={{ width: 18, height: 18 }} />
+                    Utiliser ma photo google
+                    <Avatar src={googleAccount.pictureUrl} className="ml-auto size-6" />
+                  </DropdownMenuItem>
+                ) : null}
+                <DropdownMenuItem destructive onSelect={() => void removePicture()}>
+                  <ImageOff />
+                  Supprimer la photo
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
+        </div>
+
+        {!pictureUrl && !compact ? (
+          <p className="text-center text-muted-foreground text-sm">
+            Cliquez sur l'icône ci-dessus pour ajouter une photo
+          </p>
+        ) : null}
+      </div>
 
       <input ref={inputFileRef} type="file" hidden accept={ACCEPT_IMG} onChange={onFileInputChange} />
-
-      <Menu anchorEl={anchorElMenu} open={Boolean(anchorElMenu)} onClose={closeMenu}>
-        <MenuItem onClick={() => selectAPicture()}>
-          <ListItemIcon>
-            <CloudUploadIcon fontSize="small" />
-          </ListItemIcon>
-          <ListItemText>Mettre à jour la photo de profil</ListItemText>
-        </MenuItem>
-        {pictureUrl && (
-          <MenuItem onClick={() => removePicture()}>
-            <ListItemIcon>
-              <NoPhotographyIcon fontSize="small" />
-            </ListItemIcon>
-            <ListItemText>Supprimer la photo</ListItemText>
-          </MenuItem>
-        )}
-        {googleAccount && (
-          <MenuItem onClick={() => updateWithAccountPicture(googleAccount)}>
-            <ListItemIcon>
-              <GoogleIcon fontSize="small" />
-            </ListItemIcon>
-            <ListItemText>Utiliser ma photo google</ListItemText>
-            <ListItemIcon sx={{ marginLeft: '50px', justifyContent: 'flex-end' }}>
-              <Avatar src={googleAccount.pictureUrl ?? undefined} sx={{ width: '20px', height: '20px' }} />
-            </ListItemIcon>
-          </MenuItem>
-        )}
-      </Menu>
     </>
   );
 };

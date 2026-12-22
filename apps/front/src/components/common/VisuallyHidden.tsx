@@ -1,14 +1,8 @@
-import { styled } from '@mui/material';
+import type { ComponentProps } from 'react';
+
+import { cn } from '../../utils/cn';
 
 /** Text read by screen readers but not shown, e.g. the description of a decorative mockup. */
-export const VisuallyHidden = styled('span')({
-  position: 'absolute',
-  width: 1,
-  height: 1,
-  padding: 0,
-  margin: -1,
-  overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
-  whiteSpace: 'nowrap',
-  border: 0,
-});
+export const VisuallyHidden = ({ className, ...props }: ComponentProps<'span'>) => (
+  <span className={cn('sr-only', className)} {...props} />
+);

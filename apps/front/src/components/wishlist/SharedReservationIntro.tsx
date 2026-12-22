@@ -1,54 +1,10 @@
-import CloseIcon from '@mui/icons-material/Close';
-import RedeemIcon from '@mui/icons-material/Redeem';
-import { alpha, Box, IconButton, Stack, styled, Typography } from '@mui/material';
+import { Gift, X } from 'lucide-react';
 import { useState } from 'react';
 
 import { NewFeatureBadge } from '../event/NewFeatureBadge';
+import { Button } from '../ui/button';
 
 const DISMISS_KEY = 'wl_shared_reservation_intro_dismissed';
-
-const Banner = styled(Box)(({ theme }) => ({
-  position: 'relative',
-  overflow: 'hidden',
-  borderRadius: 16,
-  padding: theme.spacing(2.5),
-  paddingRight: theme.spacing(6),
-  marginBottom: theme.spacing(3),
-  background: `linear-gradient(135deg, ${theme.palette.grey[50]} 0%, ${alpha(theme.palette.primary.main, 0.08)} 100%)`,
-  border: `1px solid ${theme.palette.divider}`,
-}));
-
-const IconWrap = styled(Box)(({ theme }) => ({
-  width: 40,
-  height: 40,
-  flexShrink: 0,
-  borderRadius: 10,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  backgroundColor: theme.palette.common.white,
-  color: theme.palette.primary.main,
-  boxShadow: `0 1px 3px ${alpha(theme.palette.primary.main, 0.16)}`,
-}));
-
-const Title = styled(Typography)({
-  fontWeight: 700,
-  fontSize: '1rem',
-  lineHeight: 1.3,
-});
-
-const Description = styled(Typography)(({ theme }) => ({
-  color: theme.palette.text.secondary,
-  fontSize: '0.85rem',
-  lineHeight: 1.5,
-}));
-
-const CloseButton = styled(IconButton)(({ theme }) => ({
-  position: 'absolute',
-  top: theme.spacing(1),
-  right: theme.spacing(1),
-  color: theme.palette.text.secondary,
-}));
 
 const readDismissed = () => {
   try {
@@ -74,52 +30,35 @@ export const SharedReservationIntro = () => {
   }
 
   return (
-    <Banner>
-      <CloseButton
+    <div className="relative mb-5 flex gap-3 rounded-2xl border bg-muted p-4 pr-12 md:px-5">
+      <Button
+        variant="ghost"
+        size="icon"
         aria-label="Fermer"
+        className="absolute top-1 right-1 text-muted-foreground"
         onClick={() => {
           persistDismissed();
           setVisible(false);
         }}
       >
-        <CloseIcon fontSize="small" />
-      </CloseButton>
+        <X />
+      </Button>
 
-      <Stack
-        sx={{
-          gap: 1.5,
-        }}
-      >
-        <Stack
-          direction={{ xs: 'column', sm: 'row' }}
-          sx={{
-            alignItems: { xs: 'flex-start', sm: 'center' },
-            justifyContent: 'space-between',
-            gap: 1,
-          }}
-        >
-          <Stack
-            direction="row"
-            sx={{
-              alignItems: 'center',
-              gap: 1.5,
-              minWidth: 0,
-            }}
-          >
-            <IconWrap>
-              <RedeemIcon fontSize="small" />
-            </IconWrap>
-            <Title>Plusieurs personnes peuvent réserver un cadeau</Title>
-          </Stack>
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-card text-primary max-sm:hidden">
+        <Gift aria-hidden className="size-5" />
+      </span>
+
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <p className="font-heading font-semibold leading-snug">Plusieurs personnes peuvent réserver un cadeau</p>
           <NewFeatureBadge />
-        </Stack>
-
-        <Description>
+        </div>
+        <p className="mt-1 text-muted-foreground text-sm leading-normal">
           Un souhait n’est plus limité à une seule personne. Par exemple, si Marie réserve un vélo, Paul et Léa peuvent
           aussi cliquer sur « Participer » pour s’y joindre — pratique pour un cadeau à plusieurs. Le badge Réservé
           affiche qui s’est inscrit.
-        </Description>
-      </Stack>
-    </Banner>
+        </p>
+      </div>
+    </div>
   );
 };

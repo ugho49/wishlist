@@ -1,19 +1,18 @@
 import type { ReactNode } from 'react';
 
-import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
-import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
-import { Alert } from '@mui/material';
+import { Eye, EyeOff } from 'lucide-react';
 
 import { WishlistMode } from '../../gql';
+import { Alert } from '../ui/alert';
 import { WISHLIST_MODE_LABELS } from './wishlist-mode';
 
 const NOTICES: Record<WishlistMode, { icon: ReactNode; text: string }> = {
   [WishlistMode.Surprise]: {
-    icon: <VisibilityOffOutlinedIcon />,
+    icon: <EyeOff />,
     text: "vos proches voient votre liste et réservent vos cadeaux. Vous ne verrez ni qui réserve quoi, ni les idées qu'ils ajoutent à votre liste.",
   },
   [WishlistMode.Shared]: {
-    icon: <VisibilityOutlinedIcon />,
+    icon: <Eye />,
     text: 'vous voyez qui réserve quoi, comme tous les participants, et vous pouvez ajouter un co-gestionnaire.',
   },
 };
@@ -28,7 +27,7 @@ export const WishlistModeNotice = ({ mode, locked = false }: WishlistModeNoticeP
   const { icon, text } = NOTICES[mode];
 
   return (
-    <Alert severity="info" icon={icon}>
+    <Alert role="note" severity="info" icon={icon}>
       <b>{WISHLIST_MODE_LABELS[mode]}</b> : {text}
       {locked ? ' Ce mode est choisi à la création de la liste et ne peut plus être modifié.' : null}
     </Alert>

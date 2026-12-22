@@ -1,11 +1,7 @@
 import type { ReactNode } from 'react';
 
-import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
-import GroupsIcon from '@mui/icons-material/Groups';
-import ManageHistoryIcon from '@mui/icons-material/ManageHistory';
-import OpenInNewIcon from '@mui/icons-material/OpenInNew';
-import { Alert, Box, ListItemButton, ListItemIcon, ListItemText, styled } from '@mui/material';
-import { useNavigate } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
+import { CalendarDays, ChevronRight, ExternalLink, History, UsersRound } from 'lucide-react';
 
 import { environment } from '../../environment';
 import {
@@ -14,50 +10,31 @@ import {
   useAdminDashboardEventsStatsQuery,
   useAdminDashboardUsersStatsQuery,
 } from '../../gql';
+import { cn } from '../../utils/cn';
+import { Alert } from '../ui/alert';
 import { AdminDashboardSkeleton } from './AdminDashboardSkeleton';
 import { AdminGrowthChart } from './AdminGrowthChart';
 import { AdminPageHeader } from './AdminPageHeader';
 import { AdminSection } from './AdminSection';
 import { AdminStats } from './AdminStats';
 
-const DashboardGrid = styled(Box)(({ theme }) => ({
-  display: 'grid',
-  gap: theme.spacing(2),
-  [theme.breakpoints.up('lg')]: {
-    gridTemplateColumns: '1fr 1fr',
-  },
-}));
+const destinationClasses =
+  'flex min-h-16 w-full items-center gap-4 px-4 py-3 transition-colors hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 md:px-6 [&>svg]:size-5 [&>svg]:shrink-0';
 
-const DomainBody = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: theme.spacing(1),
-  minWidth: 0,
-}));
+type DestinationProps = { icon: ReactNode; title: string; description: string; trailing: ReactNode };
 
-const QueuesCard = styled(Box)(({ theme }) => ({
-  gridColumn: '1 / -1',
-  backgroundColor: theme.palette.background.paper,
-  borderRadius: theme.shape.borderRadius,
-  border: `1px solid ${theme.palette.grey[200]}`,
-  overflow: 'hidden',
-}));
-
-const DestinationButton = styled(ListItemButton)(({ theme }) => ({
-  borderRadius: 0,
-  paddingTop: theme.spacing(1.25),
-  paddingBottom: theme.spacing(1.25),
-}));
-
-const DestinationIcon = styled(ListItemIcon)(({ theme }) => ({
-  minWidth: 40,
-  color: theme.palette.primary.main,
-}));
-
-const ExternalHint = styled('span')(({ theme }) => ({
-  display: 'inline-flex',
-  color: theme.palette.text.secondary,
-}));
+const DestinationContent = ({ icon, title, description, trailing }: DestinationProps) => (
+  <>
+    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary [&_svg]:size-5">
+      {icon}
+    </span>
+    <span className="min-w-0 flex-1">
+      <span className="block font-medium text-sm">{title}</span>
+      <span className="block text-muted-foreground text-xs">{description}</span>
+    </span>
+    {trailing}
+  </>
+);
 
 type DomainPanelProps = {
   isPending: boolean;
@@ -75,7 +52,6 @@ const DomainPanel = ({ isPending, errorMessage, footer, children }: DomainPanelP
 };
 
 export const AdminPage = () => {
-  const navigate = useNavigate();
   const { data: usersData, isPending: usersPending } = useAdminDashboardUsersStatsQuery(
     {},
     { select: d => d.adminUsersStats },
@@ -93,21 +69,23 @@ export const AdminPage = () => {
     <>
       <AdminPageHeader title="Administration" />
 
-      <DashboardGrid>
+      <div className="grid gap-4 lg:grid-cols-2">
         <DomainPanel
           isPending={usersPending}
           errorMessage={usersRejection ? rejectionMessage(usersRejection) : undefined}
           footer={
-            <DestinationButton onClick={() => navigate({ to: '/admin/users' })}>
-              <DestinationIcon>
-                <GroupsIcon />
-              </DestinationIcon>
-              <ListItemText primary="Utilisateurs" secondary="Gérer les comptes, sessions et listes" />
-            </DestinationButton>
+            <Link to="/admin/users" className={destinationClasses}>
+              <DestinationContent
+                icon={<UsersRound />}
+                title="Utilisateurs"
+                description="Gérer les comptes, sessions et listes"
+                trailing={<ChevronRight aria-hidden className="text-muted-foreground" />}
+              />
+            </Link>
           }
         >
           {usersStats ? (
-            <DomainBody>
+            <div className="flex min-w-0 flex-col gap-5">
               <AdminStats
                 items={[
                   { label: 'Utilisateurs', value: usersStats.totalCount },
@@ -116,7 +94,7 @@ export const AdminPage = () => {
                 ]}
               />
               <AdminGrowthChart title="Nouveaux utilisateurs" data={usersStats.createdByMonth} />
-            </DomainBody>
+            </div>
           ) : null}
         </DomainPanel>
 
@@ -124,16 +102,18 @@ export const AdminPage = () => {
           isPending={eventsPending}
           errorMessage={eventsRejection ? rejectionMessage(eventsRejection) : undefined}
           footer={
-            <DestinationButton onClick={() => navigate({ to: '/admin/events' })}>
-              <DestinationIcon>
-                <CalendarMonthIcon />
-              </DestinationIcon>
-              <ListItemText primary="Évènements" secondary="Gérer les évènements, participants et secret santa" />
-            </DestinationButton>
+            <Link to="/admin/events" className={destinationClasses}>
+              <DestinationContent
+                icon={<CalendarDays />}
+                title="Évènements"
+                description="Gérer les évènements, participants et secret santa"
+                trailing={<ChevronRight aria-hidden className="text-muted-foreground" />}
+              />
+            </Link>
           }
         >
           {eventsStats ? (
-            <DomainBody>
+            <div className="flex min-w-0 flex-col gap-5">
               <AdminStats
                 items={[
                   { label: 'Évènements', value: eventsStats.totalCount },
@@ -142,22 +122,24 @@ export const AdminPage = () => {
                 ]}
               />
               <AdminGrowthChart title="Nouveaux évènements" data={eventsStats.createdByMonth} />
-            </DomainBody>
+            </div>
           ) : null}
         </DomainPanel>
 
-        <QueuesCard>
-          <DestinationButton onClick={() => window.open(environment.bullMqDashboardUrl, '_blank', 'noopener')}>
-            <DestinationIcon>
-              <ManageHistoryIcon />
-            </DestinationIcon>
-            <ListItemText primary="Queues" secondary="Dashboard BullMQ" />
-            <ExternalHint>
-              <OpenInNewIcon fontSize="small" />
-            </ExternalHint>
-          </DestinationButton>
-        </QueuesCard>
-      </DashboardGrid>
+        <a
+          href={environment.bullMqDashboardUrl}
+          target="_blank"
+          rel="noopener"
+          className={cn(destinationClasses, 'rounded-2xl border bg-card shadow-soft lg:col-span-2')}
+        >
+          <DestinationContent
+            icon={<History />}
+            title="Queues"
+            description="Dashboard BullMQ"
+            trailing={<ExternalLink aria-hidden className="text-muted-foreground" />}
+          />
+        </a>
+      </div>
     </>
   );
 };

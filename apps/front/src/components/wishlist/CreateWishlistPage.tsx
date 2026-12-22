@@ -1,43 +1,11 @@
 import type { RootState } from '../../core/store';
 import type { SelectableEvent } from '../event/SearchEventSelect';
 
-import AccountCircleTwoToneIcon from '@mui/icons-material/AccountCircleTwoTone';
-import DeleteIcon from '@mui/icons-material/Delete';
-import Diversity1TwoToneIcon from '@mui/icons-material/Diversity1TwoTone';
-import KeyboardArrowLeftIcon from '@mui/icons-material/KeyboardArrowLeft';
-import KeyboardArrowRightIcon from '@mui/icons-material/KeyboardArrowRight';
-import LinkIcon from '@mui/icons-material/Link';
-import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
-import PersonAddAltOutlinedIcon from '@mui/icons-material/PersonAddAltOutlined';
-import SaveIcon from '@mui/icons-material/Save';
-import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
-import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
-import {
-  Alert,
-  alpha,
-  Box,
-  Button,
-  Container,
-  Divider,
-  IconButton,
-  List,
-  ListItem,
-  ListItemAvatar,
-  ListItemButton,
-  ListItemText,
-  Stack,
-  Step,
-  StepLabel,
-  Stepper,
-  styled,
-  TextField,
-} from '@mui/material';
 import { useMutation } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { MAX_EVENTS_BY_LIST } from '@wishlist/common';
-import clsx from 'clsx';
 import uniq from 'lodash/uniq';
-import { DateTime } from 'luxon';
+import { ChevronLeft, ChevronRight, Save, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useInterval } from 'usehooks-ts';
@@ -51,136 +19,17 @@ import { Loader } from '../common/Loader';
 import { Subtitle } from '../common/Subtitle';
 import { TextareaMarkdown } from '../common/TextareaMarkdown';
 import { Title } from '../common/Title';
-import { EventIcon } from '../event/EventIcon';
 import { SearchEventSelect } from '../event/SearchEventSelect';
+import { Alert } from '../ui/alert';
+import { Button } from '../ui/button';
+import { TextField } from '../ui/field';
+import { CreateWishlistSteps } from './CreateWishlistSteps';
+import { WishlistEventSummary } from './WishlistEventSummary';
 import { WishlistModeNotice } from './WishlistModeNotice';
+import { WishlistModePicker } from './WishlistModePicker';
 import { WishlistPreview } from './WishlistPreview';
-import { WISHLIST_MODE_LABELS } from './wishlist-mode';
 
 const steps = ['Type de liste', 'Informations', 'Evènements'];
-
-const OptionCard = styled(Button)(({ theme }) => ({
-  backgroundColor: theme.palette.grey[50],
-  borderRadius: theme.spacing(1.5),
-  border: `1px solid ${theme.palette.grey[200]}`,
-  padding: 16,
-  cursor: 'pointer',
-  transition: 'all 0.3s ease',
-  display: 'flex',
-  alignItems: 'flex-start',
-  justifyContent: 'flex-start',
-  gap: 24,
-  textTransform: 'none',
-  minHeight: 'auto',
-  width: '100%',
-  textAlign: 'left',
-  '&:hover, &:focus, &.selected': {
-    borderColor: theme.palette.primary.main,
-    backgroundColor: theme.palette.primary.main + '08',
-  },
-  '&:hover, &:focus': {
-    transform: 'translateY(-1px)',
-    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)',
-  },
-}));
-
-const OptionBody = styled('span')({
-  display: 'flex',
-  flexDirection: 'column',
-  flex: 1,
-  minWidth: 0,
-});
-
-const OptionHeader = styled('span')({
-  display: 'flex',
-  flexWrap: 'wrap',
-  alignItems: 'center',
-  columnGap: 12,
-  rowGap: 4,
-  marginBottom: 4,
-});
-
-const OptionTitle = styled('span')(({ theme }) => ({
-  fontSize: '1rem',
-  fontWeight: 600,
-  color: theme.palette.text.primary,
-  lineHeight: 1.4,
-}));
-
-const ModeBadge = styled('span')(({ theme }) => ({
-  padding: '2px 10px',
-  borderRadius: 999,
-  fontSize: '0.75rem',
-  fontWeight: 500,
-  lineHeight: 1.6,
-  color: theme.palette.primary.main,
-  backgroundColor: alpha(theme.palette.primary.main, 0.08),
-}));
-
-const OptionDescription = styled('span')(({ theme }) => ({
-  fontSize: '0.875rem',
-  fontWeight: 400,
-  color: theme.palette.text.secondary,
-  lineHeight: 1.5,
-  display: 'block',
-}));
-
-const OptionFacts = styled('span')(({ theme }) => ({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 4,
-  marginTop: 10,
-  fontSize: '0.825rem',
-  lineHeight: 1.4,
-  color: theme.palette.text.primary,
-  '& > span': {
-    display: 'flex',
-    alignItems: 'flex-start',
-    gap: 8,
-  },
-  '& svg': {
-    flexShrink: 0,
-    fontSize: 18,
-    color: theme.palette.primary.main,
-  },
-}));
-
-const IconWrapper = styled('span')(({ theme }) => ({
-  display: 'flex',
-  flexShrink: 0,
-  alignItems: 'center',
-  justifyContent: 'center',
-  width: 50,
-  height: 50,
-  borderRadius: '50%',
-  backgroundColor: theme.palette.primary.main + '15',
-  color: theme.palette.primary.main,
-  '& svg': {
-    fontSize: 24,
-  },
-  // Leaves the room to the text on small screens
-  [theme.breakpoints.down('sm')]: {
-    display: 'none',
-  },
-}));
-
-const LockedHint = styled('p')(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: 6,
-  margin: 0,
-  fontSize: '0.8rem',
-  color: theme.palette.text.secondary,
-  '& svg': {
-    fontSize: 16,
-  },
-}));
-
-const ListOfTitle = styled(Box)(({ theme }) => ({
-  fontSize: '1.1rem',
-  color: theme.palette.primary.main,
-  lineHeight: 1.4,
-}));
 
 const mapState = (state: RootState) => state.userProfile;
 
@@ -259,266 +108,141 @@ export const CreateWishlistPage = () => {
   });
 
   return (
-    <Box>
+    <>
       <Title breadcrumbs={[{ label: 'Mes listes', to: '/wishlists' }, { label: 'Créer une liste' }]}>
         Créer une liste
       </Title>
-      <Box sx={{ width: '100%' }}>
-        <Stepper activeStep={step - 1} alternativeLabel>
-          {(fromEvent ? steps.slice(0, -1) : steps).map((label, i) => (
-            <Step key={label} completed={step > i + 1 || loading}>
-              <StepLabel>{label}</StepLabel>
-            </Step>
-          ))}
-        </Stepper>
-      </Box>
+      <CreateWishlistSteps labels={fromEvent ? steps.slice(0, -1) : steps} current={step} />
       <Loader loading={userFirstName === undefined}>
-        <Container maxWidth="sm" sx={{ marginTop: '40px' }}>
-          <Card>
-            {step === 1 && (
-              <Box>
-                <Subtitle>Qui va recevoir les cadeaux ?</Subtitle>
+        <Card className="mx-auto mt-5 max-w-xl md:mt-8">
+          {step === 1 && (
+            <>
+              <Subtitle>Qui va recevoir les cadeaux ?</Subtitle>
+              <WishlistModePicker
+                value={mode}
+                onChange={chooseMode}
+                onPublicList={fromEvent ? undefined : () => void navigate({ to: '/lists/new' })}
+              />
+            </>
+          )}
 
-                <Stack sx={{ gap: 2 }}>
-                  <OptionCard
-                    className={clsx(mode === WishlistMode.Surprise && 'selected')}
-                    onClick={() => chooseMode(WishlistMode.Surprise)}
-                  >
-                    <IconWrapper>
-                      <AccountCircleTwoToneIcon />
-                    </IconWrapper>
-                    <OptionBody>
-                      <OptionHeader>
-                        <OptionTitle>Moi</OptionTitle>
-                        <ModeBadge>{WISHLIST_MODE_LABELS[WishlistMode.Surprise]}</ModeBadge>
-                      </OptionHeader>
-                      <OptionDescription>Votre liste de souhaits pour un anniversaire, Noël…</OptionDescription>
-                      <OptionFacts>
-                        <span>
-                          <VisibilityOutlinedIcon />
-                          Les participants de vos évènements voient vos souhaits et les réservent
-                        </span>
-                        <span>
-                          <VisibilityOffOutlinedIcon />
-                          Vous ne voyez pas qui offre quoi : la surprise reste entière
-                        </span>
-                      </OptionFacts>
-                    </OptionBody>
-                  </OptionCard>
+          {step === 2 && mode && (
+            <form
+              noValidate
+              className="flex flex-col gap-5"
+              onSubmit={e => {
+                // Enter would submit the form and reload the page
+                e.preventDefault();
+                if (nextStepEnabled && !fromEvent) setStep(3);
+              }}
+            >
+              <Subtitle className="mb-0">Ajouter les informations</Subtitle>
 
-                  <OptionCard
-                    className={clsx(mode === WishlistMode.Shared && 'selected')}
-                    onClick={() => chooseMode(WishlistMode.Shared)}
-                  >
-                    <IconWrapper>
-                      <Diversity1TwoToneIcon />
-                    </IconWrapper>
-                    <OptionBody>
-                      <OptionHeader>
-                        <OptionTitle>Quelqu'un d'autre</OptionTitle>
-                        <ModeBadge>{WISHLIST_MODE_LABELS[WishlistMode.Shared]}</ModeBadge>
-                      </OptionHeader>
-                      <OptionDescription>
-                        Un enfant, un proche sans compte… Vous gérez sa liste à sa place.
-                      </OptionDescription>
-                      <OptionFacts>
-                        <span>
-                          <VisibilityOutlinedIcon />
-                          Vous voyez qui réserve quoi, pour coordonner les cadeaux
-                        </span>
-                        <span>
-                          <PersonAddAltOutlinedIcon />
-                          Vous pouvez ajouter un co-gestionnaire, l'autre parent par exemple
-                        </span>
-                      </OptionFacts>
-                    </OptionBody>
-                  </OptionCard>
+              <WishlistPreview
+                title={`Liste de ${ownerName.trim() || '…'}`}
+                logoUrl={logoUrl}
+                mode={mode}
+                ownerPictureUrl={userPictureUrl}
+                loading={loading}
+                onLogoChange={file => setLogo(file)}
+                onLogoRemove={() => setLogo(undefined)}
+              />
 
-                  {!fromEvent && (
-                    <OptionCard onClick={() => navigate({ to: '/lists/new' })}>
-                      <IconWrapper>
-                        <LinkIcon />
-                      </IconWrapper>
-                      <OptionBody>
-                        <OptionHeader>
-                          <OptionTitle>Un mariage, une naissance…</OptionTitle>
-                          <ModeBadge>Lien public</ModeBadge>
-                        </OptionHeader>
-                        <OptionDescription>Une liste à partager avec un simple lien, sans évènement.</OptionDescription>
-                        <OptionFacts>
-                          <span>
-                            <VisibilityOutlinedIcon />
-                            Vos proches la voient sans créer de compte
-                          </span>
-                        </OptionFacts>
-                      </OptionBody>
-                    </OptionCard>
-                  )}
+              {/* In surprise mode the list takes the user's first name, shown in the preview (editable later) */}
+              {mode === WishlistMode.Shared && (
+                <TextField
+                  label="Prénom de la personne"
+                  required
+                  autoComplete="off"
+                  disabled={loading}
+                  value={ownerName}
+                  maxLength={90}
+                  placeholder={namePlaceholder}
+                  onChange={e => setOwnerName(e.target.value)}
+                />
+              )}
 
-                  <LockedHint>
-                    <LockOutlinedIcon />
-                    Ce choix ne pourra plus être modifié après la création.
-                  </LockedHint>
-                </Stack>
-              </Box>
-            )}
+              <TextareaMarkdown
+                label="Description"
+                autoComplete="off"
+                disabled={loading}
+                value={description}
+                maxLength={2000}
+                placeholder="Une petite description (supporte le markdown) ..."
+                onChange={e => setDescription(e.target.value)}
+              />
 
-            {step === 2 && mode && (
-              <Box component="form" noValidate>
-                <Subtitle>Ajouter les informations</Subtitle>
+              <WishlistModeNotice mode={mode} />
+            </form>
+          )}
 
-                <Stack sx={{ gap: 3 }}>
-                  <WishlistPreview
-                    title={`Liste de ${ownerName.trim() || '…'}`}
-                    logoUrl={logoUrl}
-                    mode={mode}
-                    ownerPictureUrl={userPictureUrl}
-                    loading={loading}
-                    onLogoChange={file => setLogo(file)}
-                    onLogoRemove={() => setLogo(undefined)}
-                  />
+          {step === 3 && (
+            <>
+              <Subtitle>Gérer les évènements</Subtitle>
 
-                  {/* In surprise mode the list takes the user's first name, shown in the preview (editable later) */}
-                  {mode === WishlistMode.Shared && (
-                    <Stack direction="row" sx={{ gap: 3, alignItems: 'center' }}>
-                      <ListOfTitle>Liste de</ListOfTitle>
-                      <Box sx={{ flex: 1 }}>
-                        <TextField
-                          label="Prénom de la personne"
-                          required
-                          autoComplete="off"
-                          disabled={loading}
-                          fullWidth
-                          value={ownerName}
-                          slotProps={{ htmlInput: { maxLength: 90 } }}
-                          placeholder={namePlaceholder}
-                          onChange={e => setOwnerName(e.target.value)}
-                        />
-                      </Box>
-                    </Stack>
-                  )}
+              {availableEventsRejection && (
+                <Alert severity="error" className="mb-4">
+                  {rejectionMessage(availableEventsRejection)}
+                </Alert>
+              )}
 
-                  <Box>
-                    <TextareaMarkdown
-                      label="Description"
-                      autoComplete="off"
-                      disabled={loading}
-                      fullWidth
-                      value={description}
-                      maxLength={2000}
-                      placeholder="Une petite description (supporte le markdown) ..."
-                      onChange={e => setDescription(e.target.value)}
-                    />
-                  </Box>
+              <SearchEventSelect
+                label="Ajouter un évènement"
+                loading={availableEventsLoading}
+                disabled={loading || events.length === MAX_EVENTS_BY_LIST}
+                options={availableEvents}
+                excludedEventIds={events.map(e => e.id)}
+                onChange={val => setEvents(prevState => [...prevState, val])}
+              />
 
-                  <WishlistModeNotice mode={mode} />
-                </Stack>
-              </Box>
-            )}
+              {events.length > 0 && (
+                <ul className="mt-5 divide-y border-t">
+                  {events.map(event => (
+                    <li key={event.id} className="fade-in-0 flex animate-in items-center gap-3 py-2.5">
+                      <WishlistEventSummary
+                        event={event}
+                        action={
+                          <Button
+                            variant="destructive-ghost"
+                            size="icon"
+                            aria-label={`Retirer ${event.title}`}
+                            onClick={() => setEvents(prev => prev.filter(value => value.id !== event.id))}
+                          >
+                            <Trash2 />
+                          </Button>
+                        }
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
 
-            {step === 3 && (
-              <Stack>
-                <Subtitle>Gérer les évènements</Subtitle>
-
-                {availableEventsRejection && (
-                  <Alert severity="error" sx={{ marginBottom: '15px' }}>
-                    {rejectionMessage(availableEventsRejection)}
-                  </Alert>
-                )}
-
-                <Box>
-                  <SearchEventSelect
-                    label="Ajouter un évènement"
-                    loading={availableEventsLoading}
-                    disabled={loading || events.length === MAX_EVENTS_BY_LIST}
-                    options={availableEvents}
-                    excludedEventIds={events.map(e => e.id)}
-                    onChange={val => setEvents(prevState => [...prevState, val])}
-                  />
-                </Box>
-                {events.length > 0 && (
-                  <>
-                    <Divider sx={{ marginTop: '20px', marginBottom: '10px' }} />
-
-                    <List>
-                      {events.map(event => (
-                        <ListItem
-                          key={event.id}
-                          disablePadding
-                          className="animated zoomIn fast"
-                          secondaryAction={
-                            <IconButton
-                              edge="end"
-                              aria-label="delete"
-                              onClick={() => setEvents(prev => prev.filter(value => value.id !== event.id))}
-                            >
-                              <DeleteIcon />
-                            </IconButton>
-                          }
-                        >
-                          <ListItemButton>
-                            <ListItemAvatar>
-                              <EventIcon icon={event.icon ?? undefined} />
-                            </ListItemAvatar>
-                            <ListItemText
-                              primary={<b>{event.title}</b>}
-                              secondary={DateTime.fromISO(event.eventDate).toLocaleString(DateTime.DATE_MED)}
-                            />
-                          </ListItemButton>
-                        </ListItem>
-                      ))}
-                    </List>
-                  </>
-                )}
-              </Stack>
-            )}
-
-            {step > 1 && (
-              <Stack
-                direction="row"
-                sx={{
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  marginTop: 3,
-                }}
-              >
-                <Box>
-                  {step > 1 && (
-                    <Button
-                      onClick={() => setStep(prev => prev - 1)}
-                      disabled={step === 1}
-                      startIcon={<KeyboardArrowLeftIcon />}
-                    >
-                      Précédent
-                    </Button>
-                  )}
-                </Box>
-                {step < 3 && !fromEvent && (
-                  <Button
-                    onClick={() => setStep(prev => prev + 1)}
-                    disabled={!nextStepEnabled}
-                    endIcon={<KeyboardArrowRightIcon />}
-                  >
-                    Suivant
-                  </Button>
-                )}
-                {(step === 3 || (fromEvent && step === 2)) && (
-                  <Button
-                    variant="contained"
-                    loading={loading}
-                    loadingPosition="end"
-                    disabled={!createEnabled || loading}
-                    endIcon={<SaveIcon />}
-                    onClick={() => createWishlist()}
-                  >
-                    Créer
-                  </Button>
-                )}
-              </Stack>
-            )}
-          </Card>
-        </Container>
+          {step > 1 && (
+            <div className="mt-6 flex items-center justify-between gap-2">
+              <Button variant="ghost" className="px-3" onClick={() => setStep(prev => prev - 1)}>
+                <ChevronLeft /> Précédent
+              </Button>
+              {step < 3 && !fromEvent && (
+                <Button className="max-sm:flex-1" onClick={() => setStep(prev => prev + 1)} disabled={!nextStepEnabled}>
+                  Suivant <ChevronRight />
+                </Button>
+              )}
+              {(step === 3 || (fromEvent && step === 2)) && (
+                <Button
+                  className="max-sm:flex-1"
+                  loading={loading}
+                  disabled={!createEnabled || loading}
+                  onClick={() => createWishlist()}
+                >
+                  <Save /> Créer
+                </Button>
+              )}
+            </div>
+          )}
+        </Card>
       </Loader>
-    </Box>
+    </>
   );
 };

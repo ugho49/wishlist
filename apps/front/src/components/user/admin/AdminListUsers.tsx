@@ -1,51 +1,25 @@
-import type { GridColDef } from '@mui/x-data-grid';
 import type { FormEvent } from 'react';
 import type { AdminUsersListQuery } from '../../../gql';
+import type { DataTableColumn } from '../../ui/data-table';
 
-import MergeTypeIcon from '@mui/icons-material/MergeType';
-import NotificationsActiveOutlinedIcon from '@mui/icons-material/NotificationsActiveOutlined';
-import { Alert, Avatar, Button, Chip, styled, TextField, Tooltip } from '@mui/material';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { BellRing, Merge } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { useEffect, useState } from 'react';
 
 import { isRejection, rejectionMessage, useAdminUsersListQuery, useAdminUsersStatsQuery } from '../../../gql';
-import { AdminDataGrid } from '../../admin/AdminDataGrid';
 import { AdminListPage } from '../../admin/AdminListPage';
+import { ADMIN_MAIN_COLUMN, AdminMainCell } from '../../admin/AdminMainCell';
 import { AdminPageHeader } from '../../admin/AdminPageHeader';
+import { AdminSearchForm } from '../../admin/AdminSearchForm';
+import { Alert } from '../../ui/alert';
+import { Avatar } from '../../ui/avatar';
+import { Badge } from '../../ui/badge';
+import { Button } from '../../ui/button';
+import { DataTable } from '../../ui/data-table';
+import { Tooltip } from '../../ui/tooltip';
 
 type AdminUserRow = Extract<AdminUsersListQuery['adminUsers'], { __typename: 'AdminGetAllUsers' }>['data'][number];
-
-const SearchForm = styled('form')(({ theme }) => ({
-  display: 'flex',
-  flexDirection: 'row',
-  justifyContent: 'space-between',
-  alignItems: 'center',
-  gap: theme.spacing(2),
-  marginBottom: theme.spacing(2),
-  flexShrink: 0,
-}));
-
-const SearchButton = styled(Button)(() => ({
-  padding: '8px 10px',
-  flexShrink: 0,
-}));
-
-const UserAvatar = styled(Avatar)({
-  width: 28,
-  height: 28,
-});
-
-const PushCell = styled('span', { shouldForwardProp: prop => prop !== 'enabled' })<{ enabled: boolean }>(
-  ({ theme, enabled }) => ({
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: theme.spacing(0.5),
-    fontSize: '0.8125rem',
-    fontWeight: 600,
-    color: enabled ? theme.palette.primary.main : theme.palette.text.disabled,
-  }),
-);
 
 const lastSessionUsedAt = (sessions: AdminUserRow['sessions']): Date | undefined => {
   let latest: Date | undefined;
@@ -56,74 +30,92 @@ const lastSessionUsedAt = (sessions: AdminUserRow['sessions']): Date | undefined
   return latest;
 };
 
-const columns: GridColDef<AdminUserRow>[] = [
+const PushDevices = ({ count }: { count: number }) =>
+  count > 0 ? (
+    <Tooltip title={`Notifications push activées sur ${count} appareil${count > 1 ? 's' : ''}`}>
+      <span className="inline-flex items-center gap-1 font-medium text-primary">
+        <BellRing className="size-4" />
+        {count}
+      </span>
+    </Tooltip>
+  ) : (
+    <Tooltip title="Notifications push non activées">
+      <span className="text-muted-foreground">—</span>
+    </Tooltip>
+  );
+
+const columns: DataTableColumn<AdminUserRow>[] = [
   {
-    field: 'isEnabled',
-    headerName: 'Statut',
-    width: 120,
-    sortable: false,
-    filterable: false,
-    display: 'flex',
-    renderCell: ({ row: user }) => (
-      <Chip
-        size="small"
-        color={user.isEnabled ? 'success' : 'default'}
-        label={user.isEnabled ? 'Actif' : 'Désactivé'}
-      />
+    id: 'pictureUrl',
+    header: '',
+    className: 'w-12 pr-0',
+    cell: user => (
+      <Avatar src={user.pictureUrl} className="size-8 align-middle text-xs">
+        {user.firstName.substring(0, 1).toUpperCase()}
+      </Avatar>
     ),
   },
   {
-    field: 'pictureUrl',
-    headerName: '',
-    width: 44,
-    sortable: false,
-    filterable: false,
-    display: 'flex',
-    renderCell: ({ row: user }) => (
-      <UserAvatar src={user.pictureUrl ?? undefined}>{user.firstName.substring(0, 1).toUpperCase()}</UserAvatar>
+    id: 'firstName',
+    header: (
+      <>
+        <span className="md:hidden">Utilisateur</span>
+        <span className="max-md:hidden">Prénom</span>
+      </>
+    ),
+    className: ADMIN_MAIN_COLUMN,
+    sortValue: user => user.firstName,
+    cell: user => (
+      <AdminMainCell details={user.email}>
+        {user.firstName}
+        <span className="md:hidden"> {user.lastName}</span>
+      </AdminMainCell>
     ),
   },
-  { field: 'firstName', headerName: 'Prénom', width: 170 },
-  { field: 'lastName', headerName: 'Nom', width: 170 },
-  { field: 'email', headerName: 'Email', flex: 1, minWidth: 250 },
   {
-    field: 'pushDevices',
-    headerName: 'Push',
-    width: 90,
-    type: 'number',
-    align: 'left',
-    headerAlign: 'left',
-    display: 'flex',
-    valueGetter: (_, row) => row.pushDevices.length,
-    renderCell: ({ value }) =>
-      value > 0 ? (
-        <Tooltip title={`Notifications push activées sur ${value} appareil${value > 1 ? 's' : ''}`}>
-          <PushCell enabled>
-            <NotificationsActiveOutlinedIcon fontSize="small" />
-            {value}
-          </PushCell>
-        </Tooltip>
-      ) : (
-        <Tooltip title="Notifications push non activées">
-          <PushCell enabled={false}>—</PushCell>
-        </Tooltip>
-      ),
+    id: 'lastName',
+    header: 'Nom',
+    className: 'max-md:hidden',
+    sortValue: user => user.lastName,
+    cell: user => user.lastName,
   },
   {
-    field: 'lastSeenAt',
-    headerName: 'Dernière activité',
-    type: 'dateTime',
-    width: 180,
-    valueGetter: (_, row) => lastSessionUsedAt(row.sessions),
-    renderCell: ({ value }) => (value ? DateTime.fromJSDate(value).toLocaleString(DateTime.DATETIME_MED) : 'Jamais'),
+    id: 'email',
+    header: 'Email',
+    className: 'max-md:hidden',
+    sortValue: user => user.email,
+    cell: user => user.email,
   },
   {
-    field: 'createdAt',
-    headerName: 'Créé le',
-    type: 'dateTime',
-    width: 180,
-    valueGetter: (_, row) => new Date(row.createdAt),
-    renderCell: ({ value }) => DateTime.fromJSDate(value).toLocaleString(DateTime.DATETIME_MED),
+    id: 'isEnabled',
+    header: 'Statut',
+    cell: user => (
+      <Badge variant={user.isEnabled ? 'success' : 'neutral'}>{user.isEnabled ? 'Actif' : 'Désactivé'}</Badge>
+    ),
+  },
+  {
+    id: 'pushDevices',
+    header: 'Push',
+    className: 'max-md:hidden',
+    sortValue: user => user.pushDevices.length,
+    cell: user => <PushDevices count={user.pushDevices.length} />,
+  },
+  {
+    id: 'lastSeenAt',
+    header: 'Dernière activité',
+    className: 'whitespace-nowrap max-md:hidden',
+    sortValue: user => lastSessionUsedAt(user.sessions),
+    cell: user => {
+      const date = lastSessionUsedAt(user.sessions);
+      return date ? DateTime.fromJSDate(date).toLocaleString(DateTime.DATETIME_MED) : 'Jamais';
+    },
+  },
+  {
+    id: 'createdAt',
+    header: 'Créé le',
+    className: 'whitespace-nowrap max-md:hidden',
+    sortValue: user => new Date(user.createdAt),
+    cell: user => DateTime.fromISO(user.createdAt).toLocaleString(DateTime.DATETIME_MED),
   },
 ];
 
@@ -167,61 +159,41 @@ export const AdminListUsers = () => {
           breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Utilisateurs' }]}
           count={stats?.totalCount}
           actions={
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={<MergeTypeIcon />}
-              onClick={() => navigate({ to: '/admin/users/merge' })}
-            >
-              Fusionner des comptes
+            <Button asChild variant="outline" size="sm">
+              <Link to="/admin/users/merge">
+                <Merge /> Fusionner des comptes
+              </Link>
             </Button>
           }
         />
       }
     >
-      <SearchForm noValidate onSubmit={applySearch}>
-        <TextField
-          size="small"
-          label="Rechercher un utilisateur"
-          fullWidth
-          placeholder="John Doe, john@doe.fr, john, etc..."
-          value={inputSearch}
-          onChange={e => setInputSearch(e.target.value)}
-        />
-        <SearchButton variant="outlined" type="submit" size="small">
-          Rechercher
-        </SearchButton>
-      </SearchForm>
+      <AdminSearchForm
+        label="Rechercher un utilisateur"
+        placeholder="John Doe, john@doe.fr, john, etc..."
+        value={inputSearch}
+        onChange={setInputSearch}
+        onSubmit={applySearch}
+      />
 
-      {queryRejection && <Alert severity="error">{rejectionMessage(queryRejection)}</Alert>}
-
-      {!queryRejection && (
-        <AdminDataGrid
+      {queryRejection ? (
+        <Alert severity="error">{rejectionMessage(queryRejection)}</Alert>
+      ) : (
+        <DataTable
           fill
-          clickableRows
-          isRowSelectable={() => true}
-          localeText={{
-            noRowsLabel: 'Aucun utilisateur',
-          }}
-          onRowClick={({ row }) => navigate({ to: '/admin/users/$userId', params: { userId: row.id } })}
-          rows={value?.data || []}
-          loading={loading}
           columns={columns}
-          paginationMode="server"
-          rowCount={totalElements}
-          paginationModel={{
-            page: currentPage - 1,
+          rows={value?.data ?? []}
+          getRowKey={user => user.id}
+          onRowClick={user => navigate({ to: '/admin/users/$userId', params: { userId: user.id } })}
+          loading={loading}
+          emptyText="Aucun utilisateur"
+          pagination={{
+            page: currentPage,
             pageSize,
+            totalElements,
+            onPageChange: page =>
+              void navigate({ to: '/admin/users', search: prev => ({ ...prev, page, search }), replace: true }),
           }}
-          pageSizeOptions={[pageSize]}
-          onPaginationModelChange={({ page }) =>
-            navigate({
-              to: '/admin/users',
-              search: prev => ({ ...prev, page: page + 1, search }),
-              replace: true,
-            })
-          }
-          hideFooter={totalElements <= pageSize}
         />
       )}
     </AdminListPage>

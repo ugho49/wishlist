@@ -1,218 +1,119 @@
-import { alpha, styled, type Theme } from '@mui/material';
+import type { ComponentProps } from 'react';
 
-export const PageHero = styled('header')(({ theme }) => ({
-  position: 'relative',
-  isolation: 'isolate',
-  display: 'grid',
-  gridTemplateColumns: 'auto minmax(0, 1fr) auto',
-  gridTemplateAreas: `
-    "media title actions"
-    "meta meta meta"
-  `,
-  alignItems: 'center',
-  columnGap: theme.spacing(1.5),
-  rowGap: theme.spacing(1.5),
-  padding: theme.spacing(2),
-  borderRadius: 20,
-  overflow: 'hidden',
-  border: `1px solid ${alpha(theme.palette.primary.main, 0.1)}`,
-  background: `linear-gradient(160deg, ${alpha(theme.palette.primary.main, 0.08)} 0%, ${alpha(theme.palette.primary.main, 0.02)} 60%, ${theme.palette.background.paper} 100%)`,
+import { cn } from '../../utils/cn';
 
-  '&::after': {
-    content: '""',
-    position: 'absolute',
-    zIndex: -1,
-    top: -120,
-    right: -80,
-    width: 280,
-    height: 280,
-    borderRadius: '50%',
-    background: `radial-gradient(circle, ${alpha(theme.palette.primary.main, 0.12)} 0%, transparent 70%)`,
-    pointerEvents: 'none',
-  },
+/** Header of an event or a list: media, title and actions on a line, then the meta chips. */
+export const PageHero = ({ className, ...props }: ComponentProps<'header'>) => (
+  <header
+    className={cn(
+      "relative isolate grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 overflow-hidden rounded-3xl border border-primary/10 bg-linear-160 from-primary/10 via-60% via-primary/3 to-card p-4 [grid-template-areas:'media_title_actions'_'meta_meta_meta'] md:gap-x-5 md:gap-y-2 md:p-6 md:[grid-template-areas:'media_title_actions'_'media_meta_actions']",
+      'after:-z-10 after:-top-30 after:-right-20 after:pointer-events-none after:absolute after:size-70 after:rounded-full after:bg-radial after:from-primary/12 after:to-70% after:to-transparent',
+      className,
+    )}
+    {...props}
+  />
+);
 
-  [theme.breakpoints.up('md')]: {
-    gridTemplateAreas: `
-      "media title actions"
-      "media meta actions"
-    `,
-    columnGap: theme.spacing(2.5),
-    rowGap: theme.spacing(1),
-    padding: theme.spacing(3),
-  },
-}));
+export const PageHeroMedia = ({ round = false, className, ...props }: ComponentProps<'div'> & { round?: boolean }) => (
+  <div
+    className={cn(
+      'flex size-14 shrink-0 items-center justify-center text-3xl [grid-area:media] md:size-19 md:text-4xl [&>svg]:size-[1em]',
+      round ? 'rounded-full' : 'rounded-2xl bg-card shadow-soft md:rounded-3xl',
+      className,
+    )}
+    {...props}
+  />
+);
 
-export const PageHeroMedia = styled('div')(({ theme }) => ({
-  gridArea: 'media',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  width: 56,
-  height: 56,
-  flexShrink: 0,
-  borderRadius: 16,
-  backgroundColor: theme.palette.background.paper,
-  boxShadow: `0 4px 14px -4px ${alpha(theme.palette.primary.main, 0.25)}`,
-  '& > span, & > svg': {
-    fontSize: '2rem',
-  },
-  '&.round': {
-    borderRadius: '50%',
-    backgroundColor: 'transparent',
-    boxShadow: 'none',
-  },
-  [theme.breakpoints.up('md')]: {
-    width: 76,
-    height: 76,
-    borderRadius: 20,
-    alignSelf: 'center',
-    '& > span, & > svg': {
-      fontSize: '2.6rem',
-    },
-  },
-}));
+export const PageHeroTitle = ({ className, children, ...props }: ComponentProps<'h1'>) => (
+  <h1
+    className={cn(
+      'text-foreground text-xl leading-tight [grid-area:title] [overflow-wrap:anywhere] md:self-end md:text-3xl',
+      className,
+    )}
+    {...props}
+  >
+    {children}
+  </h1>
+);
 
-export const PageHeroTitle = styled('h1')(({ theme }) => ({
-  gridArea: 'title',
-  margin: 0,
-  fontFamily: theme.typography.h1.fontFamily,
-  fontSize: '1.35rem',
-  fontWeight: 600,
-  lineHeight: 1.2,
-  color: theme.palette.primary.main,
-  overflowWrap: 'anywhere',
-  [theme.breakpoints.up('md')]: {
-    alignSelf: 'end',
-    fontSize: '1.85rem',
-  },
-}));
+export const PageHeroMeta = ({ className, ...props }: ComponentProps<'div'>) => (
+  <div className={cn('flex flex-wrap items-center gap-2 [grid-area:meta] md:self-start', className)} {...props} />
+);
 
-export const PageHeroMeta = styled('div')(({ theme }) => ({
-  gridArea: 'meta',
-  display: 'flex',
-  flexWrap: 'wrap',
-  alignItems: 'center',
-  gap: theme.spacing(1),
-  [theme.breakpoints.up('md')]: {
-    alignSelf: 'start',
-  },
-}));
+export const PageHeroActions = ({ className, ...props }: ComponentProps<'div'>) => (
+  <div className={cn('flex items-center gap-2 self-start [grid-area:actions] md:self-center', className)} {...props} />
+);
 
-export const PageHeroActions = styled('div')(({ theme }) => ({
-  gridArea: 'actions',
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(1),
-  alignSelf: 'start',
-  [theme.breakpoints.up('md')]: {
-    alignSelf: 'center',
-  },
-}));
+/** Full-width rows below the meta are auto-placed in render order, so an absent row leaves no gap. */
+export const PageHeroRow = ({ className, ...props }: ComponentProps<'div'>) => (
+  <div className={cn('col-span-full min-w-0 md:mt-3', className)} {...props} />
+);
 
-// Full-width rows below the meta are auto-placed in render order, so an absent row leaves no gap.
-export const PageHeroRow = styled('div')(({ theme }) => ({
-  gridColumn: '1 / -1',
-  minWidth: 0,
-  [theme.breakpoints.up('md')]: {
-    marginTop: theme.spacing(1.5),
-  },
-}));
+export const PageHeroAbout = ({ className, ...props }: ComponentProps<'div'>) => (
+  <div
+    className={cn('col-span-full mt-1 border-primary/20 border-t border-dashed pt-3 md:mt-3 md:pt-4', className)}
+    {...props}
+  />
+);
 
-export const PageHeroAbout = styled('div')(({ theme }) => ({
-  gridColumn: '1 / -1',
-  paddingTop: theme.spacing(1.5),
-  marginTop: theme.spacing(0.5),
-  borderTop: `1px dashed ${alpha(theme.palette.primary.main, 0.2)}`,
-  color: theme.palette.text.primary,
-  [theme.breakpoints.up('md')]: {
-    paddingTop: theme.spacing(2),
-    marginTop: theme.spacing(1.5),
-  },
-}));
+type MetaChipTone = 'default' | 'accent' | 'success';
 
-const metaChipStyles = (theme: Theme) => ({
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: 6,
-  minHeight: 30,
-  padding: theme.spacing(0.5, 1),
-  borderRadius: 999,
-  border: `1px solid ${theme.palette.divider}`,
-  backgroundColor: theme.palette.background.paper,
-  color: theme.palette.text.secondary,
-  fontSize: '0.75rem',
-  fontWeight: 500,
-  lineHeight: 1.2,
-  whiteSpace: 'nowrap' as const,
-  [theme.breakpoints.up('sm')]: {
-    padding: theme.spacing(0.5, 1.25),
-    fontSize: '0.8125rem',
-  },
-  '& > .MuiSvgIcon-root': {
-    fontSize: 16,
-    color: theme.palette.primary.main,
-  },
-  '&.accent': {
-    borderColor: 'transparent',
-    backgroundColor: alpha(theme.palette.primary.main, 0.1),
-    color: theme.palette.primary.main,
-    fontWeight: 600,
-  },
-  '&.success': {
-    borderColor: 'transparent',
-    backgroundColor: alpha(theme.palette.success.main, 0.12),
-    color: theme.palette.success.dark,
-    fontWeight: 600,
-    '& > .MuiSvgIcon-root': { color: theme.palette.success.main },
-  },
-});
+const META_CHIP_TONES: Record<MetaChipTone, string> = {
+  default: 'bg-card font-medium text-muted-foreground [&>svg]:text-primary',
+  accent: 'border-transparent bg-primary/10 font-semibold text-primary',
+  success: 'border-transparent bg-success-soft font-semibold text-success',
+};
 
-export const MetaChip = styled('span')(({ theme }) => metaChipStyles(theme));
+const metaChipClasses = (tone: MetaChipTone) =>
+  cn(
+    'inline-flex min-h-8 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs leading-tight sm:px-3 sm:text-sm [&>svg]:size-4 [&>svg]:shrink-0',
+    META_CHIP_TONES[tone],
+  );
 
-export const MetaChipButton = styled('button')(({ theme }) => ({
-  fontFamily: 'inherit',
-  ...metaChipStyles(theme),
-  cursor: 'pointer',
-  transition: 'border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease',
-  '&:hover': {
-    borderColor: theme.palette.primary.main,
-    color: theme.palette.primary.main,
-  },
-  '&:focus-visible': {
-    outline: `2px solid ${theme.palette.primary.main}`,
-    outlineOffset: 2,
-  },
-}));
+export const MetaChip = ({
+  tone = 'default',
+  className,
+  ...props
+}: ComponentProps<'span'> & { tone?: MetaChipTone }) => (
+  <span className={cn(metaChipClasses(tone), className)} {...props} />
+);
 
-export const SectionHeader = styled('div')(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  gap: theme.spacing(1),
-  minHeight: 40,
-  marginBottom: theme.spacing(1.5),
-}));
+export const MetaChipButton = ({
+  tone = 'default',
+  className,
+  ...props
+}: ComponentProps<'button'> & { tone?: MetaChipTone }) => (
+  <button
+    type="button"
+    className={cn(
+      metaChipClasses(tone),
+      'relative transition-colors after:absolute after:-inset-1.5 hover:border-primary/60 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+      className,
+    )}
+    {...props}
+  />
+);
 
-export const SectionTitle = styled('h2')(({ theme }) => ({
-  margin: 0,
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(1),
-  fontFamily: theme.typography.h1.fontFamily,
-  fontSize: '1.1rem',
-  fontWeight: 600,
-  color: theme.palette.primary.main,
-  '& .count': {
-    minWidth: 24,
-    height: 24,
-    padding: '0 8px',
-    borderRadius: 999,
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    fontSize: '0.75rem',
-    fontWeight: 700,
-    backgroundColor: alpha(theme.palette.primary.main, 0.1),
-    color: theme.palette.primary.main,
-  },
-}));
+export const SectionHeader = ({ className, ...props }: ComponentProps<'div'>) => (
+  <div className={cn('mb-3 flex min-h-10 items-center justify-between gap-2', className)} {...props} />
+);
+
+export const SectionTitle = ({
+  count,
+  className,
+  children,
+  ...props
+}: ComponentProps<'h2'> & {
+  /** Number of elements in the section, in a bubble after the title. */
+  count?: number;
+}) => (
+  <h2 className={cn('flex items-center gap-2 text-foreground text-lg', className)} {...props}>
+    {children}
+    {count === undefined ? null : (
+      <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-primary/10 px-2 font-bold font-sans text-primary text-xs">
+        {count}
+      </span>
+    )}
+  </h2>
+);

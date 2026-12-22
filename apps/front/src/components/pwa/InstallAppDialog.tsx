@@ -1,4 +1,6 @@
-import { Alert, Button, Dialog, DialogActions, DialogContent, Stack, styled, Typography } from '@mui/material';
+import { Alert } from '../ui/alert';
+import { Button } from '../ui/button';
+import { Dialog } from '../ui/dialog';
 
 export type InstallAppDialogMode = 'ios' | 'manual';
 
@@ -8,56 +10,6 @@ type InstallAppDialogProps = {
   showSafariHint?: boolean;
   onClose: () => void;
 };
-
-const StyledDialog = styled(Dialog)(({ theme }) => ({
-  '& .MuiDialog-paper': {
-    borderRadius: theme.spacing(3),
-    padding: theme.spacing(1),
-    maxWidth: 420,
-    width: 'calc(100% - 32px)',
-  },
-}));
-
-const Header = styled(Stack)(({ theme }) => ({
-  alignItems: 'center',
-  textAlign: 'center',
-  gap: theme.spacing(1.5),
-  marginBottom: theme.spacing(1),
-}));
-
-const AppIcon = styled('img')({
-  width: 72,
-  height: 72,
-});
-
-const Title = styled(Typography)(({ theme }) => ({
-  fontSize: '1.35rem',
-  fontWeight: 600,
-  lineHeight: 1.3,
-  color: theme.palette.text.primary,
-}));
-
-const Description = styled(Typography)(({ theme }) => ({
-  color: theme.palette.text.secondary,
-  lineHeight: 1.5,
-}));
-
-const Steps = styled('ol')(({ theme }) => ({
-  margin: theme.spacing(2, 0, 0),
-  paddingLeft: theme.spacing(2.5),
-  display: 'flex',
-  flexDirection: 'column',
-  gap: theme.spacing(1),
-}));
-
-const Step = styled('li')(({ theme }) => ({
-  lineHeight: 1.5,
-  color: theme.palette.text.primary,
-}));
-
-const SafariHint = styled(Alert)(({ theme }) => ({
-  marginTop: theme.spacing(2),
-}));
 
 const COPY = {
   ios: {
@@ -82,31 +34,35 @@ export const InstallAppDialog = ({ open, mode, showSafariHint = false, onClose }
   const copy = COPY[mode];
 
   return (
-    <StyledDialog open={open} onClose={onClose} maxWidth="xs" fullWidth aria-labelledby="install-app-title">
-      <DialogContent>
-        <Header>
-          <AppIcon src="/icon_192x192.png" alt="" />
-          <Title id="install-app-title" variant="h5">
-            Installer Wishlist
-          </Title>
-        </Header>
-        <Description variant="body1">{copy.description}</Description>
-        <Steps>
-          {copy.steps.map(step => (
-            <Step key={step}>{step}</Step>
-          ))}
-        </Steps>
-        {showSafariHint ? (
-          <SafariHint severity="info">
-            Ouvrez wishlistapp.fr dans Safari pour ajouter l'icône à l'écran d'accueil.
-          </SafariHint>
-        ) : null}
-      </DialogContent>
-      <DialogActions>
-        <Button variant="contained" onClick={onClose}>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      size="sm"
+      title="Installer Wishlist"
+      description={copy.description}
+      footer={
+        <Button onClick={onClose} className="w-full sm:w-auto">
           J'ai compris
         </Button>
-      </DialogActions>
-    </StyledDialog>
+      }
+    >
+      <img src="/icon_192x192.png" alt="" className="mx-auto mt-2 size-20 rounded-2xl bg-white p-2 shadow-soft" />
+      <ol className="mt-5 flex flex-col gap-3">
+        {copy.steps.map((step, index) => (
+          <li key={step} className="flex items-center gap-3 text-sm leading-snug">
+            <span
+              aria-hidden
+              className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary font-semibold text-secondary-foreground"
+            >
+              {index + 1}
+            </span>
+            {step}
+          </li>
+        ))}
+      </ol>
+      {showSafariHint ? (
+        <Alert className="mt-4">Ouvrez wishlistapp.fr dans Safari pour ajouter l'icône à l'écran d'accueil.</Alert>
+      ) : null}
+    </Dialog>
   );
 };

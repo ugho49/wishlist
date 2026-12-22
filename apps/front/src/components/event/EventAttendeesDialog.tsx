@@ -1,25 +1,18 @@
+import type { EventId } from '@wishlist/common';
 import type { EventAttendee } from './event.types';
 
-import CloseIcon from '@mui/icons-material/Close';
-import {
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  IconButton,
-  List,
-  ListItem,
-  Stack,
-} from '@mui/material';
+import { Link } from '@tanstack/react-router';
+import { MailPlus, UsersRound } from 'lucide-react';
 
-import { RouterLink } from '../common/RouterLink';
-import { ListItemAttendee } from './ListItemAttendee';
+import { TabValues } from '../../routes/_authenticated/_with-layout/events/$eventId/edit';
+import { Button } from '../ui/button';
+import { Dialog } from '../ui/dialog';
+import { AttendeeListItem, ListItemAttendee } from './ListItemAttendee';
 
 export interface EventAttendeesDialogProps {
   open: boolean;
   handleClose: () => void;
-  eventId: string;
+  eventId: EventId;
   currentUserCanEdit: boolean;
   attendees: EventAttendee[];
   /** Left out when the attendees cannot be reminded (finished event). */
@@ -34,47 +27,42 @@ export const EventAttendeesDialog = ({
   currentUserCanEdit,
   openRemindAttendeesDialog,
 }: EventAttendeesDialogProps) => (
-  <Dialog onClose={() => handleClose()} open={open} fullWidth maxWidth="xs">
-    <DialogTitle>
-      <Stack
-        direction="row"
-        sx={{
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}
-      >
-        <span>Participants</span>
-        <IconButton onClick={() => handleClose()}>
-          <CloseIcon />
-        </IconButton>
-      </Stack>
-    </DialogTitle>
-    <DialogContent sx={{ pt: 0, pb: 0 }}>
-      <List>
-        {attendees.map(attendee => (
-          <ListItem key={attendee.id}>
-            <ListItemAttendee
-              role={attendee.role}
-              userName={`${attendee.user?.firstName} ${attendee.user?.lastName}`}
-              isPending={!!attendee.pendingEmail}
-              email={attendee.pendingEmail ?? attendee.user?.email ?? ''}
-              pictureUrl={attendee.user?.pictureUrl ?? undefined}
-            />
-          </ListItem>
-        ))}
-      </List>
-    </DialogContent>
-    {currentUserCanEdit && (
-      <DialogActions>
-        {openRemindAttendeesDialog ? (
-          <Button variant="text" onClick={openRemindAttendeesDialog}>
-            Relancer
+  <Dialog
+    open={open}
+    onClose={handleClose}
+    title="Participants"
+    size="sm"
+    footer={
+      currentUserCanEdit ? (
+        <>
+          {openRemindAttendeesDialog ? (
+            <Button variant="ghost" onClick={openRemindAttendeesDialog}>
+              <MailPlus aria-hidden />
+              Relancer
+            </Button>
+          ) : null}
+          <Button asChild variant="secondary">
+            <Link to="/events/$eventId/edit" params={{ eventId }} search={{ tab: TabValues.attendees }}>
+              <UsersRound aria-hidden />
+              Gérer les participants
+            </Link>
           </Button>
-        ) : null}
-        <Button variant="text" component={RouterLink} to={`/events/${eventId}/edit?tab=attendees`}>
-          Gérer les participants
-        </Button>
-      </DialogActions>
-    )}
+        </>
+      ) : null
+    }
+  >
+    <ul className="divide-y">
+      {attendees.map(attendee => (
+        <AttendeeListItem key={attendee.id}>
+          <ListItemAttendee
+            role={attendee.role}
+            userName={`${attendee.user?.firstName} ${attendee.user?.lastName}`}
+            isPending={!!attendee.pendingEmail}
+            email={attendee.pendingEmail ?? attendee.user?.email ?? ''}
+            pictureUrl={attendee.user?.pictureUrl ?? undefined}
+          />
+        </AttendeeListItem>
+      ))}
+    </ul>
   </Dialog>
 );

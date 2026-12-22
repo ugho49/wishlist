@@ -1,33 +1,15 @@
 import type { EventId } from '@wishlist/common';
 
-import AddIcon from '@mui/icons-material/Add';
-import CloseIcon from '@mui/icons-material/Close';
-import ForestIcon from '@mui/icons-material/Forest';
-import { IconButton, styled, Tooltip } from '@mui/material';
 import { useNavigate } from '@tanstack/react-router';
+import { Plus, TreePine, X } from 'lucide-react';
 import { useState } from 'react';
 
 import { useCreateSecretSanta } from '../../hooks';
 import { TabValues } from '../../routes/_authenticated/_with-layout/events/$eventId/edit';
 import { EditSecretSantaFormDialog } from '../secret-santa/EditSecretSantaFormDialog';
+import { Button } from '../ui/button';
+import { Tooltip } from '../ui/tooltip';
 import { SecretSantaRow, SecretSantaRowActions, SecretSantaRowButton, SecretSantaRowLead } from './SecretSantaHeroRow';
-
-const SuggestionRow = styled(SecretSantaRow)(({ theme }) => ({
-  position: 'relative',
-  [theme.breakpoints.down('sm')]: {
-    '& > :first-of-type': {
-      paddingRight: theme.spacing(4),
-    },
-  },
-}));
-
-const DismissButton = styled(IconButton)(({ theme }) => ({
-  [theme.breakpoints.down('sm')]: {
-    position: 'absolute',
-    top: theme.spacing(1.5),
-    right: theme.spacing(-0.5),
-  },
-}));
 
 interface SecretSantaSuggestionCardProps {
   eventId: EventId;
@@ -41,26 +23,33 @@ export function SecretSantaSuggestionCard({ eventId, onDismiss }: SecretSantaSug
 
   return (
     <>
-      <SuggestionRow as="section" aria-label="Suggestion Secret Santa">
+      <SecretSantaRow aria-label="Suggestion Secret Santa">
         <SecretSantaRowLead
-          visual={<ForestIcon />}
+          className="max-sm:pr-9"
+          visual={<TreePine />}
           withGiftBadge={false}
           eyebrow="Secret Santa · suggestion"
           title="Organisez un Secret Santa !"
           subtitle="Tirez au sort qui offre à qui, avec un budget max."
         />
-        <SecretSantaRowActions className="cta">
-          <SecretSantaRowButton type="button" disabled={loading} onClick={() => setOpenDialog(true)}>
-            <AddIcon />
+        <SecretSantaRowActions className="max-sm:w-full">
+          <SecretSantaRowButton loading={loading} onClick={() => setOpenDialog(true)}>
+            <Plus />
             Créer un Secret Santa
           </SecretSantaRowButton>
           <Tooltip title="Ne plus suggérer">
-            <DismissButton size="small" onClick={onDismiss} aria-label="Ne plus suggérer">
-              <CloseIcon fontSize="small" />
-            </DismissButton>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onDismiss}
+              aria-label="Ne plus suggérer"
+              className="text-muted-foreground max-sm:absolute max-sm:top-2 max-sm:-right-2"
+            >
+              <X />
+            </Button>
           </Tooltip>
         </SecretSantaRowActions>
-      </SuggestionRow>
+      </SecretSantaRow>
 
       <EditSecretSantaFormDialog
         title="Créer un secret santa"

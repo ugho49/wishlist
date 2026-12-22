@@ -1,11 +1,9 @@
 import type { DetailedWishlist } from './wishlist.types';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import DeleteIcon from '@mui/icons-material/Delete';
-import SaveIcon from '@mui/icons-material/Save';
-import { Box, Button, Stack, TextField } from '@mui/material';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
+import { Save, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { match } from 'ts-pattern';
@@ -25,6 +23,8 @@ import { Card } from '../common/Card';
 import { ConfirmButton } from '../common/ConfirmButton';
 import { Subtitle } from '../common/Subtitle';
 import { TextareaMarkdown } from '../common/TextareaMarkdown';
+import { Button } from '../ui/button';
+import { TextField } from '../ui/field';
 import { PublicLinkSettings } from './public/PublicLinkSettings';
 import { WishlistModeNotice } from './WishlistModeNotice';
 import { WishlistPreview } from './WishlistPreview';
@@ -128,14 +128,10 @@ export const EditWishlistInformations = ({ wishlist }: EditWishlistInformationsP
   };
 
   return (
-    <Stack
-      sx={{
-        gap: 3,
-      }}
-    >
+    <div className="flex flex-col items-center gap-5">
       <Card>
         <Subtitle>Modifier les informations</Subtitle>
-        <Stack sx={{ gap: 3 }}>
+        <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
           <WishlistPreview
             title={watchedTitle?.trim() || wishlist.title}
             logoUrl={logoUrl}
@@ -149,95 +145,58 @@ export const EditWishlistInformations = ({ wishlist }: EditWishlistInformationsP
               await removeLogo();
             }}
           />
-          <WishlistModeNotice mode={wishlist.mode} locked />
-          <Stack
-            component="form"
-            onSubmit={handleSubmit(onSubmit)}
-            sx={{
-              gap: 3,
-            }}
-          >
-            <Box>
-              <TextField
-                {...register('title')}
-                label="Titre"
+
+          <TextField
+            {...register('title')}
+            label="Titre"
+            autoComplete="off"
+            placeholder="Ma super liste"
+            error={!!formErrors.title}
+            helperText={formErrors.title?.message}
+          />
+
+          <Controller
+            control={control}
+            name="description"
+            render={({ field }) => (
+              <TextareaMarkdown
+                label="Description"
                 autoComplete="off"
-                fullWidth
-                placeholder="Ma super liste"
-                error={!!formErrors.title}
-                helperText={formErrors.title?.message}
+                maxLength={2000}
+                placeholder="Une petite description (supporte le markdown) ..."
+                error={!!formErrors.description}
+                helperText={formErrors.description?.message}
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                ref={field.ref}
               />
-            </Box>
+            )}
+          />
 
-            <Box>
-              <Controller
-                control={control}
-                name="description"
-                render={({ field }) => (
-                  <TextareaMarkdown
-                    label="Description"
-                    autoComplete="off"
-                    fullWidth
-                    maxLength={2000}
-                    placeholder="Une petite description (supporte le markdown) ..."
-                    error={!!formErrors.description}
-                    helperText={formErrors.description?.message}
-                    value={field.value}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    ref={field.ref}
-                  />
-                )}
-              />
-            </Box>
+          <WishlistModeNotice mode={wishlist.mode} locked />
 
-            <Stack
-              direction="row"
-              sx={{
-                justifyContent: 'center',
-              }}
-            >
-              <Button
-                type="submit"
-                variant="contained"
-                size="medium"
-                loading={isSubmitting}
-                loadingPosition="start"
-                disabled={isSubmitting}
-                startIcon={<SaveIcon />}
-              >
-                Mettre à jour
-              </Button>
-            </Stack>
-          </Stack>
-        </Stack>
+          <Button type="submit" loading={isSubmitting} className="max-sm:w-full sm:self-end">
+            <Save /> Mettre à jour
+          </Button>
+        </form>
       </Card>
 
       <PublicLinkSettings wishlist={wishlist} />
 
-      <Stack
-        sx={{
-          alignItems: 'center',
-        }}
+      <ConfirmButton
+        confirmTitle="Supprimer la liste"
+        confirmText={
+          <span>
+            Êtes-vous sûr de vouloir supprimer la liste <b>{wishlist.title}</b> ?
+          </span>
+        }
+        variant="destructive-ghost"
+        destructive
+        onClick={() => deleteWishlist()}
       >
-        <Box>
-          <ConfirmButton
-            confirmTitle="Supprimer la liste"
-            confirmText={
-              <span>
-                Êtes-vous sûr de vouloir supprimer la liste <b>{wishlist.title}</b> ?
-              </span>
-            }
-            variant="outlined"
-            color="error"
-            size="small"
-            startIcon={<DeleteIcon />}
-            onClick={() => deleteWishlist()}
-          >
-            Supprimer la liste
-          </ConfirmButton>
-        </Box>
-      </Stack>
-    </Stack>
+        <Trash2 /> Supprimer la liste
+      </ConfirmButton>
+    </div>
   );
 };

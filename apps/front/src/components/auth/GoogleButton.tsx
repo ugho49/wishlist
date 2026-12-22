@@ -1,20 +1,9 @@
 import type { PropsWithChildren } from 'react';
 
-import { Button, styled } from '@mui/material';
 import { useGoogleLogin } from '@react-oauth/google';
 
 import { CustomIcon } from '../common/CustomIcon';
-
-const StyledButton = styled(Button)(({ theme }) => ({
-  display: 'flex',
-  width: '100%',
-  backgroundColor: theme.palette.background.paper,
-  color: theme.palette.text.primary,
-  border: `1px solid ${theme.palette.grey[200]}`,
-  '&:hover': {
-    backgroundColor: theme.palette.grey[100],
-  },
-}));
+import { Button } from '../ui/button';
 
 export type SocialButtonProps = {
   loading?: boolean;
@@ -47,14 +36,17 @@ export const GoogleButton = ({
   };
 
   return (
-    <StyledButton
+    <Button
+      variant="outline"
+      size="lg"
+      fullWidth
       loading={loading}
       disabled={disabled}
-      variant="contained"
-      onClick={() => handleClick()}
-      startIcon={<CustomIcon name="google" style={{ width: size, height: size }} />}
+      onClick={handleClick}
+      className="border-border text-foreground"
     >
+      <CustomIcon name="google" style={{ width: size, height: size }} />
       {children}
-    </StyledButton>
+    </Button>
   );
 };
