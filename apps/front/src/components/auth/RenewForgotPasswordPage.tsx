@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import SaveAsIcon from '@mui/icons-material/SaveAs';
-import { Button, Stack, styled, TextField, Typography } from '@mui/material';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { Save } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { match } from 'ts-pattern';
 import { z } from 'zod';
@@ -9,6 +8,9 @@ import { z } from 'zod';
 import { rejectionMessage, rejectionPattern, useAuthResetPasswordMutation } from '../../gql';
 import { useToast } from '../../hooks/useToast';
 import { RouterLink } from '../common/RouterLink';
+import { Button } from '../ui/button';
+import { TextField } from '../ui/field';
+import { AuthLinkRow, AuthLinks, AuthTitle } from './AuthLayout';
 
 const schema = z
   .object({
@@ -21,43 +23,6 @@ const schema = z
   });
 
 type FormFields = z.infer<typeof schema>;
-
-const TitleStyled = styled(Typography)(({ theme }) => ({
-  fontSize: '1.75rem',
-  fontWeight: 600,
-  color: theme.palette.text.primary,
-  textAlign: 'center',
-  marginBottom: 24,
-}));
-
-const ButtonStyled = styled(Button)(() => ({
-  paddingTop: 12,
-  paddingBottom: 12,
-  fontSize: '1rem',
-  fontWeight: 600,
-}));
-
-const FooterStackStyled = styled(Stack)(({ theme }) => ({
-  marginTop: theme.spacing(2.5),
-  gap: theme.spacing(1),
-  alignItems: 'center',
-}));
-
-const ErrorMessageStyled = styled(Typography)(({ theme }) => ({
-  textAlign: 'center',
-  color: theme.palette.error.main,
-  fontSize: '1.1rem',
-  fontWeight: 500,
-}));
-
-const InfoMessageStyled = styled(Typography)(({ theme }) => ({
-  textAlign: 'center',
-  color: theme.palette.text.secondary,
-  backgroundColor: theme.palette.grey[50],
-  padding: theme.spacing(2),
-  borderRadius: theme.shape.borderRadius,
-  border: `1px solid ${theme.palette.grey[200]}`,
-}));
 
 export const RenewForgotPasswordPage = () => {
   const { email, token } = useSearch({ from: '/_anonymous-with-layout/forgot-password/renew' });
@@ -96,43 +61,32 @@ export const RenewForgotPasswordPage = () => {
 
   if (!email || !token) {
     return (
-      <Stack
-        spacing={4}
-        sx={{
-          alignItems: 'center',
-        }}
-      >
-        <ErrorMessageStyled variant="h6">Cette URL n'est pas valide</ErrorMessageStyled>
-        <RouterLink to="/forgot-password">Demander un nouveau lien</RouterLink>
-      </Stack>
+      <div className="flex flex-col items-center gap-6">
+        <AuthTitle>Cette URL n'est pas valide</AuthTitle>
+        <Button asChild size="lg" fullWidth>
+          <Link to="/forgot-password">Demander un nouveau lien</Link>
+        </Button>
+      </div>
     );
   }
 
   return (
-    <Stack
-      spacing={4}
-      sx={{
-        alignItems: 'center',
-      }}
-    >
-      <TitleStyled variant="h4">Changer de mot de passe</TitleStyled>
-
-      <InfoMessageStyled variant="body1">
-        Vous êtes en train de définir un nouveau mot de passe pour <strong>{email}</strong>
-      </InfoMessageStyled>
-
-      <Stack
-        component="form"
-        onSubmit={handleSubmit(onSubmit)}
-        spacing={3}
-        sx={{
-          width: '100%',
-        }}
+    <div className="flex flex-col gap-6">
+      <AuthTitle
+        description={
+          <>
+            Vous êtes en train de définir un nouveau mot de passe pour{' '}
+            <strong className="text-foreground">{email}</strong>
+          </>
+        }
       >
+        Changer de mot de passe
+      </AuthTitle>
+
+      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
         <TextField
           {...register('password')}
           label="Nouveau mot de passe"
-          fullWidth
           placeholder="Un super mot de passe"
           type="password"
           autoComplete="new-password"
@@ -144,7 +98,6 @@ export const RenewForgotPasswordPage = () => {
         <TextField
           {...register('confirmPassword')}
           label="Confirmer le mot de passe"
-          fullWidth
           placeholder="Confirmez votre mot de passe"
           type="password"
           autoComplete="new-password"
@@ -152,40 +105,17 @@ export const RenewForgotPasswordPage = () => {
           helperText={formErrors.confirmPassword?.message}
         />
 
-        <ButtonStyled
-          type="submit"
-          fullWidth
-          variant="contained"
-          size="large"
-          color="primary"
-          loading={isSubmitting}
-          loadingPosition="start"
-          startIcon={<SaveAsIcon />}
-          disabled={isSubmitting}
-        >
+        <Button type="submit" size="lg" fullWidth loading={isSubmitting} className="mt-2">
+          <Save />
           Changer mon mot de passe
-        </ButtonStyled>
-      </Stack>
+        </Button>
+      </form>
 
-      <FooterStackStyled>
-        <Stack
-          direction="row"
-          spacing={1}
-          sx={{
-            alignItems: 'center',
-          }}
-        >
-          <Typography
-            variant="body2"
-            sx={{
-              color: 'text.secondary',
-            }}
-          >
-            Déjà inscrit ?
-          </Typography>
-          <RouterLink to="/login">Me connecter</RouterLink>
-        </Stack>
-      </FooterStackStyled>
-    </Stack>
+      <AuthLinks>
+        <AuthLinkRow>
+          Déjà inscrit ?<RouterLink to="/login">Me connecter</RouterLink>
+        </AuthLinkRow>
+      </AuthLinks>
+    </div>
   );
 };

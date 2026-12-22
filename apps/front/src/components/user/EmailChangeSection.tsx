@@ -1,8 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import EmailIcon from '@mui/icons-material/Email';
-import InfoIcon from '@mui/icons-material/Info';
-import { Alert, Button, Stack, TextField, Typography } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
+import { Mail } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { match } from 'ts-pattern';
 import { z } from 'zod';
@@ -16,6 +14,9 @@ import {
 import { useToast } from '../../hooks/useToast';
 import { Loader } from '../common/Loader';
 import { Subtitle } from '../common/Subtitle';
+import { Alert } from '../ui/alert';
+import { Button } from '../ui/button';
+import { TextField } from '../ui/field';
 
 const schema = z.object({
   newEmail: z.email('Email invalide').min(1, 'Email requis').max(200, '200 caractères maximum'),
@@ -70,81 +71,33 @@ export const EmailChangeSection = () => {
     <Loader loading={loadingPendingChange}>
       <Subtitle>Changer d'adresse email</Subtitle>
 
-      {!pendingChange && (
-        <>
-          <Typography
-            variant="body2"
-            sx={{
-              color: 'text.secondary',
-              marginTop: 1,
-              marginBottom: 3,
-            }}
-          >
+      {pendingChange ? (
+        <Alert title="Changement d'email en attente">
+          Un email de confirmation a été envoyé à <strong className="break-words">{pendingChange.newEmail}</strong>.
+          Vérifiez votre boîte de réception et cliquez sur le lien de confirmation avant <strong>{expiresAt}</strong>.
+        </Alert>
+      ) : (
+        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+          <p className="text-muted-foreground text-sm leading-relaxed">
             Pour changer votre adresse email, entrez votre nouvelle adresse ci-dessous. Un email de confirmation sera
             envoyé à cette nouvelle adresse.
-          </Typography>
+          </p>
 
-          <Stack
-            component="form"
-            onSubmit={handleSubmit(onSubmit)}
-            sx={{
-              gap: 3,
-            }}
-          >
-            <TextField
-              {...register('newEmail')}
-              label="Nouvelle adresse email"
-              type="email"
-              fullWidth
-              placeholder="nouvel-email@exemple.com"
-              autoComplete="email"
-              error={!!formErrors.newEmail}
-              helperText={formErrors.newEmail?.message}
-            />
+          <TextField
+            {...register('newEmail')}
+            label="Nouvelle adresse email"
+            type="email"
+            placeholder="nouvel-email@exemple.com"
+            autoComplete="email"
+            error={!!formErrors.newEmail}
+            helperText={formErrors.newEmail?.message}
+          />
 
-            <Stack
-              direction="row"
-              sx={{
-                justifyContent: 'center',
-              }}
-            >
-              <Button
-                type="submit"
-                variant="contained"
-                size="medium"
-                loading={isSubmitting}
-                loadingPosition="start"
-                disabled={isSubmitting}
-                startIcon={<EmailIcon />}
-              >
-                Demander le changement
-              </Button>
-            </Stack>
-          </Stack>
-        </>
-      )}
-
-      {pendingChange && (
-        <Alert severity="info" icon={<InfoIcon />} sx={{ marginTop: 2 }}>
-          <Typography
-            variant="body1"
-            gutterBottom
-            sx={{
-              fontWeight: 500,
-            }}
-          >
-            Changement d'email en attente
-          </Typography>
-          <Typography
-            variant="body2"
-            sx={{
-              color: 'text.secondary',
-            }}
-          >
-            Un email de confirmation a été envoyé à <strong>{pendingChange.newEmail}</strong>. Vérifiez votre boîte de
-            réception et cliquez sur le lien de confirmation avant <strong>{expiresAt}</strong>.
-          </Typography>
-        </Alert>
+          <Button type="submit" variant="outline" loading={isSubmitting} className="w-full sm:w-auto sm:self-end">
+            <Mail />
+            Demander le changement
+          </Button>
+        </form>
       )}
     </Loader>
   );

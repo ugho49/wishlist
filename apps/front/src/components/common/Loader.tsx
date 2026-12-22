@@ -1,16 +1,15 @@
-import type { SxProps, Theme } from '@mui/material';
 import type { PropsWithChildren } from 'react';
 
 import { Loading } from './Loading';
 
 type LoaderProps = {
   loading: boolean;
-  sx?: SxProps<Theme>;
+  className?: string;
 };
 
-export const Loader = ({ children, loading, sx }: PropsWithChildren<LoaderProps>) => {
+export const Loader = ({ children, loading, className }: PropsWithChildren<LoaderProps>) => {
   if (loading) {
-    return <Loading sx={sx} />;
+    return <Loading className={className} />;
   }
 
   return <>{children}</>;

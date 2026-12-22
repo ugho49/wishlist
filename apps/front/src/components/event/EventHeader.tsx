@@ -1,30 +1,10 @@
 import type { EventId } from '@wishlist/common';
+import type { ReactNode } from 'react';
 import type { EventAttendee } from './event.types';
 
-import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
-import CardGiftcardIcon from '@mui/icons-material/CardGiftcard';
-import EditIcon from '@mui/icons-material/Edit';
-import ForwardToInboxIcon from '@mui/icons-material/ForwardToInbox';
-import HourglassTopIcon from '@mui/icons-material/HourglassTop';
-import MoreVertIcon from '@mui/icons-material/MoreVert';
-import PeopleIcon from '@mui/icons-material/People';
-import {
-  Avatar,
-  AvatarGroup,
-  Button,
-  Container,
-  IconButton,
-  ListItemIcon,
-  ListItemText,
-  Menu,
-  MenuItem,
-  styled,
-  Tooltip,
-  useMediaQuery,
-} from '@mui/material';
 import { useNavigate } from '@tanstack/react-router';
+import { CalendarDays, EllipsisVertical, Gift, Hourglass, MailPlus, Pencil, UsersRound } from 'lucide-react';
 import { DateTime } from 'luxon';
-import { type ReactNode, useState } from 'react';
 
 import { TabValues } from '../../routes/_authenticated/_with-layout/events/$eventId/edit';
 import { getCountdown } from '../../utils/countdown.utils';
@@ -40,32 +20,10 @@ import {
   PageHeroMeta,
   PageHeroTitle,
 } from '../common/PageHero';
+import { Avatar, AvatarGroup } from '../ui/avatar';
+import { Button } from '../ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
 import { EventIcon } from './EventIcon';
-
-const SquareIconButton = styled(IconButton)(({ theme }) => ({
-  width: 40,
-  height: 40,
-  borderRadius: 12,
-  border: `1px solid ${theme.palette.divider}`,
-  backgroundColor: theme.palette.background.paper,
-}));
-
-const EditButton = styled(Button)(({ theme }) => ({
-  height: 40,
-  borderRadius: 12,
-  padding: theme.spacing(0, 2),
-  backgroundColor: theme.palette.background.paper,
-}));
-
-const AttendeeAvatars = styled(AvatarGroup)(({ theme }) => ({
-  '& .MuiAvatar-root': {
-    width: 20,
-    height: 20,
-    fontSize: '0.6rem',
-    borderWidth: 1.5,
-    borderColor: theme.palette.background.paper,
-  },
-}));
 
 const attendeeInitials = (attendee: EventAttendee) =>
   attendee.user
@@ -99,17 +57,14 @@ export const EventHeader = ({
   secretSanta,
 }: EventHeaderProps) => {
   const navigate = useNavigate();
-  const isUpSm = useMediaQuery(theme => theme.breakpoints.up('sm'));
-  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const countdown = getCountdown(eventDate);
+  const date = DateTime.fromISO(eventDate);
 
-  const goToEdit = (tab?: TabValues) => {
-    setAnchorEl(null);
+  const goToEdit = (tab?: TabValues) =>
     void navigate({ to: '/events/$eventId/edit', params: { eventId }, search: tab ? { tab } : {} });
-  };
 
   return (
-    <Container maxWidth="lg">
+    <>
       <PageBreadcrumbs items={[{ label: 'Évènements', to: '/events' }, { label: title }]} />
 
       <PageHero>
@@ -121,24 +76,29 @@ export const EventHeader = ({
 
         <PageHeroMeta>
           <MetaChip>
-            <CalendarMonthIcon />
-            {DateTime.fromISO(eventDate).toLocaleString(isUpSm ? DateTime.DATE_HUGE : DateTime.DATE_MED)}
+            <CalendarDays aria-hidden />
+            <span className="sm:hidden">{date.toLocaleString(DateTime.DATE_MED)}</span>
+            <span className="max-sm:hidden">{date.toLocaleString(DateTime.DATE_HUGE)}</span>
           </MetaChip>
-          <MetaChip className={countdown.className}>
-            <HourglassTopIcon />
+          <MetaChip tone={countdown.className}>
+            <Hourglass aria-hidden />
             {countdown.label}
           </MetaChip>
           <MetaChipButton type="button" onClick={openAttendeesDialog}>
             {attendees.length > 0 ? (
-              <AttendeeAvatars max={4} spacing="small">
+              <AvatarGroup max={3} total={Math.min(attendees.length, 3)} className="-space-x-1.5">
                 {attendees.map(attendee => (
-                  <Avatar key={attendee.id} src={attendee.user?.pictureUrl ?? undefined}>
+                  <Avatar
+                    key={attendee.id}
+                    src={attendee.user?.pictureUrl ?? undefined}
+                    className="size-5 text-[0.6rem]"
+                  >
                     {attendeeInitials(attendee)}
                   </Avatar>
                 ))}
-              </AttendeeAvatars>
+              </AvatarGroup>
             ) : (
-              <PeopleIcon />
+              <UsersRound aria-hidden />
             )}
             {attendees.length} {attendees.length > 1 ? 'participants' : 'participant'}
           </MetaChipButton>
@@ -146,27 +106,33 @@ export const EventHeader = ({
 
         {currentUserCanEdit && (
           <PageHeroActions>
-            {isUpSm ? (
-              <EditButton variant="outlined" startIcon={<EditIcon />} onClick={() => goToEdit()}>
-                Modifier
-              </EditButton>
-            ) : (
-              <Tooltip title="Modifier l'événement">
-                <SquareIconButton size="small" color="primary" onClick={() => goToEdit()}>
-                  <EditIcon fontSize="small" />
-                </SquareIconButton>
-              </Tooltip>
-            )}
-            <Tooltip title="Plus d'options">
-              <SquareIconButton
-                size="small"
-                aria-controls={anchorEl ? 'event-actions-menu' : undefined}
-                aria-haspopup="true"
-                onClick={e => setAnchorEl(e.currentTarget)}
-              >
-                <MoreVertIcon fontSize="small" />
-              </SquareIconButton>
-            </Tooltip>
+            <Button variant="outline" onClick={() => goToEdit()} className="h-10 px-4 max-sm:w-10 max-sm:px-0">
+              <Pencil aria-hidden />
+              <span className="max-sm:sr-only">Modifier</span>
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" aria-label="Plus d'options" className="h-10 w-10 px-0">
+                  <EllipsisVertical aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuItem onSelect={() => goToEdit(TabValues.attendees)}>
+                  <UsersRound aria-hidden />
+                  Gérer les participants
+                </DropdownMenuItem>
+                {openRemindAttendeesDialog ? (
+                  <DropdownMenuItem onSelect={openRemindAttendeesDialog}>
+                    <MailPlus aria-hidden />
+                    Relancer les participants
+                  </DropdownMenuItem>
+                ) : null}
+                <DropdownMenuItem onSelect={() => goToEdit(TabValues.secretSanta)}>
+                  <Gift aria-hidden />
+                  Gérer le Secret Santa
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </PageHeroActions>
         )}
 
@@ -178,41 +144,6 @@ export const EventHeader = ({
           </PageHeroAbout>
         )}
       </PageHero>
-
-      <Menu
-        id="event-actions-menu"
-        anchorEl={anchorEl}
-        open={Boolean(anchorEl)}
-        onClose={() => setAnchorEl(null)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-      >
-        <MenuItem onClick={() => goToEdit(TabValues.attendees)}>
-          <ListItemIcon>
-            <PeopleIcon fontSize="small" />
-          </ListItemIcon>
-          <ListItemText>Gérer les participants</ListItemText>
-        </MenuItem>
-        {openRemindAttendeesDialog ? (
-          <MenuItem
-            onClick={() => {
-              setAnchorEl(null);
-              openRemindAttendeesDialog();
-            }}
-          >
-            <ListItemIcon>
-              <ForwardToInboxIcon fontSize="small" />
-            </ListItemIcon>
-            <ListItemText>Relancer les participants</ListItemText>
-          </MenuItem>
-        ) : null}
-        <MenuItem onClick={() => goToEdit(TabValues.secretSanta)}>
-          <ListItemIcon>
-            <CardGiftcardIcon fontSize="small" />
-          </ListItemIcon>
-          <ListItemText>Gérer le Secret Santa</ListItemText>
-        </MenuItem>
-      </Menu>
-    </Container>
+    </>
   );
 };

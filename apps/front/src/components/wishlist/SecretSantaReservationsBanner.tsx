@@ -1,55 +1,22 @@
-import { alpha, Box, Stack, styled, Typography } from '@mui/material';
-
 import { Genie } from '../common/Genie';
-
-const Banner = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(2),
-  borderRadius: 16,
-  padding: theme.spacing(2, 2.5),
-  marginBottom: theme.spacing(3),
-  background: `linear-gradient(135deg, ${theme.palette.grey[50]} 0%, ${alpha(theme.palette.error.main, 0.07)} 100%)`,
-  border: `1px solid ${theme.palette.divider}`,
-}));
-
-const Title = styled(Typography)({
-  fontWeight: 700,
-  fontSize: '1rem',
-  lineHeight: 1.3,
-});
-
-const Description = styled(Typography)(({ theme }) => ({
-  color: theme.palette.text.secondary,
-  fontSize: '0.85rem',
-  lineHeight: 1.5,
-}));
-
-const LongText = styled('span')(({ theme }) => ({
-  [theme.breakpoints.down('sm')]: { display: 'none' },
-}));
-
-/** The long text takes six lines on a phone: one short sentence there. */
-const ShortText = styled('span')(({ theme }) => ({
-  [theme.breakpoints.up('sm')]: { display: 'none' },
-}));
 
 /**
  * Shown above the items of a list when some of its reservers are anonymous: the owner takes part in a started
  * Secret Santa of one of the list's events.
  */
 export const SecretSantaReservationsBanner = () => (
-  <Banner role="note">
+  <div role="note" className="mb-5 flex items-center gap-4 rounded-2xl border bg-muted px-4 py-3 md:px-5">
     <Genie variant="shh" size={64} />
-    <Stack sx={{ gap: 0.5, minWidth: 0 }}>
-      <Title>Secret Santa en cours : réservations anonymes</Title>
-      <Description>
-        <LongText>
+    <div className="min-w-0">
+      <p className="font-heading font-semibold leading-snug">Secret Santa en cours : réservations anonymes</p>
+      <p className="mt-1 text-muted-foreground text-sm leading-normal">
+        {/* The long text takes six lines on a phone: one short sentence there */}
+        <span className="max-sm:hidden">
           Pour ne pas dévoiler qui a tiré qui, les participants du tirage qui réservent sur cette liste restent
           anonymes. Vous voyez toujours ce qui est réservé, ainsi que vos propres réservations.
-        </LongText>
-        <ShortText>Les participants du tirage qui réservent ici restent anonymes.</ShortText>
-      </Description>
-    </Stack>
-  </Banner>
+        </span>
+        <span className="sm:hidden">Les participants du tirage qui réservent ici restent anonymes.</span>
+      </p>
+    </div>
+  </div>
 );

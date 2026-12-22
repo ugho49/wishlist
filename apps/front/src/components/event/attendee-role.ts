@@ -1,6 +1,4 @@
-import LocalPoliceOutlinedIcon from '@mui/icons-material/LocalPoliceOutlined';
-import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined';
-import WorkspacePremiumOutlinedIcon from '@mui/icons-material/WorkspacePremiumOutlined';
+import { Crown, ShieldCheck, UserRound } from 'lucide-react';
 import { match } from 'ts-pattern';
 
 import { AttendeeRole } from '../../gql';
@@ -28,8 +26,8 @@ export function getAttendeeRoleDescription(role: AttendeeRole): string {
 
 export function getAttendeeRoleIcon(role: AttendeeRole) {
   return match(role)
-    .with(AttendeeRole.Creator, () => WorkspacePremiumOutlinedIcon)
-    .with(AttendeeRole.Admin, () => LocalPoliceOutlinedIcon)
-    .with(AttendeeRole.Participant, () => PersonOutlineOutlinedIcon)
+    .with(AttendeeRole.Creator, () => Crown)
+    .with(AttendeeRole.Admin, () => ShieldCheck)
+    .with(AttendeeRole.Participant, () => UserRound)
     .exhaustive();
 }

@@ -1,10 +1,10 @@
-import { Box, Container, containerClasses, styled, useMediaQuery, useTheme } from '@mui/material';
 import { Outlet, useLocation } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { useDispatch } from 'react-redux';
 
 import { setUser } from '../../../../core/store/features/userProfileSlice';
 import { useUserProfileCurrentUserQuery } from '../../../../gql';
+import { useBreakpoint } from '../../../../hooks/useBreakpoint';
 import { useExpireSessionOnUnauthorized } from '../../../../hooks/useExpireSessionOnUnauthorized';
 import { useProfilePicturePrompt } from '../../../../hooks/useProfilePicturePrompt';
 import { PushNotificationPrompt } from '../../../notifications/PushNotificationPrompt';
@@ -13,31 +13,13 @@ import { MobileBottomNavigation } from '../../MobileBottomNavigation';
 import { MobileTopBar } from '../../MobileTopBar';
 import { SideNavigation } from '../../SideNavigation';
 
-const MainWrapper = styled(Box)(({ theme }) => ({
-  [theme.breakpoints.up('md')]: {
-    marginLeft: 280, // Make room for side navigation
-  },
-}));
-
-const ContainerStyled = styled(Container)(({ theme }) => ({
-  [`&.${containerClasses.root}`]: {
-    marginBottom: '130px',
-    marginTop: '20px',
-
-    [theme.breakpoints.down('md')]: {
-      marginTop: '76px',
-    },
-  },
-}));
-
 export const AuthenticatedContainerOutlet = () => {
   const currentUserQuery = useUserProfileCurrentUserQuery(undefined, { select: d => d.currentUser });
   const { data } = currentUserQuery;
   const user = data?.__typename === 'CurrentUser' ? data : undefined;
-  const theme = useTheme();
   const location = useLocation();
   const dispatch = useDispatch();
-  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+  const isMobile = !useBreakpoint('md');
   const isAdminRoute = location.pathname.startsWith('/admin');
   const { shouldShowPrompt, handlePromptClosed } = useProfilePicturePrompt();
 
@@ -66,15 +48,15 @@ export const AuthenticatedContainerOutlet = () => {
 
       {isMobile && <MobileTopBar />}
 
-      <MainWrapper as="main">
+      <main className="max-md:pt-[calc(3.5rem+env(safe-area-inset-top))] max-md:pb-[calc(4rem+env(safe-area-inset-bottom))] md:ml-70">
         {isAdminRoute ? (
           <Outlet />
         ) : (
-          <ContainerStyled fixed maxWidth="lg">
+          <div className="mx-auto w-full max-w-6xl px-4 pt-5 pb-24 md:px-8 md:pt-8">
             <Outlet />
-          </ContainerStyled>
+          </div>
         )}
-      </MainWrapper>
+      </main>
 
       {isMobile && <MobileBottomNavigation />}
 

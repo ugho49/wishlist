@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import SaveIcon from '@mui/icons-material/Save';
-import { Alert, Box, Button, Stack, TextField } from '@mui/material';
+import { Save } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { match } from 'ts-pattern';
 import { z } from 'zod';
@@ -9,6 +8,9 @@ import { BusinessRuleCode, rejectionMessage, rejectionPattern, useChangeUserPass
 import { useToast } from '../../hooks/useToast';
 import { Card } from '../common/Card';
 import { Subtitle } from '../common/Subtitle';
+import { Alert } from '../ui/alert';
+import { Button } from '../ui/button';
+import { TextField } from '../ui/field';
 
 const schema = z.object({
   oldPassword: z.string().min(1, 'Ce champ ne peut pas être vide'),
@@ -61,68 +63,35 @@ export const UserTabPassword = () => {
     <Card>
       <Subtitle>Modifier le mot de passe</Subtitle>
 
-      {formErrors.root && <Alert severity="error">{formErrors.root.message}</Alert>}
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
+        {formErrors.root ? <Alert severity="error">{formErrors.root.message}</Alert> : null}
 
-      <Stack
-        component="form"
-        onSubmit={handleSubmit(onSubmit)}
-        noValidate
-        sx={{
-          gap: 3,
-        }}
-      >
-        <Stack
-          direction="row"
-          sx={{
-            flexWrap: 'wrap',
-            gap: 3,
-          }}
-        >
-          <Box sx={{ flex: '1 1 300px', minWidth: '200px' }}>
-            <TextField
-              {...register('oldPassword')}
-              label="Ancien mot de passe"
-              type="password"
-              autoComplete="off"
-              fullWidth
-              placeholder="********"
-              error={!!formErrors.oldPassword}
-              helperText={formErrors.oldPassword?.message}
-            />
-          </Box>
-          <Box sx={{ flex: '1 1 300px', minWidth: '200px' }}>
-            <TextField
-              {...register('newPassword')}
-              label="Nouveau mot de passe"
-              type="password"
-              autoComplete="off"
-              fullWidth
-              placeholder="********"
-              error={!!formErrors.newPassword}
-              helperText={formErrors.newPassword?.message}
-            />
-          </Box>
-        </Stack>
-        <Stack
-          direction="row"
-          sx={{
-            justifyContent: 'center',
-          }}
-        >
-          <Button
-            sx={{ marginTop: '8px' }}
-            type="submit"
-            variant="contained"
-            size="medium"
-            loading={isSubmitting}
-            loadingPosition="start"
-            disabled={isSubmitting}
-            startIcon={<SaveIcon />}
-          >
-            Mettre à jour
-          </Button>
-        </Stack>
-      </Stack>
+        <div className="grid items-start gap-4 sm:grid-cols-2">
+          <TextField
+            {...register('oldPassword')}
+            label="Ancien mot de passe"
+            type="password"
+            autoComplete="off"
+            placeholder="********"
+            error={!!formErrors.oldPassword}
+            helperText={formErrors.oldPassword?.message}
+          />
+          <TextField
+            {...register('newPassword')}
+            label="Nouveau mot de passe"
+            type="password"
+            autoComplete="off"
+            placeholder="********"
+            error={!!formErrors.newPassword}
+            helperText={formErrors.newPassword?.message}
+          />
+        </div>
+
+        <Button type="submit" loading={isSubmitting} className="w-full sm:w-auto sm:self-end">
+          <Save />
+          Mettre à jour
+        </Button>
+      </form>
     </Card>
   );
 };

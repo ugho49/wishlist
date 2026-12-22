@@ -1,11 +1,9 @@
 import type { EventId, WishlistId } from '@wishlist/common';
 import type { WishlistEvent } from './wishlist.types';
 
-import DeleteIcon from '@mui/icons-material/Delete';
-import { Alert, Box, Divider, List, ListItem, ListItemAvatar, ListItemButton, ListItemText } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
 import { MAX_EVENTS_BY_LIST } from '@wishlist/common';
-import { DateTime } from 'luxon';
+import { Trash2 } from 'lucide-react';
 import { useMemo } from 'react';
 import { match } from 'ts-pattern';
 
@@ -20,10 +18,10 @@ import {
 import { useToast } from '../../hooks/useToast';
 import { Card } from '../common/Card';
 import { ConfirmIconButton } from '../common/ConfirmIconButton';
-import { InputLabel } from '../common/InputLabel';
 import { Subtitle } from '../common/Subtitle';
-import { EventIcon } from '../event/EventIcon';
 import { SearchEventSelect } from '../event/SearchEventSelect';
+import { Alert } from '../ui/alert';
+import { WishlistEventSummary } from './WishlistEventSummary';
 
 export type EditWishlistEventsProps = {
   wishlistId: WishlistId;
@@ -90,60 +88,47 @@ export const EditWishlistEvent = ({ wishlistId, events }: EditWishlistEventsProp
     <Card>
       <Subtitle>Modifier les évènements associés</Subtitle>
 
-      <Box>
-        <InputLabel>Ajouter un nouvel évènement sur la liste ?</InputLabel>
+      {availableEventsRejection && (
+        <Alert severity="error" className="mb-4">
+          {rejectionMessage(availableEventsRejection)}
+        </Alert>
+      )}
 
-        {availableEventsRejection && (
-          <Alert severity="error" sx={{ marginBottom: '15px' }}>
-            {rejectionMessage(availableEventsRejection)}
-          </Alert>
-        )}
+      <SearchEventSelect
+        label="Ajouter un nouvel évènement sur la liste ?"
+        loading={availableEventsLoading}
+        error={events.length === MAX_EVENTS_BY_LIST}
+        options={availableEvents ?? []}
+        disabled={loading || events.length === MAX_EVENTS_BY_LIST}
+        onChange={value => attachEventToWishlist(value.id)}
+        excludedEventIds={events.map(e => e.id)}
+      />
 
-        <SearchEventSelect
-          loading={availableEventsLoading}
-          error={events.length === MAX_EVENTS_BY_LIST}
-          options={availableEvents ?? []}
-          disabled={loading || events.length === MAX_EVENTS_BY_LIST}
-          onChange={value => attachEventToWishlist(value.id)}
-          excludedEventIds={events.map(e => e.id)}
-        />
-      </Box>
-
-      <Divider sx={{ marginBlock: '20px' }} />
-
-      <List>
+      <ul className="mt-5 divide-y border-t">
         {events.map(event => (
-          <ListItem
-            key={event.id}
-            className="animated zoomIn fast"
-            disablePadding
-            secondaryAction={
-              <ConfirmIconButton
-                confirmTitle="Séparer cette liste et cet évènement ?"
-                confirmText={
-                  <>
-                    Êtes-vous sur de supprimer la liaison entre cette liste et l'évènement <b>{event.title}</b> ?
-                  </>
-                }
-                onClick={() => detachEventFromWishlist(event.id)}
-                disabled={loading || events.length === 1}
-              >
-                <DeleteIcon />
-              </ConfirmIconButton>
-            }
-          >
-            <ListItemButton>
-              <ListItemAvatar>
-                <EventIcon icon={event.icon ?? undefined} />
-              </ListItemAvatar>
-              <ListItemText
-                primary={<b>{event.title}</b>}
-                secondary={DateTime.fromISO(event.eventDate).toLocaleString(DateTime.DATE_MED)}
-              />
-            </ListItemButton>
-          </ListItem>
+          <li key={event.id} className="fade-in-0 flex animate-in items-center gap-3 py-2.5">
+            <WishlistEventSummary
+              event={event}
+              action={
+                <ConfirmIconButton
+                  confirmTitle="Séparer cette liste et cet évènement ?"
+                  confirmText={
+                    <>
+                      Êtes-vous sur de supprimer la liaison entre cette liste et l'évènement <b>{event.title}</b> ?
+                    </>
+                  }
+                  variant="destructive-ghost"
+                  destructive
+                  onClick={() => detachEventFromWishlist(event.id)}
+                  disabled={loading || events.length === 1}
+                >
+                  <Trash2 />
+                </ConfirmIconButton>
+              }
+            />
+          </li>
         ))}
-      </List>
+      </ul>
     </Card>
   );
 };

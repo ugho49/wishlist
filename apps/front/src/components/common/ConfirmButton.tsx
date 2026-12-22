@@ -1,26 +1,22 @@
-import type { ButtonProps } from '@mui/material';
-import type { Theme } from '@mui/material/styles';
-import type { SxProps } from '@mui/system';
-import type React from 'react';
-import type { PropsWithChildren } from 'react';
+import type { ReactNode } from 'react';
+import type { ButtonProps } from '../ui/button';
 
-import { Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle } from '@mui/material';
-import { useCallback, useMemo, useState } from 'react';
+import { useState } from 'react';
 
-export type ConfirmButtonProps = {
-  confirmTitle: string | React.ReactNode;
-  confirmText: string | React.ReactNode;
+import { Button } from '../ui/button';
+import { ConfirmDialog } from '../ui/confirm-dialog';
+
+export type ConfirmButtonProps = Pick<
+  ButtonProps,
+  'variant' | 'size' | 'fullWidth' | 'disabled' | 'loading' | 'className' | 'aria-label' | 'children'
+> & {
+  confirmTitle: ReactNode;
+  confirmText: ReactNode;
   confirmButton?: string;
   cancelButton?: string;
+  /** Red button in the confirmation. */
+  destructive?: boolean;
   onClick: () => void;
-  disabled?: boolean;
-  loading?: boolean;
-  startIcon?: ButtonProps['startIcon'];
-  endIcon?: ButtonProps['endIcon'];
-  color?: ButtonProps['color'];
-  size?: ButtonProps['size'];
-  variant?: ButtonProps['variant'];
-  sx?: SxProps<Theme>;
 };
 
 export const ConfirmButton = ({
@@ -28,60 +24,25 @@ export const ConfirmButton = ({
   confirmText,
   confirmButton,
   cancelButton,
-  children,
-  loading,
-  disabled,
+  destructive,
   onClick,
-  size,
-  color,
-  variant,
-  startIcon,
-  endIcon,
-  sx,
-}: PropsWithChildren<ConfirmButtonProps>) => {
-  const [openDialog, setOpenDialog] = useState(false);
-
-  const closeDialog = useCallback(() => setOpenDialog(false), []);
-
-  const loadingPosition = useMemo(() => {
-    if (startIcon) return 'start';
-    if (endIcon) return 'end';
-  }, [startIcon, endIcon]);
+  ...props
+}: ConfirmButtonProps) => {
+  const [open, setOpen] = useState(false);
 
   return (
     <>
-      <Button
-        sx={sx}
-        variant={variant}
-        color={color}
-        size={size}
-        loading={loading}
-        loadingPosition={loadingPosition}
-        disabled={disabled}
-        startIcon={startIcon}
-        endIcon={endIcon}
-        onClick={() => setOpenDialog(true)}
-      >
-        {children}
-      </Button>
-      <Dialog open={openDialog} onClose={() => closeDialog()} disableScrollLock keepMounted>
-        <DialogTitle>{confirmTitle}</DialogTitle>
-        <DialogContent>
-          <DialogContentText>{confirmText}</DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => closeDialog()}>{cancelButton || 'Annuler'}</Button>
-          <Button
-            onClick={() => {
-              closeDialog();
-              onClick();
-            }}
-            autoFocus
-          >
-            {confirmButton || 'Oui'}
-          </Button>
-        </DialogActions>
-      </Dialog>
+      <Button {...props} onClick={() => setOpen(true)} />
+      <ConfirmDialog
+        open={open}
+        onCancel={() => setOpen(false)}
+        onConfirm={onClick}
+        title={confirmTitle}
+        text={confirmText}
+        confirmLabel={confirmButton}
+        cancelLabel={cancelButton}
+        destructive={destructive}
+      />
     </>
   );
 };

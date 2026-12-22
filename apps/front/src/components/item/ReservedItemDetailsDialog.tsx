@@ -1,69 +1,21 @@
-import type { ReactNode } from 'react';
+import type { LucideIcon } from 'lucide-react';
 import type { ReservedItem } from './reserved-items-purchase';
 
-import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
-import CloseIcon from '@mui/icons-material/Close';
-import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
-import OpenInNewIcon from '@mui/icons-material/OpenInNew';
-import {
-  Avatar,
-  alpha,
-  Checkbox,
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  FormControlLabel,
-  IconButton,
-  List,
-  ListItem,
-  ListItemAvatar,
-  ListItemText,
-  Stack,
-  styled,
-  Typography,
-} from '@mui/material';
 import { useNavigate } from '@tanstack/react-router';
 import { FeatureFlags } from '@wishlist/common';
+import { CalendarDays, ExternalLink, List } from 'lucide-react';
 import { DateTime } from 'luxon';
 
 import { useFeatureFlag } from '../../hooks/useFeatureFlag';
-import { AnonymousReservationsHint, AnonymousReserverAvatar } from './AnonymousReserver';
-import { ANONYMOUS_RESERVER_LABEL } from './anonymous-reserver-label';
+import { Button } from '../ui/button';
+import { Checkbox, ChoiceLabel } from '../ui/choice';
+import { Dialog } from '../ui/dialog';
+import { AnonymousReservationsHint } from './AnonymousReserver';
+import { ItemPicture } from './ItemPicture';
 import { isPurchased } from './reserved-items-purchase';
+import { TakerRow } from './TakerRow';
 
-const Picture = styled('img')(({ theme }) => ({
-  width: '100%',
-  maxHeight: 320,
-  objectFit: 'contain',
-  borderRadius: theme.spacing(1),
-  backgroundColor: theme.palette.grey[100],
-}));
-
-const SectionLabel = styled(Typography)(({ theme }) => ({
-  fontSize: '0.75rem',
-  fontWeight: 600,
-  letterSpacing: '0.06em',
-  textTransform: 'uppercase',
-  color: theme.palette.text.secondary,
-  marginTop: theme.spacing(2),
-  marginBottom: theme.spacing(1),
-}));
-
-const ProductLink = styled('a')(({ theme }) => ({
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: theme.spacing(1),
-  marginTop: theme.spacing(2),
-  padding: theme.spacing(1, 2),
-  borderRadius: 24,
-  backgroundColor: theme.palette.primary.main,
-  color: theme.palette.primary.contrastText,
-  fontWeight: 600,
-  textDecoration: 'none',
-  '&:hover': {
-    backgroundColor: theme.palette.primary.dark,
-  },
-}));
+const SECTION_LABEL = 'mt-5 mb-1 font-semibold text-sm';
 
 const formatTakenAt = (takenAt: string) => DateTime.fromISO(takenAt).setLocale('fr').toFormat("d MMMM yyyy 'à' HH:mm");
 
@@ -75,68 +27,20 @@ const takerStatus = (params: { taker: ReservedItem['takers'][number]; isFirst: b
   return taker.purchasedAt ? `${reserved} · acheté le ${formatDay(taker.purchasedAt)}` : reserved;
 };
 
-const PurchaseToggle = styled(FormControlLabel)(({ theme }) => ({
-  marginTop: theme.spacing(1.5),
-  marginLeft: theme.spacing(-1),
-}));
-
 const formatEventDate = (eventDate: string) =>
   DateTime.fromISO(eventDate).setLocale('fr').toLocaleString(DateTime.DATE_MED);
 
-const Meta = styled('div')(({ theme }) => ({
-  display: 'flex',
-  flexWrap: 'wrap',
-  alignItems: 'center',
-  gap: theme.spacing(0.75),
-  marginTop: theme.spacing(1.5),
-}));
-
-const ForWhom = styled('span')(({ theme }) => ({
-  color: theme.palette.text.secondary,
-  fontSize: '0.8125rem',
-}));
-
-const LinkChip = styled('button')(({ theme }) => ({
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: theme.spacing(0.5),
-  maxWidth: '100%',
-  padding: theme.spacing(0.25, 1),
-  border: 'none',
-  borderRadius: 999,
-  backgroundColor: theme.palette.action.hover,
-  color: theme.palette.text.secondary,
-  font: 'inherit',
-  fontSize: '0.8125rem',
-  lineHeight: 1.6,
-  cursor: 'pointer',
-  '& svg': {
-    fontSize: '0.95rem',
-  },
-  '&:hover, &:focus-visible': {
-    backgroundColor: alpha(theme.palette.primary.main, 0.12),
-    color: theme.palette.primary.dark,
-    outline: 'none',
-  },
-}));
-
-const ChipLabel = styled('span')({
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-});
-
 type DestinationProps = {
-  icon: ReactNode;
+  icon: LucideIcon;
   label: string;
   onOpen: () => void;
 };
 
-const Destination = ({ icon, label, onOpen }: DestinationProps) => (
-  <LinkChip type="button" onClick={onOpen}>
-    {icon}
-    <ChipLabel>{label}</ChipLabel>
-  </LinkChip>
+const Destination = ({ icon: Icon, label, onOpen }: DestinationProps) => (
+  <Button variant="secondary" className="h-10 min-w-0 max-w-full shrink rounded-full px-3.5" onClick={onOpen}>
+    <Icon />
+    <span className="truncate">{label}</span>
+  </Button>
 );
 
 type EventDestinationProps = {
@@ -153,7 +57,7 @@ const EventDestination = ({ event, onClose }: EventDestinationProps) => {
 
   return (
     <Destination
-      icon={<CalendarMonthIcon fontSize="inherit" />}
+      icon={CalendarDays}
       label={`${event.title} · ${formatEventDate(event.eventDate)}`}
       onOpen={openEvent}
     />
@@ -170,82 +74,70 @@ export const ReservedItemDetailsDialog = ({ item, onClose, onPurchasedChange }: 
   const navigate = useNavigate();
   const hideReservedByEnabled = useFeatureFlag(FeatureFlags.HIDE_RESERVED_BY_WHEN_SECRET_SANTA_IS_ON);
   const hasAnonymousTaker = hideReservedByEnabled && (item?.takers.some(taker => taker.isAnonymous) ?? false);
+
+  if (!item) return null;
+
   const openWishlist = () => {
-    if (!item) return;
     onClose();
     void navigate({ to: '/wishlists/$wishlistId', params: { wishlistId: item.wishlistId } });
   };
 
   return (
-    <Dialog open={item !== undefined} onClose={onClose} fullWidth maxWidth="sm">
-      {item && (
+    <Dialog
+      open
+      onClose={onClose}
+      title={item.name}
+      description={`Pour ${item.ownerFirstName} ${item.ownerLastName}`}
+      footer={
+        item.url ? (
+          <Button asChild fullWidth>
+            <a href={item.url} target="_blank" rel="noopener noreferrer">
+              Voir le produit
+              <ExternalLink />
+            </a>
+          </Button>
+        ) : undefined
+      }
+    >
+      {item.pictureUrl && (
+        <ItemPicture
+          src={item.pictureUrl}
+          className="h-56 w-full bg-none sm:h-72"
+          imageClassName="w-auto max-w-full rounded-2xl object-contain"
+        />
+      )}
+      <ChoiceLabel
+        className="mt-3 rounded-xl bg-muted px-4 py-2.5 font-medium"
+        control={
+          <Checkbox checked={isPurchased(item)} onCheckedChange={checked => onPurchasedChange(checked === true)} />
+        }
+      >
+        {item.purchasedAt ? `Acheté le ${formatDay(item.purchasedAt)}` : "Je l'ai acheté"}
+      </ChoiceLabel>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Destination icon={List} label={item.wishlistTitle} onOpen={openWishlist} />
+        {item.events.map(event => (
+          <EventDestination key={event.id} event={event} onClose={onClose} />
+        ))}
+      </div>
+      {item.description && (
         <>
-          <DialogTitle>
-            <Stack direction="row" sx={{ alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
-              <span>{item.name}</span>
-              <IconButton onClick={onClose} aria-label="Fermer">
-                <CloseIcon />
-              </IconButton>
-            </Stack>
-          </DialogTitle>
-          <DialogContent>
-            {item.pictureUrl && <Picture src={item.pictureUrl} alt="" />}
-            <Meta>
-              <ForWhom>
-                Pour {item.ownerFirstName} {item.ownerLastName}
-              </ForWhom>
-              <Destination
-                icon={<FormatListBulletedIcon fontSize="inherit" />}
-                label={item.wishlistTitle}
-                onOpen={openWishlist}
-              />
-              {item.events.map(event => (
-                <EventDestination key={event.id} event={event} onClose={onClose} />
-              ))}
-            </Meta>
-            <PurchaseToggle
-              control={<Checkbox checked={isPurchased(item)} onChange={(_, checked) => onPurchasedChange(checked)} />}
-              label={item.purchasedAt ? `Acheté le ${formatDay(item.purchasedAt)}` : "Je l'ai acheté"}
-            />
-            {item.description && (
-              <>
-                <SectionLabel>Description</SectionLabel>
-                <Typography>{item.description}</Typography>
-              </>
-            )}
-            {item.url && (
-              <ProductLink href={item.url} target="_blank" rel="noopener noreferrer">
-                Voir le produit
-                <OpenInNewIcon fontSize="small" />
-              </ProductLink>
-            )}
-            <SectionLabel>Participants</SectionLabel>
-            <List disablePadding>
-              {item.takers.map((taker, index) => {
-                const showAsAnonymous = hideReservedByEnabled && taker.isAnonymous;
-                const fullName = [taker.firstName, taker.lastName].filter(Boolean).join(' ');
-
-                return (
-                  <ListItem key={taker.userId ?? `anonymous-${taker.takenAt}-${index}`} disableGutters>
-                    <ListItemAvatar>
-                      {showAsAnonymous ? (
-                        <AnonymousReserverAvatar />
-                      ) : (
-                        <Avatar src={taker.pictureUrl ?? undefined}>{taker.firstName?.toUpperCase().charAt(0)}</Avatar>
-                      )}
-                    </ListItemAvatar>
-                    <ListItemText
-                      primary={showAsAnonymous ? ANONYMOUS_RESERVER_LABEL : fullName || 'Utilisateur'}
-                      secondary={takerStatus({ taker, isFirst: index === 0 })}
-                    />
-                  </ListItem>
-                );
-              })}
-            </List>
-            {hasAnonymousTaker ? <AnonymousReservationsHint /> : null}
-          </DialogContent>
+          <h3 className={SECTION_LABEL}>Description</h3>
+          <p className="wrap-anywhere text-muted-foreground text-sm leading-relaxed">{item.description}</p>
         </>
       )}
+      <h3 className={SECTION_LABEL}>Participants</h3>
+      <ul>
+        {item.takers.map((taker, index) => (
+          <TakerRow
+            key={taker.userId ?? `anonymous-${taker.takenAt}-${index}`}
+            taker={taker}
+            showAsAnonymous={hideReservedByEnabled && taker.isAnonymous}
+            detail={takerStatus({ taker, isFirst: index === 0 })}
+          />
+        ))}
+      </ul>
+      {hasAnonymousTaker ? <AnonymousReservationsHint /> : null}
     </Dialog>
   );
 };

@@ -1,104 +1,18 @@
 import type { PushDevice } from './push-device';
 
-import NotificationsOffOutlinedIcon from '@mui/icons-material/NotificationsOffOutlined';
-import { Chip, styled } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
+import { BellOff } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { useState } from 'react';
 import { match } from 'ts-pattern';
 
 import { rejectionMessage, rejectionPattern, useRemovePushDeviceMutation } from '../../gql';
 import { useToast } from '../../hooks/useToast';
-import { brandColors } from '../../theme';
 import { ConfirmButton } from '../common/ConfirmButton';
+import { Badge } from '../ui/badge';
+import { IconBadge } from '../user/IconBadge';
 import { SessionDeviceIcon } from '../user/SessionDeviceIcon';
 import { pushDeviceDetails, pushDeviceName, sortPushDevices } from './push-device';
-
-const Section = styled('section')(({ theme }) => ({
-  marginTop: theme.spacing(2),
-  paddingTop: theme.spacing(2),
-  borderTop: `1px solid ${theme.palette.grey[200]}`,
-}));
-
-const SectionTitle = styled('h3')(({ theme }) => ({
-  margin: 0,
-  fontSize: '0.8rem',
-  fontWeight: 600,
-  letterSpacing: '0.04em',
-  textTransform: 'uppercase',
-  color: theme.palette.text.secondary,
-}));
-
-const Devices = styled('ul')(({ theme }) => ({
-  margin: theme.spacing(1, 0, 0),
-  padding: 0,
-  listStyle: 'none',
-}));
-
-/** Icon, texts, then the action: on the right on desktop, under the texts on phones. */
-const Device = styled('li')(({ theme }) => ({
-  display: 'grid',
-  gridTemplateColumns: '40px minmax(0, 1fr)',
-  alignItems: 'center',
-  columnGap: theme.spacing(1.75),
-  rowGap: theme.spacing(0.5),
-  padding: theme.spacing(1.5, 0),
-  '& + &': {
-    borderTop: `1px solid ${theme.palette.grey[100]}`,
-  },
-  '&:last-of-type': {
-    paddingBottom: 0,
-  },
-  [theme.breakpoints.up('sm')]: {
-    gridTemplateColumns: '40px minmax(0, 1fr) auto',
-  },
-}));
-
-const DeviceIcon = styled('span')(({ theme }) => ({
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  width: 40,
-  height: 40,
-  borderRadius: 12,
-  color: theme.palette.primary.main,
-  backgroundColor: brandColors.mistLight,
-}));
-
-const DeviceTexts = styled('div')({
-  minWidth: 0,
-});
-
-const DeviceName = styled('div')(({ theme }) => ({
-  display: 'flex',
-  flexWrap: 'wrap',
-  alignItems: 'center',
-  gap: theme.spacing(0.75),
-  margin: 0,
-  fontWeight: 600,
-  fontSize: '0.9rem',
-  lineHeight: 1.3,
-  color: theme.palette.text.primary,
-}));
-
-const DeviceMeta = styled('p')(({ theme }) => ({
-  margin: 0,
-  marginTop: theme.spacing(0.25),
-  fontSize: '0.8rem',
-  lineHeight: 1.4,
-  color: theme.palette.text.secondary,
-}));
-
-const DeviceAction = styled('div')(({ theme }) => ({
-  gridColumn: 2,
-  justifySelf: 'start',
-  marginLeft: theme.spacing(-1),
-  [theme.breakpoints.up('sm')]: {
-    gridColumn: 3,
-    justifySelf: 'end',
-    marginLeft: 0,
-  },
-}));
 
 const formatDate = (value: string) => DateTime.fromISO(value).toLocaleString(DateTime.DATE_MED);
 const formatDateTime = (value: string) => DateTime.fromISO(value).toLocaleString(DateTime.DATETIME_MED);
@@ -141,49 +55,53 @@ export const PushDeviceList = ({ devices, currentDeviceId }: PushDeviceListProps
   };
 
   return (
-    <Section aria-labelledby="push-devices-title">
-      <SectionTitle id="push-devices-title">Appareils qui reçoivent les notifications</SectionTitle>
-      <Devices>
+    <section aria-labelledby="push-devices-title" className="mt-4 border-t pt-4">
+      <h3 id="push-devices-title" className="font-medium font-sans text-muted-foreground text-sm">
+        Appareils qui reçoivent les notifications
+      </h3>
+      <ul className="mt-1 divide-y">
         {sortPushDevices(devices, currentDeviceId).map(device => {
           const current = device.id === currentDeviceId;
 
           return (
-            <Device key={device.id}>
-              <DeviceIcon>
-                <SessionDeviceIcon type={device.device.type} fontSize="small" />
-              </DeviceIcon>
-              <DeviceTexts>
-                <DeviceName>
+            <li
+              key={device.id}
+              className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3.5 gap-y-1 py-3 last:pb-0 sm:grid-cols-[auto_minmax(0,1fr)_auto]"
+            >
+              <IconBadge>
+                <SessionDeviceIcon type={device.device.type} />
+              </IconBadge>
+              <div className="min-w-0 text-muted-foreground text-sm leading-snug">
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium text-foreground">
                   {pushDeviceName(device)}
-                  {current ? <Chip size="small" color="primary" label="Cet appareil" /> : null}
-                </DeviceName>
-                <DeviceMeta>{pushDeviceDetails(device)}</DeviceMeta>
-                <DeviceMeta>
+                  {current ? <Badge variant="success">Cet appareil</Badge> : null}
+                </p>
+                <p className="mt-0.5">{pushDeviceDetails(device)}</p>
+                <p className="mt-0.5">
                   Activées le {formatDate(device.createdAt)} · Dernière ouverture {formatDateTime(device.updatedAt)}
-                </DeviceMeta>
-              </DeviceTexts>
+                </p>
+              </div>
               {current ? null : (
-                <DeviceAction>
-                  <ConfirmButton
-                    confirmTitle="Retirer cet appareil ?"
-                    confirmText={`Les notifications n'arriveront plus sur ${pushDeviceName(device)}. Vous pourrez les réactiver depuis cet appareil.`}
-                    confirmButton="Retirer"
-                    onClick={() => void remove(device)}
-                    loading={removingId === device.id}
-                    disabled={Boolean(removingId)}
-                    size="small"
-                    variant="text"
-                    color="error"
-                    startIcon={<NotificationsOffOutlinedIcon fontSize="small" />}
-                  >
-                    Retirer
-                  </ConfirmButton>
-                </DeviceAction>
+                <ConfirmButton
+                  confirmTitle="Retirer cet appareil ?"
+                  confirmText={`Les notifications n'arriveront plus sur ${pushDeviceName(device)}. Vous pourrez les réactiver depuis cet appareil.`}
+                  confirmButton="Retirer"
+                  onClick={() => void remove(device)}
+                  loading={removingId === device.id}
+                  disabled={Boolean(removingId)}
+                  destructive
+                  size="sm"
+                  variant="destructive-ghost"
+                  className="col-start-2 -ml-3 h-10 justify-self-start sm:col-start-3 sm:ml-0"
+                >
+                  <BellOff />
+                  Retirer
+                </ConfirmButton>
               )}
-            </Device>
+            </li>
           );
         })}
-      </Devices>
-    </Section>
+      </ul>
+    </section>
   );
 };

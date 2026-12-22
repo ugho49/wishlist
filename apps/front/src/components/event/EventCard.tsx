@@ -1,94 +1,15 @@
 import type { EventListItem } from './event.types';
 
-import { styled } from '@mui/material';
 import { useNavigate } from '@tanstack/react-router';
-import clsx from 'clsx';
 import { DateTime } from 'luxon';
 
+import { cn } from '../../utils/cn';
+import { getCountdown } from '../../utils/countdown.utils';
 import { Card } from '../common/Card';
+import { Badge } from '../ui/badge';
 import { EventIcon } from './EventIcon';
 
-const EventCardContent = styled(Card)(({ theme }) => ({
-  display: 'flex',
-  flexDirection: 'column',
-  minHeight: '100px',
-  border: `1px solid ${theme.palette.divider}`,
-  padding: 16,
-  '&:hover': {
-    borderColor: theme.palette.primary.main,
-  },
-  '&.disabled': {
-    backgroundColor: theme.palette.grey[50],
-    borderColor: theme.palette.grey[200],
-    color: theme.palette.text.disabled,
-    filter: 'grayscale(100%)',
-    '&:hover': {
-      borderColor: theme.palette.grey[300],
-    },
-    '& .event-title': {
-      color: theme.palette.text.disabled,
-      textDecoration: 'line-through',
-    },
-    '& .event-date': {
-      color: theme.palette.text.disabled,
-    },
-    '& .event-icon': {
-      opacity: 0.4,
-      filter: 'grayscale(100%)',
-    },
-    '& .event-infos': {
-      color: theme.palette.text.disabled,
-      borderTopColor: theme.palette.grey[200],
-    },
-  },
-}));
-
-const EventHeader = styled('div')({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '16px',
-  marginBottom: '12px',
-});
-
-const EventTextContent = styled('div')({
-  display: 'flex',
-  flexDirection: 'column',
-  flex: 1,
-  minWidth: 0,
-});
-
-const EventTitle = styled('div')(({ theme }) => ({
-  color: theme.palette.primary.main,
-  fontFamily: theme.typography.h1.fontFamily,
-  fontWeight: 600,
-  fontSize: '1.125rem',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-  marginBottom: '2px',
-}));
-
-const EventDate = styled('div')(({ theme }) => ({
-  color: theme.palette.text.secondary,
-  fontSize: '0.8rem',
-  fontWeight: 400,
-}));
-
-const EventInfos = styled('div')(({ theme }) => ({
-  display: 'flex',
-  justifyContent: 'space-between',
-  alignItems: 'center',
-  fontSize: '0.8rem',
-  color: theme.palette.text.secondary,
-  fontWeight: 500,
-  marginTop: 'auto',
-  paddingTop: '12px',
-  borderTop: `1px solid ${theme.palette.divider}`,
-}));
-
-const EventInfoItem = styled('div')(({ theme }) => ({
-  color: theme.palette.text.secondary,
-}));
+const COUNTDOWN_VARIANTS = { success: 'success', accent: 'secondary' } as const;
 
 export type EventCardProps = {
   event: EventListItem;
@@ -98,32 +19,48 @@ export const EventCard = ({ event }: EventCardProps) => {
   const numberOfAttendees = event.attendees.length;
   const numberOfWishlists = event.wishlistIds.length;
   const past = DateTime.fromISO(event.eventDate) < DateTime.now().minus({ days: 1 });
+  const countdown = getCountdown(event.eventDate);
   const navigate = useNavigate();
 
   return (
-    <EventCardContent
+    <Card
       onClick={() => navigate({ to: '/events/$eventId', params: { eventId: event.id } })}
-      className={clsx(past && 'disabled', 'animated fadeIn fast')}
+      className={cn('animated fadeIn fast flex h-full flex-col gap-4 p-4 md:p-5', past && 'bg-muted shadow-none')}
       hoverable
     >
-      <EventHeader>
-        <EventIcon icon={event.icon ?? undefined} className="event-icon" />
-        <EventTextContent>
-          <EventTitle className="event-title">{event.title}</EventTitle>
-          <EventDate className="event-date">
+      <div className="flex items-center gap-3">
+        <span
+          className={cn(
+            'flex size-12 shrink-0 items-center justify-center rounded-xl bg-secondary',
+            past && 'opacity-60 grayscale',
+          )}
+        >
+          <EventIcon icon={event.icon ?? undefined} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p
+            className={cn(
+              'truncate font-heading font-semibold text-lg leading-snug',
+              past ? 'text-muted-foreground' : 'text-foreground',
+            )}
+          >
+            {event.title}
+          </p>
+          <p className="text-muted-foreground text-sm">
             {DateTime.fromISO(event.eventDate).toLocaleString(DateTime.DATE_MED)}
-          </EventDate>
-        </EventTextContent>
-      </EventHeader>
+          </p>
+        </div>
+      </div>
 
-      <EventInfos className="event-infos">
-        <EventInfoItem>
-          {numberOfAttendees} {numberOfAttendees > 1 ? 'participants' : 'participant'}
-        </EventInfoItem>
-        <EventInfoItem>
-          {numberOfWishlists} {numberOfWishlists > 1 ? 'listes' : 'liste'}
-        </EventInfoItem>
-      </EventInfos>
-    </EventCardContent>
+      <div className="mt-auto flex items-center justify-between gap-2 text-muted-foreground text-sm">
+        <span>
+          {numberOfAttendees} {numberOfAttendees > 1 ? 'participants' : 'participant'} · {numberOfWishlists}{' '}
+          {numberOfWishlists > 1 ? 'listes' : 'liste'}
+        </span>
+        <Badge variant={countdown.className ? COUNTDOWN_VARIANTS[countdown.className] : 'outline'}>
+          {countdown.label}
+        </Badge>
+      </div>
+    </Card>
   );
 };

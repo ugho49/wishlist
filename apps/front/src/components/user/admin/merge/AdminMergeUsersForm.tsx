@@ -1,17 +1,20 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import type { MergeCandidate, MergeEvent, MergeProfileField, MergeSelection, MergeWishlist } from './merge-selection';
 
-import MergeTypeIcon from '@mui/icons-material/MergeType';
-import { Alert, Avatar, Checkbox, Chip, FormControlLabel, Radio, Switch } from '@mui/material';
-import { styled } from '@mui/material/styles';
+import { Merge } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { useMemo, useState } from 'react';
-import { match } from 'ts-pattern';
+import { match, P } from 'ts-pattern';
 
 import { AdminUserMergeSide } from '../../../../gql';
+import { cn } from '../../../../utils/cn';
 import { ConfirmButton } from '../../../common/ConfirmButton';
 import { getAttendeeRoleLabel } from '../../../event/attendee-role';
 import { EventIcon } from '../../../event/EventIcon';
+import { Alert } from '../../../ui/alert';
+import { Avatar } from '../../../ui/avatar';
+import { Badge } from '../../../ui/badge';
+import { Checkbox, ChoiceLabel, Radio, RadioGroup, Switch } from '../../../ui/choice';
 import { UserAccountProviderChip } from '../UserAccountProviderChip';
 import { getAccountProviderLabel } from '../user-account-provider';
 import {
@@ -37,165 +40,55 @@ const PROFILE_LABELS: Record<MergeProfileField, string> = {
   picture: 'Photo',
 };
 
-const Form = styled('div')(({ theme }) => ({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: theme.spacing(3),
-}));
+const PROFILE_ROW = 'grid grid-cols-2 gap-x-3 px-4 sm:grid-cols-[9rem_minmax(0,1fr)_minmax(0,1fr)]';
 
-const Block = styled('section')(({ theme }) => ({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: theme.spacing(1),
-}));
+type BlockProps = { id: string; title: string; hint?: ReactNode; children: ReactNode };
 
-const BlockTitle = styled('h3')(({ theme }) => ({
-  margin: 0,
-  fontSize: '1rem',
-  fontWeight: 600,
-  color: theme.palette.text.primary,
-}));
-
-const BlockHint = styled('p')(({ theme }) => ({
-  margin: 0,
-  fontSize: '0.8125rem',
-  color: theme.palette.text.secondary,
-}));
-
-const RowList = styled('ul')(({ theme }) => ({
-  listStyle: 'none',
-  margin: 0,
-  padding: 0,
-  border: `1px solid ${theme.palette.grey[200]}`,
-  borderRadius: theme.shape.borderRadius,
-  '& > li + li': {
-    borderTop: `1px solid ${theme.palette.grey[200]}`,
-  },
-}));
-
-const Row = styled('li', { shouldForwardProp: prop => prop !== 'dropped' })<{ dropped?: boolean }>(
-  ({ theme, dropped }) => ({
-    display: 'flex',
-    alignItems: 'center',
-    gap: theme.spacing(1.5),
-    padding: theme.spacing(1, 1.5),
-    opacity: dropped ? 0.6 : 1,
-    [theme.breakpoints.down('sm')]: {
-      flexWrap: 'wrap',
-    },
-  }),
+const Block = ({ id, title, hint, children }: BlockProps) => (
+  <section aria-labelledby={id} className="flex flex-col gap-2">
+    <h3 id={id} className="text-base">
+      {title}
+    </h3>
+    {hint ? <BlockHint>{hint}</BlockHint> : null}
+    {children}
+  </section>
 );
 
-const RowBody = styled('div')({
-  flex: 1,
-  minWidth: 0,
-});
+const BlockHint = ({ children }: { children: ReactNode }) => (
+  <p className="wrap-anywhere text-muted-foreground text-sm">{children}</p>
+);
 
-const RowTitle = styled('p')(({ theme }) => ({
-  margin: 0,
-  fontWeight: 500,
-  fontSize: '0.875rem',
-  color: theme.palette.text.primary,
-  display: 'flex',
-  alignItems: 'center',
-  flexWrap: 'wrap',
-  gap: theme.spacing(0.75),
-}));
+const RowList = ({ children }: { children: ReactNode }) => <ul className="divide-y rounded-2xl border">{children}</ul>;
 
-const RowMeta = styled('p', { shouldForwardProp: prop => prop !== 'tone' })<{
+type RowProps = {
+  checkbox: Omit<ComponentProps<typeof Checkbox>, 'onCheckedChange'>;
+  onChange?: (checked: boolean) => void;
+  dropped?: boolean;
+  title: ReactNode;
+  meta: ReactNode;
   tone?: 'default' | 'warning' | 'error';
-}>(({ theme, tone = 'default' }) => ({
-  margin: 0,
-  marginTop: theme.spacing(0.25),
-  fontSize: '0.75rem',
-  color: match(tone)
-    .with('warning', () => theme.palette.warning.dark)
-    .with('error', () => theme.palette.error.main)
-    .with('default', () => theme.palette.text.secondary)
-    .exhaustive(),
-}));
+};
 
-const ProfileGrid = styled('div')(({ theme }) => ({
-  display: 'grid',
-  gridTemplateColumns: 'minmax(120px, 160px) minmax(0, 1fr) minmax(0, 1fr)',
-  border: `1px solid ${theme.palette.grey[200]}`,
-  borderRadius: theme.shape.borderRadius,
-  '& > *': {
-    padding: theme.spacing(1, 1.5),
-    minWidth: 0,
-    display: 'flex',
-    alignItems: 'center',
-  },
-  '& > *:nth-of-type(n + 4)': {
-    borderTop: `1px solid ${theme.palette.grey[200]}`,
-  },
-  [theme.breakpoints.down('sm')]: {
-    gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)',
-    '& > .profile-label': {
-      gridColumn: '1 / -1',
-      paddingBottom: 0,
-    },
-    '& > *:nth-of-type(n + 4)': {
-      borderTop: 'none',
-    },
-    '& > .profile-label:not(:first-of-type)': {
-      borderTop: `1px solid ${theme.palette.grey[200]}`,
-    },
-  },
-}));
-
-const ProfileHead = styled('div')(({ theme }) => ({
-  fontSize: '0.75rem',
-  fontWeight: 700,
-  textTransform: 'uppercase',
-  letterSpacing: '0.04em',
-  color: theme.palette.text.secondary,
-}));
-
-const ProfileLabel = styled('div')(({ theme }) => ({
-  fontSize: '0.8125rem',
-  fontWeight: 600,
-  color: theme.palette.text.primary,
-}));
-
-const ProfileChoice = styled(FormControlLabel)({
-  minWidth: 0,
-  maxWidth: '100%',
-  marginRight: 0,
-  '& .MuiFormControlLabel-label': {
-    minWidth: 0,
-    overflow: 'hidden',
-  },
-});
-
-const ProfileValue = styled('span')({
-  display: 'block',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-  fontSize: '0.875rem',
-});
-
-const SmallAvatar = styled(Avatar)({
-  width: 32,
-  height: 32,
-});
-
-const SubmitRow = styled('div')(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  flexWrap: 'wrap',
-  gap: theme.spacing(2),
-  paddingTop: theme.spacing(2),
-  borderTop: `1px solid ${theme.palette.grey[200]}`,
-}));
-
-const SubmitSummary = styled('p')(({ theme }) => ({
-  margin: 0,
-  fontSize: '0.8125rem',
-  color: theme.palette.text.secondary,
-}));
+/** The whole row toggles the checkbox. */
+const Row = ({ checkbox, onChange, dropped = false, title, meta, tone = 'default' }: RowProps) => (
+  <li>
+    <ChoiceLabel
+      className={cn('px-4 py-3', dropped && 'opacity-75')}
+      control={<Checkbox {...checkbox} onCheckedChange={checked => onChange?.(checked === true)} />}
+    >
+      <span className="wrap-anywhere flex flex-wrap items-center gap-1.5 font-medium">{title}</span>
+      <span
+        className={cn(
+          'wrap-anywhere mt-0.5 block text-muted-foreground text-xs',
+          tone === 'warning' && 'text-warning',
+          tone === 'error' && 'text-destructive',
+        )}
+      >
+        {meta}
+      </span>
+    </ChoiceLabel>
+  </li>
+);
 
 const formatDate = (iso: string) => DateTime.fromISO(iso).toLocaleString(DateTime.DATE_MED);
 
@@ -228,7 +121,7 @@ export const AdminMergeUsersForm = ({ source, target, merging, onMerge }: AdminM
   const droppedEvents = sourceOnlyEvents.filter(event => !selection.eventIds.includes(event.id));
 
   return (
-    <Form>
+    <div className="flex flex-col gap-8">
       {secretSantaConflicts.length > 0 ? (
         <Alert severity="error">
           Les deux comptes participent au secret santa de{' '}
@@ -237,56 +130,59 @@ export const AdminMergeUsersForm = ({ source, target, merging, onMerge }: AdminM
         </Alert>
       ) : null}
 
-      <Block aria-labelledby="merge-profile">
-        <BlockTitle id="merge-profile">Profil</BlockTitle>
-        <BlockHint>Choisissez la valeur à garder pour chaque champ.</BlockHint>
-        <ProfileGrid>
-          <ProfileHead className="profile-label" />
-          <ProfileHead>Compte conservé</ProfileHead>
-          <ProfileHead>Compte fusionné</ProfileHead>
+      <Block id="merge-profile" title="Profil" hint="Choisissez la valeur à garder pour chaque champ.">
+        <div className="divide-y rounded-2xl border">
+          <div className={cn(PROFILE_ROW, 'py-2.5 font-medium text-muted-foreground text-xs')}>
+            <span className="sm:col-start-2">Compte conservé</span>
+            <span>Compte fusionné</span>
+          </div>
           {MERGE_PROFILE_FIELDS.map(field => {
             const identical = getProfileValue(source.user, field) === getProfileValue(target.user, field);
-            return [
-              <ProfileLabel key={`${field}-label`} className="profile-label">
-                {PROFILE_LABELS[field]}
-              </ProfileLabel>,
-              ...[AdminUserMergeSide.Target, AdminUserMergeSide.Source].map(side => (
-                <div key={`${field}-${side}`}>
-                  <ProfileChoice
-                    disabled={identical || merging}
-                    checked={selection.profile[field] === side}
-                    onChange={() => setSelection(prev => ({ ...prev, profile: { ...prev.profile, [field]: side } }))}
+            return (
+              <RadioGroup
+                key={field}
+                aria-label={PROFILE_LABELS[field]}
+                className={cn(PROFILE_ROW, 'items-center py-1.5')}
+                disabled={identical || merging}
+                value={selection.profile[field]}
+                onValueChange={side =>
+                  setSelection(prev => ({
+                    ...prev,
+                    profile: { ...prev.profile, [field]: side as AdminUserMergeSide },
+                  }))
+                }
+              >
+                <span className="font-medium text-sm max-sm:col-span-2 max-sm:pt-1.5">{PROFILE_LABELS[field]}</span>
+                {[AdminUserMergeSide.Target, AdminUserMergeSide.Source].map(side => (
+                  <ChoiceLabel
+                    key={side}
+                    className="min-w-0"
                     control={
                       <Radio
-                        size="small"
-                        name={`merge-${field}`}
-                        slotProps={{
-                          input: {
-                            'aria-label': `${PROFILE_LABELS[field]} du compte ${side === AdminUserMergeSide.Source ? 'fusionné' : 'conservé'}`,
-                          },
-                        }}
+                        value={side}
+                        aria-label={`${PROFILE_LABELS[field]} du compte ${side === AdminUserMergeSide.Source ? 'fusionné' : 'conservé'}`}
                       />
                     }
-                    label={
-                      <ProfileFieldValue
-                        field={field}
-                        candidate={side === AdminUserMergeSide.Source ? source : target}
-                      />
-                    }
-                  />
-                </div>
-              )),
-            ];
+                  >
+                    <ProfileFieldValue field={field} candidate={side === AdminUserMergeSide.Source ? source : target} />
+                  </ChoiceLabel>
+                ))}
+              </RadioGroup>
+            );
           })}
-        </ProfileGrid>
+        </div>
       </Block>
 
-      <Block aria-labelledby="merge-accounts">
-        <BlockTitle id="merge-accounts">Connexions</BlockTitle>
-        <BlockHint>
-          Les connexions cochées passent sur le compte conservé. La connexion par mot de passe se fera avec l'email
-          retenu ({keptEmail}).
-        </BlockHint>
+      <Block
+        id="merge-accounts"
+        title="Connexions"
+        hint={
+          <>
+            Les connexions cochées passent sur le compte conservé. La connexion par mot de passe se fera avec l'email
+            retenu ({keptEmail}).
+          </>
+        }
+      >
         {source.user.accounts.length === 0 ? (
           <BlockHint>Le compte fusionné n'a aucune connexion.</BlockHint>
         ) : (
@@ -295,42 +191,53 @@ export const AdminMergeUsersForm = ({ source, target, merging, onMerge }: AdminM
               const selected = selection.accountIds.includes(account.id);
               const targetAccount = target.user.accounts.find(a => a.provider === account.provider);
               const providerLabel = getAccountProviderLabel(account.provider);
+              const status = match({ selected, targetAccount })
+                .with(
+                  { selected: true, targetAccount: P.nonNullable },
+                  ({ targetAccount: replaced }) =>
+                    `Remplace la connexion ${providerLabel} du compte conservé (${replaced.email})`,
+                )
+                .with(
+                  { targetAccount: P.nonNullable },
+                  ({ targetAccount: kept }) => `Le compte conservé garde sa connexion ${providerLabel} (${kept.email})`,
+                )
+                .with({ selected: true }, () => 'Ajoutée au compte conservé')
+                .otherwise(() => 'Supprimée avec le compte fusionné');
               return (
-                <Row key={account.id} dropped={!selected}>
-                  <Checkbox
-                    checked={selected}
-                    disabled={merging}
-                    onChange={(_, checked) => setSelection(prev => setAccountSelected(prev, account.id, checked))}
-                    slotProps={{ input: { 'aria-label': `Garder la connexion ${providerLabel} ${account.email}` } }}
-                  />
-                  <RowBody>
-                    <RowTitle>
+                <Row
+                  key={account.id}
+                  dropped={!selected}
+                  checkbox={{
+                    checked: selected,
+                    disabled: merging,
+                    'aria-label': `Garder la connexion ${providerLabel} ${account.email}`,
+                  }}
+                  onChange={checked => setSelection(prev => setAccountSelected(prev, account.id, checked))}
+                  title={
+                    <>
                       <UserAccountProviderChip provider={account.provider} />
                       {account.email}
-                    </RowTitle>
-                    {targetAccount ? (
-                      <RowMeta tone={selected ? 'warning' : 'default'}>
-                        {selected
-                          ? `Remplace la connexion ${providerLabel} du compte conservé (${targetAccount.email})`
-                          : `Le compte conservé garde sa connexion ${providerLabel} (${targetAccount.email})`}
-                      </RowMeta>
-                    ) : (
-                      <RowMeta>{selected ? 'Ajoutée au compte conservé' : 'Supprimée avec le compte fusionné'}</RowMeta>
-                    )}
-                  </RowBody>
-                </Row>
+                    </>
+                  }
+                  meta={status}
+                  tone={selected && targetAccount ? 'warning' : 'default'}
+                />
               );
             })}
           </RowList>
         )}
       </Block>
 
-      <Block aria-labelledby="merge-events">
-        <BlockTitle id="merge-events">Évènements</BlockTitle>
-        <BlockHint>
-          Les évènements en commun sont toujours fusionnés (le rôle le plus élevé est gardé). Le compte conservé
-          participe déjà à {pluralize(target.events.length, 'évènement')}.
-        </BlockHint>
+      <Block
+        id="merge-events"
+        title="Évènements"
+        hint={
+          <>
+            Les évènements en commun sont toujours fusionnés (le rôle le plus élevé est gardé). Le compte conservé
+            participe déjà à {pluralize(target.events.length, 'évènement')}.
+          </>
+        }
+      >
         {source.events.length === 0 ? (
           <BlockHint>Le compte fusionné ne participe à aucun évènement.</BlockHint>
         ) : (
@@ -353,9 +260,11 @@ export const AdminMergeUsersForm = ({ source, target, merging, onMerge }: AdminM
         )}
       </Block>
 
-      <Block aria-labelledby="merge-wishlists">
-        <BlockTitle id="merge-wishlists">Listes</BlockTitle>
-        <BlockHint>Une liste non cochée est supprimée avec ses idées (ou perd sa co-gestion).</BlockHint>
+      <Block
+        id="merge-wishlists"
+        title="Listes"
+        hint="Une liste non cochée est supprimée avec ses idées (ou perd sa co-gestion)."
+      >
         {source.wishlists.length === 0 ? (
           <BlockHint>Le compte fusionné n'a aucune liste.</BlockHint>
         ) : (
@@ -377,37 +286,34 @@ export const AdminMergeUsersForm = ({ source, target, merging, onMerge }: AdminM
         )}
       </Block>
 
-      <Block aria-labelledby="merge-reservations">
-        <BlockTitle id="merge-reservations">Réservations</BlockTitle>
-        <FormControlLabel
-          disabled={source.reservedItemCount === 0 || merging}
+      <Block id="merge-reservations" title="Réservations">
+        <ChoiceLabel
           control={
             <Switch
+              disabled={source.reservedItemCount === 0 || merging}
               checked={selection.transferReservations}
-              onChange={(_, checked) => setSelection(prev => ({ ...prev, transferReservations: checked }))}
+              onCheckedChange={checked => setSelection(prev => ({ ...prev, transferReservations: checked }))}
             />
           }
-          label={
-            source.reservedItemCount === 0
-              ? "Le compte fusionné n'a réservé aucune idée"
-              : `Transférer ${pluralize(source.reservedItemCount, 'idée réservée', 'idées réservées')}`
-          }
-        />
+        >
+          {source.reservedItemCount === 0
+            ? "Le compte fusionné n'a réservé aucune idée"
+            : `Transférer ${pluralize(source.reservedItemCount, 'idée réservée', 'idées réservées')}`}
+        </ChoiceLabel>
         {source.reservedItemCount > 0 ? (
           <BlockHint>Une idée réservée par les deux comptes reste réservée une seule fois.</BlockHint>
         ) : null}
       </Block>
 
-      <SubmitRow>
-        <SubmitSummary>
+      <div className="flex flex-col gap-4 border-t pt-5 md:flex-row md:items-center md:justify-between">
+        <p className="wrap-anywhere text-muted-foreground text-sm">
           {sourceName} ({source.user.email}) sera supprimé.
           {droppedEvents.length > 0 ? ` Retiré de ${pluralize(droppedEvents.length, 'évènement')}.` : ''}
           {droppedWishlists.length > 0 ? ` ${pluralize(droppedWishlists.length, 'liste')} non transférée(s).` : ''}
-        </SubmitSummary>
+        </p>
         <ConfirmButton
-          variant="contained"
-          color="error"
-          startIcon={<MergeTypeIcon />}
+          variant="destructive"
+          destructive
           loading={merging}
           disabled={merging || secretSantaConflicts.length > 0}
           confirmTitle="Fusionner les comptes"
@@ -415,38 +321,37 @@ export const AdminMergeUsersForm = ({ source, target, merging, onMerge }: AdminM
           confirmButton="Fusionner"
           onClick={() => onMerge(selection)}
         >
-          Fusionner
+          <Merge /> Fusionner
         </ConfirmButton>
-      </SubmitRow>
-    </Form>
+      </div>
+    </div>
   );
 };
 
 const ProfileFieldValue = ({ field, candidate }: { field: MergeProfileField; candidate: MergeCandidate }) => {
   const value = getProfileValue(candidate.user, field);
+  if (field === 'picture' && value) return <Avatar src={value} className="size-8" />;
 
-  return match(field)
-    .with('picture', () =>
-      value ? (
-        <SmallAvatar src={value} alt="" />
-      ) : (
-        <ProfileValue>
-          <i>Aucune</i>
-        </ProfileValue>
-      ),
-    )
-    .with('birthday', () => <ProfileValue>{value ? formatDate(value) : <i>Non renseignée</i>}</ProfileValue>)
-    .otherwise(() => <ProfileValue title={value ?? undefined}>{value}</ProfileValue>);
+  const text = match(field)
+    .with('picture', () => <i>Aucune</i>)
+    .with('birthday', () => (value ? formatDate(value) : <i>Non renseignée</i>))
+    .otherwise(() => value);
+
+  return (
+    <span className="block truncate" title={value ?? undefined}>
+      {text}
+    </span>
+  );
 };
 
 const EventTitle = ({ event, children }: { event: MergeEvent; children?: ReactNode }) => (
-  <RowTitle>
+  <>
     <EventIcon icon={event.icon ?? undefined} size="small" />
     {event.title}
-    <Chip size="small" variant="outlined" label={getAttendeeRoleLabel(event.role)} />
-    {event.inSecretSanta ? <Chip size="small" color="secondary" variant="outlined" label="Secret santa" /> : null}
+    <Badge variant="outline">{getAttendeeRoleLabel(event.role)}</Badge>
+    {event.inSecretSanta ? <Badge variant="secondary">Secret santa</Badge> : null}
     {children}
-  </RowTitle>
+  </>
 );
 
 const SharedEventRow = ({ event, targetEvent }: { event: MergeEvent; targetEvent?: MergeEvent }) => {
@@ -454,19 +359,20 @@ const SharedEventRow = ({ event, targetEvent }: { event: MergeEvent; targetEvent
   const finalRole = targetEvent ? highestRole(event.role, targetEvent.role) : event.role;
 
   return (
-    <Row>
-      <Checkbox checked disabled slotProps={{ input: { 'aria-label': `Évènement en commun ${event.title}` } }} />
-      <RowBody>
+    <Row
+      checkbox={{ checked: true, disabled: true, 'aria-label': `Évènement en commun ${event.title}` }}
+      title={
         <EventTitle event={event}>
-          <Chip size="small" color="info" label="En commun" />
+          <Badge variant="info">En commun</Badge>
         </EventTitle>
-        <RowMeta tone={conflict ? 'error' : 'default'}>
-          {conflict
-            ? 'Les deux comptes participent au secret santa : fusion impossible'
-            : `${formatDate(event.eventDate)} · rôle final : ${getAttendeeRoleLabel(finalRole)}`}
-        </RowMeta>
-      </RowBody>
-    </Row>
+      }
+      meta={
+        conflict
+          ? 'Les deux comptes participent au secret santa : fusion impossible'
+          : `${formatDate(event.eventDate)} · rôle final : ${getAttendeeRoleLabel(finalRole)}`
+      }
+      tone={conflict ? 'error' : 'default'}
+    />
   );
 };
 
@@ -483,22 +389,23 @@ const SourceEventRow = ({
   disabled: boolean;
   onChange: (checked: boolean) => void;
 }) => (
-  <Row dropped={!selected}>
-    <Checkbox
-      checked={selected}
-      disabled={disabled || (selected && lockReason !== undefined)}
-      onChange={(_, checked) => onChange(checked)}
-      slotProps={{ input: { 'aria-label': `Transférer l'évènement ${event.title}` } }}
-    />
-    <RowBody>
-      <EventTitle event={event} />
-      <RowMeta>
+  <Row
+    dropped={!selected}
+    checkbox={{
+      checked: selected,
+      disabled: disabled || (selected && lockReason !== undefined),
+      'aria-label': `Transférer l'évènement ${event.title}`,
+    }}
+    onChange={onChange}
+    title={<EventTitle event={event} />}
+    meta={
+      <>
         {formatDate(event.eventDate)}
         {selected && lockReason ? ` · obligatoire : ${lockReason.toLowerCase()}` : ''}
         {selected ? '' : ' · le compte fusionné en sera retiré'}
-      </RowMeta>
-    </RowBody>
-  </Row>
+      </>
+    }
+  />
 );
 
 const WishlistRow = ({
@@ -525,24 +432,23 @@ const WishlistRow = ({
     .otherwise(() => `Supprimée avec ses ${pluralize(wishlist.itemCount, 'idée')}`);
 
   return (
-    <Row dropped={!selected && !ownedByTarget}>
-      <Checkbox
-        checked={selected || ownedByTarget}
-        disabled={disabled || ownedByTarget}
-        onChange={(_, checked) => onChange(checked)}
-        slotProps={{ input: { 'aria-label': `Transférer la liste ${wishlist.title}` } }}
-      />
-      <RowBody>
-        <RowTitle>
+    <Row
+      dropped={!selected && !ownedByTarget}
+      checkbox={{
+        checked: selected || ownedByTarget,
+        disabled: disabled || ownedByTarget,
+        'aria-label': `Transférer la liste ${wishlist.title}`,
+      }}
+      onChange={onChange}
+      title={
+        <>
           {wishlist.title}
-          <Chip size="small" variant="outlined" label={pluralize(wishlist.itemCount, 'idée')} />
-          {wishlist.isCoOwner ? <Chip size="small" variant="outlined" label="Co-gestion" /> : null}
-        </RowTitle>
-        <RowMeta tone={!selected && !ownedByTarget && !wishlist.isCoOwner ? 'warning' : 'default'}>
-          {status}
-          {events.length > 0 ? ` · ${events.join(', ')}` : ''}
-        </RowMeta>
-      </RowBody>
-    </Row>
+          <Badge variant="outline">{pluralize(wishlist.itemCount, 'idée')}</Badge>
+          {wishlist.isCoOwner ? <Badge variant="outline">Co-gestion</Badge> : null}
+        </>
+      }
+      meta={events.length > 0 ? `${status} · ${events.join(', ')}` : status}
+      tone={!selected && !ownedByTarget && !wishlist.isCoOwner ? 'warning' : 'default'}
+    />
   );
 };

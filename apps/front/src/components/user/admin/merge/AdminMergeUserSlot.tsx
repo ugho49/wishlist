@@ -1,77 +1,16 @@
 import type { UserId } from '@wishlist/common';
 
-import { Avatar, Button, Chip, Skeleton } from '@mui/material';
-import { styled } from '@mui/material/styles';
 import { DateTime } from 'luxon';
 
 import { UserAuthorities, useAdminUserDetailQuery } from '../../../../gql';
+import { cn } from '../../../../utils/cn';
+import { Avatar } from '../../../ui/avatar';
+import { Badge } from '../../../ui/badge';
+import { Button } from '../../../ui/button';
+import { Skeleton } from '../../../ui/feedback';
 import { AdminUserPicker } from '../AdminUserPicker';
 
-const SlotRoot = styled('section', { shouldForwardProp: prop => prop !== 'tone' })<{ tone: 'keep' | 'drop' }>(
-  ({ theme, tone }) => ({
-    flex: 1,
-    minWidth: 0,
-    display: 'flex',
-    flexDirection: 'column',
-    gap: theme.spacing(1.5),
-    padding: theme.spacing(2),
-    borderRadius: theme.shape.borderRadius,
-    border: `1px solid ${tone === 'keep' ? theme.palette.primary.light : theme.palette.error.light}`,
-    backgroundColor: tone === 'keep' ? theme.palette.grey[50] : theme.palette.background.paper,
-  }),
-);
-
-const SlotTitle = styled('h2')(({ theme }) => ({
-  margin: 0,
-  fontSize: '0.75rem',
-  fontWeight: 700,
-  letterSpacing: '0.04em',
-  textTransform: 'uppercase',
-  color: theme.palette.text.secondary,
-}));
-
-const SlotHint = styled('p')(({ theme }) => ({
-  margin: 0,
-  marginTop: theme.spacing(-1),
-  fontSize: '0.75rem',
-  color: theme.palette.text.secondary,
-}));
-
-const Identity = styled('div')(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(1.5),
-  minWidth: 0,
-}));
-
-const IdentityText = styled('div')({
-  minWidth: 0,
-  flex: 1,
-});
-
-const IdentityName = styled('p')(({ theme }) => ({
-  margin: 0,
-  fontWeight: 600,
-  color: theme.palette.text.primary,
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-}));
-
-const IdentityMeta = styled('p')(({ theme }) => ({
-  margin: 0,
-  fontSize: '0.8125rem',
-  color: theme.palette.text.secondary,
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-}));
-
-const ChipsRow = styled('div')(({ theme }) => ({
-  display: 'flex',
-  flexWrap: 'wrap',
-  gap: theme.spacing(0.5),
-}));
+const META_CLASSES = 'truncate text-muted-foreground text-xs';
 
 type AdminMergeUserSlotProps = {
   title: string;
@@ -92,9 +31,17 @@ export const AdminMergeUserSlot = ({
   disabled,
   onChange,
 }: AdminMergeUserSlotProps) => (
-  <SlotRoot tone={tone} aria-label={title}>
-    <SlotTitle>{title}</SlotTitle>
-    <SlotHint>{hint}</SlotHint>
+  <section
+    aria-label={title}
+    className={cn(
+      'flex min-w-0 flex-1 flex-col gap-3 rounded-2xl border p-4',
+      tone === 'keep' ? 'border-primary/40 bg-primary/5' : 'border-destructive/40',
+    )}
+  >
+    <div>
+      <h2 className="text-base">{title}</h2>
+      <p className="mt-0.5 text-muted-foreground text-xs">{hint}</p>
+    </div>
     {userId ? (
       <SelectedUser userId={userId} disabled={disabled} onClear={() => onChange(undefined)} />
     ) : (
@@ -104,7 +51,7 @@ export const AdminMergeUserSlot = ({
         onSelect={user => onChange(user.id)}
       />
     )}
-  </SlotRoot>
+  </section>
 );
 
 const SelectedUser = ({ userId, disabled, onClear }: { userId: UserId; disabled?: boolean; onClear: () => void }) => {
@@ -112,14 +59,14 @@ const SelectedUser = ({ userId, disabled, onClear }: { userId: UserId; disabled?
   const user = data?.__typename === 'UserFull' ? data : undefined;
 
   if (isLoading) {
-    return <Skeleton variant="rounded" height={56} />;
+    return <Skeleton className="h-14 w-full" />;
   }
 
   if (!user) {
     return (
       <>
-        <IdentityMeta>Utilisateur introuvable</IdentityMeta>
-        <Button size="small" variant="outlined" onClick={onClear}>
+        <p className="text-muted-foreground text-sm">Utilisateur introuvable</p>
+        <Button variant="outline" onClick={onClear}>
           Choisir un autre compte
         </Button>
       </>
@@ -131,27 +78,25 @@ const SelectedUser = ({ userId, disabled, onClear }: { userId: UserId; disabled?
 
   return (
     <>
-      <Identity>
-        <Avatar src={user.pictureUrl ?? undefined}>{user.firstName.substring(0, 1).toUpperCase()}</Avatar>
-        <IdentityText>
-          <IdentityName>
+      <div className="flex min-w-0 items-center gap-3">
+        <Avatar src={user.pictureUrl}>{user.firstName.substring(0, 1).toUpperCase()}</Avatar>
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-medium text-sm">
             {user.firstName} {user.lastName}
-          </IdentityName>
-          <IdentityMeta>{user.email}</IdentityMeta>
-          <IdentityMeta>Inscrit le {DateTime.fromISO(user.createdAt).toLocaleString(DateTime.DATE_MED)}</IdentityMeta>
-        </IdentityText>
-        <Button size="small" onClick={onClear} disabled={disabled}>
+          </p>
+          <p className={META_CLASSES}>{user.email}</p>
+          <p className={META_CLASSES}>
+            Inscrit le {DateTime.fromISO(user.createdAt).toLocaleString(DateTime.DATE_MED)}
+          </p>
+        </div>
+        <Button variant="ghost" size="sm" className="max-md:h-10" onClick={onClear} disabled={disabled}>
           Changer
         </Button>
-      </Identity>
-      <ChipsRow>
-        <Chip
-          size="small"
-          color={user.isEnabled ? 'success' : 'default'}
-          label={user.isEnabled ? 'Actif' : 'Désactivé'}
-        />
-        {isAdmin ? <Chip size="small" color="primary" label="Admin" /> : null}
-      </ChipsRow>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        <Badge variant={user.isEnabled ? 'success' : 'neutral'}>{user.isEnabled ? 'Actif' : 'Désactivé'}</Badge>
+        {isAdmin ? <Badge variant="primary">Admin</Badge> : null}
+      </div>
     </>
   );
 };

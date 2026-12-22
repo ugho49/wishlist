@@ -1,15 +1,7 @@
-import CheckroomIcon from '@mui/icons-material/Checkroom';
-import { Alert, AlertTitle, alertClasses, styled, Typography } from '@mui/material';
+import { Shirt } from 'lucide-react';
 
 import { getClothingSizeHintKind } from '../../utils/clothing.utils';
-
-const ClothingSizeAlert = styled(Alert)(({ theme }) => ({
-  border: `2px solid ${theme.palette.warning.main}`,
-  [`& .${alertClasses.icon}`]: {
-    fontSize: '2rem',
-    alignItems: 'center',
-  },
-}));
+import { Alert } from '../ui/alert';
 
 const HINT_COPY = {
   shoe: {
@@ -36,16 +28,14 @@ export function ClothingSizeHint({ title, description }: ClothingSizeHintProps) 
   const copy = HINT_COPY[kind];
 
   return (
-    <ClothingSizeAlert
+    <Alert
       severity="warning"
-      icon={<CheckroomIcon fontSize="inherit" />}
-      className="animated zoomIn faster"
+      icon={<Shirt aria-hidden />}
+      title={copy.title}
+      className="fade-in-0 zoom-in-95 animate-in duration-200"
     >
-      <AlertTitle>{copy.title}</AlertTitle>
-      <Typography variant="body2">
-        Ce souhait a très peu de chances d'être pris si {copy.measurement} n'est pas renseignée dans le champ{' '}
-        <strong>Détails</strong>. Ajoutez par exemple « {copy.example} ».
-      </Typography>
-    </ClothingSizeAlert>
+      Ce souhait a très peu de chances d'être pris si {copy.measurement} n'est pas renseignée dans le champ{' '}
+      <strong>Détails</strong>. Ajoutez par exemple « {copy.example} ».
+    </Alert>
   );
 }

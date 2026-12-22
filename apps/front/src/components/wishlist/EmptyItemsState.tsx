@@ -1,9 +1,7 @@
-import type { SxProps, Theme } from '@mui/material';
-
-import AddIcon from '@mui/icons-material/Add';
-import { Button } from '@mui/material';
+import { Plus } from 'lucide-react';
 
 import { EmptyState } from '../common/EmptyState';
+import { Button } from '../ui/button';
 import { ImportItemsButton } from './ImportItemsButton';
 
 export type EmptyItemsStateProps = {
@@ -11,7 +9,7 @@ export type EmptyItemsStateProps = {
   isOwner: boolean;
   hasImportableItems: boolean;
   onImportItems: () => void;
-  sx?: SxProps<Theme>;
+  className?: string;
 };
 
 const subtitleFor = (isOwner: boolean, hasImportableItems: boolean) => {
@@ -25,22 +23,22 @@ export const EmptyItemsState = ({
   isOwner,
   hasImportableItems,
   onImportItems,
-  sx = { marginTop: { xs: 0, md: 5 } },
+  className = 'md:mt-10',
 }: EmptyItemsStateProps) => (
   <EmptyState
     genieVariant="wishlist"
-    sx={sx}
+    className={className}
     title="Aucun souhait pour le moment"
     subtitle={subtitleFor(isOwner, hasImportableItems)}
     actions={
       <>
         {isOwner && hasImportableItems ? (
-          <ImportItemsButton onClick={onImportItems} size="large">
+          <ImportItemsButton onClick={onImportItems} size="lg">
             Importer d'anciens souhaits
           </ImportItemsButton>
         ) : null}
-        <Button variant="contained" size="large" onClick={onAddItem} startIcon={<AddIcon />}>
-          {isOwner ? 'Ajouter un souhait' : 'Suggérer un souhait'}
+        <Button size="lg" onClick={onAddItem}>
+          <Plus /> {isOwner ? 'Ajouter un souhait' : 'Suggérer un souhait'}
         </Button>
       </>
     }

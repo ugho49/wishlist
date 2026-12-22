@@ -1,11 +1,8 @@
 import type { SearchUsersSelectQuery } from '../../gql';
 
-import PersonIcon from '@mui/icons-material/Person';
-import { Autocomplete, Avatar, Stack, TextField } from '@mui/material';
-import { blue, grey, orange } from '@mui/material/colors';
-import { styled } from '@mui/material/styles';
 import { isValidEmail } from '@wishlist/common';
 import { uniqBy } from 'lodash';
+import { Mail } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 import {
@@ -14,6 +11,8 @@ import {
   useUserByEmailQuery,
   useUserClosestFriendsQuery,
 } from '../../gql';
+import { Avatar } from '../ui/avatar';
+import { Combobox } from '../ui/combobox';
 
 type MiniUser = Extract<SearchUsersSelectQuery['searchUsers'], { __typename: 'SearchUsersOutput' }>['users'][number];
 
@@ -31,38 +30,6 @@ const GROUP_LABELS: Record<UserOptionType['group'] | 'invite', string> = {
   email: 'Compte trouvé par email',
   invite: 'Invitation par email',
 };
-
-const GroupHeader = styled('div')(({ theme }) => ({
-  position: 'sticky',
-  top: '-8px',
-  padding: '8px 16px',
-  backgroundColor: grey[100],
-  color: grey[700],
-  fontSize: '0.875rem',
-  fontWeight: 500,
-  borderBottom: `1px solid ${grey[200]}`,
-  zIndex: 10,
-  ...theme.applyStyles('dark', {
-    backgroundColor: grey[800],
-    color: grey[300],
-    borderBottom: `1px solid ${grey[700]}`,
-  }),
-}));
-
-const GroupItems = styled('ul')({
-  padding: 0,
-  '& li': {
-    position: 'relative',
-    zIndex: 1,
-    '&[aria-selected="true"]': {
-      zIndex: 5,
-      backgroundColor: 'rgba(25, 118, 210, 0.08) !important',
-    },
-    '&:hover': {
-      zIndex: 5,
-    },
-  },
-});
 
 const normalize = (value: string) => value.trim().toLowerCase();
 
@@ -189,90 +156,48 @@ export const SearchUserSelect = ({
   })();
 
   return (
-    <Autocomplete<OptionType>
-      fullWidth
-      clearOnBlur={false}
-      blurOnSelect={false}
-      disableCloseOnSelect={true}
-      value={null}
-      inputValue={inputValue}
-      onInputChange={(_, newInputValue, reason) => {
-        // MUI resets the input to the selected label on selection: we clear it in onChange instead
-        if (reason !== 'reset') setInputValue(newInputValue);
-      }}
-      loadingText="Chargement..."
-      noOptionsText={noOptionsText}
+    <Combobox<OptionType>
+      label={label}
+      placeholder="Rechercher un participant ..."
+      helperText={helperText}
+      error={rateLimited}
       disabled={disabled}
       options={options}
       loading={loading}
-      filterOptions={values => values}
-      onChange={(_, value) => {
-        if (value) {
-          onChange(value);
-          setInputValue('');
-        }
+      emptyText={noOptionsText}
+      keepOpenOnSelect
+      inputValue={inputValue}
+      onInputChange={setInputValue}
+      onSelect={option => {
+        onChange(option);
+        setInputValue('');
       }}
       groupBy={option => (typeof option === 'string' ? GROUP_LABELS.invite : GROUP_LABELS[option.group])}
-      renderGroup={params => (
-        <li key={params.key}>
-          <GroupHeader>{params.group}</GroupHeader>
-          <GroupItems>{params.children}</GroupItems>
-        </li>
-      )}
+      getOptionKey={option => (typeof option === 'string' ? option : option.id)}
       getOptionDisabled={option => excludedEmails.includes(typeof option === 'string' ? option : option.email)}
-      getOptionLabel={option =>
-        typeof option === 'string'
-          ? `Inviter le participant par son email: ${option}`
-          : `${option.firstName} ${option.lastName} (${option.email})`
-      }
-      isOptionEqualToValue={(option, value) =>
-        typeof option === 'string' || typeof value === 'string' ? option === value : option.id === value.id
-      }
-      renderOption={({ key, ...props }, option) => (
-        <li key={key} {...props}>
-          <Stack
-            direction="row"
-            sx={{
-              gap: 1,
-              alignItems: 'center',
-            }}
-          >
-            <Avatar
-              sx={{
-                width: '30px',
-                height: '30px',
-                bgcolor: typeof option === 'string' ? orange[100] : blue[100],
-                color: typeof option === 'string' ? orange[600] : blue[600],
-              }}
-              src={typeof option === 'string' ? undefined : (option.pictureUrl ?? undefined)}
-            >
-              <PersonIcon />
+      renderOption={option =>
+        typeof option === 'string' ? (
+          <>
+            <Avatar className="size-9 bg-gold-soft text-gold-foreground">
+              <Mail aria-hidden />
             </Avatar>
-            {typeof option === 'string' ? (
-              <>
-                <span>Inviter le participant par son email:</span>
-                <b>{option}</b>
-              </>
-            ) : (
-              <>
-                <b>
-                  {option.firstName} {option.lastName}
-                </b>
-                <span>({option.email})</span>
-              </>
-            )}
-          </Stack>
-        </li>
-      )}
-      renderInput={params => (
-        <TextField
-          {...params}
-          label={label}
-          placeholder="Rechercher un participant ..."
-          helperText={helperText}
-          error={rateLimited}
-        />
-      )}
+            <span className="min-w-0">
+              <span className="block text-muted-foreground text-xs">Inviter le participant par son email:</span>
+              <span className="block truncate font-medium">{option}</span>
+            </span>
+          </>
+        ) : (
+          <>
+            <Avatar src={option.pictureUrl} className="size-9" />
+            <span className="min-w-0">
+              <span className="block truncate font-medium">
+                {option.firstName} {option.lastName}
+              </span>
+              <span className="block truncate text-muted-foreground text-xs">{option.email}</span>
+            </span>
+          </>
+        )
+      }
     />
   );
 };

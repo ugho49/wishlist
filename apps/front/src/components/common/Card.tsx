@@ -1,61 +1,31 @@
-import type { BoxProps } from '@mui/material';
-import type { PropsWithChildren } from 'react';
+import type { ComponentProps, KeyboardEvent, MouseEvent } from 'react';
 
-import { Box, styled } from '@mui/material';
-import clsx from 'clsx';
+import { cn } from '../../utils/cn';
 
-export type CardProps = BoxProps & {
+export type CardProps = ComponentProps<'div'> & {
+  /** The whole card is a button: lifts on hover, reacts to Enter and Space. */
   hoverable?: boolean;
 };
 
-const BoxStyled = styled(Box)(({ theme }) => ({
-  width: '100%',
-  backgroundColor: 'white',
-  borderRadius: 16,
-  boxShadow: '0 5px 10px -3px rgba(0, 0, 0, 0.1),0 2px 4px -2px rgba(0, 0, 0, 0.05)',
-  padding: 24,
-  transition: 'all 0.3s ease',
-  '&.hoverable:hover': {
-    cursor: 'pointer',
-    transform: 'translateY(-2px)',
-    boxShadow: '0 8px 25px -3px rgba(0, 0, 0, 0.15), 0 4px 6px -2px rgba(0, 0, 0, 0.08)',
-  },
-  '&.hoverable:focus': {
-    outline: `2px solid ${theme.palette.primary.main}`,
-    outlineOffset: '2px',
-  },
-  '&.hoverable:focus:not(:focus-visible)': {
-    outline: 'none',
-  },
-}));
-
-export const Card = ({ children, hoverable = false, className, onClick, ...props }: PropsWithChildren<CardProps>) => {
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      if (onClick) {
-        const mouseEvent = new MouseEvent('click', {
-          bubbles: true,
-          cancelable: true,
-          view: window,
-        });
-        Object.defineProperty(mouseEvent, 'target', { value: e.currentTarget, enumerable: true });
-        onClick(mouseEvent as unknown as React.MouseEvent<HTMLDivElement>);
-      }
-    }
+export const Card = ({ hoverable = false, className, onClick, ...props }: CardProps) => {
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return;
+    event.preventDefault();
+    onClick?.(event as unknown as MouseEvent<HTMLDivElement>);
   };
 
   return (
-    <BoxStyled
-      className={clsx(hoverable && 'hoverable', className)}
-      tabIndex={hoverable ? 0 : undefined}
-      role={hoverable ? 'button' : undefined}
-      aria-pressed={hoverable ? false : undefined}
+    // biome-ignore lint/a11y/noStaticElementInteractions: a hoverable card gets role="button" and the keyboard handler
+    <div
+      className={cn(
+        'w-full rounded-2xl border bg-card p-4 text-card-foreground shadow-soft md:p-6',
+        hoverable &&
+          'cursor-pointer transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lifted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+        className,
+      )}
       onClick={onClick}
-      onKeyDown={hoverable ? handleKeyDown : undefined}
+      {...(hoverable ? { role: 'button', tabIndex: 0, onKeyDown: handleKeyDown } : {})}
       {...props}
-    >
-      {children}
-    </BoxStyled>
+    />
   );
 };

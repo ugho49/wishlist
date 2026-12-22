@@ -1,40 +1,11 @@
-import { AppBar, Box, styled, Toolbar } from '@mui/material';
-import { useNavigate } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 
 import { Logo } from './Logo';
 
-const AppBarStyled = styled(AppBar)(({ theme }) => ({
-  backgroundColor: theme.palette.primary.main,
-  borderBottom: `1px solid ${theme.palette.primary.dark}`,
-  boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
-  color: 'white',
-  zIndex: theme.zIndex.drawer - 2,
-}));
-
-const ToolbarStyled = styled(Toolbar)(() => ({
-  height: 56,
-  minHeight: '56px !important',
-  position: 'relative',
-  padding: 0,
-}));
-
-const LogoContainerStyled = styled(Box)(() => ({
-  flexGrow: 1,
-  display: 'flex',
-  justifyContent: 'center',
-  cursor: 'pointer',
-}));
-
-export const MobileTopBar = () => {
-  const navigate = useNavigate();
-
-  return (
-    <AppBarStyled position="fixed">
-      <ToolbarStyled>
-        <LogoContainerStyled onClick={() => navigate({ to: '/' })}>
-          <Logo variant="wordmark" tone="dark" height={28} />
-        </LogoContainerStyled>
-      </ToolbarStyled>
-    </AppBarStyled>
-  );
-};
+export const MobileTopBar = () => (
+  <header className="fixed inset-x-0 top-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center justify-center bg-brand pt-[env(safe-area-inset-top)] md:hidden">
+    <Link to="/" className="rounded-lg focus-visible:outline-2 focus-visible:outline-white">
+      <Logo variant="wordmark" tone="dark" height={28} />
+    </Link>
+  </header>
+);

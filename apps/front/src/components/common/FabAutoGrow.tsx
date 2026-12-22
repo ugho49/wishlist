@@ -1,36 +1,21 @@
-import type { FabProps } from '@mui/material/Fab';
+import type { ReactNode } from 'react';
 
-import { Box, Fab, fabClasses, styled } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
-import useMediaQuery from '@mui/material/useMediaQuery';
-
-const FabStyled = styled(Fab)(({ theme }) => ({
-  [`&.${fabClasses.root}`]: {
-    position: 'fixed',
-    bottom: 35,
-    right: 16,
-
-    [theme.breakpoints.down('md')]: {
-      bottom: 72,
-    },
-  },
-}));
+import { Button } from '../ui/button';
 
 export type FabAutoGrowProps = {
   onClick?: () => void;
-  color?: FabProps['color'];
   label: string;
-  icon: React.ReactNode;
+  icon: ReactNode;
 };
 
-export const FabAutoGrow = ({ onClick, label, color, icon }: FabAutoGrowProps) => {
-  const theme = useTheme();
-  const smallScreen = useMediaQuery(theme.breakpoints.down('md'));
-
-  return (
-    <FabStyled variant="extended" color={color} size={smallScreen ? 'medium' : 'large'} onClick={onClick}>
-      {icon}
-      <Box sx={{ ml: 1 }}>{label}</Box>
-    </FabStyled>
-  );
-};
+/** Main action of a list screen, floating above the mobile navigation. */
+export const FabAutoGrow = ({ onClick, label, icon }: FabAutoGrowProps) => (
+  <Button
+    size="lg"
+    onClick={onClick}
+    className="fixed right-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 rounded-full shadow-lifted md:right-8 md:bottom-8"
+  >
+    {icon}
+    {label}
+  </Button>
+);

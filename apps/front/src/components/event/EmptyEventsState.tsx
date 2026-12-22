@@ -1,23 +1,22 @@
-import type { SxProps, Theme } from '@mui/material';
-
-import AddIcon from '@mui/icons-material/Add';
-import { Button } from '@mui/material';
+import { Plus } from 'lucide-react';
 
 import { EmptyState } from '../common/EmptyState';
+import { Button } from '../ui/button';
 
 export type EmptyEventsStateProps = {
   onAddEventClick: () => void;
-  sx?: SxProps<Theme>;
+  className?: string;
 };
 
-export const EmptyEventsState = ({ onAddEventClick, sx }: EmptyEventsStateProps) => (
+export const EmptyEventsState = ({ onAddEventClick, className }: EmptyEventsStateProps) => (
   <EmptyState
     genieVariant="calendar"
-    sx={sx}
+    className={className}
     title="Aucun événement pour le moment"
     subtitle="Créez votre premier événement pour commencer à organiser vos échanges de cadeaux et listes de souhaits !"
     actions={
-      <Button variant="contained" size="large" onClick={onAddEventClick} startIcon={<AddIcon />}>
+      <Button size="lg" onClick={onAddEventClick}>
+        <Plus aria-hidden />
         Créer un événement
       </Button>
     }

@@ -1,60 +1,17 @@
-import { Box, Skeleton, styled } from '@mui/material';
+import { Skeleton } from '../ui/feedback';
 
-const DomainBody = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: theme.spacing(1),
-  minWidth: 0,
-}));
-
-const StatsRow = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  gap: theme.spacing(2),
-}));
-
-const StatItem = styled(Box)({
-  flex: '1 1 0',
-  minWidth: 0,
-});
-
-const ValueSkeleton = styled(Skeleton)({
-  width: 48,
-  height: 28,
-  transform: 'none',
-});
-
-const LabelSkeleton = styled(Skeleton)(({ theme }) => ({
-  width: 72,
-  height: 14,
-  marginTop: theme.spacing(0.5),
-  transform: 'none',
-}));
-
-const ChartTitleSkeleton = styled(Skeleton)({
-  width: 148,
-  height: 14,
-  transform: 'none',
-});
-
-const ChartSkeleton = styled(Skeleton)(({ theme }) => ({
-  height: 80,
-  marginTop: theme.spacing(0.25),
-  transform: 'none',
-}));
+const STATS = ['a', 'b', 'c'];
 
 export const AdminDashboardSkeleton = () => (
-  <DomainBody>
-    <StatsRow>
-      {['a', 'b', 'c'].map(key => (
-        <StatItem key={key}>
-          <ValueSkeleton animation="wave" variant="rounded" />
-          <LabelSkeleton animation="wave" variant="rounded" />
-        </StatItem>
+  <div className="flex min-w-0 flex-col gap-4">
+    <div className="grid grid-cols-3 gap-4">
+      {STATS.map(key => (
+        <div key={key}>
+          <Skeleton className="h-7 w-14" />
+          <Skeleton className="mt-1.5 h-3.5 w-20 max-w-full" />
+        </div>
       ))}
-    </StatsRow>
-    <Box>
-      <ChartTitleSkeleton animation="wave" variant="rounded" />
-      <ChartSkeleton animation="wave" variant="rounded" />
-    </Box>
-  </DomainBody>
+    </div>
+    <Skeleton className="h-36 w-full" />
+  </div>
 );
