@@ -51,7 +51,7 @@ export const ParticipantsCard = ({ users, title, joinUrl, justCreated, actions }
           {editable ? (
             <Button variant="link" className="self-start" onClick={() => setInviting(true)}>
               <UserPlus />
-              Ou les inviter par email
+              Ou les ajouter par email
             </Button>
           ) : null}
           <hr />
@@ -70,7 +70,7 @@ export const ParticipantsCard = ({ users, title, joinUrl, justCreated, actions }
             const name = participantName(attendee);
             const detail =
               (editable ? exclusionsLabel(user, users) : undefined) ??
-              (attendee.user ? undefined : 'Invité par email, sans compte');
+              (attendee.user ? undefined : 'Tirage par email, sans compte');
 
             return (
               <li key={user.id} className="flex min-h-15 items-center gap-3 py-2">

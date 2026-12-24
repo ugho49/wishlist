@@ -1,6 +1,5 @@
 import { OnEvent } from '@znight/events';
 import { getLogger } from '@znight/observability';
-import { DateTime } from 'luxon';
 
 import { FrontendRoutesService } from '../../../core/frontend-routes/frontend-routes.service';
 import { MailService } from '../../../core/mail/mail.service';
@@ -10,7 +9,6 @@ import { NotificationType } from '../../../notification/domain/notification-type
 import { type User } from '../../../user/domain/model/user.model';
 import { AttendeeAddedEvent } from '../../domain/event/attendee-added.event';
 import { Event } from '../../domain/model/event.model';
-import { type EventAttendee } from '../../domain/model/event-attendee.model';
 
 const SUBJECT = 'Vous participez à un nouvel événement';
 
@@ -27,12 +25,13 @@ export class AttendeeAddedHandler {
   async handle(event: AttendeeAddedEvent): Promise<void> {
     this.logger.info('Attendee added event received', { event });
 
+    // The participants of a standalone Secret Santa only hear from it at the draw
+    if (event.event.isStandaloneSecretSanta()) return;
+
     const invitedBy = `${event.invitedBy.firstName} ${event.invitedBy.lastName}`;
 
     try {
-      if (event.event.isStandaloneSecretSanta()) {
-        await this.notifySecretSantaParticipant({ attendee: event.newAttendee, event: event.event, invitedBy });
-      } else if (event.newAttendee.user) {
+      if (event.newAttendee.user) {
         await this.notifyExistingUser({ user: event.newAttendee.user, event: event.event, invitedBy });
       } else {
         await this.sendEmailForNotExistingAttendee({
@@ -44,39 +43,6 @@ export class AttendeeAddedHandler {
     } catch (e) {
       this.logger.error('Fail to notify new attendee', { error: e });
     }
-  }
-
-  /** The invitation page is public: the same link works with and without an account. */
-  private async notifySecretSantaParticipant(params: {
-    attendee: EventAttendee;
-    event: Event;
-    invitedBy: string;
-  }): Promise<void> {
-    const { attendee, event, invitedBy } = params;
-    const url = event.shareToken
-      ? this.frontendRoutes.routes.secretSanta.join(event.shareToken)
-      : this.frontendRoutes.routes.secretSanta.byEventId(event.id);
-
-    await this.notifier.notify({
-      type: NotificationType.ADDED_TO_EVENT,
-      recipient: { email: attendee.getEmail(), userId: attendee.user?.id },
-      mail: {
-        subject: `${invitedBy} vous invite à son Secret Santa`,
-        template: MailTemplate.SECRET_SANTA_INVITATION,
-        context: {
-          title: event.title,
-          date: DateTime.fromJSDate(event.eventDate).setLocale('fr').toLocaleString(DateTime.DATE_HUGE),
-          url,
-          invitedBy,
-        },
-      },
-      push: {
-        title: 'Nouveau Secret Santa 🎅',
-        body: `${invitedBy} vous a ajouté à « ${event.title} ».`,
-        url,
-        tag: `event-${event.id}`,
-      },
-    });
   }
 
   private async notifyExistingUser(params: { user: User; event: Event; invitedBy: string }): Promise<void> {

@@ -21,7 +21,6 @@ export enum MailTemplate {
   EMAIL_CHANGED_SUCCESS = 'email-changed-success',
   BIRTHDAY_REMINDER = 'birthday-reminder',
   WISHLIST_REMINDER = 'wishlist-reminder',
-  SECRET_SANTA_INVITATION = 'secret-santa-invitation',
 }
 
 export type WelcomeUserContext = {
@@ -34,14 +33,6 @@ export type SecretSantaDrawContext = {
   budget: string;
   description: string;
   isStandalone: boolean;
-};
-
-export type SecretSantaInvitationContext = {
-  title: string;
-  /** Already formatted, in French */
-  date: string;
-  url: string;
-  invitedBy: string;
 };
 
 export type SecretSantaCancelContext = {
@@ -175,10 +166,6 @@ export type MailPayload = BaseMailPayload &
     | {
         template: MailTemplate.WISHLIST_REMINDER;
         context: WishlistReminderContext;
-      }
-    | {
-        template: MailTemplate.SECRET_SANTA_INVITATION;
-        context: SecretSantaInvitationContext;
       }
   );
 
