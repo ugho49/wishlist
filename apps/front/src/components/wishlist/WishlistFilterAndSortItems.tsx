@@ -5,11 +5,11 @@ import {
   ArrowDownAZ,
   CalendarArrowDown,
   CalendarArrowUp,
+  Heart,
+  HeartOff,
   Lightbulb,
   Square,
   SquareCheck,
-  Star,
-  StarOff,
   UserRound,
 } from 'lucide-react';
 
@@ -81,13 +81,13 @@ export const sortOptions: SelectOption<SortType>[] = [
   },
   {
     value: SortType.SCORE_DESC,
-    label: "Le plus grand nombre d'étoiles",
-    icon: <Star />,
+    label: 'Le plus de cœurs',
+    icon: <Heart />,
   },
   {
     value: SortType.SCORE_ASC,
-    label: "Le plus petit nombre d'étoiles",
-    icon: <StarOff />,
+    label: 'Le moins de cœurs',
+    icon: <HeartOff />,
   },
 ];
 
