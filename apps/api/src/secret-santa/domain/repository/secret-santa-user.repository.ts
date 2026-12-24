@@ -9,6 +9,8 @@ export interface SecretSantaUserRepository {
   findBySecretSantaId(secretSantaId: SecretSantaId): Promise<SecretSantaUser[]>;
   findParticipantForEvent(param: { eventId: EventId; userId: UserId }): Promise<SecretSantaUser | undefined>;
   findByUserId(userId: UserId): Promise<SecretSantaUser[]>;
+  /** Makes the other transactions that lock this participant wait for the end of this one. */
+  lock(id: SecretSantaUserId, tx: DrizzleTransaction): Promise<void>;
   saveAll(users: SecretSantaUser[], tx?: DrizzleTransaction): Promise<void>;
   delete(id: SecretSantaUserId, tx?: DrizzleTransaction): Promise<void>;
 }

@@ -51,11 +51,13 @@ export class PostgresWishlistRepository implements WishlistRepository {
     return result ? PostgresWishlistRepository.toModel(result) : undefined;
   }
 
-  async findByEvent(eventId: EventId): Promise<Wishlist[]> {
-    const result = await this.db.query.wishlist.findMany({
+  async findByEvent(eventId: EventId, tx?: DrizzleTransaction): Promise<Wishlist[]> {
+    const client = tx || this.db;
+
+    const result = await client.query.wishlist.findMany({
       where: wishlist =>
         exists(
-          this.db
+          client
             .select()
             .from(schema.eventWishlist)
             .where(and(eq(schema.eventWishlist.eventId, eventId), eq(schema.eventWishlist.wishlistId, wishlist.id))),

@@ -634,6 +634,8 @@ export type Mutation = {
   login: LoginResult;
   loginWithGoogle: LoginWithGoogleResult;
   logout: LogoutResult;
+  /** The list of the current user in a standalone Secret Santa, created in surprise mode the first time. */
+  openMySecretSantaWishlist: OpenMySecretSantaWishlistResult;
   refreshSession: RefreshSessionResult;
   /**
    * Subscribes the current browser to push when the user turns it on; moves it to the current user when
@@ -901,6 +903,11 @@ export type MutationLogoutArgs = {
 };
 
 
+export type MutationOpenMySecretSantaWishlistArgs = {
+  eventId: Scalars['EventId']['input'];
+};
+
+
 export type MutationRefreshSessionArgs = {
   input: RefreshSessionInput;
 };
@@ -1145,6 +1152,8 @@ export enum NotificationType {
   /** An admin of an event asked to fill the wishlist */
   WishlistReminder = 'WISHLIST_REMINDER'
 }
+
+export type OpenMySecretSantaWishlistResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | Wishlist;
 
 export type Pagination = {
   __typename: 'Pagination';

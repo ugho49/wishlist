@@ -8,6 +8,7 @@ import { useMemo } from 'react';
 import { match } from 'ts-pattern';
 
 import {
+  EventKind,
   isRejection,
   rejectionMessage,
   rejectionPattern,
@@ -34,7 +35,7 @@ export const EditWishlistEvent = ({ wishlistId, events, isPublic }: EditWishlist
   const { addToast } = useToast();
   const queryClient = useQueryClient();
   const { data: availableEventsData, isLoading: availableEventsLoading } = useEventSelectAvailableEventsQuery(
-    { filters: { limit: 100, onlyFuture: true } },
+    { filters: { limit: 100, onlyFuture: true, kind: EventKind.Event } },
     { select: d => d.events },
   );
   const availableEvents =

@@ -1,4 +1,5 @@
 import type { ICurrentUser, SecretSantaId, SecretSantaUserId } from '@wishlist/common';
+import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
 import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
 import type { SecretSantaUserRepository } from '../../domain/repository/secret-santa-user.repository';
 
@@ -9,6 +10,7 @@ import { getLogger } from '@znight/observability';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { type EventRepository } from '../../../event/domain/repository/event.repository';
 import { type EventAttendeeRepository } from '../../../event/domain/repository/event-attendee.repository';
+import { leaveSecretSanta } from '../standalone-secret-santa';
 
 export type DeleteSecretSantaUserInput = {
   currentUser: ICurrentUser;
@@ -25,6 +27,7 @@ export class DeleteSecretSantaUserUseCase {
     private readonly secretSantaUserRepository: SecretSantaUserRepository,
     private readonly eventRepository: EventRepository,
     private readonly attendeeRepository: EventAttendeeRepository,
+    private readonly wishlistRepository: WishlistRepository,
     private readonly transactionManager: TransactionManager,
   ) {}
 
@@ -48,7 +51,13 @@ export class DeleteSecretSantaUserUseCase {
     const participant = secretSanta.users.find(user => user.id === command.secretSantaUserId);
     const attendee = event.attendees.find(a => a.id === participant?.attendeeId);
 
+    const removedUserId = event.isStandaloneSecretSanta() ? attendee?.user?.id : undefined;
+    const wishlists = removedUserId
+      ? (await this.wishlistRepository.findByEvent(event.id)).filter(wishlist => wishlist.isOwner(removedUserId))
+      : [];
+
     await this.transactionManager.runInTransaction(async tx => {
+      await leaveSecretSanta({ wishlists, eventId: event.id, wishlistRepository: this.wishlistRepository, tx });
       await this.secretSantaUserRepository.delete(command.secretSantaUserId, tx);
       // In a standalone Secret Santa, someone who no longer takes part has nothing left to see. The organizer stays.
       if (event.isStandaloneSecretSanta() && attendee && !attendee.isCreator()) {

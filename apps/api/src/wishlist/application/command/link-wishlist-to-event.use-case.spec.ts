@@ -12,6 +12,7 @@ import { createMock } from '../../../../test-utils/mocks';
 import { Event } from '../../../event/domain/model/event.model';
 import { User } from '../../../user/domain/model/user.model';
 import { Wishlist } from '../../domain/wishlist.model';
+import { WishlistMode } from '../../domain/wishlist-mode.enum';
 import { LinkWishlistToEventUseCase } from './link-wishlist-to-event.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
@@ -79,6 +80,20 @@ describe('LinkWishlistToEventUseCase', () => {
         eventId: event.id,
       }),
     ).rejects.toThrow(UnauthorizedException);
+    expect(wishlistRepository.save).not.toHaveBeenCalled();
+  });
+
+  it('should reject a list in shared mode when the event is a standalone secret santa', async () => {
+    wishlistRepository.findByIdOrFail.mockResolvedValueOnce(
+      new WishlistBuilder().withOwner(owner).withMode(WishlistMode.SHARED).build(),
+    );
+    eventRepository.findByIdOrFail.mockResolvedValueOnce(
+      new EventBuilder().withCreator(owner).asStandaloneSecretSanta().build(),
+    );
+
+    await expect(
+      useCase.execute({ currentUser: toCurrentUser(owner), wishlistId: wishlist.id, eventId: event.id }),
+    ).rejects.toThrow(BadRequestException);
     expect(wishlistRepository.save).not.toHaveBeenCalled();
   });
 

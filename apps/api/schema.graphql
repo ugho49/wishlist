@@ -615,6 +615,10 @@ type Mutation {
   login(input: LoginInput!): LoginResult!
   loginWithGoogle(input: LoginWithGoogleInput!): LoginWithGoogleResult!
   logout(input: LogoutInput!): LogoutResult!
+  """
+  The list of the current user in a standalone Secret Santa, created in surprise mode the first time.
+  """
+  openMySecretSantaWishlist(eventId: EventId!): OpenMySecretSantaWishlistResult!
   refreshSession(input: RefreshSessionInput!): RefreshSessionResult!
   """
   Subscribes the current browser to push when the user turns it on; moves it to the current user when
@@ -731,6 +735,8 @@ enum NotificationType {
   """An admin of an event asked to fill the wishlist"""
   WISHLIST_REMINDER
 }
+
+union OpenMySecretSantaWishlistResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | Wishlist
 
 type Pagination {
   pageNumber: Int!

@@ -765,7 +765,7 @@ export type StandaloneSecretSantaPageQueryVariables = Exact<{
 
 
 export type StandaloneSecretSantaPageQuery = { event:
-    | { __typename: 'Event', id: Ids["EventId"], title: string, description: string | null, icon: string | null, eventDate: string, kind: Types.EventKind, shareToken: string | null, attendees: Array<{ id: Ids["AttendeeId"], role: Types.AttendeeRole, user: { id: Ids["UserId"], firstName: string } | null }>, wishlists: Array<{ id: Ids["WishlistId"], title: string, logoUrl: string | null, owner: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } }> }
+    | { __typename: 'Event', id: Ids["EventId"], title: string, description: string | null, icon: string | null, eventDate: string, kind: Types.EventKind, shareToken: string | null, attendees: Array<{ id: Ids["AttendeeId"], role: Types.AttendeeRole, user: { id: Ids["UserId"], firstName: string } | null }>, wishlists: Array<{ id: Ids["WishlistId"], title: string, logoUrl: string | null, mode: Types.WishlistMode, items: Array<{ id: Ids["ItemId"] }>, owner: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } }> }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'NotFoundRejection', message: string }
@@ -827,6 +827,19 @@ export type InviteSecretSantaParticipantsMutation = { inviteSecretSantaParticipa
     | { __typename: 'NotFoundRejection' }
     | { __typename: 'UnauthorizedRejection' }
     | { __typename: 'ValidationRejection', errors: Array<{ field: string, message: string }> }
+   };
+
+export type OpenMySecretSantaWishlistMutationVariables = Exact<{
+  eventId: Ids["EventId"];
+}>;
+
+
+export type OpenMySecretSantaWishlistMutation = { openMySecretSantaWishlist:
+    | { __typename: 'ForbiddenRejection' }
+    | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotFoundRejection' }
+    | { __typename: 'UnauthorizedRejection' }
+    | { __typename: 'Wishlist', id: Ids["WishlistId"] }
    };
 
 export type JoinSecretSantaMutationVariables = Exact<{
@@ -3629,6 +3642,10 @@ export const StandaloneSecretSantaPageDocument = new TypedDocumentString(`
         id
         title
         logoUrl
+        mode
+        items {
+          id
+        }
         owner {
           id
           firstName
@@ -3825,6 +3842,30 @@ export const useInviteSecretSantaParticipantsMutation = <
       {
     mutationKey: ['InviteSecretSantaParticipants'],
     mutationFn: (variables?: InviteSecretSantaParticipantsMutationVariables) => fetchGql<InviteSecretSantaParticipantsMutation, InviteSecretSantaParticipantsMutationVariables>(InviteSecretSantaParticipantsDocument, variables)(),
+    ...options
+  }
+    )};
+
+export const OpenMySecretSantaWishlistDocument = new TypedDocumentString(`
+    mutation OpenMySecretSantaWishlist($eventId: EventId!) {
+  openMySecretSantaWishlist(eventId: $eventId) {
+    __typename
+    ... on Wishlist {
+      id
+    }
+  }
+}
+    `);
+
+export const useOpenMySecretSantaWishlistMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<OpenMySecretSantaWishlistMutation, TError, OpenMySecretSantaWishlistMutationVariables, TContext>) => {
+    
+    return useMutation<OpenMySecretSantaWishlistMutation, TError, OpenMySecretSantaWishlistMutationVariables, TContext>(
+      {
+    mutationKey: ['OpenMySecretSantaWishlist'],
+    mutationFn: (variables?: OpenMySecretSantaWishlistMutationVariables) => fetchGql<OpenMySecretSantaWishlistMutation, OpenMySecretSantaWishlistMutationVariables>(OpenMySecretSantaWishlistDocument, variables)(),
     ...options
   }
     )};

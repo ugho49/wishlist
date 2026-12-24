@@ -26,10 +26,12 @@ import { Skeleton } from '../../ui/feedback';
 import { DrawCard } from './DrawCard';
 import { GiftIdeasCard } from './GiftIdeasCard';
 import { MyDrawCard } from './MyDrawCard';
+import { MyWishesCard } from './MyWishesCard';
 import { OrganizerNote } from './OrganizerNote';
 import { ParticipantsCard } from './ParticipantsCard';
 import { SecretSantaFacts } from './SecretSantaFacts';
 import { SettingsDialog } from './SettingsDialog';
+import { useMySecretSantaWishlist } from './useMySecretSantaWishlist';
 import { useStandaloneSecretSantaActions } from './useStandaloneSecretSantaActions';
 
 const mapCurrentUserId = (state: RootState) => state.auth.user?.id;
@@ -61,6 +63,13 @@ const SecretSantaContent = ({ event, secretSanta }: { event: SecretSantaEvent; s
     ({ user, role }) => user?.id === currentUserId && ORGANIZER_ROLES.includes(role),
   );
   const isParticipant = users.some(({ attendee }) => attendee.user?.id === currentUserId);
+  const myWishlistId = useMySecretSantaWishlist({
+    eventId: event.id,
+    wishlists: event.wishlists,
+    currentUserId,
+    canOpen: isParticipant && !isPast,
+  });
+  const myWishes = myWishlistId ? <MyWishesCard wishlistId={myWishlistId} started={started} /> : null;
   const canJoin = !started && !isPast && event.shareToken;
 
   return (
@@ -82,8 +91,11 @@ const SecretSantaContent = ({ event, secretSanta }: { event: SecretSantaEvent; s
       {description ? <OrganizerNote note={description} /> : null}
 
       {isParticipant && (started || !isOrganizer) ? (
-        <MyDrawCard eventId={event.id} eventTitle={event.title} started={started} />
+        <MyDrawCard eventId={event.id} eventTitle={event.title} started={started} wishlists={event.wishlists} />
       ) : null}
+
+      {/* The organizer brings people in first, a participant adds wishes first */}
+      {isOrganizer ? null : myWishes}
 
       <ParticipantsCard
         users={users}
@@ -95,7 +107,9 @@ const SecretSantaContent = ({ event, secretSanta }: { event: SecretSantaEvent; s
 
       {isOrganizer ? <DrawCard users={users} started={started} isPast={isPast} actions={actions} /> : null}
 
-      <GiftIdeasCard eventId={event.id} wishlists={event.wishlists} currentUserId={currentUserId} />
+      {isOrganizer ? myWishes : null}
+
+      <GiftIdeasCard wishlists={event.wishlists.filter(({ id }) => id !== myWishlistId)} />
 
       {isOrganizer && !started ? (
         <Button variant="destructive-ghost" size="sm" className="self-center" onClick={() => setDeleting(true)}>

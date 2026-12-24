@@ -1,5 +1,6 @@
 import type { EventId } from '@wishlist/common';
 
+import { Link } from '@tanstack/react-router';
 import { Gift, Hourglass } from 'lucide-react';
 import { useState } from 'react';
 
@@ -8,15 +9,18 @@ import { SecretSantaBaubleScratch } from '../../event/SecretSantaBaubleScratch';
 import { Avatar } from '../../ui/avatar';
 import { Button } from '../../ui/button';
 import { participantInitials, participantName } from './secret-santa-participant';
+import { filledWishlists, type SecretSantaWishlist } from './secret-santa-wishlist';
 
 type MyDrawCardProps = {
   eventId: EventId;
   eventTitle: string;
   started: boolean;
+  /** The lists of the participants, to go straight to the one of the person drawn. */
+  wishlists: SecretSantaWishlist[];
 };
 
 /** Who the current user gives to: hidden under the bauble until they scratch it. */
-export const MyDrawCard = ({ eventId, eventTitle, started }: MyDrawCardProps) => {
+export const MyDrawCard = ({ eventId, eventTitle, started, wishlists }: MyDrawCardProps) => {
   const { mySecretSantaDraw: draw, revealed } = useMySecretSantaDraw(eventId);
   const { isRevealed, markRevealed } = useSecretSantaDrawReveal(eventId, revealed);
   const [scratching, setScratching] = useState(false);
@@ -36,6 +40,7 @@ export const MyDrawCard = ({ eventId, eventTitle, started }: MyDrawCardProps) =>
   if (!draw) return null;
 
   const name = participantName(draw);
+  const drawnWishlist = filledWishlists(wishlists).find(({ owner }) => owner.id === draw.user?.id);
 
   return (
     <section className="flex items-center gap-4 rounded-2xl bg-brand p-4 text-brand-foreground shadow-lifted sm:p-5">
@@ -44,10 +49,17 @@ export const MyDrawCard = ({ eventId, eventTitle, started }: MyDrawCardProps) =>
           <Avatar src={draw.user?.pictureUrl} className="size-14 text-lg">
             {participantInitials(draw)}
           </Avatar>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="text-brand-mist text-sm">Vous offrez à</p>
             <h2 className="truncate text-xl">{name}</h2>
           </div>
+          {drawnWishlist ? (
+            <Button asChild variant="gold">
+              <Link to="/wishlists/$wishlistId" params={{ wishlistId: drawnWishlist.id }}>
+                Voir sa liste
+              </Link>
+            </Button>
+          ) : null}
         </>
       ) : (
         <>

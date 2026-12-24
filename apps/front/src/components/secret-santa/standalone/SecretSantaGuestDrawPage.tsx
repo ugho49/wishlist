@@ -64,10 +64,13 @@ export const SecretSantaGuestDrawPage = ({ token }: { token: string }) => {
           <section className="mt-2 flex w-full flex-col items-center gap-3 rounded-2xl border bg-card p-5 shadow-soft">
             <h2 className="text-lg">Et vous, qu'est-ce qui vous ferait plaisir ?</h2>
             <p className="text-muted-foreground text-sm">
-              Faites votre liste : la personne qui a tiré votre nom y piochera une idée.
+              Créez votre compte avec l'adresse où vous avez reçu cet email : votre liste vous attend dans le Secret
+              Santa, et la personne qui a tiré votre nom y piochera une idée.
             </p>
             <Button asChild variant="secondary">
-              <Link to="/register">Créer ma liste</Link>
+              <Link to="/register" search={{ redirectUrl: '/secret-santas' }}>
+                Ajouter mes souhaits
+              </Link>
             </Button>
           </section>
         )}

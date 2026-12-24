@@ -11,7 +11,7 @@ import { useSelector } from 'react-redux';
 import { useInterval } from 'usehooks-ts';
 
 import { createWishlistMultipart } from '../../api/upload';
-import { isRejection, rejectionMessage, useEventSelectAvailableEventsQuery, WishlistMode } from '../../gql';
+import { EventKind, isRejection, rejectionMessage, useEventSelectAvailableEventsQuery, WishlistMode } from '../../gql';
 import { useObjectUrl, useToast } from '../../hooks';
 import { getRandomPlaceholderName } from '../../utils/wishlist.utils';
 import { Card } from '../common/Card';
@@ -51,7 +51,7 @@ export const CreateWishlistPage = () => {
   }, 2000);
 
   const { data: availableEventsData, isLoading: availableEventsLoading } = useEventSelectAvailableEventsQuery(
-    { filters: { limit: 100, onlyFuture: true } },
+    { filters: { limit: 100, onlyFuture: true, kind: EventKind.Event } },
     { select: d => d.events },
   );
   const availableEvents = useMemo(
