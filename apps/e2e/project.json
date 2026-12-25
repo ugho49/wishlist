@@ -1,0 +1,27 @@
+{
+  "name": "e2e",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/e2e/src",
+  "projectType": "application",
+  "implicitDependencies": ["api", "front"],
+  "targets": {
+    "typecheck": {
+      "cache": true,
+      "inputs": ["default", "^production", { "externalDependencies": ["typescript"] }],
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc --noEmit -p tsconfig.json",
+        "cwd": "{projectRoot}"
+      }
+    },
+    "test:e2e": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bun run-tests.ts",
+        "cwd": "{projectRoot}",
+        "forwardAllArgs": true
+      }
+    }
+  },
+  "tags": []
+}

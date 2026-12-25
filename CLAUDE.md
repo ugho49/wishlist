@@ -6,6 +6,7 @@ Nested docs (read the one that matches the files you are changing):
 
 - [`apps/api/CLAUDE.md`](apps/api/CLAUDE.md) — Znight API, GraphQL, use cases, Drizzle, unit and integration tests
 - [`apps/front/CLAUDE.md`](apps/front/CLAUDE.md) — React frontend, Tailwind, GraphQL documents, uploads
+- [`apps/e2e/CLAUDE.md`](apps/e2e/CLAUDE.md) — end-to-end tests of the main journeys, on a phone
 - [`libs/common/CLAUDE.md`](libs/common/CLAUDE.md) — shared branded IDs and remaining HTTP types
 - [`libs/mail/CLAUDE.md`](libs/mail/CLAUDE.md) — react-email templates
 
@@ -32,6 +33,7 @@ After changing API `.graphql` schema files or frontend operation documents:
 
 - `bun test:unit` — Unit tests (bun:test for API and libs, Vitest for the front)
 - `bun test:int` — API integration tests with Docker Compose
+- `bun test:e2e` — End-to-end tests of the front and the API with Playwright and Docker Compose
 - `bun typecheck` — TypeScript across all projects, tests included
 - `bun check` / `bun check:fix` — Biome (replaces ESLint / Prettier)
 - Single test: `nx test <project-name>`
@@ -72,6 +74,7 @@ Nx monorepo, **Bun** as runtime and package manager.
 | -------------- | ------------------------------------------------------------- |
 | `apps/api/`    | Znight backend (DDD + GraphQL)                                |
 | `apps/front/`  | React frontend (Vite, Tailwind CSS, Redux Toolkit)            |
+| `apps/e2e/`    | End-to-end tests (Playwright)                                 |
 | `libs/common/` | Branded IDs, interfaces, leftover HTTP types for REST uploads |
 | `libs/mail/`   | react-email templates consumed by the API                     |
 
