@@ -12,9 +12,9 @@ import { useBreakpoint } from '../../hooks/useBreakpoint';
 import { wholeEurosFormatter } from '../../utils/currency.utils';
 import { MarkdownContent } from '../common/MarkdownContent';
 import { MetaChip, MetaChipButton } from '../common/PageHero';
+import { DrawReveal } from '../secret-santa/reveal/DrawReveal';
 import { Avatar } from '../ui/avatar';
 import { Dialog } from '../ui/dialog';
-import { SecretSantaBaubleScratch } from './SecretSantaBaubleScratch';
 import { SecretSantaRow, SecretSantaRowActions, SecretSantaRowLead } from './SecretSantaHeroRow';
 
 const EASTER_EGG_CLICKS = 4;
@@ -56,7 +56,7 @@ export const MySecretSantaDraw = ({
   const { isRevealed, markRevealed } = useSecretSantaDrawReveal(eventId, revealed);
   const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const isUpSm = useBreakpoint('sm');
-  const [replayScratch, setReplayScratch] = useState(false);
+  const [replaying, setReplaying] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
   const clickStreakRef = useRef({ count: 0, lastAt: 0 });
 
@@ -67,7 +67,7 @@ export const MySecretSantaDraw = ({
     clickStreakRef.current = { count: nextCount, lastAt: now };
     if (nextCount >= EASTER_EGG_CLICKS) {
       clickStreakRef.current = { count: 0, lastAt: 0 };
-      setReplayScratch(true);
+      setReplaying(true);
     }
   }, []);
 
@@ -118,7 +118,7 @@ export const MySecretSantaDraw = ({
           <SecretSantaRowLead
             visual={<Hourglass />}
             eyebrow="Secret Santa · tirage en préparation"
-            title="Tu découvriras bientôt à qui offrir"
+            title="Vous découvrirez bientôt à qui offrir"
           />
           {facts}
         </SecretSantaRow>
@@ -133,27 +133,23 @@ export const MySecretSantaDraw = ({
   const pictureUrl = draw.user?.pictureUrl ?? undefined;
   const initials = draw.user ? `${draw.user.firstName[0] ?? ''}${draw.user.lastName[0] ?? ''}`.toUpperCase() : '?';
   const eventIsPast = DateTime.fromISO(eventDate).startOf('day') < DateTime.now().startOf('day');
-  const firstVisitScratch = !isRevealed && !prefersReducedMotion && !eventIsPast;
+  const firstVisit = !isRevealed && !prefersReducedMotion && !eventIsPast;
 
-  if (firstVisitScratch) {
+  if (firstVisit) {
     return (
-      <SecretSantaBaubleScratch
-        displayName={displayName}
-        eventTitle={eventTitle}
-        pictureUrl={pictureUrl}
-        onRevealed={markRevealed}
-      />
+      <DrawReveal displayName={displayName} eventTitle={eventTitle} pictureUrl={pictureUrl} onRevealed={markRevealed} />
     );
   }
 
   return (
     <>
-      {replayScratch && (
-        <SecretSantaBaubleScratch
+      {replaying && (
+        <DrawReveal
           displayName={displayName}
           eventTitle={eventTitle}
           pictureUrl={pictureUrl}
-          onRevealed={() => setReplayScratch(false)}
+          onRevealed={() => setReplaying(false)}
+          onLater={() => setReplaying(false)}
         />
       )}
       <SecretSantaRow aria-label="Mon Secret Santa" onClick={handleRowClick}>
@@ -167,7 +163,7 @@ export const MySecretSantaDraw = ({
               {initials}
             </Avatar>
           }
-          eyebrow="Secret Santa · tu offres à"
+          eyebrow="Secret Santa · vous offrez à"
           title={displayName}
         />
         {facts}

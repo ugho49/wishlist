@@ -24,7 +24,7 @@ const FAQS = [
   {
     question: 'Comment fonctionne le Secret Santa\u00a0?',
     answer:
-      "Depuis un événement à venir, choisissez au moins deux participants parmi les invités, un budget et d'éventuelles exclusions, puis lancez le tirage. Chacun reçoit un email et découvre son destinataire dans l'app, en grattant une boule de Noël.",
+      "Depuis un événement à venir, choisissez au moins deux participants parmi les invités, un budget et d'éventuelles exclusions, puis lancez le tirage. Chacun reçoit un email et découvre son destinataire dans l'app, caché dans une boule de Noël magique.",
   },
 ];
 

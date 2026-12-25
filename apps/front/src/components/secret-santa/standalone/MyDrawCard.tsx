@@ -5,9 +5,9 @@ import { Gift, Hourglass } from 'lucide-react';
 import { useState } from 'react';
 
 import { useMySecretSantaDraw, useSecretSantaDrawReveal } from '../../../hooks';
-import { SecretSantaBaubleScratch } from '../../event/SecretSantaBaubleScratch';
 import { Avatar } from '../../ui/avatar';
 import { Button } from '../../ui/button';
+import { DrawReveal } from '../reveal/DrawReveal';
 import { participantInitials, participantName } from './secret-santa-participant';
 import { filledWishlists, type SecretSantaWishlist } from './secret-santa-wishlist';
 
@@ -19,11 +19,11 @@ type MyDrawCardProps = {
   wishlists: SecretSantaWishlist[];
 };
 
-/** Who the current user gives to: hidden under the bauble until they scratch it. */
+/** Who the current user gives to: hidden in the bauble until they open it. */
 export const MyDrawCard = ({ eventId, eventTitle, started, wishlists }: MyDrawCardProps) => {
   const { mySecretSantaDraw: draw, revealed } = useMySecretSantaDraw(eventId);
   const { isRevealed, markRevealed } = useSecretSantaDrawReveal(eventId, revealed);
-  const [scratching, setScratching] = useState(false);
+  const [revealing, setRevealing] = useState(false);
 
   if (!started) {
     return (
@@ -66,21 +66,22 @@ export const MyDrawCard = ({ eventId, eventTitle, started, wishlists }: MyDrawCa
           <Gift className="size-8 shrink-0 text-gold" aria-hidden />
           <div className="min-w-0 flex-1">
             <h2 className="text-lg">Votre tirage vous attend</h2>
-            <Button variant="gold" className="mt-2" onClick={() => setScratching(true)}>
+            <Button variant="gold" className="mt-2" onClick={() => setRevealing(true)}>
               Découvrir à qui j'offre
             </Button>
           </div>
         </>
       )}
-      {scratching && !isRevealed ? (
-        <SecretSantaBaubleScratch
+      {revealing && !isRevealed ? (
+        <DrawReveal
           displayName={name}
           eventTitle={eventTitle}
           pictureUrl={draw.user?.pictureUrl ?? undefined}
           onRevealed={() => {
-            setScratching(false);
+            setRevealing(false);
             markRevealed();
           }}
+          onLater={() => setRevealing(false)}
         />
       ) : null}
     </section>
