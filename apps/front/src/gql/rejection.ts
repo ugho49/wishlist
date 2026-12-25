@@ -78,6 +78,7 @@ const BUSINESS_RULE_MESSAGES: Record<BusinessRuleCode, string> = {
   [BusinessRuleCode.ItemAlreadyReserved]: "Quelqu'un a déjà réservé ce souhait",
   [BusinessRuleCode.EventHasWishlists]:
     'Des listes sont encore liées à cet évènement : retirez-les avant de le supprimer',
+  [BusinessRuleCode.EventHasStartedSecretSanta]: "Annulez le tirage du Secret Santa avant de supprimer l'évènement",
   [BusinessRuleCode.EventFinished]: "La date est passée, ce n'est plus possible",
   [BusinessRuleCode.AttendeeAlreadyInvited]: 'Cette personne participe déjà à cet évènement',
   [BusinessRuleCode.AttendeeHasWishlist]:

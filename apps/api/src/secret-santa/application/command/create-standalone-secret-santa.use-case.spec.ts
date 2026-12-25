@@ -76,7 +76,7 @@ describe('CreateStandaloneSecretSantaUseCase', () => {
   it('should create the secret santa, its container event and every participant', async () => {
     const { secretSanta } = await execute();
 
-    const event = eventRepository.save.mock.calls[0]![0];
+    const event = eventRepository.create.mock.calls[0]![0];
     expect(event.isStandaloneSecretSanta()).toBe(true);
     expect(event.attendees.map(attendee => attendee.getFullNameOrPendingEmail())).toEqual(
       expect.arrayContaining([`${friend.firstName} ${friend.lastName}`, 'Léa']),
@@ -100,7 +100,7 @@ describe('CreateStandaloneSecretSantaUseCase', () => {
   it('should leave the organizer out of the draw when they only run it', async () => {
     const { secretSanta } = await execute({ organizerParticipates: false });
 
-    const event = eventRepository.save.mock.calls[0]![0];
+    const event = eventRepository.create.mock.calls[0]![0];
     const creator = event.attendees.find(attendee => attendee.isCreator())!;
     expect(secretSanta.users).toHaveLength(2);
     expect(secretSanta.hasUser(creator.id)).toBe(false);

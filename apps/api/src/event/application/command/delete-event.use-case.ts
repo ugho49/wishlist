@@ -1,14 +1,13 @@
-import type { EventRepository } from '../../domain/repository/event.repository';
-import type { EventAttendeeRepository } from '../../domain/repository/event-attendee.repository';
+import type { EventId, ICurrentUser } from '@wishlist/common';
+import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
 
-import { type EventId, type ICurrentUser } from '@wishlist/common';
 import { Injectable } from '@znight/core';
 import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
-import { type WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
+import { EventDeparture } from '../event-departure';
 
 export type DeleteEventInput = {
   currentUser: ICurrentUser;
@@ -20,8 +19,7 @@ export class DeleteEventUseCase {
   private readonly logger = getLogger(DeleteEventUseCase.name);
 
   constructor(
-    private readonly eventRepository: EventRepository,
-    private readonly attendeeRepository: EventAttendeeRepository,
+    private readonly eventDeparture: EventDeparture,
     private readonly wishlistRepository: WishlistRepository,
     private readonly transactionManager: TransactionManager,
   ) {}
@@ -30,26 +28,29 @@ export class DeleteEventUseCase {
     this.logger.info('Delete event request received', { input });
     const { currentUser, eventId } = input;
 
-    const event = await this.eventRepository.findByIdOrFail(eventId);
-
-    if (!event.canEdit(currentUser)) {
-      throw new ForbiddenException('Only creators and admins of the event can delete it');
-    }
-
-    const wishlists = await this.wishlistRepository.findByEvent(event.id);
-
-    if (wishlists.length > 0) {
-      throw new BusinessRuleException('EVENT_HAS_WISHLISTS', 'Event has wishlists, cannot delete it');
-    }
-
     await this.transactionManager.runInTransaction(async tx => {
-      this.logger.info('Deleting attendees...', { eventId });
-      for (const attendee of event.attendees) {
-        await this.attendeeRepository.delete(attendee.id, tx);
+      const locked = await this.eventDeparture.lockOne(eventId, tx);
+      const { event, secretSanta } = locked;
+
+      if (!event.canEdit(currentUser)) {
+        throw new ForbiddenException('Only creators and admins of the event can delete it');
       }
 
-      this.logger.info('Deleting event...', { eventId });
-      await this.eventRepository.delete(event.id, tx);
+      // They are preparing a gift for the person they drew. Once the day has passed, the gifts are offered.
+      if (secretSanta?.isStarted() && !event.isFinished()) {
+        throw new BusinessRuleException(
+          'EVENT_HAS_STARTED_SECRET_SANTA',
+          'The draw of the secret santa of this event is made, it needs to be cancelled first',
+        );
+      }
+
+      const wishlists = await this.wishlistRepository.findByEvent(event.id, tx);
+
+      if (wishlists.length > 0) {
+        throw new BusinessRuleException('EVENT_HAS_WISHLISTS', 'Event has wishlists, cannot delete it');
+      }
+
+      await this.eventDeparture.deleteEvent(locked, tx);
     });
   }
 }

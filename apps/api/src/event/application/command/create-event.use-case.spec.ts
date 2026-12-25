@@ -66,7 +66,7 @@ describe('CreateEventUseCase', () => {
       }),
     ).rejects.toThrow(BadRequestException);
     expect(rateLimiter.consume).not.toHaveBeenCalled();
-    expect(eventRepository.save).not.toHaveBeenCalled();
+    expect(eventRepository.create).not.toHaveBeenCalled();
     expect(eventBus.publish).not.toHaveBeenCalled();
   });
 
@@ -84,7 +84,7 @@ describe('CreateEventUseCase', () => {
       }),
     ).rejects.toThrow(BusinessRuleException);
     expect(userRepository.findVerifiedByEmails).not.toHaveBeenCalled();
-    expect(eventRepository.save).not.toHaveBeenCalled();
+    expect(eventRepository.create).not.toHaveBeenCalled();
     expect(eventBus.publish).not.toHaveBeenCalled();
   });
 
@@ -131,7 +131,7 @@ describe('CreateEventUseCase', () => {
     expect(event.attendees).toHaveLength(1);
     expect(event.attendees[0]?.user?.id).toBe(creator.id);
     expect(event.attendees[0]?.role).toBe(AttendeeRole.CREATOR);
-    expect(eventRepository.save).toHaveBeenCalledWith(event);
+    expect(eventRepository.create).toHaveBeenCalledWith(event);
     expect(eventBus.publish).not.toHaveBeenCalled();
   });
 
@@ -151,7 +151,7 @@ describe('CreateEventUseCase', () => {
     const invitedAttendee = event.attendees.find(a => a.user?.id === invitee.id);
     expect(invitedAttendee?.role).toBe(AttendeeRole.ADMIN);
     expect(event.attendees).toHaveLength(2);
-    expect(eventRepository.save).toHaveBeenCalledWith(event);
+    expect(eventRepository.create).toHaveBeenCalledWith(event);
     expect(eventBus.publish).toHaveBeenCalledTimes(1);
     expect(eventBus.publish.mock.calls[0]?.[0]).toBeInstanceOf(AttendeeAddedEvent);
   });
