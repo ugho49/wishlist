@@ -49,6 +49,10 @@
   --brand-mist: #bfd4d7;
 
   --shadow-color: 205 45% 20%;
+
+  /* Floating navigation of phones: gap under it, above the iPhone home indicator, then the room it takes. */
+  --bottom-nav-gap: max(0.75rem, calc(env(safe-area-inset-bottom) - 0.5rem));
+  --bottom-nav-space: calc(4rem + var(--bottom-nav-gap));
 }
 
 .dark {
@@ -186,6 +190,10 @@
 
   body {
     @apply bg-background font-sans text-foreground antialiased;
+
+    /* The page covers the whole screen (viewport-fit=cover): keep it off the notch in landscape. */
+    padding-right: env(safe-area-inset-right);
+    padding-left: env(safe-area-inset-left);
   }
 
   h1,

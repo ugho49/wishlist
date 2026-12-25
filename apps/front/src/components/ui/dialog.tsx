@@ -72,6 +72,8 @@ export const Dialog = ({
           'sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:max-h-[88dvh] sm:w-[calc(100%-3rem)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl',
           'sm:data-[state=closed]:slide-out-to-bottom-4 sm:data-[state=open]:slide-in-from-bottom-4 sm:data-[state=closed]:fade-out-0 sm:data-[state=open]:fade-in-0',
           SIZES[size],
+          // Above the iPhone home indicator; the footer has its own room
+          !hasContent(footer) && 'max-sm:pb-[max(0px,calc(env(safe-area-inset-bottom)-1.25rem))]',
           mobile === 'fullscreen' && 'max-sm:top-0 max-sm:max-h-none max-sm:rounded-none max-sm:border-0',
           className,
         )}
@@ -104,7 +106,7 @@ export const Dialog = ({
         <div className={cn('min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-1 pb-5 sm:px-6', bodyClassName)}>
           {children}
         </div>
-        {footer ? <DialogFooter>{footer}</DialogFooter> : null}
+        {hasContent(footer) ? <DialogFooter>{footer}</DialogFooter> : null}
       </DialogPrimitive.Content>
     </DialogPrimitive.Portal>
   </DialogPrimitive.Root>

@@ -48,11 +48,9 @@ export const AuthenticatedContainerOutlet = () => {
 
   return (
     <>
-      <SideNavigation />
+      {isMobile ? <MobileTopBar /> : <SideNavigation />}
 
-      {isMobile && <MobileTopBar />}
-
-      <main className="max-md:pt-[calc(3.5rem+env(safe-area-inset-top))] max-md:pb-[calc(4rem+env(safe-area-inset-bottom))] md:ml-70">
+      <main className="max-md:pt-[calc(3.5rem+env(safe-area-inset-top))] max-md:pb-(--bottom-nav-space) md:ml-70">
         {isAdminRoute ? (
           <Outlet />
         ) : (

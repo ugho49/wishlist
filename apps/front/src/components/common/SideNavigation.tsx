@@ -1,26 +1,20 @@
 import type { LucideIcon } from 'lucide-react';
 import type { RootState } from '../../core/store';
 
-import { Link, useRouterState } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import { LogOut, ShieldCheck } from 'lucide-react';
-import { useEffect } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
 
-import { closeDrawer } from '../../core/store/features/drawerSlice';
-import { useBreakpoint } from '../../hooks/useBreakpoint';
-import { useLogout } from '../../hooks/useLogout';
-import { useToast } from '../../hooks/useToast';
+import { useLogoutWithToast } from '../../hooks/useLogoutWithToast';
 import { cn } from '../../utils/cn';
 import { Avatar } from '../ui/avatar';
 import { Badge } from '../ui/badge';
-import { Sheet } from '../ui/sheet';
 import { ThemePicker } from '../ui/theme-toggle';
 import { Logo } from './Logo';
 import { NAVIGATION_ITEMS, type NavigationItem } from './navigation-items';
 
 const mapAuthState = (state: RootState) => state.auth;
 const mapUserProfileState = (state: RootState) => state.userProfile;
-const mapDrawerState = (state: RootState) => state.drawer;
 
 const ROW_CLASSES =
   'flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-muted-foreground text-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-ring [&>svg]:size-5 [&>svg]:shrink-0';
@@ -47,17 +41,11 @@ const NavigationLink = ({
 const NavigationContent = () => {
   const { user } = useSelector(mapAuthState);
   const { pictureUrl, firstName, email } = useSelector(mapUserProfileState);
-  const { addToast } = useToast();
-  const logout = useLogout();
-
-  const handleLogout = async () => {
-    addToast({ message: 'A bientôt 👋', variant: 'default' });
-    await logout();
-  };
+  const logout = useLogoutWithToast();
 
   return (
     <>
-      <div className="flex shrink-0 flex-col items-center gap-2 bg-brand px-6 pt-[max(1.25rem,env(safe-area-inset-top))] pb-4 text-brand-foreground">
+      <div className="flex shrink-0 flex-col items-center gap-2 bg-brand px-6 pt-5 pb-4 text-brand-foreground">
         <Link to="/" className="rounded-lg focus-visible:outline-2 focus-visible:outline-white">
           <Logo variant="wordmark" tone="dark" height={38} />
         </Link>
@@ -75,7 +63,7 @@ const NavigationContent = () => {
         {user?.isAdmin ? <NavigationLink to="/admin" label="Admin" icon={ShieldCheck} /> : null}
       </nav>
 
-      <div className="flex shrink-0 flex-col gap-2 border-t p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div className="flex shrink-0 flex-col gap-2 border-t p-4">
         <ThemePicker compact />
         <Link
           to="/user/profile"
@@ -88,7 +76,7 @@ const NavigationContent = () => {
             <span className="block truncate text-muted-foreground text-xs">{email}</span>
           </span>
         </Link>
-        <button type="button" className={ROW_CLASSES} onClick={() => void handleLogout()}>
+        <button type="button" className={ROW_CLASSES} onClick={() => void logout()}>
           <LogOut aria-hidden />
           Déconnexion
         </button>
@@ -97,29 +85,9 @@ const NavigationContent = () => {
   );
 };
 
-/** Fixed column from `md`; on phones, a panel opened by the "Menu" tab. */
-export const SideNavigation = () => {
-  const { isOpen } = useSelector(mapDrawerState);
-  const dispatch = useDispatch();
-  const isDesktop = useBreakpoint('md');
-  const pathname = useRouterState({ select: state => state.location.pathname });
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: closes the panel once the page has changed
-  useEffect(() => {
-    dispatch(closeDrawer());
-  }, [pathname, dispatch]);
-
-  if (isDesktop) {
-    return (
-      <aside className="fixed inset-y-0 left-0 z-20 flex w-70 flex-col border-r bg-card">
-        <NavigationContent />
-      </aside>
-    );
-  }
-
-  return (
-    <Sheet open={isOpen} onClose={() => dispatch(closeDrawer())} title="Menu">
-      <NavigationContent />
-    </Sheet>
-  );
-};
+/** Fixed column from `md`. Phones have the bottom bar and the menu of the top bar instead. */
+export const SideNavigation = () => (
+  <aside className="fixed inset-y-0 left-0 z-20 flex w-70 flex-col border-r bg-card">
+    <NavigationContent />
+  </aside>
+);

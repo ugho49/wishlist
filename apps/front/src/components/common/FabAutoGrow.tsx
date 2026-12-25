@@ -13,7 +13,7 @@ export const FabAutoGrow = ({ onClick, label, icon }: FabAutoGrowProps) => (
   <Button
     size="lg"
     onClick={onClick}
-    className="fixed right-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 rounded-full shadow-lifted md:right-8 md:bottom-8"
+    className="fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[calc(var(--bottom-nav-space)+0.75rem)] z-20 rounded-full shadow-lifted md:right-8 md:bottom-8"
   >
     {icon}
     {label}
