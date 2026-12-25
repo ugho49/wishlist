@@ -32,6 +32,7 @@ import { Route as SecretSantasDrawTokenRouteImport } from './routes/secret-santa
 import { Route as SecretSantasJoinTokenRouteImport } from './routes/secret-santas/join/$token'
 import { Route as StopEmailsInvitationsTokenRouteImport } from './routes/stop-emails/invitations/$token'
 import { Route as AuthenticatedWithLayoutAdminIndexRouteImport } from './routes/_authenticated/_with-layout/admin/index'
+import { Route as AuthenticatedWithLayoutAdminNewsRouteImport } from './routes/_authenticated/_with-layout/admin/news'
 import { Route as AuthenticatedWithLayoutEventsIndexRouteImport } from './routes/_authenticated/_with-layout/events/index'
 import { Route as AuthenticatedWithLayoutEventsNewRouteImport } from './routes/_authenticated/_with-layout/events/new'
 import { Route as AuthenticatedWithLayoutReservedItemsIndexRouteImport } from './routes/_authenticated/_with-layout/reserved-items/index'
@@ -172,6 +173,12 @@ const AuthenticatedWithLayoutAdminIndexRoute =
     path: '/',
     getParentRoute: () => AuthenticatedWithLayoutAdminRoute,
   } as any)
+const AuthenticatedWithLayoutAdminNewsRoute =
+  AuthenticatedWithLayoutAdminNewsRouteImport.update({
+    id: '/news',
+    path: '/news',
+    getParentRoute: () => AuthenticatedWithLayoutAdminRoute,
+  } as any)
 const AuthenticatedWithLayoutEventsIndexRoute =
   AuthenticatedWithLayoutEventsIndexRouteImport.update({
     id: '/events/',
@@ -307,6 +314,7 @@ export interface FileRoutesByFullPath {
   '/secret-santas/join/$token': typeof SecretSantasJoinTokenRoute
   '/stop-emails/invitations/$token': typeof StopEmailsInvitationsTokenRoute
   '/forgot-password/': typeof AnonymousWithLayoutForgotPasswordIndexRoute
+  '/admin/news': typeof AuthenticatedWithLayoutAdminNewsRoute
   '/events/new': typeof AuthenticatedWithLayoutEventsNewRoute
   '/secret-santas/$eventId': typeof AuthenticatedWithLayoutSecretSantasEventIdRoute
   '/user/profile': typeof AuthenticatedWithLayoutUserProfileRoute
@@ -347,6 +355,7 @@ export interface FileRoutesByTo {
   '/secret-santas/join/$token': typeof SecretSantasJoinTokenRoute
   '/stop-emails/invitations/$token': typeof StopEmailsInvitationsTokenRoute
   '/forgot-password': typeof AnonymousWithLayoutForgotPasswordIndexRoute
+  '/admin/news': typeof AuthenticatedWithLayoutAdminNewsRoute
   '/events/new': typeof AuthenticatedWithLayoutEventsNewRoute
   '/secret-santas/$eventId': typeof AuthenticatedWithLayoutSecretSantasEventIdRoute
   '/user/profile': typeof AuthenticatedWithLayoutUserProfileRoute
@@ -392,6 +401,7 @@ export interface FileRoutesById {
   '/secret-santas/join/$token': typeof SecretSantasJoinTokenRoute
   '/stop-emails/invitations/$token': typeof StopEmailsInvitationsTokenRoute
   '/_anonymous-with-layout/forgot-password/': typeof AnonymousWithLayoutForgotPasswordIndexRoute
+  '/_authenticated/_with-layout/admin/news': typeof AuthenticatedWithLayoutAdminNewsRoute
   '/_authenticated/_with-layout/events/new': typeof AuthenticatedWithLayoutEventsNewRoute
   '/_authenticated/_with-layout/secret-santas/$eventId': typeof AuthenticatedWithLayoutSecretSantasEventIdRoute
   '/_authenticated/_with-layout/user/profile': typeof AuthenticatedWithLayoutUserProfileRoute
@@ -435,6 +445,7 @@ export interface FileRouteTypes {
     | '/secret-santas/join/$token'
     | '/stop-emails/invitations/$token'
     | '/forgot-password/'
+    | '/admin/news'
     | '/events/new'
     | '/secret-santas/$eventId'
     | '/user/profile'
@@ -475,6 +486,7 @@ export interface FileRouteTypes {
     | '/secret-santas/join/$token'
     | '/stop-emails/invitations/$token'
     | '/forgot-password'
+    | '/admin/news'
     | '/events/new'
     | '/secret-santas/$eventId'
     | '/user/profile'
@@ -519,6 +531,7 @@ export interface FileRouteTypes {
     | '/secret-santas/join/$token'
     | '/stop-emails/invitations/$token'
     | '/_anonymous-with-layout/forgot-password/'
+    | '/_authenticated/_with-layout/admin/news'
     | '/_authenticated/_with-layout/events/new'
     | '/_authenticated/_with-layout/secret-santas/$eventId'
     | '/_authenticated/_with-layout/user/profile'
@@ -722,6 +735,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWithLayoutAdminIndexRouteImport
       parentRoute: typeof AuthenticatedWithLayoutAdminRoute
     }
+    '/_authenticated/_with-layout/admin/news': {
+      id: '/_authenticated/_with-layout/admin/news'
+      path: '/news'
+      fullPath: '/admin/news'
+      preLoaderRoute: typeof AuthenticatedWithLayoutAdminNewsRouteImport
+      parentRoute: typeof AuthenticatedWithLayoutAdminRoute
+    }
     '/_authenticated/_with-layout/events/': {
       id: '/_authenticated/_with-layout/events/'
       path: '/events'
@@ -878,6 +898,7 @@ const AnonymousWithLayoutRouteWithChildren =
   AnonymousWithLayoutRoute._addFileChildren(AnonymousWithLayoutRouteChildren)
 
 interface AuthenticatedWithLayoutAdminRouteChildren {
+  AuthenticatedWithLayoutAdminNewsRoute: typeof AuthenticatedWithLayoutAdminNewsRoute
   AuthenticatedWithLayoutAdminIndexRoute: typeof AuthenticatedWithLayoutAdminIndexRoute
   AuthenticatedWithLayoutAdminEventsEventIdRoute: typeof AuthenticatedWithLayoutAdminEventsEventIdRoute
   AuthenticatedWithLayoutAdminUsersUserIdRoute: typeof AuthenticatedWithLayoutAdminUsersUserIdRoute
@@ -889,6 +910,8 @@ interface AuthenticatedWithLayoutAdminRouteChildren {
 
 const AuthenticatedWithLayoutAdminRouteChildren: AuthenticatedWithLayoutAdminRouteChildren =
   {
+    AuthenticatedWithLayoutAdminNewsRoute:
+      AuthenticatedWithLayoutAdminNewsRoute,
     AuthenticatedWithLayoutAdminIndexRoute:
       AuthenticatedWithLayoutAdminIndexRoute,
     AuthenticatedWithLayoutAdminEventsEventIdRoute:

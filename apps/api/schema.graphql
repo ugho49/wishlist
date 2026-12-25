@@ -116,6 +116,28 @@ type AdminMonthlyCount {
   month: String!
 }
 
+"""
+The email that tells what is new in the app: the admins start it, then the server sends one batch a day
+"""
+type AdminNews {
+  """How many accounts a batch goes to"""
+  dailyLimit: Int!
+  """When the next batch leaves, provided that the sending is on by then"""
+  nextBatchAt: String!
+  receivedCount: Int!
+  """
+  The accounts that knew the app before its news, have a proven address and want the news
+  """
+  remainingCount: Int!
+  """
+  Null until an admin starts the sending, once it is stopped, and once everybody received the email
+  """
+  startedAt: String
+  subject: String!
+}
+
+union AdminNewsResult = AdminNews | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection
+
 type AdminQueues {
   """
   The page that shows the background jobs, on the private network. Null when it is not set.
@@ -134,6 +156,10 @@ union AdminRemoveWishlistLogoResult = ForbiddenRejection | InternalErrorRejectio
 union AdminRevokeAllUserSessionsResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
 union AdminRevokeUserSessionResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
+
+union AdminSendTestNewsResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | VoidOutput
+
+union AdminSetNewsSendingResult = AdminNews | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection
 
 union AdminSetUserAdminResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
@@ -681,6 +707,10 @@ type Mutation {
   adminRemoveWishlistLogo(id: WishlistId!): AdminRemoveWishlistLogoResult!
   adminRevokeAllUserSessions(userId: UserId!): AdminRevokeAllUserSessionsResult!
   adminRevokeUserSession(sessionId: UserSessionId!, userId: UserId!): AdminRevokeUserSessionResult!
+  """Sends the email to the admin who asks, and to nobody else"""
+  adminSendTestNews: AdminSendTestNewsResult!
+  """Starts the sending, from the next batch on, or stops it"""
+  adminSetNewsSending(active: Boolean!): AdminSetNewsSendingResult!
   adminSetUserAdmin(isAdmin: Boolean!, userId: UserId!): AdminSetUserAdminResult!
   adminUpdateEvent(id: EventId!, input: UpdateEventInput!): AdminUpdateEventResult!
   adminUpdateEventAttendeeRole(attendeeId: AttendeeId!, eventId: EventId!, role: AttendeeRole!): AdminUpdateEventAttendeeRoleResult!
@@ -959,6 +989,7 @@ type Query {
   adminEvent(id: EventId!): AdminGetEventByIdResult!
   adminEvents(filters: AdminEventPaginationFilters!): AdminGetEventsResult!
   adminEventsStats: AdminEventsStatsResult!
+  adminNews: AdminNewsResult!
   adminQueues: AdminQueuesResult!
   adminUser(userId: UserId!): AdminGetUserByIdResult!
   adminUserMergePreview(sourceUserId: UserId!, targetUserId: UserId!): AdminUserMergePreviewResult!

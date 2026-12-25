@@ -38,6 +38,40 @@ export type AdminDashboardQueuesQuery = { adminQueues:
     | { __typename: 'UnauthorizedRejection' }
    };
 
+export type AdminNewsProgressFragment = { subject: string, receivedCount: number, remainingCount: number, dailyLimit: number, startedAt: string | null, nextBatchAt: string };
+
+export type AdminNewsQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type AdminNewsQuery = { adminNews:
+    | { __typename: 'AdminNews', subject: string, receivedCount: number, remainingCount: number, dailyLimit: number, startedAt: string | null, nextBatchAt: string }
+    | { __typename: 'ForbiddenRejection' }
+    | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'UnauthorizedRejection' }
+   };
+
+export type AdminSetNewsSendingMutationVariables = Exact<{
+  active: boolean;
+}>;
+
+
+export type AdminSetNewsSendingMutation = { adminSetNewsSending:
+    | { __typename: 'AdminNews', subject: string, receivedCount: number, remainingCount: number, dailyLimit: number, startedAt: string | null, nextBatchAt: string }
+    | { __typename: 'ForbiddenRejection' }
+    | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'UnauthorizedRejection' }
+   };
+
+export type AdminSendTestNewsMutationVariables = Exact<{ [key: string]: never; }>;
+
+
+export type AdminSendTestNewsMutation = { adminSendTestNews:
+    | { __typename: 'ForbiddenRejection' }
+    | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'UnauthorizedRejection' }
+    | { __typename: 'VoidOutput' }
+   };
+
 export type AuthLoginMutationVariables = Exact<{
   input: Types.LoginInput;
 }>;
@@ -1687,6 +1721,16 @@ export class TypedDocumentString<TResult, TVariables>
     return this.value;
   }
 }
+export const AdminNewsProgressFragmentDoc = new TypedDocumentString(`
+    fragment AdminNewsProgress on AdminNews {
+  subject
+  receivedCount
+  remainingCount
+  dailyLimit
+  startedAt
+  nextBatchAt
+}
+    `, {"fragmentName":"AdminNewsProgress"});
 export const PushDeviceFieldsFragmentDoc = new TypedDocumentString(`
     fragment PushDeviceFields on PushDevice {
   id
@@ -1913,6 +1957,96 @@ export const useAdminDashboardQueuesQuery = <
 useAdminDashboardQueuesQuery.getKey = (variables?: AdminDashboardQueuesQueryVariables) => variables === undefined ? ['AdminDashboardQueues'] : ['AdminDashboardQueues', variables];
 
 useAdminDashboardQueuesQuery.rootKey = 'AdminDashboardQueues';
+
+export const AdminNewsDocument = new TypedDocumentString(`
+    query AdminNews {
+  adminNews {
+    __typename
+    ... on AdminNews {
+      ...AdminNewsProgress
+    }
+  }
+}
+    fragment AdminNewsProgress on AdminNews {
+  subject
+  receivedCount
+  remainingCount
+  dailyLimit
+  startedAt
+  nextBatchAt
+}`);
+
+export const useAdminNewsQuery = <
+      TData = AdminNewsQuery,
+      TError = unknown
+    >(
+      variables?: AdminNewsQueryVariables,
+      options?: Omit<UseQueryOptions<AdminNewsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<AdminNewsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<AdminNewsQuery, TError, TData>(
+      {
+    queryKey: variables === undefined ? ['AdminNews'] : ['AdminNews', variables],
+    queryFn: fetchGql<AdminNewsQuery, AdminNewsQueryVariables>(AdminNewsDocument, variables),
+    ...options
+  }
+    )};
+
+useAdminNewsQuery.getKey = (variables?: AdminNewsQueryVariables) => variables === undefined ? ['AdminNews'] : ['AdminNews', variables];
+
+useAdminNewsQuery.rootKey = 'AdminNews';
+
+export const AdminSetNewsSendingDocument = new TypedDocumentString(`
+    mutation AdminSetNewsSending($active: Boolean!) {
+  adminSetNewsSending(active: $active) {
+    __typename
+    ... on AdminNews {
+      ...AdminNewsProgress
+    }
+  }
+}
+    fragment AdminNewsProgress on AdminNews {
+  subject
+  receivedCount
+  remainingCount
+  dailyLimit
+  startedAt
+  nextBatchAt
+}`);
+
+export const useAdminSetNewsSendingMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<AdminSetNewsSendingMutation, TError, AdminSetNewsSendingMutationVariables, TContext>) => {
+    
+    return useMutation<AdminSetNewsSendingMutation, TError, AdminSetNewsSendingMutationVariables, TContext>(
+      {
+    mutationKey: ['AdminSetNewsSending'],
+    mutationFn: (variables?: AdminSetNewsSendingMutationVariables) => fetchGql<AdminSetNewsSendingMutation, AdminSetNewsSendingMutationVariables>(AdminSetNewsSendingDocument, variables)(),
+    ...options
+  }
+    )};
+
+export const AdminSendTestNewsDocument = new TypedDocumentString(`
+    mutation AdminSendTestNews {
+  adminSendTestNews {
+    __typename
+  }
+}
+    `);
+
+export const useAdminSendTestNewsMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<AdminSendTestNewsMutation, TError, AdminSendTestNewsMutationVariables, TContext>) => {
+    
+    return useMutation<AdminSendTestNewsMutation, TError, AdminSendTestNewsMutationVariables, TContext>(
+      {
+    mutationKey: ['AdminSendTestNews'],
+    mutationFn: (variables?: AdminSendTestNewsMutationVariables) => fetchGql<AdminSendTestNewsMutation, AdminSendTestNewsMutationVariables>(AdminSendTestNewsDocument, variables)(),
+    ...options
+  }
+    )};
 
 export const AuthLoginDocument = new TypedDocumentString(`
     mutation AuthLogin($input: LoginInput!) {

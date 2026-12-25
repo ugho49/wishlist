@@ -93,3 +93,5 @@ export const UnregisterPushSubscriptionInputSchema = z.object({
 export const SendTestPushNotificationInputSchema = z.object({
   endpoint: PushEndpointSchema,
 }) satisfies z.ZodType<SendTestPushNotificationInput>;
+
+export const AdminNewsActiveSchema = z.boolean();

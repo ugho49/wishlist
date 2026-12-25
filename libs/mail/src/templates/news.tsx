@@ -14,7 +14,7 @@ export interface NewsEmailProps {
   readonly privacyUrl: string;
 }
 
-/** What is new in the app: the edition of December 2026, sent by apps/api/src/scripts/send-news. */
+/** What is new in the app: the edition of December 2026, sent by the admins from /admin/news. */
 export default function NewsEmail({
   appUrl,
   publicListUrl,

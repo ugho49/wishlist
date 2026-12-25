@@ -152,7 +152,7 @@ export function useTestApp() {
       return new MailsAssert(http, settle);
     },
     getFixtures: () => fixtures,
-    /** A provider of the application, for what no request reaches (a script). */
+    /** A provider of the application, for what no request reaches (a scheduled job). */
     getProvider: <T>(provider: ProviderClass<T>): T => app.get(provider),
     /** Turns these feature flags on for every user, until the end of the test. */
     enableFeatureFlags: (...flags: FeatureFlags[]) => {

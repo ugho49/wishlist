@@ -134,6 +134,23 @@ export type AdminMonthlyCount = {
   month: Scalars['String']['output'];
 };
 
+/** The email that tells what is new in the app: the admins start it, then the server sends one batch a day */
+export type AdminNews = {
+  __typename: 'AdminNews';
+  /** How many accounts a batch goes to */
+  dailyLimit: Scalars['Int']['output'];
+  /** When the next batch leaves, provided that the sending is on by then */
+  nextBatchAt: Scalars['String']['output'];
+  receivedCount: Scalars['Int']['output'];
+  /** The accounts that knew the app before its news, have a proven address and want the news */
+  remainingCount: Scalars['Int']['output'];
+  /** Null until an admin starts the sending, once it is stopped, and once everybody received the email */
+  startedAt?: Maybe<Scalars['String']['output']>;
+  subject: Scalars['String']['output'];
+};
+
+export type AdminNewsResult = AdminNews | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection;
+
 export type AdminQueues = {
   __typename: 'AdminQueues';
   /** The page that shows the background jobs, on the private network. Null when it is not set. */
@@ -151,6 +168,10 @@ export type AdminRemoveWishlistLogoResult = ForbiddenRejection | InternalErrorRe
 export type AdminRevokeAllUserSessionsResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
 export type AdminRevokeUserSessionResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
+
+export type AdminSendTestNewsResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | VoidOutput;
+
+export type AdminSetNewsSendingResult = AdminNews | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection;
 
 export type AdminSetUserAdminResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
@@ -681,6 +702,10 @@ export type Mutation = {
   adminRemoveWishlistLogo: AdminRemoveWishlistLogoResult;
   adminRevokeAllUserSessions: AdminRevokeAllUserSessionsResult;
   adminRevokeUserSession: AdminRevokeUserSessionResult;
+  /** Sends the email to the admin who asks, and to nobody else */
+  adminSendTestNews: AdminSendTestNewsResult;
+  /** Starts the sending, from the next batch on, or stops it */
+  adminSetNewsSending: AdminSetNewsSendingResult;
   adminSetUserAdmin: AdminSetUserAdminResult;
   adminUpdateEvent: AdminUpdateEventResult;
   adminUpdateEventAttendeeRole: AdminUpdateEventAttendeeRoleResult;
@@ -851,6 +876,11 @@ export type MutationAdminRevokeAllUserSessionsArgs = {
 export type MutationAdminRevokeUserSessionArgs = {
   sessionId: Scalars['UserSessionId']['input'];
   userId: Scalars['UserId']['input'];
+};
+
+
+export type MutationAdminSetNewsSendingArgs = {
+  active: Scalars['Boolean']['input'];
 };
 
 
@@ -1376,6 +1406,7 @@ export type Query = {
   adminEvent: AdminGetEventByIdResult;
   adminEvents: AdminGetEventsResult;
   adminEventsStats: AdminEventsStatsResult;
+  adminNews: AdminNewsResult;
   adminQueues: AdminQueuesResult;
   adminUser: AdminGetUserByIdResult;
   adminUserMergePreview: AdminUserMergePreviewResult;

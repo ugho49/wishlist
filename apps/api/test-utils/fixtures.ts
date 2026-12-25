@@ -28,6 +28,7 @@ export class Fixtures {
   static readonly USER_PASSWORD_VERIFICATION_TABLE = 'user_password_verification';
   static readonly USER_EMAIL_CHANGE_VERIFICATION_TABLE = 'user_email_change_verification';
   static readonly NEWS_RECEIPT_TABLE = 'news_receipt';
+  static readonly NEWS_SENDING_TABLE = 'news_sending';
   static readonly EVENT_TABLE = 'event';
   static readonly EVENT_ATTENDEE_TABLE = 'event_attendee';
   static readonly EVENT_WISHLIST_TABLE = 'event_wishlist';

@@ -1,8 +1,10 @@
+import type { GetNewsSendingOutput } from '../application/query/get-news-sending.use-case';
 import type { GetNotificationSettingsOutput } from '../application/query/get-notification-settings.use-case';
 
 import { match } from 'ts-pattern';
 
 import {
+  type AdminNews as GqlAdminNews,
   NotificationChannel as GqlNotificationChannel,
   type NotificationPreference as GqlNotificationPreference,
   type NotificationSettings as GqlNotificationSettings,
@@ -78,7 +80,20 @@ function toGqlPushDevice(subscription: PushSubscription): GqlPushDevice {
   };
 }
 
+function toGqlAdminNews({ edition, progress, dailyLimit, nextBatchAt }: GetNewsSendingOutput): GqlAdminNews {
+  return {
+    __typename: 'AdminNews',
+    subject: edition.subject,
+    receivedCount: progress.received,
+    remainingCount: progress.remaining,
+    dailyLimit,
+    startedAt: progress.startedAt?.toISOString(),
+    nextBatchAt: nextBatchAt.toISOString(),
+  };
+}
+
 export const notificationMapper = {
+  toGqlAdminNews,
   toGqlNotificationPreference,
   toGqlNotificationSettings,
   toGqlPushDevice,

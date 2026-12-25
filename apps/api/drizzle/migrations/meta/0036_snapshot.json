@@ -1,5 +1,5 @@
 {
-  "id": "135c637a-8814-4885-8a3b-5dcd4d544a7f",
+  "id": "ea3bfb78-cfc9-4a99-ac82-f912be1aa611",
   "prevId": "1a2291d2-ddd0-4239-b310-ecf3c04ba271",
   "version": "7",
   "dialect": "postgresql",
@@ -567,6 +567,32 @@
           "columns": ["user_id", "edition"]
         }
       },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.news_sending": {
+      "name": "news_sending",
+      "schema": "",
+      "columns": {
+        "edition": {
+          "name": "edition",
+          "type": "varchar(50)",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "started_at": {
+          "name": "started_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
