@@ -61,8 +61,8 @@ mutation DeleteItem($itemId: ItemId!) {
   }
 }
 
-mutation ToggleItem($itemId: ItemId!) {
-  toggleItem(itemId: $itemId) {
+mutation ToggleItem($itemId: ItemId!, $reserved: Boolean!) {
+  toggleItem(itemId: $itemId, reserved: $reserved) {
     __typename
     ... on ToggleItemOutput {
       takers {

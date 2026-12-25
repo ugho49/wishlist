@@ -45,6 +45,7 @@ import {
   MyReservedItemsFiltersSchema,
   ScanItemUrlInputSchema,
   SetItemsPurchasedInputSchema,
+  ToggleItemReservedSchema,
   UpdateItemInputSchema,
   WishlistIdSchema,
 } from './item.schema';
@@ -214,9 +215,14 @@ export class ItemResolver {
   @Mutation()
   async toggleItem(
     @Args('itemId', ItemIdSchema) itemId: ItemId,
+    @Args('reserved', ToggleItemReservedSchema) reserved: boolean | null | undefined,
     @CurrentUser() currentUser: ICurrentUser,
   ): Promise<ToggleItemResult> {
-    const { wishlistId, takers } = await this.toggleItemUseCase.execute({ itemId, currentUser });
+    const { wishlistId, takers } = await this.toggleItemUseCase.execute({
+      itemId,
+      reserved: reserved ?? undefined,
+      currentUser,
+    });
     const { anonymousReservers } = await this.getAnonymousReserversUseCase.execute({
       currentUser,
       wishlistIds: [wishlistId],

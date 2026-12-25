@@ -108,7 +108,8 @@ export const ItemCard = ({ item, wishlist, onImageClick }: ItemCardProps) => {
   };
 
   const toggleItem = async () => {
-    const toggled = await settle(toggleItemMutation({ itemId: item.id }));
+    // What the button says, not the opposite of what the API holds: it may have changed in another tab
+    const toggled = await settle(toggleItemMutation({ itemId: item.id, reserved: !isReservedByCurrentUser }));
     if (!toggled) return;
 
     const nextTakers = toTakers(toggled.takers);
