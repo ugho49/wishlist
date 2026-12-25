@@ -6,7 +6,9 @@ import { Injectable } from '@znight/core';
 import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
+import { TransactionManager } from '../../../core/database/transaction-manager';
 import { type EventRepository } from '../../../event/domain/repository/event.repository';
+import { type EventAttendeeRepository } from '../../../event/domain/repository/event-attendee.repository';
 
 export type DeleteSecretSantaUserInput = {
   currentUser: ICurrentUser;
@@ -22,6 +24,8 @@ export class DeleteSecretSantaUserUseCase {
     private readonly secretSantaRepository: SecretSantaRepository,
     private readonly secretSantaUserRepository: SecretSantaUserRepository,
     private readonly eventRepository: EventRepository,
+    private readonly attendeeRepository: EventAttendeeRepository,
+    private readonly transactionManager: TransactionManager,
   ) {}
 
   async execute(command: DeleteSecretSantaUserInput): Promise<void> {
@@ -41,6 +45,15 @@ export class DeleteSecretSantaUserUseCase {
       secretSantaId: secretSanta.id,
       secretSantaUserId: command.secretSantaUserId,
     });
-    await this.secretSantaUserRepository.delete(command.secretSantaUserId);
+    const participant = secretSanta.users.find(user => user.id === command.secretSantaUserId);
+    const attendee = event.attendees.find(a => a.id === participant?.attendeeId);
+
+    await this.transactionManager.runInTransaction(async tx => {
+      await this.secretSantaUserRepository.delete(command.secretSantaUserId, tx);
+      // In a standalone Secret Santa, someone who no longer takes part has nothing left to see. The organizer stays.
+      if (event.isStandaloneSecretSanta() && attendee && !attendee.isCreator()) {
+        await this.attendeeRepository.delete(attendee.id, tx);
+      }
+    });
   }
 }

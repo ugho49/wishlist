@@ -1,0 +1,304 @@
+import type { RequestApp } from '@wishlist/api-test-utils';
+
+import { Fixtures, useTestApp } from '@wishlist/api-test-utils';
+import { DateTime } from 'luxon';
+
+const FROM = 'contact@wishlistapp.fr';
+const eventDate = DateTime.now().plus({ days: 30 }).toISODate();
+
+describe('SecretSantaStandaloneResolver (GraphQL)', () => {
+  const { getRequest, getFixtures, expectTable, expectMail } = useTestApp();
+  let fixtures: Fixtures;
+  let request: RequestApp;
+
+  const send = async (client: RequestApp, query: string, variables: Record<string, unknown>) => {
+    const res = await client.post('/graphql').send({ query, variables }).expect(200);
+    return res.body as { data?: Record<string, never>; errors?: unknown[] };
+  };
+
+  const createMutation = /* GraphQL */ `
+    mutation Create($input: CreateStandaloneSecretSantaInput!) {
+      createStandaloneSecretSanta(input: $input) {
+        __typename
+        ... on SecretSanta {
+          id
+          eventId
+          budget
+          shareToken
+          users { id attendee { pendingEmail pendingName user { email } } }
+          event { kind title }
+        }
+        ... on ValidationRejection { errors { field } }
+      }
+    }
+  `;
+
+  const input = (overrides: Record<string, unknown> = {}) => ({
+    title: 'Noël des collègues',
+    eventDate,
+    budget: 20,
+    participants: [{ email: 'Lea@test.fr', name: 'Léa' }],
+    ...overrides,
+  });
+
+  type Created = {
+    id: string;
+    eventId: string;
+    users: { id: string; attendee: { pendingName: string | null } }[];
+    shareToken: string;
+    event: { kind: string };
+  };
+
+  const create = async (overrides: Record<string, unknown> = {}): Promise<Created> => {
+    const { data } = await send(request, createMutation, { input: input(overrides) });
+    return data!['createStandaloneSecretSanta'] as Created;
+  };
+
+  beforeEach(async () => {
+    fixtures = getFixtures();
+    request = await getRequest({ signedAs: 'BASE_USER' });
+  });
+
+  describe('Mutation createStandaloneSecretSanta', () => {
+    it('should not succeed when not authenticated', async () => {
+      const { data } = await send(await getRequest(), createMutation, { input: input() });
+
+      expect(data?.['createStandaloneSecretSanta']).toMatchObject({ __typename: 'UnauthorizedRejection' });
+      await expectTable(Fixtures.SECRET_SANTA_TABLE).hasNumberOfRows(0);
+    });
+
+    it.each([
+      ['title', { title: ' ' }],
+      ['eventDate', { eventDate: '24/12/2030' }],
+      ['budget', { budget: -1 }],
+      ['participants.0.email', { participants: [{ email: 'lea' }] }],
+    ])('should reject an invalid %s', async (field, overrides) => {
+      const { data } = await send(request, createMutation, { input: input(overrides) });
+
+      expect(data?.['createStandaloneSecretSanta']).toMatchObject({
+        __typename: 'ValidationRejection',
+        errors: [{ field: expect.stringContaining(field) }],
+      });
+      await expectTable(Fixtures.EVENT_TABLE).hasNumberOfRows(0);
+    });
+
+    it('should create everything at once and invite the participants', async () => {
+      const secretSanta = await create();
+
+      expect(secretSanta).toMatchObject({
+        __typename: 'SecretSanta',
+        budget: 20,
+        shareToken: expect.any(String),
+        event: { kind: 'SECRET_SANTA', title: 'Noël des collègues' },
+      });
+      expect(secretSanta.users.map(user => user.attendee)).toEqual(
+        expect.arrayContaining([
+          { pendingEmail: null, pendingName: null, user: { email: Fixtures.BASE_USER_EMAIL } },
+          { pendingEmail: 'lea@test.fr', pendingName: 'Léa', user: null },
+        ]),
+      );
+      await expectTable(Fixtures.EVENT_TABLE).hasNumberOfRows(1).row(0).toMatchObject({ kind: 'secret_santa' }).check();
+      await expectTable(Fixtures.EVENT_ATTENDEE_TABLE).hasNumberOfRows(2).check();
+      await expectTable(Fixtures.SECRET_SANTA_USER_TABLE).hasNumberOfRows(2).check();
+      await expectMail()
+        .waitFor(500)
+        .hasNumberOfEmails(1)
+        .hasReceiveInAnyOrder([{ from: FROM, to: 'lea@test.fr', subject: 'John Doe vous invite à son Secret Santa' }])
+        .check();
+    });
+
+    it('should list it among the secret santas, not among the events', async () => {
+      await create();
+
+      const { data } = await send(
+        request,
+        /* GraphQL */ `
+          query {
+            mySecretSantas(filters: {}) { ... on GetSecretSantasPagedResponse { data { event { title } } } }
+            events(filters: { kind: EVENT }) { ... on GetEventsPagedResponse { data { id } } }
+            all: events(filters: {}) { ... on GetEventsPagedResponse { data { kind } } }
+          }
+        `,
+        {},
+      );
+
+      expect(data).toEqual({
+        mySecretSantas: { data: [{ event: { title: 'Noël des collègues' } }] },
+        events: { data: [] },
+        all: { data: [{ kind: 'SECRET_SANTA' }] },
+      });
+    });
+  });
+
+  describe('Mutation inviteSecretSantaParticipants', () => {
+    const mutation = /* GraphQL */ `
+      mutation Invite($id: SecretSantaId!, $participants: [SecretSantaParticipantInput!]!) {
+        inviteSecretSantaParticipants(id: $id, participants: $participants) {
+          __typename
+          ... on AddSecretSantaUsersOutput { users { attendee { pendingName } } }
+        }
+      }
+    `;
+
+    it('should not succeed when not authenticated', async () => {
+      const { id } = await create();
+      const { data } = await send(await getRequest(), mutation, { id, participants: [{ email: 'tom@test.fr' }] });
+
+      expect(data?.['inviteSecretSantaParticipants']).toMatchObject({ __typename: 'UnauthorizedRejection' });
+      await expectTable(Fixtures.SECRET_SANTA_USER_TABLE).hasNumberOfRows(2).check();
+    });
+
+    it('should add the participants', async () => {
+      const { id } = await create();
+      const { data } = await send(request, mutation, { id, participants: [{ email: 'tom@test.fr', name: 'Tom' }] });
+
+      expect(data?.['inviteSecretSantaParticipants']).toEqual({
+        __typename: 'AddSecretSantaUsersOutput',
+        users: [{ attendee: { pendingName: 'Tom' } }],
+      });
+      await expectTable(Fixtures.SECRET_SANTA_USER_TABLE).hasNumberOfRows(3).check();
+      await expectTable(Fixtures.EVENT_ATTENDEE_TABLE).hasNumberOfRows(3).check();
+    });
+  });
+
+  describe('Invitation link', () => {
+    const invitationQuery = /* GraphQL */ `
+      query Invitation($token: String!) {
+        secretSantaInvitation(token: $token) {
+          __typename
+          ... on SecretSantaInvitation { title organizerFirstName participantsCount canJoin eventDate }
+        }
+      }
+    `;
+    const joinMutation = /* GraphQL */ `
+      mutation Join($token: String!) {
+        joinSecretSanta(token: $token) {
+          __typename
+          ... on JoinSecretSantaOutput { eventId }
+          ... on BusinessRuleRejection { code }
+        }
+      }
+    `;
+
+    it('should show the invitation without an account', async () => {
+      const { shareToken } = await create();
+      const { data } = await send(await getRequest(), invitationQuery, { token: shareToken });
+
+      expect(data?.['secretSantaInvitation']).toEqual({
+        __typename: 'SecretSantaInvitation',
+        title: 'Noël des collègues',
+        organizerFirstName: 'John',
+        participantsCount: 2,
+        canJoin: true,
+        eventDate,
+      });
+    });
+
+    it('should answer not found for an unknown token', async () => {
+      const { data } = await send(await getRequest(), invitationQuery, { token: 'nope' });
+
+      expect(data?.['secretSantaInvitation']).toEqual({ __typename: 'NotFoundRejection' });
+    });
+
+    it('should not let anyone join without an account', async () => {
+      const { shareToken } = await create();
+      const { data } = await send(await getRequest(), joinMutation, { token: shareToken });
+
+      expect(data?.['joinSecretSanta']).toMatchObject({ __typename: 'UnauthorizedRejection' });
+      await expectTable(Fixtures.SECRET_SANTA_USER_TABLE).hasNumberOfRows(2).check();
+    });
+
+    it('should let a visitor join before the draw, and find it in their secret santas', async () => {
+      const { shareToken, eventId } = await create();
+      const visitor = await getRequest({ signedAs: 'ADMIN_USER' });
+
+      const { data } = await send(visitor, joinMutation, { token: shareToken });
+      expect(data?.['joinSecretSanta']).toEqual({ __typename: 'JoinSecretSantaOutput', eventId });
+      await expectTable(Fixtures.SECRET_SANTA_USER_TABLE).hasNumberOfRows(3).check();
+
+      const mine = await send(
+        visitor,
+        'query { mySecretSantas(filters: {}) { ... on GetSecretSantasPagedResponse { data { eventId } } } }',
+        {},
+      );
+      expect(mine.data?.['mySecretSantas']).toEqual({ data: [{ eventId }] });
+    });
+
+    it('should be closed after the draw', async () => {
+      const { id, shareToken } = await create();
+      await send(request, 'mutation S($id: SecretSantaId!) { startSecretSanta(id: $id) { __typename } }', { id });
+      const visitor = await getRequest({ signedAs: 'ADMIN_USER' });
+
+      const { data } = await send(visitor, joinMutation, { token: shareToken });
+
+      expect(data?.['joinSecretSanta']).toEqual({
+        __typename: 'BusinessRuleRejection',
+        code: 'SECRET_SANTA_ALREADY_STARTED',
+      });
+      await expectTable(Fixtures.SECRET_SANTA_USER_TABLE).hasNumberOfRows(2).check();
+    });
+  });
+
+  describe('Query secretSantaGuestDraw', () => {
+    const query = /* GraphQL */ `
+      query Draw($token: String!) {
+        secretSantaGuestDraw(token: $token) {
+          __typename
+          ... on SecretSantaGuestDraw { participantName drawnName title budget }
+        }
+      }
+    `;
+
+    it('should show the draw of a participant without an account', async () => {
+      const { id } = await create();
+      await send(request, 'mutation S($id: SecretSantaId!) { startSecretSanta(id: $id) { __typename } }', { id });
+      const token = await fixtures.getRevealToken('lea@test.fr');
+
+      const { data } = await send(await getRequest(), query, { token });
+
+      expect(data?.['secretSantaGuestDraw']).toEqual({
+        __typename: 'SecretSantaGuestDraw',
+        participantName: 'Léa',
+        drawnName: 'John Doe',
+        title: 'Noël des collègues',
+        budget: 20,
+      });
+    });
+
+    it('should answer not found for an unknown token', async () => {
+      const { data } = await send(await getRequest(), query, { token: 'nope' });
+
+      expect(data?.['secretSantaGuestDraw']).toEqual({ __typename: 'NotFoundRejection' });
+    });
+  });
+
+  describe('Deleting', () => {
+    it('should remove the container with the secret santa', async () => {
+      const { id } = await create();
+      const { data } = await send(
+        request,
+        'mutation D($id: SecretSantaId!) { deleteSecretSanta(id: $id) { __typename } }',
+        { id },
+      );
+
+      expect(data?.['deleteSecretSanta']).toEqual({ __typename: 'VoidOutput' });
+      await expectTable(Fixtures.SECRET_SANTA_TABLE).hasNumberOfRows(0).check();
+      await expectTable(Fixtures.EVENT_TABLE).hasNumberOfRows(0).check();
+    });
+
+    it('should remove a participant from the secret santa and its container', async () => {
+      const { id, users } = await create();
+      const lea = users.find(user => user.attendee.pendingName === 'Léa')!;
+      await send(
+        request,
+        `mutation D($id: SecretSantaId!, $userId: SecretSantaUserId!) {
+          deleteSecretSantaUser(id: $id, secretSantaUserId: $userId) { __typename }
+        }`,
+        { id, userId: lea.id },
+      );
+
+      await expectTable(Fixtures.SECRET_SANTA_USER_TABLE).hasNumberOfRows(1).check();
+      await expectTable(Fixtures.EVENT_ATTENDEE_TABLE).hasNumberOfRows(1).check();
+    });
+  });
+});

@@ -9,6 +9,7 @@ import { NotFoundException } from '@znight/http';
 import { and, count, desc, eq, exists, inArray, isNotNull, or, type SQL } from 'drizzle-orm';
 
 import { AttendeeRole } from '../../event/domain/attendee-role.enum';
+import { EventKind } from '../../event/domain/event-kind.enum';
 import { SecretSanta } from '../../secret-santa/domain/model/secret-santa.model';
 import { type SecretSantaRepository } from '../../secret-santa/domain/repository/secret-santa.repository';
 import { SecretSantaStatus } from '../../secret-santa/domain/secret-santa-status.enum';
@@ -33,6 +34,7 @@ export class PostgresSecretSantaRepository implements SecretSantaRepository {
         description: secretSanta.description,
         budget: secretSanta.budget,
         status: secretSanta.status,
+        shareToken: secretSanta.shareToken,
         createdAt: secretSanta.createdAt,
         updatedAt: secretSanta.updatedAt,
       })
@@ -42,6 +44,7 @@ export class PostgresSecretSantaRepository implements SecretSantaRepository {
           description: secretSanta.description,
           budget: secretSanta.budget,
           status: secretSanta.status,
+          shareToken: secretSanta.shareToken ?? null,
           updatedAt: secretSanta.updatedAt,
         },
       });
@@ -75,6 +78,15 @@ export class PostgresSecretSantaRepository implements SecretSantaRepository {
     }
 
     return secretSanta;
+  }
+
+  async findByShareToken(shareToken: string): Promise<SecretSanta | undefined> {
+    const secretSanta = await this.db.query.secretSanta.findFirst({
+      where: eq(schema.secretSanta.shareToken, shareToken),
+      with: { secretSantaUsers: true },
+    });
+
+    return secretSanta ? PostgresSecretSantaRepository.toModel(secretSanta) : undefined;
   }
 
   async findForEvent(param: { eventId: EventId }): Promise<SecretSanta | undefined> {
@@ -164,9 +176,20 @@ export class PostgresSecretSantaRepository implements SecretSantaRepository {
     return { secretSantas, totalCount };
   }
 
+  /**
+   * A started Secret Santa is visible to its participants, a draft to its organizers. The participants of a
+   * standalone draft see it too: they joined it on purpose, and it has no event page where they could find it.
+   */
   private visibleToUserCondition(userId: UserId): SQL | undefined {
-    const isStartedParticipant = and(
-      eq(schema.secretSanta.status, SecretSantaStatus.STARTED),
+    const isStandalone = exists(
+      this.db
+        .select({ id: schema.event.id })
+        .from(schema.event)
+        .where(and(eq(schema.event.id, schema.secretSanta.eventId), eq(schema.event.kind, EventKind.SECRET_SANTA))),
+    );
+
+    const isParticipant = and(
+      or(eq(schema.secretSanta.status, SecretSantaStatus.STARTED), isStandalone),
       exists(
         this.db
           .select({ id: schema.secretSantaUser.id })
@@ -197,7 +220,7 @@ export class PostgresSecretSantaRepository implements SecretSantaRepository {
       ),
     );
 
-    return or(isStartedParticipant, isDraftOrganizer);
+    return or(isParticipant, isDraftOrganizer);
   }
 
   async delete(id: SecretSantaId, tx?: DrizzleTransaction): Promise<void> {
@@ -217,6 +240,7 @@ export class PostgresSecretSantaRepository implements SecretSantaRepository {
       description: secretSanta.description || undefined,
       budget: secretSanta.budget || undefined,
       status: secretSanta.status,
+      shareToken: secretSanta.shareToken ?? undefined,
       users: secretSanta.secretSantaUsers.map(user => PostgresSecretSantaUserRepository.toModel(user)),
       createdAt: secretSanta.createdAt,
       updatedAt: secretSanta.updatedAt,

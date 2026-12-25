@@ -1,5 +1,6 @@
 import type { EventId, UserId } from '@wishlist/common';
 import type { DrizzleTransaction } from '../../../core/database/transaction-manager';
+import type { EventKind } from '../event-kind.enum';
 import type { Event } from '../model/event.model';
 
 export interface EventRepository {
@@ -11,6 +12,8 @@ export interface EventRepository {
     userId: UserId;
     pagination: { take: number; skip: number };
     onlyFuture: boolean;
+    /** Every kind when left out. */
+    kind?: EventKind;
     criteria?: string;
   }): Promise<{ events: Event[]; totalCount: number }>;
   findAllPaginated(params: {

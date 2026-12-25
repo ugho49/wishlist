@@ -9,9 +9,11 @@ import {
   type CreateEventInput,
   type EventPaginationFilters,
   AttendeeRole as GqlAttendeeRole,
+  EventKind as GqlEventKind,
   type UpdateEventInput,
 } from '../../gql/generated-types';
 import { AttendeeRole } from '../domain/attendee-role.enum';
+import { EventKind } from '../domain/event-kind.enum';
 
 export const EventIdSchema = z.string().transform(val => val as EventId);
 export const AttendeeIdSchema = z.string().transform(val => val as AttendeeId);
@@ -23,6 +25,7 @@ export const GqlAttendeeRoleSchema = z.enum(GqlAttendeeRole);
 
 export const EventPaginationFiltersSchema = PaginationFiltersSchema.extend({
   onlyFuture: z.boolean().default(false),
+  kind: z.enum(GqlEventKind).optional(),
 }) satisfies z.ZodType<EventPaginationFilters>;
 
 export const AdminEventPaginationFiltersSchema = z.object({
@@ -81,5 +84,13 @@ export function toDomainAttendeeRole(role?: GqlAttendeeRole): AttendeeRole | und
     .with(GqlAttendeeRole.Creator, () => AttendeeRole.CREATOR)
     .with(GqlAttendeeRole.Admin, () => AttendeeRole.ADMIN)
     .with(GqlAttendeeRole.Participant, () => AttendeeRole.PARTICIPANT)
+    .exhaustive();
+}
+
+export function toDomainEventKind(kind?: GqlEventKind): EventKind | undefined {
+  if (!kind) return undefined;
+  return match(kind)
+    .with(GqlEventKind.Event, () => EventKind.EVENT)
+    .with(GqlEventKind.SecretSanta, () => EventKind.SECRET_SANTA)
     .exhaustive();
 }

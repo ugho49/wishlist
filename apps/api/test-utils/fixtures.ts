@@ -360,6 +360,15 @@ export class Fixtures {
     return id;
   }
 
+  /** The secret of the personal link of a participant without an account, once the draw is done. */
+  async getRevealToken(pendingEmail: string): Promise<string> {
+    const [row] = await this.sql.unsafe(
+      `SELECT u.reveal_token FROM ${Fixtures.SECRET_SANTA_USER_TABLE} u JOIN ${Fixtures.EVENT_ATTENDEE_TABLE} a ON a.id = u.attendee_id WHERE a.temp_user_email = $1`,
+      [pendingEmail],
+    );
+    return row!.reveal_token;
+  }
+
   async insertSecretSanta(parameters: {
     eventId: string;
     description?: string;

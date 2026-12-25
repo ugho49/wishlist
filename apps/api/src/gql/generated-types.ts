@@ -242,6 +242,7 @@ export enum BusinessRuleCode {
   NotificationCannotBeDisabled = 'NOTIFICATION_CANNOT_BE_DISABLED',
   PushNotConfigured = 'PUSH_NOT_CONFIGURED',
   RateLimited = 'RATE_LIMITED',
+  SecretSantaAlreadyStarted = 'SECRET_SANTA_ALREADY_STARTED',
   UserInStartedSecretSanta = 'USER_IN_STARTED_SECRET_SANTA',
   WrongOldPassword = 'WRONG_OLD_PASSWORD'
 }
@@ -309,6 +310,21 @@ export type CreateSecretSantaInput = {
 
 export type CreateSecretSantaResult = ForbiddenRejection | InternalErrorRejection | SecretSanta | UnauthorizedRejection | ValidationRejection;
 
+/** A Secret Santa without an event: everything it needs in one go. */
+export type CreateStandaloneSecretSantaInput = {
+  budget?: InputMaybe<Scalars['Int']['input']>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** The day the gifts are exchanged (YYYY-MM-DD). */
+  eventDate: Scalars['String']['input'];
+  /** False when the organizer only runs the draw. Default true. */
+  organizerParticipates?: InputMaybe<Scalars['Boolean']['input']>;
+  /** May be empty: people can also join with the invitation link. */
+  participants: Array<SecretSantaParticipantInput>;
+  title: Scalars['String']['input'];
+};
+
+export type CreateStandaloneSecretSantaResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | SecretSanta | UnauthorizedRejection | ValidationRejection;
+
 /** The logged-in user, with their private data. Only returned to that user. */
 export type CurrentUser = {
   __typename: 'CurrentUser';
@@ -343,6 +359,7 @@ export type Event = {
   eventDate: Scalars['String']['output'];
   icon?: Maybe<Scalars['String']['output']>;
   id: Scalars['EventId']['output'];
+  kind: EventKind;
   title: Scalars['String']['output'];
   updatedAt: Scalars['String']['output'];
   wishlistIds: Array<Scalars['WishlistId']['output']>;
@@ -356,11 +373,21 @@ export type EventAttendee = {
   /** When an admin of the event last reminded the attendee to fill their wishlist. */
   lastRemindedAt?: Maybe<Scalars['String']['output']>;
   pendingEmail?: Maybe<Scalars['String']['output']>;
+  /** How the organizer named an invitee without an account yet. */
+  pendingName?: Maybe<Scalars['String']['output']>;
   role: AttendeeRole;
   user?: Maybe<User>;
 };
 
+export enum EventKind {
+  Event = 'EVENT',
+  /** The container of a Secret Santa organized on its own: shown as a Secret Santa, never as an event. */
+  SecretSanta = 'SECRET_SANTA'
+}
+
 export type EventPaginationFilters = {
+  /** Every kind when left out. */
+  kind?: InputMaybe<EventKind>;
   limit?: InputMaybe<Scalars['Int']['input']>;
   onlyFuture?: InputMaybe<Scalars['Boolean']['input']>;
   page?: InputMaybe<Scalars['Int']['input']>;
@@ -418,6 +445,10 @@ export type GetReservedItemsPagedResponse = {
 
 export type GetSecretSantaForEventResult = ForbiddenRejection | InternalErrorRejection | SecretSanta | UnauthorizedRejection;
 
+export type GetSecretSantaGuestDrawResult = InternalErrorRejection | NotFoundRejection | SecretSantaGuestDraw;
+
+export type GetSecretSantaInvitationResult = InternalErrorRejection | NotFoundRejection | SecretSantaInvitation;
+
 export type GetSecretSantasPagedResponse = {
   __typename: 'GetSecretSantasPagedResponse';
   data: Array<SecretSanta>;
@@ -461,6 +492,8 @@ export type InternalErrorRejection = {
   message: Scalars['String']['output'];
 };
 
+export type InviteSecretSantaParticipantsResult = AddSecretSantaUsersOutput | BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection;
+
 export type Item = {
   __typename: 'Item';
   createdAt: Scalars['String']['output'];
@@ -492,6 +525,13 @@ export type ItemTaker = {
   /** Null when the reserver is anonymous. */
   userId?: Maybe<Scalars['UserId']['output']>;
 };
+
+export type JoinSecretSantaOutput = {
+  __typename: 'JoinSecretSantaOutput';
+  eventId: Scalars['EventId']['output'];
+};
+
+export type JoinSecretSantaResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | JoinSecretSantaOutput | NotFoundRejection | UnauthorizedRejection;
 
 export type LinkUserToGoogleInput = {
   code: Scalars['String']['input'];
@@ -562,12 +602,15 @@ export type Mutation = {
   createEvent: CreateEventResult;
   createItem: CreateItemResult;
   createSecretSanta: CreateSecretSantaResult;
+  createStandaloneSecretSanta: CreateStandaloneSecretSantaResult;
   deleteEvent: DeleteEventResult;
   deleteItem: DeleteItemResult;
   deleteSecretSanta: DeleteSecretSantaResult;
   deleteSecretSantaUser: DeleteSecretSantaUserResult;
   deleteWishlist: DeleteWishlistResult;
   importItems: ImportItemsResult;
+  inviteSecretSantaParticipants: InviteSecretSantaParticipantsResult;
+  joinSecretSanta: JoinSecretSantaResult;
   linkCurrentUserWithGoogle: LinkUserToGoogleResult;
   linkWishlistToEvent: LinkWishlistToEventResult;
   login: LoginResult;
@@ -758,6 +801,11 @@ export type MutationCreateSecretSantaArgs = {
 };
 
 
+export type MutationCreateStandaloneSecretSantaArgs = {
+  input: CreateStandaloneSecretSantaInput;
+};
+
+
 export type MutationDeleteEventArgs = {
   id: Scalars['EventId']['input'];
 };
@@ -786,6 +834,17 @@ export type MutationDeleteWishlistArgs = {
 
 export type MutationImportItemsArgs = {
   input: ImportItemsInput;
+};
+
+
+export type MutationInviteSecretSantaParticipantsArgs = {
+  id: Scalars['SecretSantaId']['input'];
+  participants: Array<SecretSantaParticipantInput>;
+};
+
+
+export type MutationJoinSecretSantaArgs = {
+  token: Scalars['String']['input'];
 };
 
 
@@ -1120,6 +1179,10 @@ export type Query = {
   /** Users of the current user's circle (who attend an event with them) matching the keyword */
   searchUsers: SearchUsersResult;
   secretSanta?: Maybe<GetSecretSantaForEventResult>;
+  /** Public: the token is the secret of the participant's personal link. */
+  secretSantaGuestDraw: GetSecretSantaGuestDrawResult;
+  /** Public: the token is the secret of the invitation link. */
+  secretSantaInvitation: GetSecretSantaInvitationResult;
   /** The account owning that exact email, rate limited (RATE_LIMITED business rule) */
   userByEmail: UserByEmailResult;
   wishlist?: Maybe<GetWishlistByIdResult>;
@@ -1205,6 +1268,16 @@ export type QuerySearchUsersArgs = {
 
 export type QuerySecretSantaArgs = {
   eventId: Scalars['EventId']['input'];
+};
+
+
+export type QuerySecretSantaGuestDrawArgs = {
+  token: Scalars['String']['input'];
+};
+
+
+export type QuerySecretSantaInvitationArgs = {
+  token: Scalars['String']['input'];
 };
 
 
@@ -1360,9 +1433,41 @@ export type SecretSanta = {
   description?: Maybe<Scalars['String']['output']>;
   eventId: Scalars['EventId']['output'];
   id: Scalars['SecretSantaId']['output'];
+  /** The secret of the invitation link, for a Secret Santa without an event: anyone holding it can join before the draw. */
+  shareToken?: Maybe<Scalars['String']['output']>;
   status: SecretSantaStatus;
   updatedAt: Scalars['String']['output'];
   users: Array<SecretSantaUser>;
+};
+
+/** The draw of one participant, opened from their personal link. */
+export type SecretSantaGuestDraw = {
+  __typename: 'SecretSantaGuestDraw';
+  budget?: Maybe<Scalars['Int']['output']>;
+  description?: Maybe<Scalars['String']['output']>;
+  drawnName: Scalars['String']['output'];
+  eventDate: Scalars['String']['output'];
+  participantName: Scalars['String']['output'];
+  title: Scalars['String']['output'];
+};
+
+/** What the invitation link shows to anyone holding it: never who takes part. */
+export type SecretSantaInvitation = {
+  __typename: 'SecretSantaInvitation';
+  budget?: Maybe<Scalars['Int']['output']>;
+  /** False once the draw is done or the date has passed. */
+  canJoin: Scalars['Boolean']['output'];
+  description?: Maybe<Scalars['String']['output']>;
+  eventDate: Scalars['String']['output'];
+  organizerFirstName: Scalars['String']['output'];
+  participantsCount: Scalars['Int']['output'];
+  title: Scalars['String']['output'];
+};
+
+export type SecretSantaParticipantInput = {
+  email: Scalars['String']['input'];
+  /** How the organizer calls them: shown until they have an account. */
+  name?: InputMaybe<Scalars['String']['input']>;
 };
 
 export enum SecretSantaStatus {

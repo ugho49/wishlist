@@ -9,14 +9,24 @@ export interface SecretSantaDrawEmailProps {
   readonly eventUrl: string;
   readonly budget: string;
   readonly description: string;
+  /** Organized on its own: the email never mentions an event */
+  readonly isStandalone?: boolean;
 }
 
-export default function SecretSantaDrawEmail({ eventTitle, eventUrl, budget, description }: SecretSantaDrawEmailProps) {
+export default function SecretSantaDrawEmail({
+  eventTitle,
+  eventUrl,
+  budget,
+  description,
+  isStandalone = false,
+}: SecretSantaDrawEmailProps) {
   return (
     <EmailLayout preview="Le tirage Secret Santa a eu lieu — viens découvrir le tien" genie="santa">
       <ContentSection>
         <Heading>🎅 Le tirage Secret Santa a eu lieu !</Heading>
-        <Paragraph style={{ textAlign: 'center' }}>Le tirage au sort a eu lieu pour l'événement :</Paragraph>
+        <Paragraph style={{ textAlign: 'center' }}>
+          {isStandalone ? 'Les noms ont été tirés au sort pour :' : "Le tirage au sort a eu lieu pour l'événement :"}
+        </Paragraph>
         <Paragraph style={{ ...styles.accent, textAlign: 'center', fontSize: '18px', margin: 0 }}>
           {eventTitle}
         </Paragraph>
@@ -34,7 +44,8 @@ export default function SecretSantaDrawEmail({ eventTitle, eventUrl, budget, des
           Ton Secret Santa t'attend
         </Text>
         <Text style={{ ...styles.calloutText(styles.palette.success.text), fontSize: '16px', margin: 0 }}>
-          Rends-toi sur l'événement et gratte la boule de Noël pour découvrir à qui tu dois offrir un cadeau.
+          {isStandalone ? 'Ouvre ton tirage' : "Rends-toi sur l'événement"} et gratte la boule de Noël pour découvrir à
+          qui tu dois offrir un cadeau.
         </Text>
       </Callout>
 
@@ -73,7 +84,9 @@ export default function SecretSantaDrawEmail({ eventTitle, eventUrl, budget, des
 
       <Section style={styles.buttonSection}>
         <Paragraph style={{ textAlign: 'center', fontSize: '15px', lineHeight: '22px', margin: '0 0 20px 0' }}>
-          Cliquez sur le bouton ci-dessous pour découvrir votre tirage et consulter l'événement :
+          {isStandalone
+            ? 'Cliquez sur le bouton ci-dessous pour découvrir votre tirage :'
+            : "Cliquez sur le bouton ci-dessous pour découvrir votre tirage et consulter l'événement :"}
         </Paragraph>
         <PrimaryButton href={eventUrl}>Découvre ton Secret Santa ici</PrimaryButton>
         <ButtonFallback href={eventUrl} />

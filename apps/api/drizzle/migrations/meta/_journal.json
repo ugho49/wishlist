@@ -190,6 +190,13 @@
       "when": 1797510848110,
       "tag": "0026_add-push-subscription-device",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797979622174,
+      "tag": "0027_standalone-secret-santa",
+      "breakpoints": true
     }
   ]
 }
