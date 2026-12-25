@@ -4,7 +4,6 @@ import { Injectable } from '@znight/core';
 import { NotFoundException } from '@znight/http';
 
 import { type EventRepository } from '../../../event/domain/repository/event.repository';
-import { organizerOf } from '../standalone-secret-santa';
 
 export type GetSecretSantaInvitationInput = {
   token: string;
@@ -43,7 +42,7 @@ export class GetSecretSantaInvitationUseCase {
       description: secretSanta.description,
       budget: secretSanta.budget,
       eventDate: event.eventDate,
-      organizerFirstName: organizerOf(event)?.firstName ?? '',
+      organizerFirstName: event.attendees.find(attendee => attendee.isCreator())?.user?.firstName ?? '',
       participantsCount: secretSanta.users.length,
       canJoin: secretSanta.canBeModified() && !event.isFinished(),
     };

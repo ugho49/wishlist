@@ -1,7 +1,11 @@
+import type { BucketService } from '../../../core/bucket/bucket.service';
 import type { TransactionManager } from '../../../core/database/transaction-manager';
 import type { EventRepository } from '../../../event/domain/repository/event.repository';
+import type { EventAttendeeRepository } from '../../../event/domain/repository/event-attendee.repository';
+import type { WishlistItemRepository } from '../../../item/domain/wishlist-item.repository';
 import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
 import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
+import type { SecretSantaUserRepository } from '../../domain/repository/secret-santa-user.repository';
 
 import { ForbiddenException } from '@znight/http';
 
@@ -10,7 +14,9 @@ import { SecretSantaBuilder } from '../../../../test-utils/builders/secret-santa
 import { SecretSantaUserBuilder } from '../../../../test-utils/builders/secret-santa-user.builder';
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builder';
+import { WishlistItemBuilder } from '../../../../test-utils/builders/wishlist-item.builder';
 import { createMock } from '../../../../test-utils/mocks';
+import { EventDeparture } from '../../../event/application/event-departure';
 import { Event } from '../../../event/domain/model/event.model';
 import { User } from '../../../user/domain/model/user.model';
 import { SecretSanta } from '../../domain/model/secret-santa.model';
@@ -21,6 +27,10 @@ describe('DeleteSecretSantaUseCase', () => {
   const secretSantaRepository = createMock<SecretSantaRepository>();
   const eventRepository = createMock<EventRepository>();
   const wishlistRepository = createMock<WishlistRepository>();
+  const attendeeRepository = createMock<EventAttendeeRepository>();
+  const secretSantaUserRepository = createMock<SecretSantaUserRepository>();
+  const itemRepository = createMock<WishlistItemRepository>();
+  const bucketService = createMock<BucketService>();
   const transactionManager = createMock<TransactionManager>();
 
   let useCase: DeleteSecretSantaUseCase;
@@ -39,17 +49,25 @@ describe('DeleteSecretSantaUseCase', () => {
     santa = new SecretSantaBuilder().withEventId(event.id).withUsers(users).build();
 
     secretSantaRepository.lockByIdOrFail.mockResolvedValue(santa);
-    eventRepository.findByIdOrFail.mockResolvedValue(event);
+    eventRepository.lockByIdOrFail.mockResolvedValue(event);
 
     wishlistRepository.findByEvent.mockResolvedValue([]);
-    wishlistRepository.findFilledByEventIds.mockResolvedValue([]);
+    itemRepository.findByWishlistIds.mockResolvedValue([]);
 
     transactionManager.runInTransaction.mockImplementation(async fn => fn({} as never));
 
     useCase = new DeleteSecretSantaUseCase(
       secretSantaRepository,
       eventRepository,
-      wishlistRepository,
+      new EventDeparture(
+        eventRepository,
+        attendeeRepository,
+        secretSantaRepository,
+        secretSantaUserRepository,
+        wishlistRepository,
+        itemRepository,
+        bucketService,
+      ),
       transactionManager,
     );
   });
@@ -85,7 +103,7 @@ describe('DeleteSecretSantaUseCase', () => {
 
   it('should delete the event of a standalone secret santa with it', async () => {
     const container = new EventBuilder().withCreator(creator).asStandaloneSecretSanta().build();
-    eventRepository.findByIdOrFail.mockResolvedValueOnce(container);
+    eventRepository.lockByIdOrFail.mockResolvedValueOnce(container);
 
     await useCase.execute({ currentUser: toCurrentUser(creator), secretSantaId: santa.id });
 
@@ -102,9 +120,12 @@ describe('DeleteSecretSantaUseCase', () => {
     const emptyList = new WishlistBuilder().withOwner(creator).withEventIds([container.id]).build();
     const filledList = new WishlistBuilder().withOwner(participant).withEventIds([container.id]).build();
     const publicList = new WishlistBuilder().withOwner(participant).withEventIds([container.id]).asPublic().build();
-    eventRepository.findByIdOrFail.mockResolvedValueOnce(container);
+    eventRepository.lockByIdOrFail.mockResolvedValueOnce(container);
     wishlistRepository.findByEvent.mockResolvedValueOnce([emptyList, filledList, publicList]);
-    wishlistRepository.findFilledByEventIds.mockResolvedValueOnce([filledList]);
+    wishlistRepository.lockByIds.mockResolvedValueOnce([emptyList, filledList, publicList]);
+    itemRepository.findByWishlistIds.mockResolvedValueOnce([
+      new WishlistItemBuilder().withWishlistId(filledList.id).build(),
+    ]);
 
     await useCase.execute({ currentUser: toCurrentUser(creator), secretSantaId: santa.id });
 

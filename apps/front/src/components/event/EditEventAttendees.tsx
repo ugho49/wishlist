@@ -141,7 +141,8 @@ export const EditEventAttendees = ({ eventId, attendees }: EditEventAttendeesPro
                   aria-label={`Enlever ${attendeeName(attendee)}`}
                   confirmText={
                     <>
-                      Êtes-vous sur de retirer le participant <b>{attendeeName(attendee)}</b> de l'évènement ?
+                      Êtes-vous sur de retirer le participant <b>{attendeeName(attendee)}</b> de l'évènement ? Les
+                      souhaits déjà ajoutés à ses listes ne sont pas perdus.
                     </>
                   }
                   onClick={() => deleteAttendee(attendee.id)}

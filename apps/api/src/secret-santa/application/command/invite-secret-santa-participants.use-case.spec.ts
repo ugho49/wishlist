@@ -8,7 +8,6 @@ import type { SecretSantaRepository } from '../../domain/repository/secret-santa
 import type { SecretSantaUserRepository } from '../../domain/repository/secret-santa-user.repository';
 
 import { uuid } from '@wishlist/common';
-import { EventPublisher } from '@znight/events';
 import { ForbiddenException } from '@znight/http';
 
 import { EventBuilder } from '../../../../test-utils/builders/event.builder';
@@ -18,6 +17,7 @@ import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user
 import { createMock } from '../../../../test-utils/mocks';
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { RateLimitConfig } from '../../../core/rate-limit/rate-limit.config';
+import { AttendeeInviter } from '../../../event/application/attendee-inviter';
 import { Event } from '../../../event/domain/model/event.model';
 import { User } from '../../../user/domain/model/user.model';
 import { SecretSanta } from '../../domain/model/secret-santa.model';
@@ -31,7 +31,6 @@ describe('InviteSecretSantaParticipantsUseCase', () => {
   const attendeeRepository = createMock<EventAttendeeRepository>();
   const userRepository = createMock<UserRepository>();
   const transactionManager = createMock<TransactionManager>();
-  const eventBus = createMock<EventPublisher>();
   const rateLimiter = createMock<RateLimiter>();
 
   let useCase: InviteSecretSantaParticipantsUseCase;
@@ -63,7 +62,6 @@ describe('InviteSecretSantaParticipantsUseCase', () => {
 
     secretSantaRepository.lockByIdOrFail.mockResolvedValue(santa);
     eventRepository.findByIdOrFail.mockResolvedValue(event);
-    userRepository.findByIdOrFail.mockResolvedValue(organizer);
     userRepository.findVerifiedByEmails.mockResolvedValue([]);
     attendeeRepository.newId.mockImplementation(() => uuid() as AttendeeId);
     secretSantaUserRepository.newId.mockImplementation(() => uuid() as SecretSantaUserId);
@@ -74,11 +72,8 @@ describe('InviteSecretSantaParticipantsUseCase', () => {
       secretSantaUserRepository,
       eventRepository,
       attendeeRepository,
-      userRepository,
       transactionManager,
-      eventBus,
-      rateLimiter,
-      new RateLimitConfig(),
+      new AttendeeInviter(userRepository, attendeeRepository, rateLimiter, new RateLimitConfig()),
     );
   });
 
@@ -103,20 +98,18 @@ describe('InviteSecretSantaParticipantsUseCase', () => {
     expect(secretSantaUserRepository.saveAll).not.toHaveBeenCalled();
   });
 
-  it('should add and invite the new participants', async () => {
+  it('should add the new participants', async () => {
     const { users } = await invite(organizer, 'lea@test.fr', 'tom@test.fr');
 
     expect(users).toHaveLength(2);
     expect(attendeeRepository.save).toHaveBeenCalledTimes(2);
     expect(secretSantaUserRepository.saveAll).toHaveBeenCalledWith(users, expect.anything());
-    expect(eventBus.publish).toHaveBeenCalledTimes(2);
   });
 
   it('should skip who already takes part', async () => {
     const { users } = await invite(organizer, participant.email);
 
     expect(users).toHaveLength(0);
-    expect(eventBus.publish).not.toHaveBeenCalled();
   });
 
   it('should let the organizer take part after all, without an invitation', async () => {
@@ -124,6 +117,6 @@ describe('InviteSecretSantaParticipantsUseCase', () => {
 
     expect(users.map(user => user.attendeeId)).toEqual([event.attendees.find(a => a.isCreator())!.id]);
     expect(attendeeRepository.save).not.toHaveBeenCalled();
-    expect(eventBus.publish).not.toHaveBeenCalled();
+    expect(rateLimiter.consume).not.toHaveBeenCalled();
   });
 });

@@ -244,7 +244,6 @@ export enum AttendeeRole {
 
 export enum BusinessRuleCode {
   AttendeeAlreadyInvited = 'ATTENDEE_ALREADY_INVITED',
-  AttendeeHasWishlist = 'ATTENDEE_HAS_WISHLIST',
   EmailAlreadyTaken = 'EMAIL_ALREADY_TAKEN',
   EmailChangeAlreadyPending = 'EMAIL_CHANGE_ALREADY_PENDING',
   EmailNotVerified = 'EMAIL_NOT_VERIFIED',
@@ -269,7 +268,6 @@ export enum BusinessRuleCode {
   TooManyEvents = 'TOO_MANY_EVENTS',
   TooManyReservations = 'TOO_MANY_RESERVATIONS',
   UserInStartedSecretSanta = 'USER_IN_STARTED_SECRET_SANTA',
-  WishlistNeedsAnEvent = 'WISHLIST_NEEDS_AN_EVENT',
   WrongOldPassword = 'WRONG_OLD_PASSWORD'
 }
 

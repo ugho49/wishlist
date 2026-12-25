@@ -1,21 +1,19 @@
-import type { RateLimiter } from '../../../core/rate-limit/rate-limiter';
 import type { EventRepository } from '../../domain/repository/event.repository';
 import type { EventAttendeeRepository } from '../../domain/repository/event-attendee.repository';
 
 import { type EventId, type ICurrentUser } from '@wishlist/common';
 import { Injectable } from '@znight/core';
 import { EventPublisher } from '@znight/events';
-import { BadRequestException, ForbiddenException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
-import { RateLimitConfig } from '../../../core/rate-limit/rate-limit.config';
 import { type UserRepository } from '../../../user/domain/repository/user.repository';
 import { AttendeeRole } from '../../domain/attendee-role.enum';
 import { AttendeeAddedEvent } from '../../domain/event/attendee-added.event';
 import { EventAttendee } from '../../domain/model/event-attendee.model';
-import { invitationRateLimitRule } from '../invitation-rate-limit';
+import { AttendeeInviter } from '../attendee-inviter';
 import { type Invitee, InviteeEmails } from '../invitee-emails';
 import { assertRegularEvent } from '../regular-event';
 
@@ -39,9 +37,8 @@ export class AddAttendeeUseCase {
     private readonly userRepository: UserRepository,
     private readonly transactionManager: TransactionManager,
     private readonly eventBus: EventPublisher,
-    private readonly rateLimiter: RateLimiter,
-    private readonly rateLimitConfig: RateLimitConfig,
     private readonly inviteeEmails: InviteeEmails,
+    private readonly attendeeInviter: AttendeeInviter,
   ) {}
 
   async execute(input: AddAttendeeInput): Promise<AddAttendeeOutput> {
@@ -63,21 +60,12 @@ export class AddAttendeeUseCase {
         throw new BusinessRuleException('ATTENDEE_ALREADY_INVITED', 'This attendee already exist for this event');
       }
 
-      const role = input.newAttendee.role ?? AttendeeRole.PARTICIPANT;
+      const [newAttendee] = (await this.attendeeInviter.invite(
+        { eventId, invitedBy: currentUser.id, invitations: [{ email, role: input.newAttendee.role }] },
+        tx,
+      )) as [EventAttendee];
 
-      if (role === AttendeeRole.CREATOR) {
-        throw new BadRequestException('Cannot assign the creator role to an attendee');
-      }
-
-      await this.rateLimiter.consume([invitationRateLimitRule(currentUser.id, this.rateLimitConfig)]);
-
-      const [user] = await this.userRepository.findVerifiedByEmails([email], tx);
-      const id = this.attendeeRepository.newId();
-      const newAttendee = user
-        ? EventAttendee.createFromExistingUser({ id, eventId, user, role })
-        : EventAttendee.createFromNonExistingUser({ id, eventId, pendingEmail: email, role });
-
-      this.logger.info('Saving attendee...', { eventId, attendeeId: id });
+      this.logger.info('Saving attendee...', { eventId, attendeeId: newAttendee.id });
       await this.attendeeRepository.save(newAttendee, tx);
 
       return { event, newAttendee };

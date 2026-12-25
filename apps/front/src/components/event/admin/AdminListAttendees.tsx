@@ -122,7 +122,7 @@ export const AdminListAttendees = ({ eventId, attendees, readOnly = false }: Adm
         <ConfirmIconButton
           confirmTitle="Supprimer le participant"
           aria-label={`Supprimer ${attendeeEmail(attendee)}`}
-          confirmText="Êtes-vous sûr de vouloir supprimer ce participant ?"
+          confirmText="Êtes-vous sûr de vouloir supprimer ce participant ? Les souhaits déjà ajoutés à ses listes ne sont pas perdus."
           onClick={() => deleteAttendee(attendee.id)}
           disabled={attendee.role === AttendeeRole.Creator || loading}
           size="icon-sm"

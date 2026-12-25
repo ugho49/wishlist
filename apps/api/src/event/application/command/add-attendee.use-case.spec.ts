@@ -18,6 +18,7 @@ import { User } from '../../../user/domain/model/user.model';
 import { AttendeeRole } from '../../domain/attendee-role.enum';
 import { AttendeeAddedEvent } from '../../domain/event/attendee-added.event';
 import { Event } from '../../domain/model/event.model';
+import { AttendeeInviter } from '../attendee-inviter';
 import { InviteeEmails } from '../invitee-emails';
 import { AddAttendeeUseCase } from './add-attendee.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
@@ -56,9 +57,8 @@ describe('AddAttendeeUseCase', () => {
       userRepository,
       transactionManager,
       eventBus,
-      rateLimiter,
-      rateLimitConfig,
       new InviteeEmails(userRepository),
+      new AttendeeInviter(userRepository, attendeeRepository, rateLimiter, rateLimitConfig),
     );
   });
 
@@ -108,9 +108,10 @@ describe('AddAttendeeUseCase', () => {
         newAttendee: { email: 'invite@test.fr' },
       }),
     ).rejects.toThrow(BusinessRuleException);
-    expect(rateLimiter.consume).toHaveBeenCalledWith([
-      { key: `invitation:user:${creator.id}`, limit: rateLimitConfig.invitationsPerUser, windowSeconds: 86_400 },
-    ]);
+    expect(rateLimiter.consume).toHaveBeenCalledWith(
+      [{ key: `invitation:user:${creator.id}`, limit: rateLimitConfig.invitationsPerUser, windowSeconds: 86_400 }],
+      1,
+    );
     expect(userRepository.findVerifiedByEmails).not.toHaveBeenCalled();
     expect(attendeeRepository.save).not.toHaveBeenCalled();
     expect(eventBus.publish).not.toHaveBeenCalled();

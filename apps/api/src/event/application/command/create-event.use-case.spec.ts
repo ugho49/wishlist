@@ -15,6 +15,7 @@ import { RateLimitConfig } from '../../../core/rate-limit/rate-limit.config';
 import { User } from '../../../user/domain/model/user.model';
 import { AttendeeRole } from '../../domain/attendee-role.enum';
 import { AttendeeAddedEvent } from '../../domain/event/attendee-added.event';
+import { AttendeeInviter } from '../attendee-inviter';
 import { InviteeEmails } from '../invitee-emails';
 import { CreateEventUseCase } from './create-event.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
@@ -48,9 +49,8 @@ describe('CreateEventUseCase', () => {
       attendeeRepository,
       userRepository,
       eventBus,
-      rateLimiter,
-      rateLimitConfig,
       new InviteeEmails(userRepository),
+      new AttendeeInviter(userRepository, attendeeRepository, rateLimiter, rateLimitConfig),
     );
   });
 
@@ -107,7 +107,7 @@ describe('CreateEventUseCase', () => {
       [{ key: `invitation:user:${creator.id}`, limit: rateLimitConfig.invitationsPerUser, windowSeconds: 86_400 }],
       2,
     );
-    expect(userRepository.findVerifiedByEmails).toHaveBeenCalledWith(['pending@test.fr', 'other@test.fr']);
+    expect(userRepository.findVerifiedByEmails).toHaveBeenCalledWith(['pending@test.fr', 'other@test.fr'], undefined);
     expect(event.attendees.map(a => a.pendingEmail ?? a.user?.email).sort()).toEqual(
       [creator.email, 'pending@test.fr', 'other@test.fr'].sort(),
     );

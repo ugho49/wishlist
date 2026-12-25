@@ -28,7 +28,7 @@ import { WishlistEventSummary } from './WishlistEventSummary';
 export type EditWishlistEventsProps = {
   wishlistId: WishlistId;
   events: WishlistEvent[];
-  /** A public list can do without any event. */
+  /** Without any event, a public list still has its link. */
   isPublic: boolean;
 };
 
@@ -105,12 +105,15 @@ export const EditWishlistEvent = ({ wishlistId, events, isPublic }: EditWishlist
                   confirmText={
                     <>
                       Êtes-vous sur de supprimer la liaison entre cette liste et l'évènement <b>{event.title}</b> ?
+                      {events.length === 1 && !isPublic
+                        ? ' La liste ne sera plus dans aucun évènement : les participants ne la verront plus.'
+                        : null}
                     </>
                   }
                   variant="destructive-ghost"
                   destructive
                   onClick={() => detachEventFromWishlist(event.id)}
-                  disabled={loading || (events.length === 1 && !isPublic)}
+                  disabled={loading}
                 >
                   <Trash2 />
                 </ConfirmIconButton>

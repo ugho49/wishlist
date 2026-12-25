@@ -493,6 +493,24 @@ describe('WishlistMutationResolver (GraphQL)', () => {
         });
       });
 
+      it('should unlink a private wishlist from its only event, and leave it to its owner', async () => {
+        const { eventId } = await fixtures.insertEventWithMaintainer({ title: 'Event', maintainerId: currentUserId });
+        const wishlistId = await fixtures.insertWishlist({
+          eventIds: [eventId],
+          userId: currentUserId,
+          title: 'My Wishlist',
+        });
+
+        const res = await request
+          .post(GRAPHQL_PATH)
+          .send({ query: mutation, variables: { id: wishlistId, eventId } })
+          .expect(200);
+
+        expect(res.body.data.unlinkWishlistFromEvent).toEqual({ __typename: 'VoidOutput', success: true });
+        await expectTable(Fixtures.WISHLIST_TABLE).hasNumberOfRows(1).row(0).toMatchObject({ id: wishlistId });
+        await expectTable(Fixtures.EVENT_WISHLIST_TABLE).hasNumberOfRows(0).check();
+      });
+
       it('should return NotFoundRejection when wishlist does not exist', async () => {
         const res = await request
           .post(GRAPHQL_PATH)

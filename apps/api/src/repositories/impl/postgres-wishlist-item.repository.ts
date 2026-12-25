@@ -96,8 +96,8 @@ export class PostgresWishlistItemRepository implements WishlistItemRepository {
     return result.map(PostgresWishlistItemRepository.toModel);
   }
 
-  async findByWishlistIds(wishlistIds: WishlistId[]): Promise<WishlistItem[]> {
-    const result = await this.db.query.item.findMany({
+  async findByWishlistIds(wishlistIds: WishlistId[], tx?: DrizzleTransaction): Promise<WishlistItem[]> {
+    const result = await (tx ?? this.db).query.item.findMany({
       where: inArray(schema.item.wishlistId, wishlistIds),
       with: { takers: true },
       orderBy: [desc(schema.item.createdAt), asc(schema.item.id)],
