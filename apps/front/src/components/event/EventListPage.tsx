@@ -1,8 +1,7 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { Plus } from 'lucide-react';
 
 import { EventKind, isRejection, rejectionMessage, useEventListPageGetEventsQuery } from '../../gql';
-import { FabAutoGrow } from '../common/FabAutoGrow';
+import { AddLink } from '../common/AddLink';
 import { Pagination } from '../common/Pagination';
 import { Title } from '../common/Title';
 import { Alert } from '../ui/alert';
@@ -28,11 +27,11 @@ export const EventListPage = () => {
   const totalElements = pagedEvents?.pagination.totalElements ?? 0;
   const totalPages = pagedEvents?.pagination.totalPages;
 
-  const handleAddEventClick = () => navigate({ to: '/events/new' });
-
   return (
     <>
-      {(loading || totalElements > 0) && <Title>Évènements</Title>}
+      {(loading || totalElements > 0) && (
+        <Title action={<AddLink to="/events/new" verb="Créer" object="un évènement" />}>Évènements</Title>
+      )}
 
       {queryRejection && <Alert severity="error">{rejectionMessage(queryRejection)}</Alert>}
 
@@ -53,19 +52,13 @@ export const EventListPage = () => {
       )}
 
       {totalElements > 0 && (
-        <>
-          <Pagination
-            totalPage={totalPages}
-            currentPage={currentPage}
-            disabled={loading}
-            hide={totalPages === 1}
-            onChange={value =>
-              navigate({ from: '/events/', search: prev => ({ ...prev, page: value }), replace: true })
-            }
-          />
-
-          <FabAutoGrow label="Créer un évènement" icon={<Plus />} onClick={() => handleAddEventClick()} />
-        </>
+        <Pagination
+          totalPage={totalPages}
+          currentPage={currentPage}
+          disabled={loading}
+          hide={totalPages === 1}
+          onChange={value => navigate({ from: '/events/', search: prev => ({ ...prev, page: value }), replace: true })}
+        />
       )}
 
       {totalElements === 0 && !loading && !queryRejection && <EmptyEventsState />}
