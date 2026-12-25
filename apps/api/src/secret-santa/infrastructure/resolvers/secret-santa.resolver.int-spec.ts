@@ -443,6 +443,7 @@ describe('SecretSantaResolver (GraphQL)', () => {
         description: 'Test Secret Santa',
         budget: 50,
         status: 'created',
+        share_token: null,
         created_at: expect.toBeDate(),
         updated_at: expect.toBeDate(),
       });
