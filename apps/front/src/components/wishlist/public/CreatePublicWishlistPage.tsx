@@ -8,6 +8,7 @@ import { Controller, useWatch } from 'react-hook-form';
 
 import { useDraftedForm } from '../../../hooks/useDraftedForm';
 import { useIsSignedIn } from '../../../hooks/useIsSignedIn';
+import { Card } from '../../common/Card';
 import { Genie } from '../../common/Genie';
 import { PublicPage } from '../../common/PublicPage';
 import { RouterLink } from '../../common/RouterLink';
@@ -19,8 +20,6 @@ import { OccasionPicker } from './OccasionPicker';
 import { emptyPublicWishlistForm, publicWishlistDrafts, publicWishlistFormSchema } from './public-wishlist-draft';
 import { useCreatePublicWishlist } from './useCreatePublicWishlist';
 import { OCCASIONS } from './wishlist-occasion';
-
-const CARD_CLASSES = 'flex flex-col gap-4 rounded-2xl border bg-card p-4 shadow-soft sm:p-6';
 
 /**
  * A list for an occasion, without an event. Open to people without an account: they fill it first, sign up next,
@@ -90,50 +89,52 @@ export const CreatePublicWishlistPage = () => {
       </div>
 
       <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-        <section className={CARD_CLASSES}>
-          <h2 className="text-lg">Pour quelle occasion ?</h2>
-          <OccasionPicker value={occasion} onChange={chooseOccasion} aria-label="Occasion" />
-          <TextField
-            {...register('title')}
-            label="Nom de la liste"
-            placeholder={titleExample}
-            error={!!errors.title}
-            helperText={errors.title?.message}
-            autoComplete="off"
-          />
-          <TextField {...register('occasionDate')} type="date" label={`${dateLabel} (facultatif)`} />
-          {noteShown ? (
-            <TextareaField
-              {...register('description')}
-              label="Un mot pour vos proches"
-              placeholder="Votre présence est le plus beau des cadeaux. Pour ceux qui veulent nous gâter, voici quelques idées."
-              error={!!errors.description}
-              helperText={errors.description?.message}
+        <Card asChild className="flex flex-col gap-4">
+          <section>
+            <h2 className="text-lg">Pour quelle occasion ?</h2>
+            <OccasionPicker value={occasion} onChange={chooseOccasion} aria-label="Occasion" />
+            <TextField
+              {...register('title')}
+              label="Nom de la liste"
+              placeholder={titleExample}
+              error={!!errors.title}
+              helperText={errors.title?.message}
+              autoComplete="off"
             />
-          ) : (
-            <Button variant="link" className="self-start" onClick={() => setNoteShown(true)}>
-              <MessageSquareText />
-              Ajouter un mot pour vos proches
-            </Button>
-          )}
-          <Controller
-            control={control}
-            name="surprise"
-            render={({ field }) => (
-              <div className="rounded-xl bg-muted px-3.5 py-2">
-                <ChoiceLabel control={<Switch checked={field.value} onCheckedChange={field.onChange} />}>
-                  Garder la surprise
-                </ChoiceLabel>
-                <p className="pb-1 text-muted-foreground text-sm">
-                  {field.value
-                    ? 'Vous ne verrez pas ce qui est déjà réservé, ni par qui.'
-                    : 'Vous verrez qui offre quoi, pratique pour remercier.'}{' '}
-                  Ce choix est définitif.
-                </p>
-              </div>
+            <TextField {...register('occasionDate')} type="date" label={`${dateLabel} (facultatif)`} />
+            {noteShown ? (
+              <TextareaField
+                {...register('description')}
+                label="Un mot pour vos proches"
+                placeholder="Votre présence est le plus beau des cadeaux. Pour ceux qui veulent nous gâter, voici quelques idées."
+                error={!!errors.description}
+                helperText={errors.description?.message}
+              />
+            ) : (
+              <Button variant="link" className="self-start" onClick={() => setNoteShown(true)}>
+                <MessageSquareText />
+                Ajouter un mot pour vos proches
+              </Button>
             )}
-          />
-        </section>
+            <Controller
+              control={control}
+              name="surprise"
+              render={({ field }) => (
+                <div className="rounded-xl bg-muted px-3.5 py-2">
+                  <ChoiceLabel control={<Switch checked={field.value} onCheckedChange={field.onChange} />}>
+                    Garder la surprise
+                  </ChoiceLabel>
+                  <p className="pb-1 text-muted-foreground text-sm">
+                    {field.value
+                      ? 'Vous ne verrez pas ce qui est déjà réservé, ni par qui.'
+                      : 'Vous verrez qui offre quoi, pratique pour remercier.'}{' '}
+                    Ce choix est définitif.
+                  </p>
+                </div>
+              )}
+            />
+          </section>
+        </Card>
 
         <Button type="submit" size="lg" fullWidth loading={isPending || isSubmitting}>
           {isSignedIn ? 'Créer la liste' : 'Continuer'}

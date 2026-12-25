@@ -37,7 +37,7 @@ const UserLink = ({ user }: { user: AdminEventWishlist['owner'] }) => (
 const columns: DataTableColumn<AdminEventWishlist>[] = [
   {
     id: 'logoUrl',
-    header: '',
+    header: <span className="sr-only">Logo</span>,
     className: 'w-12 pr-0',
     cell: wishlist => (
       <Avatar src={wishlist.logoUrl} className="size-8 align-middle">

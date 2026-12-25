@@ -6,9 +6,9 @@ import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools';
 import { LDProvider } from 'launchdarkly-react-client-sdk';
 import * as ReactDOM from 'react-dom/client';
 import { HelmetProvider } from 'react-helmet-async';
-import { Toaster } from 'react-hot-toast';
 import { Provider as ReduxProvider } from 'react-redux';
 
+import { Notifications } from './components/common/Notifications';
 import { createQueryClient } from './core/query-client';
 import { store } from './core/store';
 import { environment } from './environment';
@@ -50,13 +50,7 @@ function main() {
   root.render(
     <HelmetProvider>
       <LDProvider clientSideID={environment.launchdarklyClientSideiD} reactOptions={{ useCamelCaseFlagKeys: false }}>
-        <Toaster
-          position="top-right"
-          toastOptions={{
-            duration: 3_000,
-            className: 'rounded-xl! border bg-popover! text-popover-foreground! shadow-lifted!',
-          }}
-        />
+        <Notifications />
         <QueryClientProvider client={queryClient}>
           <ReduxProvider store={store}>
             <AppThemeProvider>

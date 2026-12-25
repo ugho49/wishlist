@@ -6,6 +6,7 @@ import { useIsSignedIn } from '../../hooks/useIsSignedIn';
 import { cn } from '../../utils/cn';
 import { Button } from '../ui/button';
 import { Logo } from './Logo';
+import { PageMain } from './PageMain';
 
 export type PublicPageProps = {
   children: ReactNode;
@@ -35,7 +36,9 @@ export const PublicPage = ({ children, className }: PublicPageProps) => {
           </Button>
         </div>
       </header>
-      <main className={cn('mx-auto w-full max-w-xl flex-1 px-4 pt-6 pb-16 sm:pt-10', className)}>{children}</main>
+      <PageMain className={cn('mx-auto w-full max-w-xl flex-1 px-4 pt-6 pb-16 sm:pt-10', className)}>
+        {children}
+      </PageMain>
     </div>
   );
 };

@@ -21,7 +21,7 @@ const formatDateTime = (value: string) => DateTime.fromISO(value).toLocaleString
 const columns: DataTableColumn<AdminUserAccount>[] = [
   {
     id: 'pictureUrl',
-    header: '',
+    header: <span className="sr-only">Photo</span>,
     className: 'w-13 pr-0 max-md:hidden',
     cell: account => (account.pictureUrl ? <Avatar src={account.pictureUrl} className="size-8 align-middle" /> : null),
   },

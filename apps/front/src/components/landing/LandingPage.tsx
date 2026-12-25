@@ -1,3 +1,4 @@
+import { PageMain } from '../common/PageMain';
 import { FAQSection } from './FAQSection';
 import { HeroSection } from './HeroSection';
 import { ClosingSection, LandingFooter } from './LandingFooter';
@@ -7,12 +8,12 @@ import { OccasionsSection } from './OccasionsSection';
 export const LandingPage = () => (
   <div className="min-h-screen bg-background text-foreground">
     <LandingNav />
-    <main>
+    <PageMain>
       <HeroSection />
       <OccasionsSection />
       <FAQSection />
       <ClosingSection />
-    </main>
+    </PageMain>
     <LandingFooter />
   </div>
 );

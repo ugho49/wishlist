@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { SEO } from '@wishlist/front-components/SEO';
 import z from 'zod';
 
+import { PublicRouteErrorScreen } from '../../components/common/PublicRouteErrorScreen';
 import { CreateStandaloneSecretSantaPage } from '../../components/secret-santa/standalone/CreateStandaloneSecretSantaPage';
 
 export const Route = createFileRoute('/secret-santas/new')({
@@ -9,6 +10,7 @@ export const Route = createFileRoute('/secret-santas/new')({
     /** Back from signing up: creates the Secret Santa filled before. */
     resume: z.boolean().optional().catch(undefined),
   }),
+  errorComponent: PublicRouteErrorScreen,
   component: () => (
     <>
       <SEO

@@ -10,6 +10,7 @@ import {
   useWishlistPageQuery,
 } from '../../../gql';
 import { useSettle } from '../../../hooks/useSettle';
+import { Card } from '../../common/Card';
 import { ShareLink } from '../../common/ShareLink';
 import { ChoiceLabel, Switch } from '../../ui/choice';
 import { ConfirmDialog } from '../../ui/confirm-dialog';
@@ -46,58 +47,60 @@ export const PublicLinkSettings = ({ wishlist }: { wishlist: DetailedWishlist })
   };
 
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border bg-card p-4 shadow-soft sm:p-6">
-      <div>
-        <ChoiceLabel
-          control={
-            <Switch
-              checked={wishlist.isPublic}
-              disabled={isSwitching}
-              onCheckedChange={checked => (checked ? void setPublic(true) : setConfirmClose(true))}
+    <Card asChild className="flex flex-col gap-4">
+      <section>
+        <div>
+          <ChoiceLabel
+            control={
+              <Switch
+                checked={wishlist.isPublic}
+                disabled={isSwitching}
+                onCheckedChange={checked => (checked ? void setPublic(true) : setConfirmClose(true))}
+              />
+            }
+          >
+            <span className="font-semibold">Partager par un lien</span>
+          </ChoiceLabel>
+          <p className="text-muted-foreground text-sm">
+            Toute personne qui a le lien voit la liste, sans compte. Il en faut un pour réserver un cadeau.
+          </p>
+        </div>
+
+        {wishlist.isPublic && wishlist.publicToken ? (
+          <>
+            <ShareLink url={publicWishlistUrl(wishlist.publicToken)} text={publicWishlistShareText(wishlist.title)} />
+            <div className="flex flex-col gap-2">
+              <h3 className="font-medium text-sm">Occasion</h3>
+              <OccasionPicker
+                value={wishlist.occasion ?? undefined}
+                onChange={occasion => void update({ occasion })}
+                aria-label="Occasion"
+              />
+            </div>
+            <TextField
+              type="date"
+              label={`${wishlist.occasion ? OCCASIONS[wishlist.occasion].dateLabel : 'Date'} (facultatif)`}
+              value={date}
+              onChange={event => setDate(event.target.value)}
+              // Typing a date goes through incomplete ones: saved when leaving the field
+              onBlur={() => date !== (wishlist.occasionDate ?? '') && void update({ occasionDate: date || null })}
             />
+          </>
+        ) : null}
+
+        <ConfirmDialog
+          open={confirmClose}
+          onCancel={() => setConfirmClose(false)}
+          onConfirm={() => void setPublic(false)}
+          title="Fermer le lien ?"
+          text={
+            wishlist.events.length > 0
+              ? 'Seuls les participants de vos évènements verront encore la liste. Le même lien remarchera si vous le rouvrez.'
+              : "Cette liste n'est dans aucun évènement : vous serez seul à la voir. Le même lien remarchera si vous le rouvrez."
           }
-        >
-          <span className="font-semibold">Partager par un lien</span>
-        </ChoiceLabel>
-        <p className="text-muted-foreground text-sm">
-          Toute personne qui a le lien voit la liste, sans compte. Il en faut un pour réserver un cadeau.
-        </p>
-      </div>
-
-      {wishlist.isPublic && wishlist.publicToken ? (
-        <>
-          <ShareLink url={publicWishlistUrl(wishlist.publicToken)} text={publicWishlistShareText(wishlist.title)} />
-          <div className="flex flex-col gap-2">
-            <h3 className="font-medium text-sm">Occasion</h3>
-            <OccasionPicker
-              value={wishlist.occasion ?? undefined}
-              onChange={occasion => void update({ occasion })}
-              aria-label="Occasion"
-            />
-          </div>
-          <TextField
-            type="date"
-            label={`${wishlist.occasion ? OCCASIONS[wishlist.occasion].dateLabel : 'Date'} (facultatif)`}
-            value={date}
-            onChange={event => setDate(event.target.value)}
-            // Typing a date goes through incomplete ones: saved when leaving the field
-            onBlur={() => date !== (wishlist.occasionDate ?? '') && void update({ occasionDate: date || null })}
-          />
-        </>
-      ) : null}
-
-      <ConfirmDialog
-        open={confirmClose}
-        onCancel={() => setConfirmClose(false)}
-        onConfirm={() => void setPublic(false)}
-        title="Fermer le lien ?"
-        text={
-          wishlist.events.length > 0
-            ? 'Seuls les participants de vos évènements verront encore la liste. Le même lien remarchera si vous le rouvrez.'
-            : "Cette liste n'est dans aucun évènement : vous serez seul à la voir. Le même lien remarchera si vous le rouvrez."
-        }
-        confirmLabel="Fermer le lien"
-      />
-    </section>
+          confirmLabel="Fermer le lien"
+        />
+      </section>
+    </Card>
   );
 };

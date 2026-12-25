@@ -6,6 +6,8 @@ import { useEffect } from 'react';
 
 import { MaintenancePage } from '../components/common/MaintenancePage';
 import { NotFoundPage } from '../components/common/NotFoundPage';
+import { PageFocus } from '../components/common/PageFocus';
+import { SkipLink } from '../components/common/PageMain';
 import { ScrollToTop } from '../components/common/ScrollToTop';
 import { SEO } from '../components/SEO';
 import { SessionWatcher } from '../core/router/SessionWatcher';
@@ -33,7 +35,9 @@ export const Route = createRootRoute({
     return (
       <>
         <SEO indexByRobots={false} />
+        <SkipLink />
         <ScrollToTop />
+        <PageFocus />
         <SessionWatcher />
         <GoogleOAuthProvider clientId={environment.googleClientId}>
           <Outlet />

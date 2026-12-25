@@ -11,6 +11,7 @@ import { useSelector } from 'react-redux';
 
 import { AttendeeRole, BusinessRuleCode, useCreateEventMutation } from '../../gql';
 import { useSettle } from '../../hooks/useSettle';
+import { useStepFocus } from '../../hooks/useStepFocus';
 import { cn } from '../../utils/cn';
 import { Card } from '../common/Card';
 import { Subtitle } from '../common/Subtitle';
@@ -82,6 +83,7 @@ export const CreateEventPage = () => {
   const settle = useSettle();
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
+  const stepTitleRef = useStepFocus<HTMLHeadingElement>(step);
   const [attendees, setAttendees] = useState<Attendee[]>([]);
 
   const form = useForm<EventFormInput, unknown, EventForm>({
@@ -127,7 +129,9 @@ export const CreateEventPage = () => {
       <Card className="mx-auto max-w-2xl">
         {step === 1 && (
           <form noValidate onSubmit={form.handleSubmit(() => setStep(2))} className="flex flex-col gap-5">
-            <Subtitle className="mb-0">Informations</Subtitle>
+            <Subtitle ref={stepTitleRef} tabIndex={-1} className="mb-0">
+              Informations
+            </Subtitle>
 
             <FormProvider {...form}>
               <EventFields />
@@ -142,7 +146,9 @@ export const CreateEventPage = () => {
 
         {step === 2 && (
           <div className="flex flex-col gap-5">
-            <Subtitle className="mb-0">Gérer les participants</Subtitle>
+            <Subtitle ref={stepTitleRef} tabIndex={-1} className="mb-0">
+              Gérer les participants
+            </Subtitle>
 
             <AttendeeRolesHint />
 

@@ -69,7 +69,7 @@ export const UserTabPassword = () => {
             {...register('oldPassword')}
             label="Ancien mot de passe"
             type="password"
-            autoComplete="off"
+            autoComplete="current-password"
             placeholder="********"
             error={!!formErrors.oldPassword}
             helperText={formErrors.oldPassword?.message}
@@ -78,7 +78,7 @@ export const UserTabPassword = () => {
             {...register('newPassword')}
             label="Nouveau mot de passe"
             type="password"
-            autoComplete="off"
+            autoComplete="new-password"
             placeholder="********"
             error={!!formErrors.newPassword}
             helperText={formErrors.newPassword?.message}

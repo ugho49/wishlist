@@ -69,6 +69,7 @@ export const TextareaMarkdown = ({
 }: TextareaMarkdownProps) => {
   const generatedId = useId();
   const id = givenId ?? generatedId;
+  const helperId = `${id}-helper`;
   const [mode, setMode] = useState<Mode>('write');
   const internalRef = useRef<HTMLTextAreaElement>(null);
 
@@ -262,7 +263,7 @@ export const TextareaMarkdown = ({
       ) : null}
       <div
         className={cn(
-          'overflow-hidden rounded-xl border border-input/60 bg-card transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/25',
+          'overflow-hidden rounded-xl border border-input bg-card transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/25',
           error && 'border-destructive',
         )}
       >
@@ -320,7 +321,8 @@ export const TextareaMarkdown = ({
             rows={minRows}
             required={required}
             aria-invalid={error || undefined}
-            className="field-sizing-content block min-h-26 w-full resize-none bg-transparent px-3.5 py-3 text-base outline-none placeholder:text-muted-foreground/80 disabled:opacity-60 md:text-sm"
+            aria-describedby={hasHelper ? helperId : undefined}
+            className="field-sizing-content block min-h-26 w-full resize-none bg-transparent px-3.5 py-3 text-base outline-none placeholder:text-muted-foreground disabled:opacity-60 md:text-sm"
             {...props}
           />
         ) : (
@@ -331,7 +333,7 @@ export const TextareaMarkdown = ({
         )}
       </div>
       {hasHelper && (
-        <FieldHelper error={error}>
+        <FieldHelper id={helperId} error={error}>
           {hasContent(helperText) ? helperText : <CharsRemaining max={maxLength ?? 0} value={displayValue} />}
         </FieldHelper>
       )}

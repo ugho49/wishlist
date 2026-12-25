@@ -23,7 +23,7 @@ export const EmojiSelector = ({ value, onChange, disabled }: EmojiSelectorProps)
           type="button"
           disabled={disabled}
           aria-label="Sélectionner un emoji"
-          className="flex size-11 items-center justify-center rounded-xl border border-input/60 bg-card text-2xl text-muted-foreground transition-colors hover:border-input hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
+          className="flex size-11 items-center justify-center rounded-xl border border-input bg-card text-2xl text-muted-foreground transition-colors hover:border-muted-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
         >
           {value || <SmilePlus className="size-5" />}
         </PopoverTrigger>
@@ -50,7 +50,7 @@ export const EmojiSelector = ({ value, onChange, disabled }: EmojiSelectorProps)
           onClick={() => onChange(undefined)}
           disabled={disabled}
           aria-label="Supprimer l'emoji"
-          className="absolute -top-2 -right-2 flex size-5.5 items-center justify-center rounded-full border bg-card text-muted-foreground after:absolute after:-inset-1.5 hover:bg-destructive-soft hover:text-destructive"
+          className="absolute -top-2 -right-2 flex size-6 items-center justify-center rounded-full border bg-card text-muted-foreground after:absolute after:-inset-1.5 hover:bg-destructive-soft hover:text-destructive"
         >
           <X className="size-3" />
         </button>

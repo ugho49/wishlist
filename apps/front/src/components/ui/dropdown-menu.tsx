@@ -7,11 +7,10 @@ import { cn } from '../../utils/cn';
 export const DropdownMenu = MenuPrimitive.Root;
 /** Wrap a `Button`: `<DropdownMenuTrigger asChild><Button …/></DropdownMenuTrigger>`. */
 export const DropdownMenuTrigger = MenuPrimitive.Trigger;
-export const DropdownMenuGroup = MenuPrimitive.Group;
 export const DropdownMenuRadioGroup = MenuPrimitive.RadioGroup;
 
 export const menuItemClasses =
-  "relative flex min-h-10 cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2 text-sm outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground [&_svg:not([class*='size-'])]:size-4.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground";
+  "relative flex min-h-10 cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2 text-sm outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&_svg:not([class*='size-'])]:size-4.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground";
 
 export const DropdownMenuContent = ({
   className,
@@ -54,12 +53,4 @@ export const DropdownMenuRadioItem = ({ className, ...props }: ComponentProps<ty
     className={cn(menuItemClasses, 'data-[state=checked]:bg-accent data-[state=checked]:font-medium', className)}
     {...props}
   />
-);
-
-export const DropdownMenuLabel = ({ className, ...props }: ComponentProps<typeof MenuPrimitive.Label>) => (
-  <MenuPrimitive.Label className={cn('px-3 py-1.5 font-medium text-muted-foreground text-xs', className)} {...props} />
-);
-
-export const DropdownMenuSeparator = ({ className, ...props }: ComponentProps<typeof MenuPrimitive.Separator>) => (
-  <MenuPrimitive.Separator className={cn('mx-1 my-1.5 h-px bg-border', className)} {...props} />
 );

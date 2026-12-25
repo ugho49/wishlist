@@ -5,8 +5,10 @@ import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 
 import { useCurrentUser } from '../../hooks/useCurrentUser';
+import { useStepFocus } from '../../hooks/useStepFocus';
 import { Genie } from '../common/Genie';
 import { Logo } from '../common/Logo';
+import { PageMain } from '../common/PageMain';
 import { Button } from '../ui/button';
 import { StartIntentList } from './StartIntentList';
 import { START_INTENTS } from './start-intents';
@@ -19,6 +21,7 @@ type Choice = StartIntent | 'browse';
 export const WelcomePage = () => {
   const navigate = useNavigate();
   const [choice, setChoice] = useState<Choice>();
+  const stepTitleRef = useStepFocus<HTMLHeadingElement>(choice ? 'profile' : 'intent');
   const firstName = useCurrentUser({ required: true })?.firstName;
 
   const choose = (next: Choice) => {
@@ -40,7 +43,7 @@ export const WelcomePage = () => {
         </div>
       </header>
 
-      <main
+      <PageMain
         key={choice ? 'profile' : 'intent'}
         className="mx-auto flex w-full max-w-xl flex-1 animate-fade-in-up flex-col px-4 pt-6 pb-6 sm:flex-none sm:pt-12"
       >
@@ -50,7 +53,9 @@ export const WelcomePage = () => {
               <ArrowLeft />
               Retour
             </Button>
-            <h1 className="text-2xl leading-tight sm:text-3xl">Faisons connaissance</h1>
+            <h1 ref={stepTitleRef} tabIndex={-1} className="text-2xl leading-tight outline-none sm:text-3xl">
+              Faisons connaissance
+            </h1>
             <p className="mt-1 mb-5 text-muted-foreground">Trois petites questions, toutes facultatives.</p>
             <WelcomeProfileStep
               action={choice === 'browse' ? 'Découvrir Wishlist' : START_INTENTS[choice].action}
@@ -63,7 +68,9 @@ export const WelcomePage = () => {
               <Genie variant="hello" size={96} floating eager />
               <div>
                 <p className="text-muted-foreground">Bienvenue{firstName ? ` ${firstName}` : ''} !</p>
-                <h1 className="text-2xl leading-tight sm:text-3xl">Par quoi on commence ?</h1>
+                <h1 ref={stepTitleRef} tabIndex={-1} className="text-2xl leading-tight outline-none sm:text-3xl">
+                  Par quoi on commence ?
+                </h1>
               </div>
             </div>
             <StartIntentList onSelect={choose} />
@@ -72,7 +79,7 @@ export const WelcomePage = () => {
             </Button>
           </>
         )}
-      </main>
+      </PageMain>
     </div>
   );
 };

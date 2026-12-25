@@ -20,7 +20,7 @@ const takerNames = (item: AdminWishlistItem) => item.takers.map(takerName).join(
 const columns: DataTableColumn<AdminWishlistItem>[] = [
   {
     id: 'pictureUrl',
-    header: '',
+    header: <span className="sr-only">Photo</span>,
     className: 'w-12 pr-0',
     cell: item => (
       <Avatar square src={item.pictureUrl} className="size-9 align-middle">

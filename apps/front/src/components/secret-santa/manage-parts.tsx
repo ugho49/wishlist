@@ -7,13 +7,6 @@ export const ManageStack = ({ className, ...props }: ComponentProps<'div'>) => (
   <div className={cn('flex flex-col gap-4 md:gap-6', className)} {...props} />
 );
 
-export const ManageCard = ({ className, ...props }: ComponentProps<'section'>) => (
-  <section
-    className={cn('flex flex-col gap-4 rounded-2xl border bg-card p-4 shadow-soft md:p-6', className)}
-    {...props}
-  />
-);
-
 export const ManageCardHeader = ({ className, ...props }: ComponentProps<'div'>) => (
   <div className={cn('flex items-start justify-between gap-3', className)} {...props} />
 );

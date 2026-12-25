@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
 
 import { Card } from '../common/Card';
+import { PageMain } from '../common/PageMain';
 import { Button } from '../ui/button';
 
 type LegalPageProps = PropsWithChildren<{
@@ -12,7 +13,7 @@ type LegalPageProps = PropsWithChildren<{
 }>;
 
 export const LegalPage = ({ title, updatedAt, children }: LegalPageProps) => (
-  <main className="mx-auto max-w-3xl px-4 pt-3 pb-12 md:pt-8 md:pb-16">
+  <PageMain className="mx-auto max-w-3xl px-4 pt-3 pb-12 md:pt-8 md:pb-16">
     <Button asChild variant="ghost" className="-ml-3 mb-2 px-3">
       <Link to="/">
         <ArrowLeft />
@@ -25,7 +26,7 @@ export const LegalPage = ({ title, updatedAt, children }: LegalPageProps) => (
       <p className="mt-2 mb-6 border-b pb-6 text-muted-foreground text-sm">Dernière mise à jour : {updatedAt}</p>
       {children}
     </Card>
-  </main>
+  </PageMain>
 );
 
 export const LegalSection = ({ title, children }: PropsWithChildren<{ title: string }>) => (

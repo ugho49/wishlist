@@ -59,7 +59,7 @@ export const AdminListAttendees = ({ eventId, attendees }: AdminListAttendeesPro
   const columns: DataTableColumn<AdminEventAttendee>[] = [
     {
       id: 'picture_url',
-      header: '',
+      header: <span className="sr-only">Photo</span>,
       className: 'w-12 pr-0 max-sm:hidden',
       cell: attendee => <Avatar src={attendee.user?.pictureUrl} className="size-8 align-middle" />,
     },
@@ -116,6 +116,7 @@ export const AdminListAttendees = ({ eventId, attendees }: AdminListAttendeesPro
       cell: attendee => (
         <ConfirmIconButton
           confirmTitle="Supprimer le participant"
+          aria-label={`Supprimer ${attendeeEmail(attendee)}`}
           confirmText="Êtes-vous sûr de vouloir supprimer ce participant ?"
           onClick={() => deleteAttendee(attendee.id)}
           disabled={attendee.role === AttendeeRole.Creator || loading}

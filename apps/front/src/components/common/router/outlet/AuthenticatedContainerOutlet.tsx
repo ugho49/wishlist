@@ -9,6 +9,7 @@ import { PushNotificationPrompt } from '../../../notifications/PushNotificationP
 import { ProfilePicturePromptModal } from '../../../user/ProfilePicturePromptModal';
 import { MobileBottomNavigation } from '../../MobileBottomNavigation';
 import { MobileTopBar } from '../../MobileTopBar';
+import { PageMain } from '../../PageMain';
 import { SideNavigation } from '../../SideNavigation';
 
 const MID_FLOW_PATH = /^\/(secret-santas|wishlists)\/./;
@@ -29,7 +30,7 @@ export const AuthenticatedContainerOutlet = () => {
     <>
       {isMobile ? <MobileTopBar /> : <SideNavigation />}
 
-      <main className="max-md:pt-[calc(3.5rem+env(safe-area-inset-top))] max-md:pb-(--bottom-nav-space) md:ml-70">
+      <PageMain className="max-md:pt-[calc(3.5rem+env(safe-area-inset-top))] max-md:pb-(--bottom-nav-space) md:ml-70">
         {isAdminRoute ? (
           <Outlet />
         ) : (
@@ -37,7 +38,7 @@ export const AuthenticatedContainerOutlet = () => {
             <Outlet />
           </div>
         )}
-      </main>
+      </PageMain>
 
       {isMobile && <MobileBottomNavigation />}
 

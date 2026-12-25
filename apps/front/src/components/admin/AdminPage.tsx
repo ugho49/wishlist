@@ -11,6 +11,7 @@ import {
   useAdminDashboardUsersStatsQuery,
 } from '../../gql';
 import { cn } from '../../utils/cn';
+import { Card } from '../common/Card';
 import { IconBadge } from '../common/IconBadge';
 import { Alert } from '../ui/alert';
 import { AdminDashboardSkeleton } from './AdminDashboardSkeleton';
@@ -125,19 +126,16 @@ export const AdminPage = () => {
           ) : null}
         </DomainPanel>
 
-        <a
-          href={environment.bullMqDashboardUrl}
-          target="_blank"
-          rel="noopener"
-          className={cn(destinationClasses, 'rounded-2xl border bg-card shadow-soft lg:col-span-2')}
-        >
-          <DestinationContent
-            icon={<History />}
-            title="Queues"
-            description="Dashboard BullMQ"
-            trailing={<ExternalLink aria-hidden className="text-muted-foreground" />}
-          />
-        </a>
+        <Card asChild className={cn(destinationClasses, 'md:py-3 lg:col-span-2')}>
+          <a href={environment.bullMqDashboardUrl} target="_blank" rel="noopener">
+            <DestinationContent
+              icon={<History />}
+              title="Queues"
+              description="Dashboard BullMQ"
+              trailing={<ExternalLink aria-hidden className="text-muted-foreground" />}
+            />
+          </a>
+        </Card>
       </div>
     </>
   );

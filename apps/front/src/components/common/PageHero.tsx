@@ -45,11 +45,6 @@ export const PageHeroActions = ({ className, ...props }: ComponentProps<'div'>) 
   <div className={cn('flex items-center gap-2 self-start [grid-area:actions] md:self-center', className)} {...props} />
 );
 
-/** Full-width rows below the meta are auto-placed in render order, so an absent row leaves no gap. */
-export const PageHeroRow = ({ className, ...props }: ComponentProps<'div'>) => (
-  <div className={cn('col-span-full min-w-0 md:mt-3', className)} {...props} />
-);
-
 export const PageHeroAbout = ({ className, ...props }: ComponentProps<'div'>) => (
   <div
     className={cn('col-span-full mt-1 border-primary/20 border-t border-dashed pt-3 md:mt-3 md:pt-4', className)}

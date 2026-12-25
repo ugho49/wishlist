@@ -86,7 +86,7 @@ export const UserTabInformations = () => {
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField
                 {...register('firstname')}
-                autoComplete="off"
+                autoComplete="given-name"
                 label="Prénom"
                 required
                 placeholder="John"
@@ -97,7 +97,7 @@ export const UserTabInformations = () => {
                 {...register('lastname')}
                 label="Nom"
                 required
-                autoComplete="off"
+                autoComplete="family-name"
                 placeholder="Doe"
                 error={!!formErrors.lastname}
                 helperText={formErrors.lastname?.message}

@@ -15,7 +15,7 @@ const MARKDOWN_CLASSES = cn(
   '[&_code]:rounded [&_code]:bg-primary/10 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.9em]',
   '[&_pre]:my-2 [&_pre]:overflow-auto [&_pre]:rounded-lg [&_pre]:bg-muted [&_pre]:p-3 [&_pre_code]:bg-transparent [&_pre_code]:p-0',
   '[&_blockquote]:my-2 [&_blockquote]:border-primary/40 [&_blockquote]:border-l-4 [&_blockquote]:pl-4 [&_blockquote]:text-muted-foreground [&_blockquote]:italic',
-  '[&_a]:text-primary [&_a]:underline-offset-4 [&_a:hover]:underline [&_hr]:my-4',
+  '[&_a]:text-primary [&_a]:underline [&_a]:underline-offset-4 [&_hr]:my-4',
   '[&_table]:my-2 [&_table]:w-full [&_table]:border-collapse [&_table]:text-[0.9em]',
   '[&_:is(th,td)]:border [&_:is(th,td)]:px-2 [&_:is(th,td)]:py-1.5 [&_:is(th,td)]:text-left [&_th]:bg-muted [&_th]:font-semibold',
   '[&_img]:h-auto [&_img]:w-full [&_img]:max-w-50 [&_strong]:font-semibold',

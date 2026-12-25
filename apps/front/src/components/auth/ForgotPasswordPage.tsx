@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import { BusinessRuleCode, useAuthSendResetPasswordEmailMutation } from '../../gql';
 import { useSettle } from '../../hooks/useSettle';
+import { useStepFocus } from '../../hooks/useStepFocus';
 import { zodEmail } from '../../utils/validation';
 import { RouterLink } from '../common/RouterLink';
 import { Button } from '../ui/button';
@@ -22,6 +23,7 @@ type FormFields = z.infer<typeof schema>;
 export const ForgotPasswordPage = () => {
   const settle = useSettle();
   const [resetCodeSent, setResetCodeSent] = useState(false);
+  const sentRef = useStepFocus<HTMLParagraphElement>(resetCodeSent ? 'sent' : 'email');
 
   const {
     register,
@@ -48,7 +50,7 @@ export const ForgotPasswordPage = () => {
           <span className="flex size-16 items-center justify-center rounded-full bg-success-soft text-success">
             <MailCheck aria-hidden className="size-8" />
           </span>
-          <p className="leading-relaxed">
+          <p ref={sentRef} tabIndex={-1} className="leading-relaxed outline-none">
             Si un compte existe pour cette adresse, un email 📩 vient de vous être envoyé pour réinitialiser le mot de
             passe. Allez regarder dans votre boîte mail 😊
           </p>

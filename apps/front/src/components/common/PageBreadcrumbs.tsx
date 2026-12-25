@@ -38,7 +38,7 @@ type PageBreadcrumbsProps = {
   items: PageBreadcrumb[];
 };
 
-const CRUMB_LINK_CLASSES = 'text-muted-foreground hover:text-foreground';
+const CRUMB_LINK_CLASSES = 'text-muted-foreground no-underline hover:text-foreground hover:underline';
 
 const CrumbLink = ({ crumb }: { crumb: Exclude<PageBreadcrumb, { to?: undefined }> }) => {
   switch (crumb.to) {

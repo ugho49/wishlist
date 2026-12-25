@@ -1,6 +1,6 @@
 import type { WishlistListItem } from './wishlist.types';
 
-import { useNavigate } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import { ChevronRight, Globe, Link2, Lock } from 'lucide-react';
 import { DateTime } from 'luxon';
 
@@ -28,7 +28,6 @@ const withoutEventLabel = ({ isPublic, occasion }: WishlistListItem) => {
 
 export const WishlistCardWithEvents = ({ wishlist }: WishlistCardWithEventsProps) => {
   const currentUser = useCurrentUser();
-  const navigate = useNavigate();
   const past = wishlist.events.length > 0 && wishlist.events.every(event => isPastDay(event.eventDate));
 
   const isShared = wishlist.mode === WishlistMode.Shared;
@@ -40,59 +39,61 @@ export const WishlistCardWithEvents = ({ wishlist }: WishlistCardWithEventsProps
 
   return (
     <Card
-      onClick={() => navigate({ to: '/wishlists/$wishlistId', params: { wishlistId: wishlist.id } })}
+      asChild
+      interactive
       className={cn('flex h-full items-center gap-4 p-4 md:p-4', past && 'bg-muted shadow-none')}
-      hoverable
     >
-      <WishlistAvatar
-        className={cn('size-12', past && 'opacity-60 grayscale')}
-        src={getAvatarUrl({ wishlist, ownerPictureUrl: currentUser?.pictureUrl })}
-      />
+      <Link to="/wishlists/$wishlistId" params={{ wishlistId: wishlist.id }}>
+        <WishlistAvatar
+          className={cn('size-12', past && 'opacity-60 grayscale')}
+          src={getAvatarUrl({ wishlist, ownerPictureUrl: currentUser?.pictureUrl })}
+        />
 
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5">
-          <span
-            className={cn(
-              'truncate font-heading font-semibold text-lg leading-snug',
-              past && 'text-muted-foreground line-through',
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5">
+            <span
+              className={cn(
+                'truncate font-heading font-semibold text-lg leading-snug',
+                past && 'text-muted-foreground line-through',
+              )}
+            >
+              {wishlist.title}
+            </span>
+            {isShared && (
+              <Globe
+                role="img"
+                aria-label={WISHLIST_MODE_LABELS[WishlistMode.Shared]}
+                className="size-4 shrink-0 text-muted-foreground"
+              />
             )}
-          >
-            {wishlist.title}
-          </span>
-          {isShared && (
-            <Globe
-              role="img"
-              aria-label={WISHLIST_MODE_LABELS[WishlistMode.Shared]}
-              className="size-4 shrink-0 text-muted-foreground"
-            />
+          </div>
+
+          {eventsToShow.map(event => (
+            <div key={event.id} className="mt-1 flex items-center gap-1.5 text-muted-foreground text-sm">
+              <EventIcon icon={event.icon ?? undefined} size="small" className={cn(past && 'opacity-60 grayscale')} />
+              <span className="truncate">{event.title}</span>
+            </div>
+          ))}
+          {wishlist.events.length === 0 && (
+            <p className="mt-1 flex items-center gap-1.5 text-muted-foreground text-sm">
+              {wishlist.isPublic ? (
+                <Link2 aria-hidden className="size-4 shrink-0" />
+              ) : (
+                <Lock aria-hidden className="size-4 shrink-0" />
+              )}
+              <span className="truncate">{withoutEventLabel(wishlist)}</span>
+            </p>
+          )}
+          {remainingEventsCount > 0 && (
+            <p className="mt-0.5 text-muted-foreground text-xs">
+              et {remainingEventsCount} autre{remainingEventsCount > 1 ? 's' : ''} événement
+              {remainingEventsCount > 1 ? 's' : ''}
+            </p>
           )}
         </div>
 
-        {eventsToShow.map(event => (
-          <div key={event.id} className="mt-1 flex items-center gap-1.5 text-muted-foreground text-sm">
-            <EventIcon icon={event.icon ?? undefined} size="small" className={cn(past && 'opacity-60 grayscale')} />
-            <span className="truncate">{event.title}</span>
-          </div>
-        ))}
-        {wishlist.events.length === 0 && (
-          <p className="mt-1 flex items-center gap-1.5 text-muted-foreground text-sm">
-            {wishlist.isPublic ? (
-              <Link2 aria-hidden className="size-4 shrink-0" />
-            ) : (
-              <Lock aria-hidden className="size-4 shrink-0" />
-            )}
-            <span className="truncate">{withoutEventLabel(wishlist)}</span>
-          </p>
-        )}
-        {remainingEventsCount > 0 && (
-          <p className="mt-0.5 text-muted-foreground text-xs">
-            et {remainingEventsCount} autre{remainingEventsCount > 1 ? 's' : ''} événement
-            {remainingEventsCount > 1 ? 's' : ''}
-          </p>
-        )}
-      </div>
-
-      <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+        <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+      </Link>
     </Card>
   );
 };

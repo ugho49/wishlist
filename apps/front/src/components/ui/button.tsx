@@ -43,7 +43,7 @@ export type ButtonProps = ComponentProps<'button'> &
   VariantProps<typeof buttonVariants> & {
     /** Gives the look to the child instead: `<Button asChild><Link to="/">…</Link></Button>`. */
     asChild?: boolean;
-    /** Shows a spinner in place of the first icon and disables the button. */
+    /** Shows a spinner in place of the first icon, and ignores the taps. The button keeps the focus. */
     loading?: boolean;
   };
 
@@ -57,6 +57,7 @@ export const Button = ({
   loading = false,
   disabled,
   type = 'button',
+  onClick,
   children,
   ...props
 }: ButtonProps) => {
@@ -64,7 +65,7 @@ export const Button = ({
 
   if (asChild) {
     return (
-      <Slot.Root className={classes} aria-disabled={disabled || undefined} {...props}>
+      <Slot.Root className={classes} aria-disabled={disabled || undefined} onClick={onClick} {...props}>
         {children}
       </Slot.Root>
     );
@@ -74,8 +75,12 @@ export const Button = ({
     <button
       type={type}
       className={cn(classes, loading && '[&>svg:not([data-spinner])]:hidden')}
-      disabled={disabled || loading}
+      disabled={disabled}
+      // Not `disabled`, which would send the focus back to the top of the page
+      aria-disabled={loading || undefined}
       aria-busy={loading || undefined}
+      // Also stops a second submit, with Enter in a field
+      onClick={loading ? event => event.preventDefault() : onClick}
       {...props}
     >
       {loading ? <LoaderCircle data-spinner className="animate-spin" aria-hidden /> : null}

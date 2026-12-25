@@ -8,6 +8,7 @@ import { DayPicker } from 'react-day-picker';
 import { fr } from 'react-day-picker/locale';
 
 import { useBreakpoint } from '../../hooks/useBreakpoint';
+import { useReturnFocus } from '../../hooks/useReturnFocus';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 import { TextField } from '../ui/field';
@@ -88,6 +89,7 @@ export const WishlistDatePicker = ({
 }: WishlistDatePickerProps) => {
   const [open, setOpen] = useState(false);
   const isDesktop = useBreakpoint('sm');
+  const returnFocus = useReturnFocus(open);
 
   const now = DateTime.now();
   const earliest = minDate ?? (disablePast ? now : undefined);
@@ -166,7 +168,7 @@ export const WishlistDatePicker = ({
       <PopoverAnchor asChild>
         <div className="w-full">{field}</div>
       </PopoverAnchor>
-      <PopoverContent align="start" className="z-60 w-84 p-3">
+      <PopoverContent align="start" onCloseAutoFocus={returnFocus} className="z-60 w-84 p-3">
         {calendar}
       </PopoverContent>
     </Popover>

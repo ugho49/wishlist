@@ -7,6 +7,7 @@ import { match } from 'ts-pattern';
 
 import { rejectionPattern, useAuthConfirmEmailChangeMutation } from '../../gql';
 import { Card } from '../common/Card';
+import { PageMain } from '../common/PageMain';
 import { Button } from '../ui/button';
 import { Spinner } from '../ui/feedback';
 
@@ -17,7 +18,7 @@ type StatusScreenProps = PropsWithChildren<{
 }>;
 
 const StatusScreen = ({ icon, title, action, children }: StatusScreenProps) => (
-  <main className="flex min-h-dvh items-center justify-center p-4">
+  <PageMain className="flex min-h-dvh items-center justify-center p-4">
     <Card className="flex max-w-md flex-col items-center gap-4 p-6 text-center md:p-8">
       {icon}
       <h1 className="text-2xl leading-tight">{title}</h1>
@@ -26,7 +27,7 @@ const StatusScreen = ({ icon, title, action, children }: StatusScreenProps) => (
       </div>
       {action}
     </Card>
-  </main>
+  </PageMain>
 );
 
 const PROFILE_LINK = (

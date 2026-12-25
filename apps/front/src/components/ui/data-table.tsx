@@ -99,7 +99,7 @@ export const DataTable = <R,>({
       )}
     >
       <div className={cn('overflow-x-auto', fill && 'min-h-0 flex-1 overflow-y-auto')}>
-        <table className="w-full border-collapse text-sm">
+        <table className="w-full border-collapse text-sm [&_td_a:not(:hover)]:no-underline">
           <thead className="sticky top-0 z-10 bg-muted">
             <tr>
               {columns.map(column => {

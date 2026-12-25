@@ -156,7 +156,10 @@ export const StandaloneSecretSantaPage = ({ eventId }: { eventId: EventId }) => 
 
   return (
     <div className="mx-auto w-full max-w-2xl">
-      <RouterLink to="/secret-santas" className="mb-3 inline-flex min-h-9 items-center gap-1 text-sm">
+      <RouterLink
+        to="/secret-santas"
+        className="mb-3 inline-flex min-h-9 items-center gap-1 text-sm no-underline hover:underline"
+      >
         <ChevronLeft className="size-4" aria-hidden />
         Mes Secret Santa
       </RouterLink>

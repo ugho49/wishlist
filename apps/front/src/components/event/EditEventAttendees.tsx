@@ -131,6 +131,7 @@ export const EditEventAttendees = ({ eventId, attendees }: EditEventAttendeesPro
                 <ConfirmIconButton
                   disabled={!canDelete || loading}
                   confirmTitle="Enlever ce participant ?"
+                  aria-label={`Enlever ${attendeeName(attendee)}`}
                   confirmText={
                     <>
                       Êtes-vous sur de retirer le participant <b>{attendeeName(attendee)}</b> de l'évènement ?

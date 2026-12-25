@@ -13,6 +13,7 @@ import { OPTIONAL_QUERY } from '../../core/query-client';
 import { EventKind, isRejection, rejectionMessage, useEventSelectAvailableEventsQuery, WishlistMode } from '../../gql';
 import { useObjectUrl, useToast } from '../../hooks';
 import { useCurrentUser } from '../../hooks/useCurrentUser';
+import { useStepFocus } from '../../hooks/useStepFocus';
 import { errorMessage } from '../../utils/user-facing-error';
 import { getRandomPlaceholderName } from '../../utils/wishlist.utils';
 import { Card } from '../common/Card';
@@ -39,6 +40,7 @@ export const CreateWishlistPage = () => {
   const { fromEvent } = useSearch({ from: '/_authenticated/_with-layout/wishlists/new' });
   const { firstName: userFirstName, pictureUrl: userPictureUrl } = useCurrentUser({ required: true }) ?? {};
   const [step, setStep] = useState(1);
+  const stepTitleRef = useStepFocus<HTMLHeadingElement>(step);
   const [mode, setMode] = useState<WishlistMode | undefined>();
   const [ownerName, setOwnerName] = useState('');
   const [description, setDescription] = useState('');
@@ -108,7 +110,9 @@ export const CreateWishlistPage = () => {
         <Card className="mx-auto mt-5 max-w-xl md:mt-8">
           {step === 1 && (
             <>
-              <Subtitle>Qui va recevoir les cadeaux ?</Subtitle>
+              <Subtitle ref={stepTitleRef} tabIndex={-1}>
+                Qui va recevoir les cadeaux ?
+              </Subtitle>
               <WishlistModePicker
                 value={mode}
                 onChange={chooseMode}
@@ -127,7 +131,9 @@ export const CreateWishlistPage = () => {
                 if (nextStepEnabled && !fromEvent) setStep(3);
               }}
             >
-              <Subtitle className="mb-0">Ajouter les informations</Subtitle>
+              <Subtitle ref={stepTitleRef} tabIndex={-1} className="mb-0">
+                Ajouter les informations
+              </Subtitle>
 
               <WishlistPreview
                 title={`Liste de ${ownerName.trim() || '…'}`}
@@ -169,7 +175,9 @@ export const CreateWishlistPage = () => {
 
           {step === 3 && (
             <>
-              <Subtitle>Gérer les évènements</Subtitle>
+              <Subtitle ref={stepTitleRef} tabIndex={-1}>
+                Gérer les évènements
+              </Subtitle>
 
               <QueryErrorAlert query={availableEventsQuery} className="mb-4" />
               {availableEventsRejection && (
