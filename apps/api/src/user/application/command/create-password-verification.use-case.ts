@@ -9,7 +9,7 @@ import { DateTime } from 'luxon';
 import { generateRandomToken } from '../../../core/common/random-token';
 import { PasswordResetRequestedEvent } from '../../domain/event/password-reset-requested.event';
 import { UserPasswordVerification } from '../../domain/model/user-password-verification.model';
-import { UserConfig } from '../../infrastructure/user.config';
+import { UserConfig } from '../user.config';
 
 export type CreatePasswordVerificationInput = {
   email: string;

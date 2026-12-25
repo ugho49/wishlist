@@ -1,12 +1,13 @@
 import type { ICurrentUser } from '@wishlist/common';
 
-import { createPagedResponse, type WishlistId } from '@wishlist/common';
+import { type WishlistId } from '@wishlist/common';
 import { Args, Loader, Mutation, Query, Resolver } from '@znight/graphql';
 import { NotFoundException } from '@znight/http';
 
 import { IsAdmin } from '../../../auth/infrastructure/decorators/admin.decorator';
 import { CurrentUser } from '../../../auth/infrastructure/decorators/user.decorator';
-import { DEFAULT_RESULT_NUMBER } from '../../../core/common/pagination';
+import { WishlistIdSchema } from '../../../core/graphql/id.schema';
+import { toGqlPagination } from '../../../core/graphql/pagination';
 import {
   type AdminDeleteWishlistResult,
   type AdminGetWishlistByIdResult,
@@ -15,7 +16,6 @@ import {
   type AdminRemoveWishlistLogoResult,
   type AdminUpdateWishlistManagementResult,
   type AdminUpdateWishlistResult,
-  type AdminWishlistPaginationFilters,
 } from '../../../gql/generated-types';
 import { DeleteWishlistUseCase } from '../../application/command/delete-wishlist.use-case';
 import { RemoveCoOwnerUseCase } from '../../application/command/remove-co-owner.use-case';
@@ -28,10 +28,10 @@ import { wishlistMapper } from '../wishlist.mapper';
 import {
   AdminUpdateWishlistManagementInputSchema,
   type AdminUpdateWishlistManagementParsedInput,
+  type AdminWishlistFilters,
   AdminWishlistPaginationFiltersSchema,
   UpdateWishlistInputSchema,
   type UpdateWishlistParsedInput,
-  WishlistIdSchema,
 } from '../wishlist.schema';
 
 @IsAdmin()
@@ -61,32 +61,18 @@ export class WishlistAdminResolver {
 
   @Query()
   async adminWishlists(
-    @Args('filters', AdminWishlistPaginationFiltersSchema) filters: AdminWishlistPaginationFilters,
+    @Args('filters', AdminWishlistPaginationFiltersSchema) filters: AdminWishlistFilters,
   ): Promise<AdminGetWishlistsResult> {
-    const pageSize = filters.limit ?? DEFAULT_RESULT_NUMBER;
-    const pageNumber = filters.page ?? 1;
-
     const { wishlists, totalCount } = await this.getWishlistsByUserUseCase.execute({
       userId: filters.userId,
-      pageNumber,
-      pageSize,
-    });
-
-    const pagedResponse = createPagedResponse({
-      resources: wishlists.map(wishlist => wishlistMapper.toAdminView(wishlistMapper.toGqlWishlist({ wishlist }))),
-      options: { pageSize, totalElements: totalCount, pageNumber },
+      pageNumber: filters.page,
+      pageSize: filters.limit,
     });
 
     return {
       __typename: 'AdminGetWishlists',
-      data: pagedResponse.resources,
-      pagination: {
-        __typename: 'Pagination',
-        totalPages: pagedResponse.pagination.total_pages,
-        totalElements: pagedResponse.pagination.total_elements,
-        pageNumber: pagedResponse.pagination.page_number,
-        pageSize: pagedResponse.pagination.pages_size,
-      },
+      data: wishlists.map(wishlist => wishlistMapper.toAdminView(wishlistMapper.toGqlWishlist({ wishlist }))),
+      pagination: toGqlPagination(filters, totalCount),
     };
   }
 

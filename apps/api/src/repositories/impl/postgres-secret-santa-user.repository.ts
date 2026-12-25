@@ -3,9 +3,9 @@ import type { DrizzleDatabase } from '../../core/database/database.factory';
 import type { DrizzleTransaction } from '../../core/database/transaction-manager';
 
 import { schema } from '@wishlist/api-drizzle';
-import { type EventId, type SecretSantaId, type SecretSantaUserId, type UserId, uuid } from '@wishlist/common';
+import { type EventId, type SecretSantaUserId, type UserId, uuid } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 
 import { SecretSantaUser } from '../../secret-santa/domain/model/secret-santa-user.model';
 import { type SecretSantaUserRepository } from '../../secret-santa/domain/repository/secret-santa-user.repository';
@@ -32,46 +32,6 @@ export class PostgresSecretSantaUserRepository implements SecretSantaUserReposit
     });
 
     return user ? PostgresSecretSantaUserRepository.toModel(user) : undefined;
-  }
-
-  async findBySecretSantaId(secretSantaId: SecretSantaId): Promise<SecretSantaUser[]> {
-    const users = await this.db.query.secretSantaUser.findMany({
-      where: eq(schema.secretSantaUser.secretSantaId, secretSantaId),
-    });
-
-    return users.map(PostgresSecretSantaUserRepository.toModel);
-  }
-
-  async saveAll(users: SecretSantaUser[], tx?: DrizzleTransaction): Promise<void> {
-    const client = tx || this.db;
-
-    if (users.length === 0) return;
-
-    await client
-      .insert(schema.secretSantaUser)
-      .values(
-        users.map(user => ({
-          id: user.id,
-          secretSantaId: user.secretSantaId,
-          attendeeId: user.attendeeId,
-          drawUserId: user.drawUserId,
-          drawRevealedAt: user.drawRevealedAt ?? null,
-          revealToken: user.revealToken ?? null,
-          exclusions: user.exclusions,
-          createdAt: user.createdAt,
-          updatedAt: user.updatedAt,
-        })),
-      )
-      .onConflictDoUpdate({
-        target: schema.secretSantaUser.id,
-        set: {
-          drawUserId: sql`excluded.draw_user_id`,
-          drawRevealedAt: sql`excluded.draw_revealed_at`,
-          revealToken: sql`excluded.reveal_token`,
-          exclusions: sql`excluded.exclusions`,
-          updatedAt: sql`excluded.updated_at`,
-        },
-      });
   }
 
   async findParticipantForEvent(param: { eventId: EventId; userId: UserId }): Promise<SecretSantaUser | undefined> {
@@ -105,28 +65,6 @@ export class PostgresSecretSantaUserRepository implements SecretSantaUserReposit
       .from(schema.secretSantaUser)
       .where(eq(schema.secretSantaUser.id, id))
       .for('update');
-  }
-
-  async delete(
-    { id, secretSantaId }: { id: SecretSantaUserId; secretSantaId: SecretSantaId },
-    tx?: DrizzleTransaction,
-  ): Promise<void> {
-    const client = tx || this.db;
-
-    await client.transaction(async (subTx: DrizzleTransaction) => {
-      // Remove the user from all exclusion lists first
-      await subTx
-        .update(schema.secretSantaUser)
-        .set({
-          exclusions: sql`array_remove(exclusions, ${id})`,
-        })
-        .where(and(eq(schema.secretSantaUser.secretSantaId, secretSantaId), sql`${id} = ANY(exclusions)`));
-
-      // Then delete the user
-      await subTx
-        .delete(schema.secretSantaUser)
-        .where(and(eq(schema.secretSantaUser.id, id), eq(schema.secretSantaUser.secretSantaId, secretSantaId)));
-    });
   }
 
   static toModel(row: typeof drizzleSchema.secretSantaUser.$inferSelect): SecretSantaUser {

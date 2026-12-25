@@ -71,9 +71,7 @@ export class JoinSecretSantaUseCase {
         return;
       }
 
-      if (!secretSanta.canBeModified()) {
-        throw new BusinessRuleException('SECRET_SANTA_ALREADY_STARTED', 'Secret santa already started');
-      }
+      secretSanta.assertCanBeModified();
 
       if (event.isFinished()) {
         throw new BusinessRuleException('EVENT_FINISHED', 'Event is already finished');
@@ -87,7 +85,7 @@ export class JoinSecretSantaUseCase {
       });
 
       await this.attendeeRepository.save(attendee, tx);
-      await this.secretSantaUserRepository.saveAll([participant], tx);
+      await this.secretSantaRepository.save(secretSanta.addUsers([participant]), tx);
     });
 
     return { eventId: found.eventId };

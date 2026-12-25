@@ -1,7 +1,7 @@
 import type { AttendeeId } from '@wishlist/common';
 import type { RateLimiter } from '../../../core/rate-limit/rate-limiter';
 import type { UserRepository } from '../../../user/domain/repository/user.repository';
-import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
+import type { WishlistRepository } from '../../../wishlist/domain/repository/wishlist.repository';
 import type { EventRepository } from '../../domain/repository/event.repository';
 import type { EventAttendeeRepository } from '../../domain/repository/event-attendee.repository';
 
@@ -64,7 +64,7 @@ describe('RemindAttendeesUseCase', () => {
       .withPendingAttendee('pending@test.fr')
       .build();
 
-    eventRepository.findByIdOrFail.mockResolvedValue(event);
+    eventRepository.lockByIdOrFail.mockResolvedValue(event);
     wishlistRepository.findFilledByEventIds.mockResolvedValue([]);
     userRepository.findByIdOrFail.mockResolvedValue(creator);
     rateLimiter.consume.mockResolvedValue(undefined);
@@ -114,7 +114,7 @@ describe('RemindAttendeesUseCase', () => {
         .withAttendee(admin, AttendeeRole.ADMIN)
         .withPendingAttendee('pending@test.fr')
         .build();
-      eventRepository.findByIdOrFail.mockResolvedValueOnce(event);
+      eventRepository.lockByIdOrFail.mockResolvedValueOnce(event);
 
       const { remindedAttendees } = await useCase.execute({
         currentUser: toCurrentUser(admin),
@@ -128,7 +128,7 @@ describe('RemindAttendeesUseCase', () => {
 
   it('should reject when the event is finished', async () => {
     event = new EventBuilder().withCreator(creator).withPendingAttendee('pending@test.fr').finished().build();
-    eventRepository.findByIdOrFail.mockResolvedValueOnce(event);
+    eventRepository.lockByIdOrFail.mockResolvedValueOnce(event);
 
     await expect(
       useCase.execute({ currentUser: toCurrentUser(creator), eventId: event.id, attendeeIds: [pendingAttendee().id] }),
@@ -159,7 +159,7 @@ describe('RemindAttendeesUseCase', () => {
       [attendeeOf(participant).id, pendingAttendee().id].toSorted(byText),
     );
     expect(remindedAttendees.every(a => a.lastRemindedAt instanceof Date)).toBe(true);
-    expect(wishlistRepository.findFilledByEventIds).toHaveBeenCalledWith([event.id]);
+    expect(wishlistRepository.findFilledByEventIds).toHaveBeenCalledWith([event.id], undefined);
     expect(rateLimiter.consume).toHaveBeenCalledWith(
       [expect.objectContaining({ key: `invitation:user:${creator.id}` })],
       2,
@@ -222,7 +222,7 @@ describe('RemindAttendeesUseCase', () => {
         ...event,
         attendees: event.attendees.map(a => (a.id === recentlyReminded.id ? recentlyReminded : a)),
       });
-      eventRepository.findByIdOrFail.mockResolvedValueOnce(event);
+      eventRepository.lockByIdOrFail.mockResolvedValueOnce(event);
 
       const { remindedAttendees } = await useCase.execute({
         currentUser: toCurrentUser(creator),

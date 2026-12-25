@@ -5,13 +5,11 @@ import { Args, Mutation, Resolver } from '@znight/graphql';
 
 import { Authenticated } from '../../../auth/infrastructure/decorators/public.metadata';
 import { CurrentUser } from '../../../auth/infrastructure/decorators/user.decorator';
+import { AttendeeIdSchema, EventIdSchema } from '../../../core/graphql/id.schema';
 import {
-  type AddEventAttendeeInput,
   type AddEventAttendeeResult,
-  type CreateEventInput,
   type CreateEventResult,
   type DeleteEventResult,
-  AttendeeRole as GqlAttendeeRole,
   type RemindEventAttendeesResult,
   type RemoveEventAttendeeResult,
   type UpdateEventAttendeeRoleResult,
@@ -27,13 +25,14 @@ import { UpdateAttendeeRoleUseCase } from '../../application/command/update-atte
 import { UpdateEventUseCase } from '../../application/command/update-event.use-case';
 import { eventMapper } from '../event.mapper';
 import {
+  type AddEventAttendeeArgs,
   AddEventAttendeeInputSchema,
-  AttendeeIdSchema,
+  type AssignableGqlRole,
+  AssignableRoleSchema,
+  type CreateEventArgs,
   CreateEventInputSchema,
-  EventIdSchema,
-  GqlAttendeeRoleSchema,
   RemindEventAttendeeIdsSchema,
-  toDomainAttendeeRole,
+  toAssignableRole,
   toNewAttendee,
   UpdateEventInputSchema,
 } from '../event.schema';
@@ -53,7 +52,7 @@ export class EventMutationResolver {
 
   @Mutation()
   async createEvent(
-    @Args('input', CreateEventInputSchema) input: CreateEventInput,
+    @Args('input', CreateEventInputSchema) input: CreateEventArgs,
     @CurrentUser() currentUser: ICurrentUser,
   ): Promise<CreateEventResult> {
     const { event } = await this.createEventUseCase.execute({
@@ -102,7 +101,7 @@ export class EventMutationResolver {
   @Mutation()
   async addEventAttendee(
     @Args('eventId', EventIdSchema) eventId: EventId,
-    @Args('input', AddEventAttendeeInputSchema) input: AddEventAttendeeInput,
+    @Args('input', AddEventAttendeeInputSchema) input: AddEventAttendeeArgs,
     @CurrentUser() currentUser: ICurrentUser,
   ): Promise<AddEventAttendeeResult> {
     const { attendee } = await this.addAttendeeUseCase.execute({
@@ -128,14 +127,14 @@ export class EventMutationResolver {
   async updateEventAttendeeRole(
     @Args('eventId', EventIdSchema) eventId: EventId,
     @Args('attendeeId', AttendeeIdSchema) attendeeId: AttendeeId,
-    @Args('role', GqlAttendeeRoleSchema) role: GqlAttendeeRole,
+    @Args('role', AssignableRoleSchema) role: AssignableGqlRole,
     @CurrentUser() currentUser: ICurrentUser,
   ): Promise<UpdateEventAttendeeRoleResult> {
     await this.updateAttendeeRoleUseCase.execute({
       currentUser,
       eventId,
       attendeeId,
-      role: toDomainAttendeeRole(role),
+      role: toAssignableRole(role),
     });
     return { __typename: 'VoidOutput', success: true };
   }

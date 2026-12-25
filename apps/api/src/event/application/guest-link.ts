@@ -4,7 +4,7 @@ import type { EventAttendeeRepository } from '../domain/repository/event-attende
 import { Injectable } from '@znight/core';
 import { NotFoundException } from '@znight/http';
 
-import { LinkSigner } from '../../auth/infrastructure/link-signer';
+import { LinkSigner } from '../../auth/application/link-signer';
 
 /** The link at the foot of the emails sent to someone without an account: whoever holds it received one of them. */
 @Injectable()

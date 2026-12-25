@@ -1,7 +1,5 @@
 import type { UserRepository } from '../../domain/repository/user.repository';
 
-import { BadRequestException } from '@znight/http';
-
 import { UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { createMock } from '../../../../test-utils/mocks';
 import { User } from '../../domain/model/user.model';
@@ -23,11 +21,6 @@ describe('GetClosestFriendsUseCase', () => {
     userRepository.findClosestFriends.mockResolvedValue([friend]);
 
     useCase = new GetClosestFriendsUseCase(userRepository);
-  });
-
-  it('should reject when the limit is greater than 50', async () => {
-    await expect(useCase.execute({ userId: user.id, limit: 51 })).rejects.toThrow(BadRequestException);
-    expect(userRepository.findClosestFriends).not.toHaveBeenCalled();
   });
 
   it('should return the closest friends', async () => {

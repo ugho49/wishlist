@@ -2,7 +2,6 @@ import type { ICurrentUser, SecretSantaId } from '@wishlist/common';
 import type { RateLimiter } from '../../../core/rate-limit/rate-limiter';
 import type { SecretSanta } from '../../domain/model/secret-santa.model';
 import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
-import type { SecretSantaUserRepository } from '../../domain/repository/secret-santa-user.repository';
 
 import { SecretSantaDrawError } from '@wishlist/common';
 import { Injectable } from '@znight/core';
@@ -28,7 +27,6 @@ export class StartSecretSantaUseCase {
 
   constructor(
     private readonly secretSantaRepository: SecretSantaRepository,
-    private readonly secretSantaUserRepository: SecretSantaUserRepository,
     private readonly eventRepository: EventRepository,
     private readonly eventBus: EventPublisher,
     private readonly transactionManager: TransactionManager,
@@ -47,9 +45,7 @@ export class StartSecretSantaUseCase {
         throw new ForbiddenException('Event cannot be edited by this user');
       }
 
-      if (current.isStarted()) {
-        throw new BusinessRuleException('SECRET_SANTA_ALREADY_STARTED', 'Secret santa already started');
-      }
+      current.assertCanBeModified();
 
       if (event.isFinished()) {
         throw new BusinessRuleException('EVENT_FINISHED', 'Event is already finished');
@@ -64,7 +60,6 @@ export class StartSecretSantaUseCase {
       });
 
       this.logger.info('Saving secret santa...', { secretSantaId: secretSanta.id });
-      await this.secretSantaUserRepository.saveAll(secretSanta.users, tx);
       await this.secretSantaRepository.save(secretSanta, tx);
 
       return { event, secretSanta };

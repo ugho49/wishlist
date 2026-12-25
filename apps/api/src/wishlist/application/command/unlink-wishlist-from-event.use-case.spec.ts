@@ -1,19 +1,24 @@
 import type { EventId } from '@wishlist/common';
-import type { WishlistRepository } from '../../domain/wishlist.repository';
+import type { TransactionManager } from '../../../core/database/transaction-manager';
+import type { EventRepository } from '../../../event/domain/repository/event.repository';
+import type { WishlistRepository } from '../../domain/repository/wishlist.repository';
 
 import { uuid } from '@wishlist/common';
-import { BadRequestException, ForbiddenException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 
+import { EventBuilder } from '../../../../test-utils/builders/event.builder';
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builder';
 import { createMock } from '../../../../test-utils/mocks';
 import { User } from '../../../user/domain/model/user.model';
-import { Wishlist } from '../../domain/wishlist.model';
+import { Wishlist } from '../../domain/model/wishlist.model';
 import { UnlinkWishlistFromEventUseCase } from './unlink-wishlist-from-event.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
 describe('UnlinkWishlistFromEventUseCase', () => {
   const wishlistRepository = createMock<WishlistRepository>();
+  const eventRepository = createMock<EventRepository>();
+  const transactionManager = createMock<TransactionManager>();
 
   let useCase: UnlinkWishlistFromEventUseCase;
   let owner: User;
@@ -25,6 +30,7 @@ describe('UnlinkWishlistFromEventUseCase', () => {
 
   beforeEach(() => {
     mock.clearAllMocks();
+    transactionManager.runInTransaction.mockImplementation(async fn => fn({} as never));
 
     owner = new UserBuilder().withEmail('owner@test.fr').build();
     coOwner = new UserBuilder().withEmail('coowner@test.fr').build();
@@ -37,9 +43,10 @@ describe('UnlinkWishlistFromEventUseCase', () => {
       .withEventIds([eventId, otherEventId])
       .build();
 
-    wishlistRepository.findByIdOrFail.mockResolvedValue(wishlist);
+    wishlistRepository.lockByIdOrFail.mockResolvedValue(wishlist);
+    eventRepository.findByIdOrFail.mockResolvedValue(new EventBuilder().withCreator(owner).build());
 
-    useCase = new UnlinkWishlistFromEventUseCase(wishlistRepository);
+    useCase = new UnlinkWishlistFromEventUseCase(wishlistRepository, eventRepository, transactionManager);
   });
 
   it('should reject when the current user is neither owner nor co-owner', async () => {
@@ -53,22 +60,24 @@ describe('UnlinkWishlistFromEventUseCase', () => {
     expect(wishlistRepository.save).not.toHaveBeenCalled();
   });
 
-  it('should reject when the wishlist is not linked to the event', async () => {
+  it('should change nothing when the wishlist is not linked to the event', async () => {
     const unlinkedEventId = uuid() as EventId;
 
-    await expect(
-      useCase.execute({
-        currentUser: toCurrentUser(owner),
-        wishlistId: wishlist.id,
-        eventId: unlinkedEventId,
-      }),
-    ).rejects.toThrow(BadRequestException);
+    await useCase.execute({
+      currentUser: toCurrentUser(owner),
+      wishlistId: wishlist.id,
+      eventId: unlinkedEventId,
+    });
+
     expect(wishlistRepository.save).not.toHaveBeenCalled();
   });
 
-  it('should reject when the wishlist is linked to only one event', async () => {
-    wishlistRepository.findByIdOrFail.mockResolvedValueOnce(
+  it('should keep the list of a participant in their standalone secret santa', async () => {
+    wishlistRepository.lockByIdOrFail.mockResolvedValueOnce(
       new WishlistBuilder().withOwner(owner).withEventIds([eventId]).build(),
+    );
+    eventRepository.findByIdOrFail.mockResolvedValueOnce(
+      new EventBuilder().withCreator(owner).asStandaloneSecretSanta().build(),
     );
 
     await expect(
@@ -77,7 +86,7 @@ describe('UnlinkWishlistFromEventUseCase', () => {
         wishlistId: wishlist.id,
         eventId,
       }),
-    ).rejects.toMatchObject({ code: 'WISHLIST_NEEDS_AN_EVENT' });
+    ).rejects.toThrow(ForbiddenException);
     expect(wishlistRepository.save).not.toHaveBeenCalled();
   });
 
@@ -105,12 +114,15 @@ describe('UnlinkWishlistFromEventUseCase', () => {
     expect(savedWishlist?.isLinkedToEvent(eventId)).toBe(false);
   });
 
-  it('should unlink the only event of a public list, which keeps its link', async () => {
+  it('should unlink the only event of a list, private or public', async () => {
+    const privateWishlist = new WishlistBuilder().withOwner(owner).withEventIds([eventId]).build();
     const publicWishlist = new WishlistBuilder().withOwner(owner).withEventIds([eventId]).asPublic().build();
-    wishlistRepository.findByIdOrFail.mockResolvedValueOnce(publicWishlist);
 
-    await useCase.execute({ currentUser: toCurrentUser(owner), wishlistId: publicWishlist.id, eventId });
+    for (const list of [privateWishlist, publicWishlist]) {
+      wishlistRepository.lockByIdOrFail.mockResolvedValueOnce(list);
+      await useCase.execute({ currentUser: toCurrentUser(owner), wishlistId: list.id, eventId });
+    }
 
-    expect(wishlistRepository.save.mock.calls[0]?.[0].eventIds).toEqual([]);
+    expect(wishlistRepository.save.mock.calls.map(([saved]) => saved.eventIds)).toEqual([[], []]);
   });
 });

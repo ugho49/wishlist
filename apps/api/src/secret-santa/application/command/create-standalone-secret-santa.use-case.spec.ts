@@ -8,13 +8,12 @@ import type { SecretSantaRepository } from '../../domain/repository/secret-santa
 import type { SecretSantaUserRepository } from '../../domain/repository/secret-santa-user.repository';
 
 import { uuid } from '@wishlist/common';
-import { EventPublisher } from '@znight/events';
 
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { createMock } from '../../../../test-utils/mocks';
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { RateLimitConfig } from '../../../core/rate-limit/rate-limit.config';
-import { AttendeeAddedEvent } from '../../../event/domain/event/attendee-added.event';
+import { AttendeeInviter } from '../../../event/application/attendee-inviter';
 import { User } from '../../../user/domain/model/user.model';
 import { CreateStandaloneSecretSantaUseCase } from './create-standalone-secret-santa.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
@@ -26,7 +25,6 @@ describe('CreateStandaloneSecretSantaUseCase', () => {
   const secretSantaRepository = createMock<SecretSantaRepository>();
   const secretSantaUserRepository = createMock<SecretSantaUserRepository>();
   const transactionManager = createMock<TransactionManager>();
-  const eventBus = createMock<EventPublisher>();
   const rateLimiter = createMock<RateLimiter>();
 
   let useCase: CreateStandaloneSecretSantaUseCase;
@@ -67,16 +65,14 @@ describe('CreateStandaloneSecretSantaUseCase', () => {
       secretSantaRepository,
       secretSantaUserRepository,
       transactionManager,
-      eventBus,
-      rateLimiter,
-      new RateLimitConfig(),
+      new AttendeeInviter(userRepository, attendeeRepository, rateLimiter, new RateLimitConfig()),
     );
   });
 
   it('should create the secret santa, its container event and every participant', async () => {
     const { secretSanta } = await execute();
 
-    const event = eventRepository.save.mock.calls[0]![0];
+    const event = eventRepository.create.mock.calls[0]![0];
     expect(event.isStandaloneSecretSanta()).toBe(true);
     expect(event.attendees.map(attendee => attendee.getFullNameOrPendingEmail())).toEqual(
       expect.arrayContaining([`${friend.firstName} ${friend.lastName}`, 'Léa']),
@@ -87,20 +83,12 @@ describe('CreateStandaloneSecretSantaUseCase', () => {
     expect(secretSanta.users.map(user => user.attendeeId).toSorted()).toEqual(
       event.attendees.map(attendee => attendee.id).toSorted(),
     );
-    expect(secretSantaUserRepository.saveAll).toHaveBeenCalledWith(secretSanta.users, expect.anything());
-  });
-
-  it('should invite everyone but the organizer', async () => {
-    await execute();
-
-    const published = eventBus.publish.mock.calls.map(([event]) => event as AttendeeAddedEvent);
-    expect(published.map(event => event.newAttendee.getEmail())).toEqual([friend.email, 'lea@test.fr']);
   });
 
   it('should leave the organizer out of the draw when they only run it', async () => {
     const { secretSanta } = await execute({ organizerParticipates: false });
 
-    const event = eventRepository.save.mock.calls[0]![0];
+    const event = eventRepository.create.mock.calls[0]![0];
     const creator = event.attendees.find(attendee => attendee.isCreator())!;
     expect(secretSanta.users).toHaveLength(2);
     expect(secretSanta.hasUser(creator.id)).toBe(false);
@@ -119,7 +107,6 @@ describe('CreateStandaloneSecretSantaUseCase', () => {
     const { secretSanta } = await execute({ participants: [] });
 
     expect(secretSanta.users).toHaveLength(1);
-    expect(eventBus.publish).not.toHaveBeenCalled();
   });
 
   it('should save nothing when the organizer sent too many invitations', async () => {

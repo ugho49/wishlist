@@ -45,11 +45,9 @@ export class RevealSecretSantaDrawUseCase {
         throw new NotFoundException('Secret santa draw not found');
       }
 
-      const revealed = current.revealDraw();
+      if (current.hasRevealedDraw()) return;
 
-      if (revealed === current) return;
-
-      await this.secretSantaUserRepository.saveAll([revealed], tx);
+      await this.secretSantaRepository.save(secretSanta.revealDrawOf(current.id), tx);
     });
   }
 }

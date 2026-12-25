@@ -3,7 +3,7 @@ import type { SecretSantaRepository } from '../../domain/repository/secret-santa
 import type { SecretSantaUserRepository } from '../../domain/repository/secret-santa-user.repository';
 
 import { Injectable } from '@znight/core';
-import { BadRequestException, ForbiddenException } from '@znight/http';
+import { ForbiddenException, NotFoundException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
@@ -42,17 +42,15 @@ export class AddSecretSantaUsersUseCase {
         throw new ForbiddenException('Event cannot be edited by this user');
       }
 
-      if (!secretSanta.canBeModified()) {
-        throw new BusinessRuleException('SECRET_SANTA_ALREADY_STARTED', 'Secret santa already started');
-      }
+      secretSanta.assertCanBeModified();
 
       if (!secretSanta.canAddUsers(command.attendeeIds)) {
-        throw new BadRequestException('One attendee is already in the secret santa');
+        throw new BusinessRuleException('ALREADY_IN_SECRET_SANTA', 'One attendee is already in the secret santa');
       }
 
       for (const attendeeId of command.attendeeIds) {
         if (!event.attendees.some(a => a.id === attendeeId)) {
-          throw new BadRequestException(`Attendee ${attendeeId} not found for event`);
+          throw new NotFoundException(`Attendee ${attendeeId} not found for event`);
         }
       }
 
@@ -65,7 +63,7 @@ export class AddSecretSantaUsersUseCase {
       );
 
       this.logger.info('Creating secret santa users...', { secretSantaId: secretSanta.id, count: users.length });
-      await this.secretSantaUserRepository.saveAll(users, tx);
+      await this.secretSantaRepository.save(secretSanta.addUsers(users), tx);
 
       return { users };
     });

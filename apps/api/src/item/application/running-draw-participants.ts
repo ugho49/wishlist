@@ -1,6 +1,6 @@
 import type { UserId, WishlistId } from '@wishlist/common';
 import type { SecretSantaRepository } from '../../secret-santa/domain/repository/secret-santa.repository';
-import type { Wishlist } from '../../wishlist/domain/wishlist.model';
+import type { Wishlist } from '../../wishlist/domain/model/wishlist.model';
 
 import { Injectable } from '@znight/core';
 

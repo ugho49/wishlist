@@ -1,4 +1,8 @@
-import type { ReservedItem, ReservedItemPeriod, WishlistItemRepository } from '../../domain/wishlist-item.repository';
+import type {
+  ReservedItem,
+  ReservedItemPeriod,
+  WishlistItemRepository,
+} from '../../domain/repository/wishlist-item.repository';
 
 import { type UserId } from '@wishlist/common';
 import { Injectable } from '@znight/core';

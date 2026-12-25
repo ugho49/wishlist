@@ -2,7 +2,10 @@ import type { AttendeeId, EventId, SecretSantaId, SecretSantaUserId } from '@wis
 import type { SecretSantaUser } from './secret-santa-user.model';
 
 import { SecretSantaDrawService } from '@wishlist/common';
+import { NotFoundException } from '@znight/http';
+import { without } from 'lodash';
 
+import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { generateRandomToken } from '../../../core/common/random-token';
 import { SecretSantaStatus } from '../secret-santa-status.enum';
 
@@ -77,10 +80,15 @@ export class SecretSanta {
     return this.isCreated();
   }
 
-  update(updates: { description?: string; budget?: number }): SecretSanta {
+  /** Once the draw is made, everyone knows who they offer a gift to: it has to be cancelled first. */
+  assertCanBeModified(): void {
     if (!this.canBeModified()) {
-      throw new Error('Secret Santa cannot be modified');
+      throw new BusinessRuleException('SECRET_SANTA_ALREADY_STARTED', 'Secret santa already started');
     }
+  }
+
+  update(updates: { description?: string; budget?: number }): SecretSanta {
+    this.assertCanBeModified();
 
     return new SecretSanta({
       ...this,
@@ -119,23 +127,43 @@ export class SecretSanta {
     return !attendeeIds.some(id => this.hasUser(id));
   }
 
-  updateUserExclusions(userId: SecretSantaUserId, exclusions: SecretSantaUserId[]): SecretSantaUser[] {
-    const userToUpdate = this.getUserById(userId);
+  addUsers(users: SecretSantaUser[]): SecretSanta {
+    this.assertCanBeModified();
 
-    if (!userToUpdate) {
-      throw new Error('Secret Santa user not found');
-    }
+    return this.withUsers([...this.users, ...users]);
+  }
+
+  /** Nobody has to avoid drawing them anymore. */
+  removeUser(userId: SecretSantaUserId): SecretSanta {
+    this.assertCanBeModified();
+
+    return this.withUsers(
+      this.users
+        .filter(user => user.id !== userId)
+        .map(user => (user.isExcluded(userId) ? user.updateExclusions(without(user.exclusions, userId)) : user)),
+    );
+  }
+
+  updateUserExclusions(userId: SecretSantaUserId, exclusions: SecretSantaUserId[]): SecretSanta {
+    this.assertCanBeModified();
 
     // Validate exclusions exist in this secret santa
     const validExclusions = exclusions.filter(exclusionId => this.users.some(user => user.id === exclusionId));
 
-    return this.users.map(user => (user.id === userId ? user.updateExclusions(validExclusions) : user));
+    return this.updateUser(userId, user => user.updateExclusions(validExclusions));
+  }
+
+  revealDrawOf(userId: SecretSantaUserId): SecretSanta {
+    return this.updateUser(userId, user => user.revealDraw());
+  }
+
+  /** Their personal link shows who they drew: it closes with their account. */
+  closeRevealLinkOf(userId: SecretSantaUserId): SecretSanta {
+    return this.updateUser(userId, user => user.closeRevealLink());
   }
 
   startAndAssignDraw(): SecretSanta {
-    if (this.isStarted()) {
-      throw new Error('Secret Santa cannot be started, already started');
-    }
+    this.assertCanBeModified();
 
     const drawService = new SecretSantaDrawService(
       this.users.map(user => ({
@@ -177,7 +205,15 @@ export class SecretSanta {
     });
   }
 
-  private getUserById(userId: SecretSantaUserId): SecretSantaUser | undefined {
-    return this.users.find(user => user.id === userId);
+  private updateUser(userId: SecretSantaUserId, update: (user: SecretSantaUser) => SecretSantaUser): SecretSanta {
+    if (!this.users.some(user => user.id === userId)) {
+      throw new NotFoundException('Secret santa user not found');
+    }
+
+    return this.withUsers(this.users.map(user => (user.id === userId ? update(user) : user)));
+  }
+
+  private withUsers(users: SecretSantaUser[]): SecretSanta {
+    return new SecretSanta({ ...this, users, updatedAt: new Date() });
   }
 }

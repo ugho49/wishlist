@@ -1,9 +1,9 @@
 import type { TransactionManager } from '../../core/database/transaction-manager';
 import type { EventRepository } from '../../event/domain/repository/event.repository';
 import type { EventAttendeeRepository } from '../../event/domain/repository/event-attendee.repository';
+import type { WishlistItemRepository } from '../../item/domain/repository/wishlist-item.repository';
 import type { SecretSantaRepository } from '../../secret-santa/domain/repository/secret-santa.repository';
-import type { SecretSantaUserRepository } from '../../secret-santa/domain/repository/secret-santa-user.repository';
-import type { WishlistRepository } from '../../wishlist/domain/wishlist.repository';
+import type { WishlistRepository } from '../../wishlist/domain/repository/wishlist.repository';
 import type { UserRepository } from '../domain/repository/user.repository';
 
 import { EventBuilder } from '../../../test-utils/builders/event.builder';
@@ -27,7 +27,6 @@ describe('AccountEraser', () => {
   const eventRepository = createMock<EventRepository>();
   const attendeeRepository = createMock<EventAttendeeRepository>();
   const secretSantaRepository = createMock<SecretSantaRepository>();
-  const secretSantaUserRepository = createMock<SecretSantaUserRepository>();
   const wishlistRepository = createMock<WishlistRepository>();
   const bucketService = createMock<BucketService>();
   const transactionManager = createMock<TransactionManager>();
@@ -56,6 +55,7 @@ describe('AccountEraser', () => {
     eventRepository.findIdsByUserId.mockResolvedValue([]);
     secretSantaRepository.findByEventIds.mockResolvedValue([]);
     wishlistRepository.findByOwner.mockResolvedValue([]);
+    wishlistRepository.lockByIds.mockResolvedValue([]);
     bucketService.getLogoDestination.mockImplementation(id => `logo-of-${id}`);
     transactionManager.runInTransaction.mockImplementation(async fn => fn(tx));
 
@@ -65,7 +65,14 @@ describe('AccountEraser', () => {
       attendeeRepository,
       wishlistRepository,
       bucketService,
-      new EventDeparture(eventRepository, attendeeRepository, secretSantaRepository, secretSantaUserRepository),
+      new EventDeparture(
+        eventRepository,
+        attendeeRepository,
+        secretSantaRepository,
+        wishlistRepository,
+        createMock<WishlistItemRepository>(),
+        bucketService,
+      ),
       transactionManager,
     );
   });
@@ -74,14 +81,11 @@ describe('AccountEraser', () => {
     await eraser.erase(user.id);
 
     expect(userRepository.delete).toHaveBeenCalledWith(user.id, tx);
-    expect(bucketService.removeIfExist.mock.calls.map(([{ destination }]) => destination)).toEqual([
-      `pictures/${user.id}/`,
-      `pictures/users/${user.id}/`,
-    ]);
+    expect(bucketService.removeUserPictures).toHaveBeenCalledWith(user.id);
   });
 
   it('should fail when a file cannot be deleted, so that nothing is', async () => {
-    bucketService.removeIfExist.mockRejectedValueOnce(new Error('bucket down'));
+    bucketService.removeUserPictures.mockRejectedValueOnce(new Error('bucket down'));
 
     await expect(eraser.erase(user.id)).rejects.toThrow('bucket down');
   });
@@ -91,6 +95,7 @@ describe('AccountEraser', () => {
       const shared = new WishlistBuilder().withOwner(user).withCoOwner(other).withMode(WishlistMode.SHARED).build();
       const own = new WishlistBuilder().withOwner(user).build();
       wishlistRepository.findByOwner.mockResolvedValueOnce([shared, own]);
+      wishlistRepository.lockByIds.mockResolvedValueOnce([shared, own]);
 
       await eraser.erase(user.id);
 
@@ -176,9 +181,9 @@ describe('AccountEraser', () => {
 
       await eraser.erase(user.id);
 
-      expect(secretSantaUserRepository.delete).toHaveBeenCalledWith(
-        secretSanta.users.find(({ attendeeId }) => attendeeId === attendee.id)!,
-        tx,
+      expect(secretSantaRepository.save).toHaveBeenCalledTimes(1);
+      expect(secretSantaRepository.save.mock.calls[0]![0].users.map(({ attendeeId }) => attendeeId)).toEqual(
+        event.attendees.map(({ id }) => id).filter(id => id !== attendee.id),
       );
       expect(attendeeRepository.delete).toHaveBeenCalledWith(attendee.id, tx);
     });
@@ -192,9 +197,10 @@ describe('AccountEraser', () => {
 
       await eraser.erase(user.id);
 
-      expect(secretSantaUserRepository.delete).not.toHaveBeenCalled();
       expect(attendeeRepository.delete).not.toHaveBeenCalled();
-      const [place] = secretSantaUserRepository.saveAll.mock.calls[0]![0];
+      const { users: places } = secretSantaRepository.save.mock.calls[0]![0];
+      const place = places.find(({ attendeeId }) => attendeeId === attendee.id);
+      expect(places).toHaveLength(2);
       const drawnBefore = drawn.find(({ attendeeId }) => attendeeId === attendee.id)!;
       expect(place).toMatchObject({ id: drawnBefore.id, drawUserId: drawnBefore.drawUserId, revealToken: undefined });
       const [left, successor] = attendeeRepository.save.mock.calls.map(([saved]) => saved);

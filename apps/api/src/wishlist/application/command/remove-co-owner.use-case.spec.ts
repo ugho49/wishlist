@@ -1,4 +1,5 @@
-import type { WishlistRepository } from '../../domain/wishlist.repository';
+import type { TransactionManager } from '../../../core/database/transaction-manager';
+import type { WishlistRepository } from '../../domain/repository/wishlist.repository';
 
 import { ForbiddenException } from '@znight/http';
 
@@ -6,12 +7,13 @@ import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user
 import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builder';
 import { createMock } from '../../../../test-utils/mocks';
 import { User } from '../../../user/domain/model/user.model';
-import { Wishlist } from '../../domain/wishlist.model';
+import { Wishlist } from '../../domain/model/wishlist.model';
 import { RemoveCoOwnerUseCase } from './remove-co-owner.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
 describe('RemoveCoOwnerUseCase', () => {
   const wishlistRepository = createMock<WishlistRepository>();
+  const transactionManager = createMock<TransactionManager>();
 
   let useCase: RemoveCoOwnerUseCase;
   let owner: User;
@@ -20,14 +22,15 @@ describe('RemoveCoOwnerUseCase', () => {
 
   beforeEach(() => {
     mock.clearAllMocks();
+    transactionManager.runInTransaction.mockImplementation(async fn => fn({} as never));
 
     owner = new UserBuilder().withEmail('owner@test.fr').build();
     coOwner = new UserBuilder().withEmail('coowner@test.fr').build();
     wishlist = new WishlistBuilder().withOwner(owner).withCoOwner(coOwner).build();
 
-    wishlistRepository.findByIdOrFail.mockResolvedValue(wishlist);
+    wishlistRepository.lockByIdOrFail.mockResolvedValue(wishlist);
 
-    useCase = new RemoveCoOwnerUseCase(wishlistRepository);
+    useCase = new RemoveCoOwnerUseCase(wishlistRepository, transactionManager);
   });
 
   it('should reject when the current user is not the owner', async () => {

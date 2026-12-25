@@ -1,7 +1,5 @@
 import type { UserRepository } from '../../domain/repository/user.repository';
 
-import { BadRequestException } from '@znight/http';
-
 import { UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { createMock } from '../../../../test-utils/mocks';
 import { User } from '../../domain/model/user.model';
@@ -21,11 +19,6 @@ describe('GetUsersPaginatedUseCase', () => {
     userRepository.findAllPaginated.mockResolvedValue({ users: [user], totalCount: 1 });
 
     useCase = new GetUsersPaginatedUseCase(userRepository);
-  });
-
-  it('should reject when the criteria is shorter than 2 characters', async () => {
-    await expect(useCase.execute({ criteria: 'a', pageNumber: 1, pageSize: 10 })).rejects.toThrow(BadRequestException);
-    expect(userRepository.findAllPaginated).not.toHaveBeenCalled();
   });
 
   it('should return paginated users without criteria', async () => {

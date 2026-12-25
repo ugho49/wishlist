@@ -1,7 +1,7 @@
 import type { UserId, UserSessionId } from '@wishlist/common';
 import type { UserSessionDeviceType } from '../user-session-device-type.enum';
 
-import { parseUserAgent } from '../../infrastructure/user-agent.parser';
+import { parseUserAgent } from '../user-agent.parser';
 
 export type UserSessionProps = {
   id: UserSessionId;
@@ -110,14 +110,6 @@ export class UserSession {
    */
   isExposedByReusedToken(now = new Date()): boolean {
     return this.isActive(now) && now.getTime() - this.lastUsedAt.getTime() > SIMULTANEOUS_RENEWAL_MS;
-  }
-
-  touch(params: { ip?: string }): UserSession {
-    return new UserSession({
-      ...this,
-      ip: params.ip ?? this.ip,
-      lastUsedAt: new Date(),
-    });
   }
 
   rotate(params: { tokenHash: string; tokenFamilyHash?: string; expiresAt: Date; ip?: string }): UserSession {

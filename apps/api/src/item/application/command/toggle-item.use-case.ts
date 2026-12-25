@@ -1,4 +1,4 @@
-import type { WishlistItemRepository } from '../../domain/wishlist-item.repository';
+import type { WishlistItemRepository } from '../../domain/repository/wishlist-item.repository';
 
 import { type ICurrentUser, type ItemId, type WishlistId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
@@ -7,9 +7,9 @@ import { getLogger } from '@znight/observability';
 
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { type UserRepository } from '../../../user/domain/repository/user.repository';
-import { Wishlist } from '../../../wishlist/domain/wishlist.model';
-import { type WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
-import { type ItemTaker, WishlistItem } from '../../domain/wishlist-item.model';
+import { Wishlist } from '../../../wishlist/domain/model/wishlist.model';
+import { type WishlistRepository } from '../../../wishlist/domain/repository/wishlist.repository';
+import { type ItemTaker, WishlistItem } from '../../domain/model/wishlist-item.model';
 import { RunningDrawParticipants } from '../running-draw-participants';
 
 export type ToggleItemInput = {

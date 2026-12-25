@@ -1,4 +1,21 @@
-import type { EmailFooterContent } from '@wishlist/mail';
+import type {
+  AddedToEventEmailProps,
+  AddedToEventNewUserEmailProps,
+  AddedToWishlistAsCoOwnerEmailProps,
+  BirthdayReminderEmailProps,
+  ConfirmEmailChangeEmailProps,
+  EmailChangedConfirmationEmailProps,
+  EmailChangedSuccessEmailProps,
+  EmailChangeNotificationEmailProps,
+  EmailFooterContent,
+  NewItemsReminderEmailProps,
+  NewsEmailProps,
+  ResetPasswordEmailProps,
+  SecretSantaCancelEmailProps,
+  SecretSantaDrawEmailProps,
+  WelcomeUserEmailProps,
+  WishlistReminderEmailProps,
+} from '@wishlist/mail';
 
 /**
  * The sender email address.
@@ -27,100 +44,24 @@ export enum MailTemplate {
   NEWS = 'news',
 }
 
-export type VerifyEmailContext = {
-  verificationCode: string;
-  url: string;
-};
-
-export type WelcomeUserContext = {
-  mainUrl: string;
-};
-
-export type SecretSantaDrawContext = {
-  eventTitle: string;
-  eventUrl: string;
-  budget?: string;
-  description?: string;
-  isStandalone: boolean;
-};
-
-export type SecretSantaCancelContext = {
-  eventTitle: string;
-  eventUrl: string;
-};
-
-export type ResetPasswordContext = {
-  url: string;
-};
-
-export type NewItemsReminderContext = {
-  updates: Array<{
-    ownerName: string;
-    wishlistTitle: string;
-    wishlistUrl: string;
-    nbItems: number;
-    eventTitles: string[];
-  }>;
-};
-
-export type AddedToEventContext = {
-  eventTitle: string;
-  eventUrl: string;
-  invitedBy: string;
-};
-
-export type AddedToWishlistAsCoOwnerContext = {
-  wishlistTitle: string;
-  wishlistUrl: string;
-  invitedBy: string;
-};
-
-export type AddedToEventNewUserContext = {
-  eventTitle: string;
-  registerUrl: string;
-  invitedBy: string;
-};
-
-export type ConfirmEmailChangeContext = {
-  url: string;
-  newEmail: string;
-};
-
-export type EmailChangeNotificationContext = {
-  newEmail: string;
-  refuseUrl: string;
-};
-
-export type EmailChangedConfirmationContext = {
-  newEmail: string;
-};
-
-export type EmailChangedSuccessContext = {
-  email: string;
-};
-
-export type BirthdayReminderContext = {
-  firstName: string;
-  createEventUrl: string;
-  createWishlistUrl: string;
-};
-
-export type WishlistReminderContext = {
-  eventTitle: string;
-  remindedBy: string;
-  daysLeft: number;
-  url: string;
-  hasAccount: boolean;
-};
-
-export type NewsContext = {
-  appUrl: string;
-  publicListUrl: string;
-  secretSantaUrl: string;
-  /** Left out when the server sends no push. */
-  notificationsUrl?: string;
-  termsUrl: string;
-  privacyUrl: string;
+/** What each template needs. Queued as is: a renamed key would break the emails still waiting when a version goes live. */
+type MailContexts = {
+  [MailTemplate.VERIFY_EMAIL]: { verificationCode: string; url: string };
+  [MailTemplate.WELCOME_USER]: WelcomeUserEmailProps;
+  [MailTemplate.SECRET_SANTA_DRAW]: SecretSantaDrawEmailProps;
+  [MailTemplate.SECRET_SANTA_CANCEL]: SecretSantaCancelEmailProps;
+  [MailTemplate.RESET_PASSWORD]: ResetPasswordEmailProps;
+  [MailTemplate.NEW_ITEMS_REMINDER]: NewItemsReminderEmailProps;
+  [MailTemplate.ADDED_TO_EVENT]: AddedToEventEmailProps;
+  [MailTemplate.ADDED_TO_WISHLIST_AS_CO_OWNER]: AddedToWishlistAsCoOwnerEmailProps;
+  [MailTemplate.ADDED_TO_EVENT_NEW_USER]: AddedToEventNewUserEmailProps;
+  [MailTemplate.CONFIRM_EMAIL_CHANGE]: ConfirmEmailChangeEmailProps;
+  [MailTemplate.EMAIL_CHANGE_NOTIFICATION]: EmailChangeNotificationEmailProps;
+  [MailTemplate.EMAIL_CHANGED_CONFIRMATION]: EmailChangedConfirmationEmailProps;
+  [MailTemplate.EMAIL_CHANGED_SUCCESS]: EmailChangedSuccessEmailProps;
+  [MailTemplate.BIRTHDAY_REMINDER]: BirthdayReminderEmailProps;
+  [MailTemplate.WISHLIST_REMINDER]: WishlistReminderEmailProps;
+  [MailTemplate.NEWS]: NewsEmailProps;
 };
 
 type BaseMailPayload = {
@@ -131,73 +72,9 @@ type BaseMailPayload = {
   idempotencyKey?: string;
 };
 
-export type MailPayload = BaseMailPayload &
-  (
-    | {
-        template: MailTemplate.VERIFY_EMAIL;
-        context: VerifyEmailContext;
-      }
-    | {
-        template: MailTemplate.WELCOME_USER;
-        context: WelcomeUserContext;
-      }
-    | {
-        template: MailTemplate.SECRET_SANTA_DRAW;
-        context: SecretSantaDrawContext;
-      }
-    | {
-        template: MailTemplate.SECRET_SANTA_CANCEL;
-        context: SecretSantaCancelContext;
-      }
-    | {
-        template: MailTemplate.RESET_PASSWORD;
-        context: ResetPasswordContext;
-      }
-    | {
-        template: MailTemplate.NEW_ITEMS_REMINDER;
-        context: NewItemsReminderContext;
-      }
-    | {
-        template: MailTemplate.ADDED_TO_EVENT;
-        context: AddedToEventContext;
-      }
-    | {
-        template: MailTemplate.ADDED_TO_WISHLIST_AS_CO_OWNER;
-        context: AddedToWishlistAsCoOwnerContext;
-      }
-    | {
-        template: MailTemplate.ADDED_TO_EVENT_NEW_USER;
-        context: AddedToEventNewUserContext;
-      }
-    | {
-        template: MailTemplate.CONFIRM_EMAIL_CHANGE;
-        context: ConfirmEmailChangeContext;
-      }
-    | {
-        template: MailTemplate.EMAIL_CHANGE_NOTIFICATION;
-        context: EmailChangeNotificationContext;
-      }
-    | {
-        template: MailTemplate.EMAIL_CHANGED_CONFIRMATION;
-        context: EmailChangedConfirmationContext;
-      }
-    | {
-        template: MailTemplate.EMAIL_CHANGED_SUCCESS;
-        context: EmailChangedSuccessContext;
-      }
-    | {
-        template: MailTemplate.BIRTHDAY_REMINDER;
-        context: BirthdayReminderContext;
-      }
-    | {
-        template: MailTemplate.WISHLIST_REMINDER;
-        context: WishlistReminderContext;
-      }
-    | {
-        template: MailTemplate.NEWS;
-        context: NewsContext;
-      }
-  );
+export type MailPayload = {
+  [Template in MailTemplate]: BaseMailPayload & { template: Template; context: MailContexts[Template] };
+}[MailTemplate];
 
 export interface MailProvider {
   send(options: MailPayload): Promise<void>;

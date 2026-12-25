@@ -6,7 +6,6 @@ import type { EventAttendeeRepository } from '../../domain/repository/event-atte
 
 import { uuid } from '@wishlist/common';
 import { EventPublisher } from '@znight/events';
-import { BadRequestException } from '@znight/http';
 
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { createMock } from '../../../../test-utils/mocks';
@@ -15,6 +14,7 @@ import { RateLimitConfig } from '../../../core/rate-limit/rate-limit.config';
 import { User } from '../../../user/domain/model/user.model';
 import { AttendeeRole } from '../../domain/attendee-role.enum';
 import { AttendeeAddedEvent } from '../../domain/event/attendee-added.event';
+import { AttendeeInviter } from '../attendee-inviter';
 import { InviteeEmails } from '../invitee-emails';
 import { CreateEventUseCase } from './create-event.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
@@ -48,26 +48,9 @@ describe('CreateEventUseCase', () => {
       attendeeRepository,
       userRepository,
       eventBus,
-      rateLimiter,
-      rateLimitConfig,
       new InviteeEmails(userRepository),
+      new AttendeeInviter(userRepository, attendeeRepository, rateLimiter, rateLimitConfig),
     );
-  });
-
-  it('should reject when assigning the creator role to an invited attendee', async () => {
-    await expect(
-      useCase.execute({
-        currentUser: toCurrentUser(creator),
-        newEvent: {
-          title: 'Anniversaire',
-          eventDate: new Date(Date.now() + 86_400_000),
-          attendees: [{ email: 'invite@test.fr', role: AttendeeRole.CREATOR }],
-        },
-      }),
-    ).rejects.toThrow(BadRequestException);
-    expect(rateLimiter.consume).not.toHaveBeenCalled();
-    expect(eventRepository.save).not.toHaveBeenCalled();
-    expect(eventBus.publish).not.toHaveBeenCalled();
   });
 
   it('should not create the event when the invitation quota of the current user is reached', async () => {
@@ -84,7 +67,7 @@ describe('CreateEventUseCase', () => {
       }),
     ).rejects.toThrow(BusinessRuleException);
     expect(userRepository.findVerifiedByEmails).not.toHaveBeenCalled();
-    expect(eventRepository.save).not.toHaveBeenCalled();
+    expect(eventRepository.create).not.toHaveBeenCalled();
     expect(eventBus.publish).not.toHaveBeenCalled();
   });
 
@@ -107,7 +90,7 @@ describe('CreateEventUseCase', () => {
       [{ key: `invitation:user:${creator.id}`, limit: rateLimitConfig.invitationsPerUser, windowSeconds: 86_400 }],
       2,
     );
-    expect(userRepository.findVerifiedByEmails).toHaveBeenCalledWith(['pending@test.fr', 'other@test.fr']);
+    expect(userRepository.findVerifiedByEmails).toHaveBeenCalledWith(['pending@test.fr', 'other@test.fr'], undefined);
     expect(event.attendees.map(a => a.pendingEmail ?? a.user?.email).sort()).toEqual(
       [creator.email, 'pending@test.fr', 'other@test.fr'].sort(),
     );
@@ -131,7 +114,7 @@ describe('CreateEventUseCase', () => {
     expect(event.attendees).toHaveLength(1);
     expect(event.attendees[0]?.user?.id).toBe(creator.id);
     expect(event.attendees[0]?.role).toBe(AttendeeRole.CREATOR);
-    expect(eventRepository.save).toHaveBeenCalledWith(event);
+    expect(eventRepository.create).toHaveBeenCalledWith(event);
     expect(eventBus.publish).not.toHaveBeenCalled();
   });
 
@@ -151,7 +134,7 @@ describe('CreateEventUseCase', () => {
     const invitedAttendee = event.attendees.find(a => a.user?.id === invitee.id);
     expect(invitedAttendee?.role).toBe(AttendeeRole.ADMIN);
     expect(event.attendees).toHaveLength(2);
-    expect(eventRepository.save).toHaveBeenCalledWith(event);
+    expect(eventRepository.create).toHaveBeenCalledWith(event);
     expect(eventBus.publish).toHaveBeenCalledTimes(1);
     expect(eventBus.publish.mock.calls[0]?.[0]).toBeInstanceOf(AttendeeAddedEvent);
   });

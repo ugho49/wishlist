@@ -1,4 +1,5 @@
-import type { WishlistRepository } from '../../domain/wishlist.repository';
+import type { TransactionManager } from '../../../core/database/transaction-manager';
+import type { WishlistRepository } from '../../domain/repository/wishlist.repository';
 
 import { ForbiddenException } from '@znight/http';
 
@@ -6,13 +7,14 @@ import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user
 import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builder';
 import { createMock } from '../../../../test-utils/mocks';
 import { User } from '../../../user/domain/model/user.model';
-import { Wishlist } from '../../domain/wishlist.model';
+import { Wishlist } from '../../domain/model/wishlist.model';
 import { WishlistOccasion } from '../../domain/wishlist-occasion.enum';
 import { UpdateWishlistUseCase } from './update-wishlist.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
 describe('UpdateWishlistUseCase', () => {
   const wishlistRepository = createMock<WishlistRepository>();
+  const transactionManager = createMock<TransactionManager>();
 
   let useCase: UpdateWishlistUseCase;
   let owner: User;
@@ -22,15 +24,16 @@ describe('UpdateWishlistUseCase', () => {
 
   beforeEach(() => {
     mock.clearAllMocks();
+    transactionManager.runInTransaction.mockImplementation(async fn => fn({} as never));
 
     owner = new UserBuilder().withEmail('owner@test.fr').build();
     coOwner = new UserBuilder().withEmail('coowner@test.fr').build();
     stranger = new UserBuilder().withEmail('stranger@test.fr').build();
     wishlist = new WishlistBuilder().withOwner(owner).withCoOwner(coOwner).build();
 
-    wishlistRepository.findByIdOrFail.mockResolvedValue(wishlist);
+    wishlistRepository.lockByIdOrFail.mockResolvedValue(wishlist);
 
-    useCase = new UpdateWishlistUseCase(wishlistRepository);
+    useCase = new UpdateWishlistUseCase(wishlistRepository, transactionManager);
   });
 
   it('should reject when the current user is neither owner nor co-owner', async () => {
@@ -59,7 +62,7 @@ describe('UpdateWishlistUseCase', () => {
 
   it('should only touch what is given', async () => {
     const described = wishlist.update({ description: 'Une description' });
-    wishlistRepository.findByIdOrFail.mockResolvedValue(described);
+    wishlistRepository.lockByIdOrFail.mockResolvedValue(described);
 
     await useCase.execute({
       currentUser: toCurrentUser(owner),
@@ -108,7 +111,7 @@ describe('UpdateWishlistUseCase', () => {
       current: Wishlist,
       changes: { occasion?: WishlistOccasion | null; occasionDate?: string | null },
     ) => {
-      wishlistRepository.findByIdOrFail.mockResolvedValueOnce(current);
+      wishlistRepository.lockByIdOrFail.mockResolvedValueOnce(current);
       await useCase.execute({
         currentUser: toCurrentUser(owner),
         wishlistId: current.id,

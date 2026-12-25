@@ -1,7 +1,7 @@
 import type { TransactionManager } from '../../../core/database/transaction-manager';
-import type { WishlistItemRepository } from '../../../item/domain/wishlist-item.repository';
+import type { WishlistItemRepository } from '../../../item/domain/repository/wishlist-item.repository';
 import type { UserRepository } from '../../../user/domain/repository/user.repository';
-import type { WishlistRepository } from '../../domain/wishlist.repository';
+import type { WishlistRepository } from '../../domain/repository/wishlist.repository';
 
 import { type ItemId, uuid } from '@wishlist/common';
 import { ForbiddenException, NotFoundException } from '@znight/http';

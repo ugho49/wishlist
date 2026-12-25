@@ -10,7 +10,7 @@ import { UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { UserAccountBuilder } from '../../../../test-utils/builders/user-account.builder';
 import { UserPasswordVerificationBuilder } from '../../../../test-utils/builders/user-password-verification.builder';
 import { createMock } from '../../../../test-utils/mocks';
-import { PasswordManager } from '../../../auth/infrastructure/util/password-manager';
+import { PasswordManager } from '../../../core/common/password-manager';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { UserEmailVerifiedEvent } from '../../domain/event/user-email-verified.event';
 import { User } from '../../domain/model/user.model';

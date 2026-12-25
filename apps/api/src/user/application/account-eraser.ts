@@ -2,8 +2,8 @@ import type { UserId } from '@wishlist/common';
 import type { DrizzleTransaction } from '../../core/database/transaction-manager';
 import type { EventRepository } from '../../event/domain/repository/event.repository';
 import type { EventAttendeeRepository } from '../../event/domain/repository/event-attendee.repository';
-import type { Wishlist } from '../../wishlist/domain/wishlist.model';
-import type { WishlistRepository } from '../../wishlist/domain/wishlist.repository';
+import type { Wishlist } from '../../wishlist/domain/model/wishlist.model';
+import type { WishlistRepository } from '../../wishlist/domain/repository/wishlist.repository';
 import type { UserRepository } from '../domain/repository/user.repository';
 
 import { Injectable } from '@znight/core';
@@ -48,13 +48,12 @@ export class AccountEraser {
 
       // Within the transaction: when a file cannot be deleted, nothing is, and the user can ask again
       this.logger.info('Removing the files of the user...', { userId, wishlists: deletedWishlists.length });
-      await Promise.all(
-        [
-          `pictures/${userId}/`, // TODO: to be removed
-          `pictures/users/${userId}/`,
-          ...deletedWishlists.map(wishlist => this.bucketService.getLogoDestination(wishlist.id)),
-        ].map(destination => this.bucketService.removeIfExist({ destination })),
-      );
+      await Promise.all([
+        this.bucketService.removeUserPictures(userId),
+        ...deletedWishlists.map(({ id }) =>
+          this.bucketService.removeIfExist({ destination: this.bucketService.getLogoDestination(id) }),
+        ),
+      ]);
     });
   }
 
@@ -84,7 +83,13 @@ export class AccountEraser {
   private async giveUpWishlists(userId: UserId, tx: DrizzleTransaction): Promise<Wishlist[]> {
     const deleted: Wishlist[] = [];
 
-    for (const wishlist of await this.wishlistRepository.findByOwner(userId, tx)) {
+    const owned = await this.wishlistRepository.findByOwner(userId, tx);
+    const wishlists = await this.wishlistRepository.lockByIds(
+      owned.map(({ id }) => id),
+      tx,
+    );
+
+    for (const wishlist of wishlists.filter(({ ownerId }) => ownerId === userId)) {
       if (wishlist.coOwnerId) {
         await this.wishlistRepository.save(wishlist.handToCoOwner(), tx);
       } else {

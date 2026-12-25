@@ -1,17 +1,13 @@
 import type { ICurrentUser } from '@wishlist/common';
-import type { RateLimiter } from '../../../core/rate-limit/rate-limiter';
 import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
 import type { SecretSantaUserRepository } from '../../domain/repository/secret-santa-user.repository';
 
 import { Injectable } from '@znight/core';
-import { EventPublisher } from '@znight/events';
 import { getLogger } from '@znight/observability';
 
 import { TransactionManager } from '../../../core/database/transaction-manager';
-import { RateLimitConfig } from '../../../core/rate-limit/rate-limit.config';
-import { invitationRateLimitRule } from '../../../event/application/invitation-rate-limit';
+import { AttendeeInviter, type Invitation, uniqueInvitations } from '../../../event/application/attendee-inviter';
 import { AttendeeRole } from '../../../event/domain/attendee-role.enum';
-import { AttendeeAddedEvent } from '../../../event/domain/event/attendee-added.event';
 import { EventKind } from '../../../event/domain/event-kind.enum';
 import { Event } from '../../../event/domain/model/event.model';
 import { EventAttendee } from '../../../event/domain/model/event-attendee.model';
@@ -20,7 +16,6 @@ import { type EventAttendeeRepository } from '../../../event/domain/repository/e
 import { type UserRepository } from '../../../user/domain/repository/user.repository';
 import { SecretSanta } from '../../domain/model/secret-santa.model';
 import { SecretSantaUser } from '../../domain/model/secret-santa-user.model';
-import { type SecretSantaInvitee, toInvitedAttendees, uniqueInvitees } from '../standalone-secret-santa';
 
 export type CreateStandaloneSecretSantaInput = {
   currentUser: ICurrentUser;
@@ -31,7 +26,7 @@ export type CreateStandaloneSecretSantaInput = {
   budget?: number;
   /** False when the organizer only runs the draw. */
   organizerParticipates: boolean;
-  participants: SecretSantaInvitee[];
+  participants: Invitation[];
 };
 
 export type CreateStandaloneSecretSantaOutput = {
@@ -40,7 +35,8 @@ export type CreateStandaloneSecretSantaOutput = {
 
 /**
  * Creates a Secret Santa and its participants in one go, for people who want nothing else. An event of kind
- * SECRET_SANTA holds them behind the scenes, so the draw, the lists and the notifications work as in any event.
+ * SECRET_SANTA holds them behind the scenes, so the draw and the lists work as in any event. The invited people only hear
+ * from it at the draw.
  */
 @Injectable()
 export class CreateStandaloneSecretSantaUseCase {
@@ -53,20 +49,16 @@ export class CreateStandaloneSecretSantaUseCase {
     private readonly secretSantaRepository: SecretSantaRepository,
     private readonly secretSantaUserRepository: SecretSantaUserRepository,
     private readonly transactionManager: TransactionManager,
-    private readonly eventBus: EventPublisher,
-    private readonly rateLimiter: RateLimiter,
-    private readonly rateLimitConfig: RateLimitConfig,
+    private readonly attendeeInviter: AttendeeInviter,
   ) {}
 
   async execute(input: CreateStandaloneSecretSantaInput): Promise<CreateStandaloneSecretSantaOutput> {
     const { currentUser } = input;
-    const invitees = uniqueInvitees(input.participants, [currentUser.email]);
+    const invitations = uniqueInvitations(input.participants, [currentUser.email]);
     this.logger.info('Create standalone secret santa request received', {
       userId: currentUser.id,
-      invitees: invitees.length,
+      invitations: invitations.length,
     });
-
-    await this.rateLimiter.consume([invitationRateLimitRule(currentUser.id, this.rateLimitConfig)], invitees.length);
 
     const organizer = await this.userRepository.findByIdOrFail(currentUser.id);
     const eventId = this.eventRepository.newId();
@@ -77,17 +69,11 @@ export class CreateStandaloneSecretSantaUseCase {
       user: organizer,
       role: AttendeeRole.CREATOR,
     });
-    const invitedAttendees = await toInvitedAttendees({
-      eventId,
-      invitees,
-      userRepository: this.userRepository,
-      attendeeRepository: this.attendeeRepository,
-    });
+    const invitedAttendees = await this.attendeeInviter.invite({ eventId, invitedBy: currentUser.id, invitations });
 
     const event = Event.create({
       id: eventId,
       title: input.title,
-      description: input.description,
       eventDate: input.eventDate,
       kind: EventKind.SECRET_SANTA,
       attendees: [organizerAttendee, ...invitedAttendees],
@@ -101,26 +87,20 @@ export class CreateStandaloneSecretSantaUseCase {
       joinableByLink: true,
     });
     const participants = input.organizerParticipates ? [organizerAttendee, ...invitedAttendees] : invitedAttendees;
-    const secretSanta = new SecretSanta({
-      ...draft,
-      users: participants.map(attendee =>
+    const secretSanta = draft.addUsers(
+      participants.map(attendee =>
         SecretSantaUser.create({
           id: this.secretSantaUserRepository.newId(),
           secretSantaId: draft.id,
           attendeeId: attendee.id,
         }),
       ),
-    });
+    );
 
     await this.transactionManager.runInTransaction(async tx => {
-      await this.eventRepository.save(event, tx);
+      await this.eventRepository.create(event, tx);
       await this.secretSantaRepository.save(secretSanta, tx);
-      await this.secretSantaUserRepository.saveAll(secretSanta.users, tx);
     });
-
-    for (const newAttendee of invitedAttendees) {
-      await this.eventBus.publish(new AttendeeAddedEvent({ event, newAttendee, invitedBy: organizer }));
-    }
 
     return { secretSanta };
   }

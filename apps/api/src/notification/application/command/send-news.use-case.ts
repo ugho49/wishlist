@@ -1,7 +1,6 @@
 import type { UserRepository } from '../../../user/domain/repository/user.repository';
 import type { NewsRecipient, NewsRepository } from '../../domain/repository/news.repository';
 
-import { sleep } from '@wishlist/common';
 import { Injectable } from '@znight/core';
 import { NotFoundException } from '@znight/http';
 import { getLogger } from '@znight/observability';
@@ -63,7 +62,7 @@ export class SendNewsUseCase {
       }
 
       sent++;
-      await sleep(input.pauseInMs ?? PAUSE_IN_MS);
+      await Bun.sleep(input.pauseInMs ?? PAUSE_IN_MS);
     }
 
     return { sent };

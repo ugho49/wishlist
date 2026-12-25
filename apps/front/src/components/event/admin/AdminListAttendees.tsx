@@ -25,12 +25,14 @@ import { getAttendeeRoleLabel } from '../attendee-role';
 type AdminListAttendeesProps = {
   eventId: EventId;
   attendees: AdminEventAttendee[];
+  /** For a Secret Santa made without an event: who takes part is managed with it. */
+  readOnly?: boolean;
 };
 
 const attendeeName = ({ user }: AdminEventAttendee) => (user ? `${user.firstName} ${user.lastName}` : '-');
 const attendeeEmail = ({ user, pendingEmail }: AdminEventAttendee) => (user ? user.email : pendingEmail);
 
-export const AdminListAttendees = ({ eventId, attendees }: AdminListAttendeesProps) => {
+export const AdminListAttendees = ({ eventId, attendees, readOnly = false }: AdminListAttendeesProps) => {
   const settle = useSettle();
   const queryClient = useQueryClient();
 
@@ -94,7 +96,7 @@ export const AdminListAttendees = ({ eventId, attendees }: AdminListAttendeesPro
       cell: attendee => (
         <AttendeeRoleChip
           role={attendee.role}
-          editable={attendee.role !== AttendeeRole.Creator}
+          editable={!readOnly && attendee.role !== AttendeeRole.Creator}
           disabled={loading}
           onRoleChange={role => void updateAttendeeRole(attendee.id, role)}
         />
@@ -108,6 +110,9 @@ export const AdminListAttendees = ({ eventId, attendees }: AdminListAttendeesPro
       sortValue: attendee => Number(Boolean(attendee.pendingEmail)),
       cell: attendee => <AdminBoolean value={Boolean(attendee.pendingEmail)} />,
     },
+  ];
+
+  const actionColumns: DataTableColumn<AdminEventAttendee>[] = [
     {
       id: 'id',
       header: <span className="max-md:sr-only">Actions</span>,
@@ -117,7 +122,7 @@ export const AdminListAttendees = ({ eventId, attendees }: AdminListAttendeesPro
         <ConfirmIconButton
           confirmTitle="Supprimer le participant"
           aria-label={`Supprimer ${attendeeEmail(attendee)}`}
-          confirmText="Êtes-vous sûr de vouloir supprimer ce participant ?"
+          confirmText="Êtes-vous sûr de vouloir supprimer ce participant ? Les souhaits déjà ajoutés à ses listes ne sont pas perdus."
           onClick={() => deleteAttendee(attendee.id)}
           disabled={attendee.role === AttendeeRole.Creator || loading}
           size="icon-sm"
@@ -131,6 +136,11 @@ export const AdminListAttendees = ({ eventId, attendees }: AdminListAttendeesPro
   ];
 
   return (
-    <DataTable columns={columns} rows={attendees} getRowKey={attendee => attendee.id} emptyText="Aucun participant" />
+    <DataTable
+      columns={readOnly ? columns : [...columns, ...actionColumns]}
+      rows={attendees}
+      getRowKey={attendee => attendee.id}
+      emptyText="Aucun participant"
+    />
   );
 };

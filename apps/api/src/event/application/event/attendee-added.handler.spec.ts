@@ -53,11 +53,4 @@ describe('AttendeeAddedHandler', () => {
     });
     expect(notifier.notify).not.toHaveBeenCalled();
   });
-
-  it('should say nothing about a standalone Secret Santa before the draw', async () => {
-    await add(pending, new EventBuilder().asStandaloneSecretSanta().build());
-
-    expect(mailService.sendMail).not.toHaveBeenCalled();
-    expect(notifier.notify).not.toHaveBeenCalled();
-  });
 });

@@ -1,5 +1,5 @@
 import type { EventId, ICurrentUser } from '@wishlist/common';
-import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
+import type { WishlistRepository } from '../../../wishlist/domain/repository/wishlist.repository';
 import type { SecretSantaUserRepository } from '../../domain/repository/secret-santa-user.repository';
 
 import { Injectable } from '@znight/core';
@@ -9,7 +9,7 @@ import { getLogger } from '@znight/observability';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { type EventRepository } from '../../../event/domain/repository/event.repository';
 import { type UserRepository } from '../../../user/domain/repository/user.repository';
-import { Wishlist } from '../../../wishlist/domain/wishlist.model';
+import { Wishlist } from '../../../wishlist/domain/model/wishlist.model';
 import { WishlistMode } from '../../../wishlist/domain/wishlist-mode.enum';
 
 export type OpenMySecretSantaWishlistInput = {

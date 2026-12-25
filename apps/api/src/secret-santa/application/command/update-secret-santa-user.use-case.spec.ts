@@ -2,10 +2,9 @@ import type { SecretSantaUserId } from '@wishlist/common';
 import type { TransactionManager } from '../../../core/database/transaction-manager';
 import type { EventRepository } from '../../../event/domain/repository/event.repository';
 import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
-import type { SecretSantaUserRepository } from '../../domain/repository/secret-santa-user.repository';
 
 import { uuid } from '@wishlist/common';
-import { BadRequestException, ForbiddenException } from '@znight/http';
+import { ForbiddenException, NotFoundException } from '@znight/http';
 
 import { EventBuilder } from '../../../../test-utils/builders/event.builder';
 import { SecretSantaBuilder } from '../../../../test-utils/builders/secret-santa.builder';
@@ -21,7 +20,6 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
 describe('UpdateSecretSantaUserUseCase', () => {
   const secretSantaRepository = createMock<SecretSantaRepository>();
-  const secretSantaUserRepository = createMock<SecretSantaUserRepository>();
   const eventRepository = createMock<EventRepository>();
   const transactionManager = createMock<TransactionManager>();
 
@@ -48,12 +46,7 @@ describe('UpdateSecretSantaUserUseCase', () => {
     eventRepository.findByIdOrFail.mockResolvedValue(event);
     transactionManager.runInTransaction.mockImplementation(async fn => fn({} as never));
 
-    useCase = new UpdateSecretSantaUserUseCase(
-      secretSantaRepository,
-      secretSantaUserRepository,
-      eventRepository,
-      transactionManager,
-    );
+    useCase = new UpdateSecretSantaUserUseCase(secretSantaRepository, eventRepository, transactionManager);
   });
 
   it('should reject when the current user cannot edit the event', async () => {
@@ -65,7 +58,7 @@ describe('UpdateSecretSantaUserUseCase', () => {
         exclusions: [otherSantaUser.id],
       }),
     ).rejects.toThrow(ForbiddenException);
-    expect(secretSantaUserRepository.saveAll).not.toHaveBeenCalled();
+    expect(secretSantaRepository.save).not.toHaveBeenCalled();
   });
 
   it('should reject when the secret santa is already started', async () => {
@@ -85,7 +78,7 @@ describe('UpdateSecretSantaUserUseCase', () => {
         exclusions: [otherSantaUser.id],
       }),
     ).rejects.toMatchObject({ code: 'SECRET_SANTA_ALREADY_STARTED' });
-    expect(secretSantaUserRepository.saveAll).not.toHaveBeenCalled();
+    expect(secretSantaRepository.save).not.toHaveBeenCalled();
   });
 
   it('should reject when the user excludes himself', async () => {
@@ -96,8 +89,8 @@ describe('UpdateSecretSantaUserUseCase', () => {
         secretSantaUserId: santaUser.id,
         exclusions: [santaUser.id],
       }),
-    ).rejects.toThrow(BadRequestException);
-    expect(secretSantaUserRepository.saveAll).not.toHaveBeenCalled();
+    ).rejects.toMatchObject({ code: 'INVALID_SECRET_SANTA_EXCLUSION' });
+    expect(secretSantaRepository.save).not.toHaveBeenCalled();
   });
 
   it('should reject when the secret santa user is not found', async () => {
@@ -108,8 +101,8 @@ describe('UpdateSecretSantaUserUseCase', () => {
         secretSantaUserId: uuid() as SecretSantaUserId,
         exclusions: [otherSantaUser.id],
       }),
-    ).rejects.toThrow('Secret Santa user not found');
-    expect(secretSantaUserRepository.saveAll).not.toHaveBeenCalled();
+    ).rejects.toThrow(NotFoundException);
+    expect(secretSantaRepository.save).not.toHaveBeenCalled();
   });
 
   it('should update exclusions and save all users', async () => {
@@ -120,8 +113,8 @@ describe('UpdateSecretSantaUserUseCase', () => {
       exclusions: [otherSantaUser.id],
     });
 
-    expect(secretSantaUserRepository.saveAll).toHaveBeenCalledTimes(1);
-    const savedUsers = secretSantaUserRepository.saveAll.mock.calls[0]?.[0];
+    expect(secretSantaRepository.save).toHaveBeenCalledTimes(1);
+    const savedUsers = secretSantaRepository.save.mock.calls[0]?.[0].users;
     const updated = savedUsers?.find(user => user.id === santaUser.id);
     expect(updated?.exclusions).toEqual([otherSantaUser.id]);
   });

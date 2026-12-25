@@ -1,16 +1,14 @@
 import type { UserAccountId } from '@wishlist/common';
-import type { TokenPayload } from 'google-auth-library';
+import type { GoogleAccount, GoogleAccountProvider } from '../../../auth/application/google-account.provider';
 import type { UserRepository } from '../../domain/repository/user.repository';
 import type { UserAccountRepository } from '../../domain/repository/user-account.repository';
 
 import { uuid } from '@wishlist/common';
 import { EventPublisher } from '@znight/events';
-import { BadRequestException } from '@znight/http';
 
 import { UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { UserAccountBuilder } from '../../../../test-utils/builders/user-account.builder';
 import { createMock } from '../../../../test-utils/mocks';
-import { GoogleAuthService } from '../../../auth/infrastructure/social/google-auth.service';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { UserEmailVerifiedEvent } from '../../domain/event/user-email-verified.event';
 import { User } from '../../domain/model/user.model';
@@ -22,7 +20,7 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test';
 describe('LinkUserToGoogleUseCase', () => {
   const userRepository = createMock<UserRepository>();
   const userAccountRepository = createMock<UserAccountRepository>();
-  const googleAuthService = createMock<GoogleAuthService>();
+  const googleAccountProvider = createMock<GoogleAccountProvider>();
   const emailOwnership = createMock<EmailOwnership>();
   const transactionManager = createMock<TransactionManager>();
   const eventBus = createMock<EventPublisher>();
@@ -30,16 +28,11 @@ describe('LinkUserToGoogleUseCase', () => {
   let useCase: LinkUserToGoogleUseCase;
   let user: User;
 
-  const googlePayload: TokenPayload = {
-    iss: 'https://accounts.google.com',
-    aud: 'client-id',
-    iat: 0,
-    exp: 0,
-    sub: 'google-sub',
+  const googlePayload: GoogleAccount = {
+    id: 'google-sub',
     email: 'jean@test.fr',
-    email_verified: true,
-    name: 'Jean Dupont',
-    picture: 'https://google/pic.png',
+    isEmailVerified: true,
+    pictureUrl: 'https://google/pic.png',
   };
 
   beforeEach(() => {
@@ -50,13 +43,13 @@ describe('LinkUserToGoogleUseCase', () => {
     userAccountRepository.findByUserId.mockResolvedValue([]);
     userAccountRepository.findByProviderAccountId.mockResolvedValue(undefined);
     userAccountRepository.newId.mockReturnValue(uuid() as UserAccountId);
-    googleAuthService.getGoogleAccountFromCode.mockResolvedValue(googlePayload);
+    googleAccountProvider.getAccountFromCode.mockResolvedValue(googlePayload);
     transactionManager.runInTransaction.mockImplementation(async fn => fn({} as never));
 
     useCase = new LinkUserToGoogleUseCase(
       userRepository,
       userAccountRepository,
-      googleAuthService,
+      googleAccountProvider,
       emailOwnership,
       transactionManager,
       eventBus,
@@ -88,7 +81,7 @@ describe('LinkUserToGoogleUseCase', () => {
   });
 
   it('should reject when the Google email is not verified', async () => {
-    googleAuthService.getGoogleAccountFromCode.mockResolvedValueOnce({ ...googlePayload, email_verified: false });
+    googleAccountProvider.getAccountFromCode.mockResolvedValueOnce({ ...googlePayload, isEmailVerified: false });
 
     await expect(useCase.execute({ code: 'code', userId: user.id })).rejects.toMatchObject({
       code: 'GOOGLE_EMAIL_NOT_VERIFIED',
@@ -96,9 +89,11 @@ describe('LinkUserToGoogleUseCase', () => {
   });
 
   it('should reject when Google does not provide an email', async () => {
-    googleAuthService.getGoogleAccountFromCode.mockResolvedValueOnce({ ...googlePayload, email: undefined });
+    googleAccountProvider.getAccountFromCode.mockResolvedValueOnce({ ...googlePayload, email: undefined });
 
-    await expect(useCase.execute({ code: 'code', userId: user.id })).rejects.toThrow(BadRequestException);
+    await expect(useCase.execute({ code: 'code', userId: user.id })).rejects.toMatchObject({
+      code: 'GOOGLE_PROFILE_INCOMPLETE',
+    });
   });
 
   it('should link the Google account and copy the picture when the user has none', async () => {
@@ -127,7 +122,7 @@ describe('LinkUserToGoogleUseCase', () => {
     });
 
     it('should refuse another Google address', async () => {
-      googleAuthService.getGoogleAccountFromCode.mockResolvedValueOnce({ ...googlePayload, email: 'alice@test.fr' });
+      googleAccountProvider.getAccountFromCode.mockResolvedValueOnce({ ...googlePayload, email: 'alice@test.fr' });
 
       await expect(useCase.execute({ code: 'code', userId: user.id })).rejects.toMatchObject({
         code: 'EMAIL_NOT_VERIFIED',

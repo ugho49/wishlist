@@ -4,8 +4,8 @@ import { Fixtures, useTestApp } from '@wishlist/api-test-utils';
 import { uuid } from '@wishlist/common';
 import { DateTime } from 'luxon';
 
-import { AuthConfig } from '../../../auth/infrastructure/auth.config';
-import { LinkSigner } from '../../../auth/infrastructure/link-signer';
+import { AuthConfig } from '../../../auth/application/auth.config';
+import { LinkSigner } from '../../../auth/application/link-signer';
 import { NotificationChannel } from '../../domain/notification-channel.enum';
 import { NotificationType } from '../../domain/notification-type.enum';
 

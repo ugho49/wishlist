@@ -1,10 +1,10 @@
 import type { DrizzleDatabase } from '../../core/database/database.factory';
 
 import { schema } from '@wishlist/api-drizzle';
-import { type AttendeeId, type EventId, type UserId, uuid } from '@wishlist/common';
+import { type AttendeeId, type UserId, uuid } from '@wishlist/common';
 import { Injectable } from '@znight/core';
 import { NotFoundException } from '@znight/http';
-import { and, eq, inArray, notInArray, or } from 'drizzle-orm';
+import { and, eq, inArray, notInArray } from 'drizzle-orm';
 
 import { type DrizzleTransaction } from '../../core/database/transaction-manager';
 import { EventAttendee } from '../../event/domain/model/event-attendee.model';
@@ -49,15 +49,6 @@ export class PostgresEventAttendeeRepository implements EventAttendeeRepository 
     return attendees.map(attendee => PostgresEventAttendeeRepository.toModel(attendee));
   }
 
-  async findByEventId(eventId: EventId): Promise<EventAttendee[]> {
-    const attendees = await this.db.query.eventAttendee.findMany({
-      where: eq(schema.eventAttendee.eventId, eventId),
-      with: { user: true },
-    });
-
-    return attendees.map(PostgresEventAttendeeRepository.toModel);
-  }
-
   async findByPendingEmail(email: string, tx?: DrizzleTransaction): Promise<EventAttendee[]> {
     const attendees = await (tx ?? this.db).query.eventAttendee.findMany({
       where: eq(schema.eventAttendee.tempUserEmail, email),
@@ -81,18 +72,6 @@ export class PostgresEventAttendeeRepository implements EventAttendeeRepository 
       );
 
     return new Map(attendees.flatMap(({ id, email }) => (email ? [[id, email]] : [])));
-  }
-
-  async existByEventAndEmail(param: { eventId: EventId; email: string }): Promise<boolean> {
-    const attendee = await this.db.query.eventAttendee.findFirst({
-      columns: { id: true },
-      where: and(
-        eq(schema.eventAttendee.eventId, param.eventId),
-        or(eq(schema.user.email, param.email), eq(schema.eventAttendee.tempUserEmail, param.email)),
-      ),
-    });
-
-    return !!attendee;
   }
 
   async linkInvitationsTo(user: User, tx?: DrizzleTransaction): Promise<void> {

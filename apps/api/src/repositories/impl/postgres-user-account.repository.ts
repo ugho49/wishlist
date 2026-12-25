@@ -56,14 +56,6 @@ export class PostgresUserAccountRepository implements UserAccountRepository {
     return userAccounts.map(userAccount => PostgresUserAccountRepository.toModel(userAccount));
   }
 
-  async findByIds(userAccountIds: UserAccountId[]): Promise<UserAccount[]> {
-    const userAccounts = await this.db.query.userAccount.findMany({
-      where: inArray(schema.userAccount.id, userAccountIds),
-    });
-
-    return userAccounts.map(userAccount => PostgresUserAccountRepository.toModel(userAccount));
-  }
-
   async save(userAccount: UserAccount, tx?: DrizzleTransaction): Promise<void> {
     const client = tx ?? this.db;
 

@@ -5,7 +5,6 @@ import type { UserAccountProvider } from '../user-account-provider.enum';
 
 export interface UserAccountRepository {
   newId(): UserAccountId;
-  findByIds(userAccountIds: UserAccountId[]): Promise<UserAccount[]>;
   findByUserId(userId: UserId): Promise<UserAccount[]>;
   findByUserIds(userIds: UserId[]): Promise<UserAccount[]>;
   findByUserIdAndProvider(userId: UserId, provider: UserAccountProvider): Promise<UserAccount | undefined>;

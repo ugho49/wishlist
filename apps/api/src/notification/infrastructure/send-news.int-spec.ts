@@ -1,6 +1,6 @@
 import { Fixtures, useTestApp } from '@wishlist/api-test-utils';
 
-import { LinkSigner } from '../../auth/infrastructure/link-signer';
+import { LinkSigner } from '../../auth/application/link-signer';
 import { PostgresNewsRepository } from '../../repositories/impl/postgres-news.repository';
 import { SendNewsUseCase } from '../application/command/send-news.use-case';
 import { CURRENT_NEWS_EDITION } from '../domain/news-edition';

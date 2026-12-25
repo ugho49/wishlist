@@ -42,6 +42,7 @@ query AdminEventGetEvent($id: EventId!) {
       description
       icon
       eventDate
+      kind
       createdAt
       attendees {
         id

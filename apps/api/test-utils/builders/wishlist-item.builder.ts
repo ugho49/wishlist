@@ -2,7 +2,7 @@ import type { ItemId, WishlistId } from '@wishlist/common';
 
 import { uuid } from '@wishlist/common';
 
-import { type ItemTaker, WishlistItem } from '../../src/item/domain/wishlist-item.model';
+import { type ItemTaker, WishlistItem } from '../../src/item/domain/model/wishlist-item.model';
 import { User } from '../../src/user/domain/model/user.model';
 
 type WishlistItemBuilderData = {

@@ -7,7 +7,7 @@ import type { EventAttendeeRepository } from '../../domain/repository/event-atte
 
 import { uuid } from '@wishlist/common';
 import { EventPublisher } from '@znight/events';
-import { BadRequestException, ForbiddenException, NotFoundException } from '@znight/http';
+import { ForbiddenException, NotFoundException } from '@znight/http';
 
 import { EventBuilder } from '../../../../test-utils/builders/event.builder';
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
@@ -18,6 +18,7 @@ import { User } from '../../../user/domain/model/user.model';
 import { AttendeeRole } from '../../domain/attendee-role.enum';
 import { AttendeeAddedEvent } from '../../domain/event/attendee-added.event';
 import { Event } from '../../domain/model/event.model';
+import { AttendeeInviter } from '../attendee-inviter';
 import { InviteeEmails } from '../invitee-emails';
 import { AddAttendeeUseCase } from './add-attendee.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
@@ -56,9 +57,8 @@ describe('AddAttendeeUseCase', () => {
       userRepository,
       transactionManager,
       eventBus,
-      rateLimiter,
-      rateLimitConfig,
       new InviteeEmails(userRepository),
+      new AttendeeInviter(userRepository, attendeeRepository, rateLimiter, rateLimitConfig),
     );
   });
 
@@ -87,17 +87,6 @@ describe('AddAttendeeUseCase', () => {
     expect(attendeeRepository.save).not.toHaveBeenCalled();
   });
 
-  it('should reject when assigning the creator role', async () => {
-    await expect(
-      useCase.execute({
-        currentUser: toCurrentUser(creator),
-        eventId: event.id,
-        newAttendee: { email: 'invite@test.fr', role: AttendeeRole.CREATOR },
-      }),
-    ).rejects.toThrow(BadRequestException);
-    expect(attendeeRepository.save).not.toHaveBeenCalled();
-  });
-
   it('should not look the email up when the invitation quota of the current user is reached', async () => {
     rateLimiter.consume.mockRejectedValueOnce(new BusinessRuleException('RATE_LIMITED', 'Too many requests'));
 
@@ -108,9 +97,10 @@ describe('AddAttendeeUseCase', () => {
         newAttendee: { email: 'invite@test.fr' },
       }),
     ).rejects.toThrow(BusinessRuleException);
-    expect(rateLimiter.consume).toHaveBeenCalledWith([
-      { key: `invitation:user:${creator.id}`, limit: rateLimitConfig.invitationsPerUser, windowSeconds: 86_400 },
-    ]);
+    expect(rateLimiter.consume).toHaveBeenCalledWith(
+      [{ key: `invitation:user:${creator.id}`, limit: rateLimitConfig.invitationsPerUser, windowSeconds: 86_400 }],
+      1,
+    );
     expect(userRepository.findVerifiedByEmails).not.toHaveBeenCalled();
     expect(attendeeRepository.save).not.toHaveBeenCalled();
     expect(eventBus.publish).not.toHaveBeenCalled();

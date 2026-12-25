@@ -1,7 +1,8 @@
-import { ACCEPTED_IMG_FORMATS } from '@wishlist/common';
 import { getOrientation } from 'get-orientation/browser';
 
 import { getRotatedImage } from './canvas.utils';
+
+const ACCEPTED_IMG_FORMATS = ['png', 'jpeg', 'jpg', 'webp', 'gif', 'avif', 'heic', 'heif', 'tiff', 'tif', 'svg'];
 
 export const ACCEPT_IMG = ACCEPTED_IMG_FORMATS.map(fmt => `image/${fmt}`).join(',');
 

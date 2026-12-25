@@ -1,13 +1,14 @@
 import type { ICurrentUser, WishlistId } from '@wishlist/common';
 
-import { createPagedResponse, type ItemId } from '@wishlist/common';
+import { type ItemId } from '@wishlist/common';
 import { Args, Mutation, Query, Resolver } from '@znight/graphql';
 import { match } from 'ts-pattern';
 
 import { Authenticated } from '../../auth/infrastructure/decorators/public.metadata';
 import { RateLimit } from '../../auth/infrastructure/decorators/rate-limit.decorator';
 import { CurrentUser } from '../../auth/infrastructure/decorators/user.decorator';
-import { DEFAULT_RESULT_NUMBER } from '../../core/common/pagination';
+import { ItemIdSchema, WishlistIdSchema } from '../../core/graphql/id.schema';
+import { toGqlPagination } from '../../core/graphql/pagination';
 import {
   type CreateItemInput,
   type CreateItemResult,
@@ -17,7 +18,6 @@ import {
   ReservedItemPeriod as GqlReservedItemPeriod,
   type ImportItemsInput,
   type ImportItemsResult,
-  type MyReservedItemsFilters,
   type ScanItemUrlInput,
   type ScanItemUrlResult,
   type SetItemsPurchasedInput,
@@ -36,18 +36,17 @@ import { GetAnonymousReserversUseCase } from '../application/query/get-anonymous
 import { GetImportableItemsUseCase } from '../application/query/get-importable-items.use-case';
 import { GetMyReservedItemsUseCase } from '../application/query/get-my-reserved-items.use-case';
 import { ScanItemUrlUseCase } from '../application/query/scan-item-url.use-case';
-import { type ReservedItemPeriod } from '../domain/wishlist-item.repository';
+import { type ReservedItemPeriod } from '../domain/repository/wishlist-item.repository';
 import { itemMapper } from './item.mapper';
 import {
   CreateItemInputSchema,
   ImportItemsInputSchema,
-  ItemIdSchema,
   MyReservedItemsFiltersSchema,
+  type ReservedItemsFilters,
   ScanItemUrlInputSchema,
   SetItemsPurchasedInputSchema,
   ToggleItemReservedSchema,
   UpdateItemInputSchema,
-  WishlistIdSchema,
 } from './item.schema';
 
 const toReservedItemPeriod = (period: GqlReservedItemPeriod): ReservedItemPeriod =>
@@ -88,38 +87,24 @@ export class ItemResolver {
 
   @Query()
   async myReservedItems(
-    @Args('filters', MyReservedItemsFiltersSchema) filters: MyReservedItemsFilters,
+    @Args('filters', MyReservedItemsFiltersSchema) filters: ReservedItemsFilters,
     @CurrentUser() currentUser: ICurrentUser,
   ): Promise<GetMyReservedItemsResult> {
-    const pageSize = filters.limit ?? DEFAULT_RESULT_NUMBER;
-    const pageNumber = filters.page ?? 1;
-
     const { items, totalCount, purchasedCount } = await this.getMyReservedItemsUseCase.execute({
       userId: currentUser.id,
-      period: toReservedItemPeriod(filters.period ?? GqlReservedItemPeriod.Reserved),
-      pageNumber,
-      pageSize,
+      period: toReservedItemPeriod(filters.period),
+      pageNumber: filters.page,
+      pageSize: filters.limit,
     });
     const { anonymousReservers } = await this.getAnonymousReserversUseCase.execute({
       currentUser,
       wishlistIds: [...new Set(items.map(item => item.wishlistId))],
     });
 
-    const pagedResponse = createPagedResponse({
-      resources: items.map(item => itemMapper.toGqlReservedItem(item, anonymousReservers.get(item.wishlistId))),
-      options: { pageSize, totalElements: totalCount, pageNumber },
-    });
-
     return {
       __typename: 'GetReservedItemsPagedResponse',
-      data: pagedResponse.resources,
-      pagination: {
-        __typename: 'Pagination',
-        totalPages: pagedResponse.pagination.total_pages,
-        totalElements: pagedResponse.pagination.total_elements,
-        pageNumber: pagedResponse.pagination.page_number,
-        pageSize: pagedResponse.pagination.pages_size,
-      },
+      data: items.map(item => itemMapper.toGqlReservedItem(item, anonymousReservers.get(item.wishlistId))),
+      pagination: toGqlPagination(filters, totalCount),
       purchasedCount,
     };
   }

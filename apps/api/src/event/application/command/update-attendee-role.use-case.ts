@@ -3,16 +3,18 @@ import type { EventAttendeeRepository } from '../../domain/repository/event-atte
 
 import { type AttendeeId, type EventId, type ICurrentUser } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { BadRequestException, ForbiddenException, NotFoundException } from '@znight/http';
+import { ForbiddenException, NotFoundException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
-import { AttendeeRole } from '../../domain/attendee-role.enum';
+import { TransactionManager } from '../../../core/database/transaction-manager';
+import { type AssignableRole } from '../../domain/attendee-role.enum';
+import { assertRegularEvent } from '../regular-event';
 
 export type UpdateAttendeeRoleInput = {
   currentUser: ICurrentUser;
   eventId: EventId;
   attendeeId: AttendeeId;
-  role: AttendeeRole;
+  role: AssignableRole;
 };
 
 @Injectable()
@@ -22,43 +24,38 @@ export class UpdateAttendeeRoleUseCase {
   constructor(
     private readonly eventRepository: EventRepository,
     private readonly attendeeRepository: EventAttendeeRepository,
+    private readonly transactionManager: TransactionManager,
   ) {}
 
   async execute(input: UpdateAttendeeRoleInput): Promise<void> {
     this.logger.info('Update attendee role request received', { input });
     const { attendeeId, currentUser, eventId, role } = input;
 
-    const event = await this.eventRepository.findByIdOrFail(eventId);
+    await this.transactionManager.runInTransaction(async tx => {
+      const event = await this.eventRepository.lockByIdOrFail(eventId, tx);
 
-    if (!event.canEdit(currentUser)) {
-      throw new ForbiddenException('Only creators and admins of the event can update an attendee role');
-    }
+      if (!event.canEdit(currentUser)) {
+        throw new ForbiddenException('Only creators and admins of the event can update an attendee role');
+      }
 
-    const attendee = event.attendees.find(a => a.id === attendeeId);
+      assertRegularEvent(event);
 
-    if (!attendee) {
-      throw new NotFoundException('Attendee not found');
-    }
+      const attendee = event.attendees.find(a => a.id === attendeeId);
 
-    if (!currentUser.isAdmin && attendee.user?.id === currentUser.id) {
-      throw new ForbiddenException('You cannot change your own role');
-    }
+      if (!attendee) {
+        throw new NotFoundException('Attendee not found');
+      }
 
-    if (attendee.isCreator()) {
-      throw new ForbiddenException('You cannot change the creator role');
-    }
+      if (!currentUser.isAdmin && attendee.user?.id === currentUser.id) {
+        throw new ForbiddenException('You cannot change your own role');
+      }
 
-    if (role === AttendeeRole.CREATOR) {
-      throw new BadRequestException('Cannot assign the creator role to an attendee');
-    }
+      if (attendee.isCreator()) {
+        throw new ForbiddenException('You cannot change the creator role');
+      }
 
-    if (role !== AttendeeRole.ADMIN && role !== AttendeeRole.PARTICIPANT) {
-      throw new BadRequestException('Role must be admin or participant');
-    }
-
-    const updatedAttendee = attendee.updateRole(role);
-
-    this.logger.info('Saving attendee role...', { attendeeId, eventId, role });
-    await this.attendeeRepository.save(updatedAttendee);
+      this.logger.info('Saving attendee role...', { attendeeId, eventId, role });
+      await this.attendeeRepository.save(attendee.updateRole(role), tx);
+    });
   }
 }

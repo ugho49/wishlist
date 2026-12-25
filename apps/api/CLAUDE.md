@@ -22,7 +22,7 @@ Do **not** add new REST endpoints unless the operation requires a file upload. S
 
 ## Architecture
 
-- **DDD** — application, domain, and infrastructure layers
+- **DDD** — application, domain, and infrastructure layers. The domain imports no other layer and the application never the infrastructure (`noRestrictedImports` in `biome.jsonc` refuses it): what needs a library or a network goes behind an interface (`GoogleAccountProvider`, `AccessTokenSigner`)
 - **Flat DI** — no modules: every `@Injectable()` class of `src/` is a provider. An interface with one implementation is injected without token (`constructor(private readonly eventRepository: EventRepository)` binds `PostgresEventRepository`)
 - **Use cases** — `@Injectable()` classes (`@znight/core`) with `execute(input)`; resolvers inject them directly (no `CommandBus` / `QueryBus`)
 - **`EventPublisher`** (`@znight/events`) — domain events and side effects (emails, etc.); listeners are `@OnEvent({ detached: true })` methods
@@ -37,11 +37,12 @@ Do **not** add new REST endpoints unless the operation requires a file upload. S
 - **Admin view of notifications** — read only, on `UserFull`: `pushDevices` and `notificationPreferences`, both batched by the loaders of `notification.dataloader.ts`. No admin mutation on them
 - **Verified emails** — signing up proves nothing about the address: `user.email_verified_at` stays null until the code sent there is typed (`verifyEmail`), or until a Google login or a password reset proves it. An invitation sent by email is only given to a verified account, through `EmailOwnership.confirm`: never match people by email with `findByEmail`, use `findVerifiedByEmails`. Admins read the date in `UserFull.emailVerifiedAt`: equal to `createdAt`, it means that no code was asked (Google, or an account older than this check), so never show it as the day of a proof
 - **Deleting an account** — by the user (`deleteAccount`, identity asked again by `IdentityConfirmation`) or by an admin, always through `AccountEraser`: it hands over what is shared (a list to its co-owner, an event to an admin of it or to another participant with an account) and deletes the rest, files of the bucket included. A new table or file that holds data about a user is deleted there, or by a cascade. In a draw already made, the attendee stays with `left_at` and neither user nor email (« Participant supprimé »), so that nobody loses the person they drew (`EventDeparture`): `Event.attendees` holds these too, `presentAttendees()` leaves them out, and cancelling the draw removes them
+- **Inviting and leaving** — `AttendeeInviter` makes the attendees of invited people (account or pending address, daily quota), and `EventDeparture` takes someone, or everybody, out of an event: their place in the draw, then their lists. A list with items always stays with its owner, who is alone to see it when it is private and has no event left; an empty one goes with its last event
 - **Guests without an account** — somebody else entered their address: every email they get says who (`MailFooters.forGuest`, `EmailFooterContent`) and links to the page that forgets it (`eraseGuest`, in every event at once, through `EventDeparture`). A recipient without `userId` has to give its `guest`, a type error until it is there. They get a single wishlist reminder
 - **Who sees an email** — attending the same event shares a name, not an address. `User.email` and `EventAttendee.pendingEmail` are field resolvers (`VisibleEmailsByUserId`, `VisiblePendingEmailsByAttendeeId`), null unless the viewer is that user, organizes an event they attend, or is an admin of the site. A search or a business rule must not tell such an email either: someone of the circle is invited by their id (`InviteeEmails`). Only exception: whoever draws a guest without a name sees their address in place of it, as nothing else says who it is
 - **Links that work without signing in** (`LinkSigner`) — the id and its signature, for one purpose, never stored and never expired: only for what is harmless to whoever holds the email (forget a guest, turn a notification off). The page asks before it acts, because some mailboxes open the links by themselves. What gives access to an account keeps a stored token that expires
 - **Standalone Secret Santa** — a Secret Santa made without an event still lives in an `event`, a hidden container with `kind = SECRET_SANTA` (so attendees, draw, exclusions and emails are the same code). The event list takes a `kind` filter. `secret_santa.share_token` is the join link, shown to the organizers only: `setSecretSantaJoinLink` closes it or opens a new one, and removing a participant replaces it; `secret_santa_user.reveal_token` is the personal link that shows a draw to a participant without account, renewed by each draw and cleared by a cancellation. Every participant with an account has one list there, in `SURPRISE` mode: `openMySecretSantaWishlist` creates it the first time and gives it back afterwards, no other mode can be linked to such an event, and a list left empty goes away with the Secret Santa. Being added sends nothing, the draw is the first message a participant gets. The two token queries (`secretSantaInvitation`, `secretSantaGuestDraw`) are `@Public()` and must expose nothing more than their page shows
-- **Public lists** — a wishlist with `is_public` is readable by anyone holding `public_token` (`publicWishlist`, `@Public()`), and only a public list may have no event. The page never says who reserved, and hides the reservations from the managers of a `SURPRISE` list. Reserving needs an account and goes through `setPublicItemReservation`: it states the wanted result (a reservation asked before signing up is replayed on return) and allows one person per item, unlike `toggleItem` (whose optional `reserved` is the wanted result too: always give it). `WishlistRepository.hasAccess` is unchanged: holding the link does not open the signed-in list page. Reopening a list gives the same link again (it may be printed on an invitation), only `renewPublicWishlistLink` replaces it
+- **Public lists** — a wishlist with `is_public` is readable by anyone holding `public_token` (`publicWishlist`, `@Public()`), and needs no event. A private list may have none either: its managers are then alone to see it. The page never says who reserved, and hides the reservations from the managers of a `SURPRISE` list. Reserving needs an account and goes through `setPublicItemReservation`: it states the wanted result (a reservation asked before signing up is replayed on return) and allows one person per item, unlike `toggleItem` (whose optional `reserved` is the wanted result too: always give it). `WishlistRepository.hasAccess` is unchanged: holding the link does not open the signed-in list page. Reopening a list gives the same link again (it may be printed on an invitation), only `renewPublicWishlistLink` replaces it
 - **Database** — PostgreSQL + Drizzle, branded UUIDs
 - **Transactions** — `TransactionManager`
 - **Clearing a field** — Drizzle skips `undefined` in an update: an optional column is written `value ?? null`, or emptying it does nothing
@@ -70,6 +71,7 @@ Reference domain: `src/event/`.
 
 - Schema-first: `{domain}.graphql` under `src/{domain}/infrastructure/`
 - Shared scalars, pagination, rejections: `src/core/graphql/base.graphql`
+- The ids of the arguments have their schemas in `core/graphql/id.schema.ts`, a page and its filters in `common-type.schema.ts` (`PaginationFiltersSchema`, to extend) and `pagination.ts` (`toGqlPagination`)
 - Operations return **result unions** (success + rejection types), not thrown GraphQL errors for expected failures
 - Fields resolved via DataLoaders / field resolvers must be marked `@resolved`. Codegen strips those fields from generated parent types (`codegen-schema-transform.ts`) so mappers do not populate them
 
@@ -89,8 +91,9 @@ Result mappers (`src/core/graphql/rejection.mapper.ts`, Znight "errors as data")
 | other `HttpException` / unexpected        | `InternalErrorRejection` |
 
 - `UnauthorizedException` is only for the session (no token, wrong login): the front reads it as « votre session a expiré ». A signed-in user without the rights gets `ForbiddenException`
-- A refusal the user can understand or fix is a `BusinessRuleException` with a code. A new code goes in `BUSINESS_RULE_CODES`, in the `BusinessRuleCode` enum of `base.graphql`, and in the messages of the front (`src/gql/rejection.ts`, a type error until it is there)
+- A refusal the user can understand or fix is a `BusinessRuleException` with a code. A new code goes in the `BusinessRuleCode` enum of `base.graphql` (the type of the API comes from it, after `nx run api:codegen`) and in the messages of the front (`src/gql/rejection.ts`, a type error until it is there)
 - The union of the field has to declare the rejection, otherwise the user gets « réessayez plus tard »
+- What an argument alone can tell is wrong is refused by its `@Args` schema, and not checked again in the use case. Asking for what is already done (linking a list twice) is not an error
 
 ### Validation
 
@@ -293,9 +296,10 @@ src/{domain-name}/
     ├── {domain}.graphql
     ├── {domain}.schema.ts
     ├── {domain}.mapper.ts
-    ├── {domain}.dataloader.ts
-    └── repository/
+    └── {domain}.dataloader.ts
 ```
+
+The implementations of the repositories are the only ones out of their domain, all in `src/repositories/impl/` (`postgres-{entity}.repository.ts`): their queries join the tables of several domains. The enums sit at the root of `domain/`.
 
 ### Naming
 
@@ -355,7 +359,7 @@ Nothing to register: `@Injectable()` classes, resolvers, controllers and `@OnEve
 
 ### Rules
 
-1. **Security** — always pass `currentUser` (or `currentUserId`) on user-scoped use cases. Authorization in domain models (`canBeViewedBy`, `canBeModifiedBy`). Return 404 / `NotFoundRejection` instead of 403.
+1. **Security** — always pass `currentUser` (or `currentUserId`) on user-scoped use cases. Authorization in domain models (`event.canEdit`, `wishlist.isOwnerOrCoOwner`, `user.canBeManagedBy`). Return 404 / `NotFoundRejection` instead of 403.
 2. **Types** — branded IDs, input/output next to the use case, readonly domain props. GraphQL parents must not include `@resolved` fields.
 3. **Transactions** — `TransactionManager.runInTransaction` only for multiple SQL queries. Pass tx context when needed.
 4. **Events** — `await this.eventBus.publish(...)` (`EventPublisher`) after successful commands; use for emails and other side effects.
@@ -364,10 +368,12 @@ Nothing to register: `@Injectable()` classes, resolvers, controllers and `@OnEve
 
 ### Simultaneous requests
 
-- A command that reads a Secret Santa, its participants, an event's attendees or an item, then writes what it computed, does both in one transaction, starting with `lockByIdOrFail(id, tx)`. Check the rules on what the lock returns, not on something read before.
+- A command that reads a Secret Santa, its participants, an event's attendees, a list or an item, then writes what it computed, does both in one transaction, starting with `lockByIdOrFail(id, tx)`. Check the rules on what the lock returns, not on something read before.
+- Lock in the same order everywhere, or two commands wait for each other: the Secret Santa, its event, then the lists.
 - Pass `tx` to every read made under a lock: another connection could wait for one that waits for the lock.
 - Publish events and send emails after the transaction, never inside it.
 - `itemRepository.save` leaves the reservations alone; `saveReservation` writes the row of one person only.
+- `secretSantaRepository.save` writes the participants too, and deletes those the model no longer has: change them through `addUsers`, `removeUser` or `updateUserExclusions`, on what the lock returned.
 
 ### Logging
 

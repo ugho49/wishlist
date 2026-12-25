@@ -182,6 +182,9 @@ mutation UnlinkCurrentUserAccount($accountId: UserAccountId!) {
     ... on VoidOutput {
       success
     }
+    ... on BusinessRuleRejection {
+      code
+    }
   }
 }
 

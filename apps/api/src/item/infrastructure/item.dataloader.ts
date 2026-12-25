@@ -1,6 +1,6 @@
 import type { BatchLoad } from '@znight/graphql';
 import type { HttpContext } from '@znight/http';
-import type { WishlistItem } from '../domain/wishlist-item.model';
+import type { WishlistItem } from '../domain/model/wishlist-item.model';
 
 import { type UserId, type WishlistId } from '@wishlist/common';
 import { Injectable } from '@znight/core';

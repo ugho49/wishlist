@@ -1,22 +1,21 @@
 import type { ICurrentUser } from '@wishlist/common';
 
-import { type AttendeeId, createPagedResponse, type EventId } from '@wishlist/common';
+import { type AttendeeId, type EventId } from '@wishlist/common';
 import { Args, Loader, Mutation, Query, Resolver } from '@znight/graphql';
 import { NotFoundException } from '@znight/http';
 
 import { IsAdmin } from '../../../auth/infrastructure/decorators/admin.decorator';
 import { CurrentUser } from '../../../auth/infrastructure/decorators/user.decorator';
-import { DEFAULT_RESULT_NUMBER } from '../../../core/common/pagination';
+import { AttendeeIdSchema, EventIdSchema } from '../../../core/graphql/id.schema';
+import { toGqlPagination } from '../../../core/graphql/pagination';
 import {
   type AdminDeleteEventAttendeeResult,
   type AdminDeleteEventResult,
-  type AdminEventPaginationFilters,
   type AdminEventsStatsResult,
   type AdminGetEventByIdResult,
   type AdminGetEventsResult,
   type AdminUpdateEventAttendeeRoleResult,
   type AdminUpdateEventResult,
-  AttendeeRole as GqlAttendeeRole,
   type UpdateEventInput,
 } from '../../../gql/generated-types';
 import { DeleteAttendeeUseCase } from '../../application/command/delete-attendee.use-case';
@@ -25,15 +24,16 @@ import { UpdateAttendeeRoleUseCase } from '../../application/command/update-atte
 import { UpdateEventUseCase } from '../../application/command/update-event.use-case';
 import { GetAdminEventsStatsUseCase } from '../../application/query/get-admin-events-stats.use-case';
 import { GetEventsUseCase } from '../../application/query/get-events.use-case';
-import { GetEventsForUserUseCase } from '../../application/query/get-events-for-user.use-case';
+import { GetEventsByUserUseCase } from '../../application/query/get-events-by-user.use-case';
 import { EventsById } from '../event.dataloader';
 import { eventMapper } from '../event.mapper';
 import {
+  type AdminEventFilters,
   AdminEventPaginationFiltersSchema,
-  AttendeeIdSchema,
-  EventIdSchema,
-  GqlAttendeeRoleSchema,
-  toDomainAttendeeRole,
+  type AssignableGqlRole,
+  AssignableRoleSchema,
+  toAssignableRole,
+  toDomainEventKind,
   UpdateEventInputSchema,
 } from '../event.schema';
 
@@ -43,7 +43,7 @@ export class EventAdminResolver {
   constructor(
     private readonly getEventsUseCase: GetEventsUseCase,
     private readonly getAdminEventsStatsUseCase: GetAdminEventsStatsUseCase,
-    private readonly getEventsForUserUseCase: GetEventsForUserUseCase,
+    private readonly getEventsByUserUseCase: GetEventsByUserUseCase,
     private readonly updateEventUseCase: UpdateEventUseCase,
     private readonly deleteEventUseCase: DeleteEventUseCase,
     private readonly deleteAttendeeUseCase: DeleteAttendeeUseCase,
@@ -65,44 +65,22 @@ export class EventAdminResolver {
 
   @Query()
   async adminEvents(
-    @Args('filters', AdminEventPaginationFiltersSchema) filters: AdminEventPaginationFilters,
+    @Args('filters', AdminEventPaginationFiltersSchema) filters: AdminEventFilters,
   ): Promise<AdminGetEventsResult> {
-    const pageSize = filters.limit ?? DEFAULT_RESULT_NUMBER;
-    const pageNumber = filters.page ?? 1;
-
+    const search = {
+      pageNumber: filters.page,
+      pageSize: filters.limit,
+      kind: toDomainEventKind(filters.kind),
+      criteria: filters.criteria,
+    };
     const { events, totalCount: totalEventsCount } = filters.userId
-      ? await this.getEventsForUserUseCase.execute({
-          userId: filters.userId,
-          pageNumber,
-          pageSize,
-          ignorePastEvents: false,
-          criteria: filters.criteria ?? undefined,
-        })
-      : await this.getEventsUseCase.execute({
-          pageNumber,
-          pageSize,
-          criteria: filters.criteria ?? undefined,
-        });
-
-    const pagedResponse = createPagedResponse({
-      resources: events.map(event => eventMapper.toGqlEvent(event)),
-      options: {
-        pageSize,
-        totalElements: totalEventsCount,
-        pageNumber,
-      },
-    });
+      ? await this.getEventsByUserUseCase.execute({ ...search, userId: filters.userId, ignorePastEvents: false })
+      : await this.getEventsUseCase.execute(search);
 
     return {
       __typename: 'GetEventsPagedResponse',
-      data: pagedResponse.resources,
-      pagination: {
-        __typename: 'Pagination',
-        totalPages: pagedResponse.pagination.total_pages,
-        totalElements: pagedResponse.pagination.total_elements,
-        pageNumber: pagedResponse.pagination.page_number,
-        pageSize: pagedResponse.pagination.pages_size,
-      },
+      data: events.map(event => eventMapper.toGqlEvent(event)),
+      pagination: toGqlPagination(filters, totalEventsCount),
     };
   }
 
@@ -165,14 +143,14 @@ export class EventAdminResolver {
   async adminUpdateEventAttendeeRole(
     @Args('eventId', EventIdSchema) eventId: EventId,
     @Args('attendeeId', AttendeeIdSchema) attendeeId: AttendeeId,
-    @Args('role', GqlAttendeeRoleSchema) role: GqlAttendeeRole,
+    @Args('role', AssignableRoleSchema) role: AssignableGqlRole,
     @CurrentUser() currentUser: ICurrentUser,
   ): Promise<AdminUpdateEventAttendeeRoleResult> {
     await this.updateAttendeeRoleUseCase.execute({
       currentUser,
       eventId,
       attendeeId,
-      role: toDomainAttendeeRole(role),
+      role: toAssignableRole(role),
     });
     return { __typename: 'VoidOutput', success: true };
   }

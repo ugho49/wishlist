@@ -6,6 +6,7 @@ import { Args, Loader, Mutation, Query, Resolver } from '@znight/graphql';
 import { Authenticated, Public } from '../../../auth/infrastructure/decorators/public.metadata';
 import { RateLimit } from '../../../auth/infrastructure/decorators/rate-limit.decorator';
 import { CurrentUser, CurrentUserId } from '../../../auth/infrastructure/decorators/user.decorator';
+import { UserAccountIdSchema } from '../../../core/graphql/id.schema';
 import {
   type CancelEmailChangeResult,
   type ChangeUserPasswordInput,
@@ -204,7 +205,7 @@ export class UserResolver {
 
   @Mutation()
   async unlinkCurrentUserAccount(
-    @Args('accountId') id: UserAccountId,
+    @Args('accountId', UserAccountIdSchema) id: UserAccountId,
     @CurrentUserId() currentUserId: UserId,
   ): Promise<UnlinkCurrentUserAccountResult> {
     await this.unlinkUserAccountUseCase.execute({ userId: currentUserId, accountId: id });

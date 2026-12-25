@@ -1,9 +1,8 @@
 import type { ICurrentUser, SecretSantaId, SecretSantaUserId } from '@wishlist/common';
 import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
-import type { SecretSantaUserRepository } from '../../domain/repository/secret-santa-user.repository';
 
 import { Injectable } from '@znight/core';
-import { BadRequestException, ForbiddenException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
@@ -23,7 +22,6 @@ export class UpdateSecretSantaUserUseCase {
 
   constructor(
     private readonly secretSantaRepository: SecretSantaRepository,
-    private readonly secretSantaUserRepository: SecretSantaUserRepository,
     private readonly eventRepository: EventRepository,
     private readonly transactionManager: TransactionManager,
   ) {}
@@ -38,17 +36,18 @@ export class UpdateSecretSantaUserUseCase {
         throw new ForbiddenException('Event cannot be edited by this user');
       }
 
-      if (!secretSanta.canBeModified()) {
-        throw new BusinessRuleException('SECRET_SANTA_ALREADY_STARTED', 'Secret santa already started');
-      }
+      secretSanta.assertCanBeModified();
 
       if (command.exclusions.includes(command.secretSantaUserId)) {
-        throw new BadRequestException('Secret santa user cannot exclude himself');
+        throw new BusinessRuleException(
+          'INVALID_SECRET_SANTA_EXCLUSION',
+          'Someone cannot be excluded from their own draw',
+        );
       }
 
       const updatedSecretSanta = secretSanta.updateUserExclusions(command.secretSantaUserId, command.exclusions);
-      this.logger.info('Saving secret santa users...', { secretSantaId: secretSanta.id, updatedSecretSanta });
-      await this.secretSantaUserRepository.saveAll(updatedSecretSanta, tx);
+      this.logger.info('Saving secret santa...', { secretSantaId: secretSanta.id, updatedSecretSanta });
+      await this.secretSantaRepository.save(updatedSecretSanta, tx);
     });
   }
 }

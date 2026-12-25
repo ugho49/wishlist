@@ -1,6 +1,7 @@
 import type { UserId } from '@wishlist/common';
 import type { FormEvent } from 'react';
 import type { DataTableColumn } from '../../ui/data-table';
+import type { SegmentedOption } from '../../ui/toggle-group';
 import type { AdminEventListItem } from './admin.types';
 
 import { keepPreviousData } from '@tanstack/react-query';
@@ -10,6 +11,7 @@ import { useState } from 'react';
 
 import {
   AttendeeRole,
+  EventKind,
   isRejection,
   rejectionMessage,
   SecretSantaStatus,
@@ -20,6 +22,7 @@ import { AdminSearchForm } from '../../admin/AdminSearchForm';
 import { Alert } from '../../ui/alert';
 import { Badge } from '../../ui/badge';
 import { DataTable } from '../../ui/data-table';
+import { SegmentedControl } from '../../ui/toggle-group';
 import { EventIcon } from '../EventIcon';
 
 const creatorName = (event: AdminEventListItem) => {
@@ -97,27 +100,37 @@ const columns: DataTableColumn<AdminEventListItem>[] = [
   },
 ];
 
+const KINDS: SegmentedOption<EventKind>[] = [
+  { value: EventKind.Event, label: 'Évènements' },
+  { value: EventKind.SecretSanta, label: 'Secret Santa' },
+];
+
 type AdminListEventsProps = {
   userId?: UserId;
+  kind: EventKind;
   currentPage: number;
   search: string;
   changeCurrentPage: (page: number) => void;
   changeSearch: (search: string) => void;
+  changeKind: (kind: EventKind) => void;
   fill?: boolean;
 };
 
+/** The events, or the Secret Santas made without one: these live in a hidden event. */
 export const AdminListEvents = ({
   userId,
+  kind,
   currentPage,
   search,
   changeCurrentPage,
   changeSearch,
+  changeKind,
   fill = false,
 }: AdminListEventsProps) => {
   const navigate = useNavigate();
   const [inputSearch, setInputSearch] = useState(search);
   const { data, isLoading: loading } = useAdminEventListEventsQuery(
-    { filters: { page: currentPage, userId, criteria: search || undefined } },
+    { filters: { page: currentPage, userId, kind, criteria: search || undefined } },
     { select: d => d.adminEvents, placeholderData: keepPreviousData },
   );
   const pagedEvents = data?.__typename === 'GetEventsPagedResponse' ? data : undefined;
@@ -130,6 +143,14 @@ export const AdminListEvents = ({
 
   return (
     <>
+      <SegmentedControl
+        aria-label="Type d'évènement"
+        value={kind}
+        options={KINDS}
+        onChange={changeKind}
+        className="mb-4 shrink-0 self-start max-md:flex max-md:w-full max-md:*:flex-1"
+      />
+
       <AdminSearchForm
         label="Rechercher un évènement"
         placeholder="Noël, anniversaire, etc..."
@@ -148,7 +169,7 @@ export const AdminListEvents = ({
           getRowKey={event => event.id}
           onRowClick={event => navigate({ to: '/admin/events/$eventId', params: { eventId: event.id } })}
           loading={loading}
-          emptyText="Aucun évènement"
+          emptyText={kind === EventKind.Event ? 'Aucun évènement' : 'Aucun Secret Santa'}
           pagination={pagedEvents && { ...pagedEvents.pagination, page: currentPage, onPageChange: changeCurrentPage }}
         />
       )}

@@ -20,7 +20,11 @@ export interface SecretSantaRepository {
     userId: UserId;
     pagination: { take: number; skip: number };
   }): Promise<{ secretSantas: SecretSanta[]; totalCount: number }>;
-  existsForEvent(eventId: EventId): Promise<boolean>;
+  existsForEvent(eventId: EventId, tx?: DrizzleTransaction): Promise<boolean>;
+  /**
+   * Stores the Secret Santa with its participants, and deletes those it no longer has. It has to come from
+   * {@link lockByIdOrFail}, unless it is new: someone who joined meanwhile would be lost.
+   */
   save(secretSanta: SecretSanta, tx?: DrizzleTransaction): Promise<void>;
   delete(id: SecretSantaId, tx?: DrizzleTransaction): Promise<void>;
 }

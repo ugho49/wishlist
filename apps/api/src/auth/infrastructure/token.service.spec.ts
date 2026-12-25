@@ -1,5 +1,5 @@
 import type { UserId, UserSessionId } from '@wishlist/common';
-import type { AuthConfig } from './auth.config';
+import type { AuthConfig } from '../application/auth.config';
 
 import { uuid } from '@wishlist/common';
 

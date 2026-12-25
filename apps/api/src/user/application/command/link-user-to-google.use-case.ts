@@ -1,13 +1,12 @@
+import type { GoogleAccountProvider } from '../../../auth/application/google-account.provider';
 import type { UserRepository } from '../../domain/repository/user.repository';
 import type { UserAccountRepository } from '../../domain/repository/user-account.repository';
 
 import { type UserId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
 import { EventPublisher } from '@znight/events';
-import { BadRequestException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
-import { GoogleAuthService } from '../../../auth/infrastructure/social/google-auth.service';
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { UserEmailVerifiedEvent } from '../../domain/event/user-email-verified.event';
@@ -31,7 +30,7 @@ export class LinkUserToGoogleUseCase {
   constructor(
     private readonly userRepository: UserRepository,
     private readonly userAccountRepository: UserAccountRepository,
-    private readonly googleAuthService: GoogleAuthService,
+    private readonly googleAccountProvider: GoogleAccountProvider,
     private readonly emailOwnership: EmailOwnership,
     private readonly transactionManager: TransactionManager,
     private readonly eventBus: EventPublisher,
@@ -43,16 +42,16 @@ export class LinkUserToGoogleUseCase {
 
     let user = await this.userRepository.findByIdOrFail(userId);
     const accounts = await this.userAccountRepository.findByUserId(userId);
-    const googleAccount = accounts.find(item => item.provider === UserAccountProvider.GOOGLE);
+    const isAlreadyLinked = accounts.some(item => item.provider === UserAccountProvider.GOOGLE);
 
-    if (googleAccount) {
+    if (isAlreadyLinked) {
       throw new BusinessRuleException('GOOGLE_ACCOUNT_ALREADY_LINKED', 'User already linked to a Google Account');
     }
 
-    const payload = await this.googleAuthService.getGoogleAccountFromCode(code);
+    const googleAccount = await this.googleAccountProvider.getAccountFromCode(code);
 
     const existingAccount = await this.userAccountRepository.findByProviderAccountId(
-      payload.sub,
+      googleAccount.id,
       UserAccountProvider.GOOGLE,
     );
 
@@ -63,16 +62,16 @@ export class LinkUserToGoogleUseCase {
       );
     }
 
-    if (!payload.email_verified) {
+    if (!googleAccount.isEmailVerified) {
       throw new BusinessRuleException('GOOGLE_EMAIL_NOT_VERIFIED', 'Email must be verified');
     }
 
-    if (!payload.email) {
-      throw new BadRequestException('Email is not given by Google');
+    if (!googleAccount.email) {
+      throw new BusinessRuleException('GOOGLE_PROFILE_INCOMPLETE', 'Email is not given by Google');
     }
 
     // The same address proves that it is theirs. Another one would keep a way in to an account that may not be theirs.
-    const provesEmail = !user.isEmailVerified() && payload.email.toLowerCase() === user.email;
+    const provesEmail = !user.isEmailVerified() && googleAccount.email.toLowerCase() === user.email;
 
     if (!user.isEmailVerified() && !provesEmail) {
       throw new BusinessRuleException('EMAIL_NOT_VERIFIED', 'The email of the user must be verified first');
@@ -81,15 +80,15 @@ export class LinkUserToGoogleUseCase {
     const account = UserAccount.createSocialAccount({
       id: this.userAccountRepository.newId(),
       userId: user.id,
-      email: payload.email,
+      email: googleAccount.email,
       provider: UserAccountProvider.GOOGLE,
-      providerAccountId: payload.sub,
-      pictureUrl: payload.picture,
+      providerAccountId: googleAccount.id,
+      pictureUrl: googleAccount.pictureUrl,
     });
 
-    if (user.pictureUrl === undefined && payload.picture !== undefined) {
-      this.logger.info('Updating user picture from Google', { userId, picture: payload.picture });
-      user = user.updatePicture(payload.picture);
+    if (user.pictureUrl === undefined && googleAccount.pictureUrl !== undefined) {
+      this.logger.info('Updating user picture from Google', { userId, picture: googleAccount.pictureUrl });
+      user = user.updatePicture(googleAccount.pictureUrl);
     }
 
     this.logger.info('Saving user and account...', { userId });

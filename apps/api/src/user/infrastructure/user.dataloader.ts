@@ -1,7 +1,7 @@
 import type { BatchLoad } from '@znight/graphql';
 import type { HttpContext } from '@znight/http';
 
-import { type UserAccountId, type UserId } from '@wishlist/common';
+import { type UserId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
 
 import { findCurrentUser } from '../../auth/infrastructure/auth.context';
@@ -12,7 +12,6 @@ import {
   type UserFull,
   type UserSession,
 } from '../../gql/generated-types';
-import { GetUserAccountsByIdsUseCase } from '../application/query/get-user-accounts-by-ids.use-case';
 import { GetUserAccountsByUserIdsUseCase } from '../application/query/get-user-accounts-by-user-ids.use-case';
 import { GetUserSessionsByUserIdsUseCase } from '../application/query/get-user-sessions-by-user-ids.use-case';
 import { GetUsersByIdsUseCase } from '../application/query/get-users-by-ids.use-case';
@@ -79,19 +78,6 @@ export class UserAccountsByUserId implements BatchLoad<UserId, UserAccount[]> {
     return userIds.map(id =>
       (userAccountMap.get(id) ?? []).map(userAccount => userMapper.toGqlUserAccount(userAccount)),
     );
-  }
-}
-
-@Injectable()
-export class UserAccountsById implements BatchLoad<UserAccountId, UserAccount | null> {
-  constructor(private readonly getUserAccountsByIdsUseCase: GetUserAccountsByIdsUseCase) {}
-
-  async load(userAccountIds: readonly UserAccountId[]): Promise<readonly (UserAccount | null)[]> {
-    const userAccounts = await this.getUserAccountsByIdsUseCase.execute({ userAccountIds: [...userAccountIds] });
-    const userAccountMap = new Map(
-      userAccounts.map(userAccount => [userAccount.id, userMapper.toGqlUserAccount(userAccount)]),
-    );
-    return userAccountIds.map(id => userAccountMap.get(id) ?? null);
   }
 }
 

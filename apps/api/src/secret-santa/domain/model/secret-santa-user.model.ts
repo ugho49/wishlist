@@ -107,30 +107,6 @@ export class SecretSantaUser {
     return new SecretSantaUser({ ...this, revealToken: undefined, updatedAt: new Date() });
   }
 
-  addExclusion(userId: SecretSantaUserId): SecretSantaUser {
-    if (userId === this.id) {
-      throw new Error('Cannot exclude self');
-    }
-
-    if (this.isExcluded(userId)) {
-      return this;
-    }
-
-    return new SecretSantaUser({
-      ...this,
-      exclusions: [...this.exclusions, userId],
-      updatedAt: new Date(),
-    });
-  }
-
-  removeExclusion(userId: SecretSantaUserId): SecretSantaUser {
-    return new SecretSantaUser({
-      ...this,
-      exclusions: this.exclusions.filter(id => id !== userId),
-      updatedAt: new Date(),
-    });
-  }
-
   updateExclusions(exclusions: SecretSantaUserId[]): SecretSantaUser {
     const validExclusions = exclusions.filter(id => id !== this.id);
 

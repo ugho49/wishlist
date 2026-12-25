@@ -1,6 +1,6 @@
 import type { PushSubscriptionId, UserId } from '@wishlist/common';
 
-import { type ParsedSessionDevice, parseUserAgent } from '../../../user/infrastructure/user-agent.parser';
+import { type ParsedSessionDevice, parseUserAgent } from '../../../user/domain/user-agent.parser';
 import { type PushService, pushServiceOf } from '../push-service.enum';
 
 /** Longest user agent kept (the column size): longer ones are cut, the device is read before. */

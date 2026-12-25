@@ -1,12 +1,12 @@
 import type { UserId } from '@wishlist/common';
-import type { ItemTaker, WishlistItem } from '../domain/wishlist-item.model';
+import type { ItemTaker, WishlistItem } from '../domain/model/wishlist-item.model';
 
 import {
   type Item as GqlItem,
   type ItemTaker as GqlItemTaker,
   type ReservedItem as GqlReservedItem,
 } from '../../gql/generated-types';
-import { type ReservedItem } from '../domain/wishlist-item.repository';
+import { type ReservedItem } from '../domain/repository/wishlist-item.repository';
 
 const NO_ANONYMOUS_RESERVER: ReadonlySet<UserId> = new Set();
 

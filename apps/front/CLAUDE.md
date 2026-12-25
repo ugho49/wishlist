@@ -171,6 +171,12 @@ Nested containers are fine when they differ by semantics (`<section><ul>`), anim
 - **Public lists** (`components/wishlist/public`): `/lists/new` creates a list without an event, `/lists/$token` is what the link opens, with `reserve` as its return param. Their occasions (label, icon, colors, default of « Garder la surprise ») are in `wishlist-occasion.ts`. A list may have no event: never assume `events[0]`
 - **Legal pages** (`components/legal`: `/privacy`, `/terms`, `/legal`) say what the app really does: a new kind of data, provider, tracker or who sees what changes the privacy policy in the same pull request, with its date
 
+## Landing page
+
+- `components/landing` sells the app with real screens of it, in the theme of the page: `AppScreen` puts them in a phone, or in a browser window from `md`. The pictures are in `src/assets/landing`, listed in `landing-screens.ts`
+- When one of these screens changes for good, take its pictures again: phone (390 × 844) and computer (1200 × 800, 960 × 640 for the event), at twice the size, in both themes, with invented people, no brand and photos free to use
+- The texts only promise what the app does
+
 ## Onboarding
 
 - New users land on `/welcome` (`components/onboarding`), unless `redirectUrl` takes them back to what they were doing: what they came for, then one optional screen (photo, birthday, signup source), then straight to that flow

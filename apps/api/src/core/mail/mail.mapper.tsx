@@ -39,67 +39,27 @@ const mapPayloadToTemplate = (payload: MailPayload): ReactElement =>
     .with({ template: MailTemplate.VERIFY_EMAIL }, ({ context }) => (
       <VerifyEmailEmail code={context.verificationCode} url={context.url} />
     ))
-    .with({ template: MailTemplate.WELCOME_USER }, ({ context }) => <WelcomeUserEmail mainUrl={context.mainUrl} />)
-    .with({ template: MailTemplate.RESET_PASSWORD }, ({ context }) => <ResetPasswordEmail url={context.url} />)
-    .with({ template: MailTemplate.SECRET_SANTA_DRAW }, ({ context }) => (
-      <SecretSantaDrawEmail
-        budget={context.budget}
-        description={context.description}
-        eventTitle={context.eventTitle}
-        eventUrl={context.eventUrl}
-        isStandalone={context.isStandalone}
-      />
-    ))
-    .with({ template: MailTemplate.SECRET_SANTA_CANCEL }, ({ context }) => (
-      <SecretSantaCancelEmail eventTitle={context.eventTitle} eventUrl={context.eventUrl} />
-    ))
-    .with({ template: MailTemplate.NEW_ITEMS_REMINDER }, ({ context }) => (
-      <NewItemsReminderEmail updates={context.updates} />
-    ))
-    .with({ template: MailTemplate.ADDED_TO_EVENT }, ({ context }) => (
-      <AddedToEventEmail eventTitle={context.eventTitle} eventUrl={context.eventUrl} invitedBy={context.invitedBy} />
-    ))
+    .with({ template: MailTemplate.WELCOME_USER }, ({ context }) => <WelcomeUserEmail {...context} />)
+    .with({ template: MailTemplate.RESET_PASSWORD }, ({ context }) => <ResetPasswordEmail {...context} />)
+    .with({ template: MailTemplate.SECRET_SANTA_DRAW }, ({ context }) => <SecretSantaDrawEmail {...context} />)
+    .with({ template: MailTemplate.SECRET_SANTA_CANCEL }, ({ context }) => <SecretSantaCancelEmail {...context} />)
+    .with({ template: MailTemplate.NEW_ITEMS_REMINDER }, ({ context }) => <NewItemsReminderEmail {...context} />)
+    .with({ template: MailTemplate.ADDED_TO_EVENT }, ({ context }) => <AddedToEventEmail {...context} />)
     .with({ template: MailTemplate.ADDED_TO_EVENT_NEW_USER }, ({ context }) => (
-      <AddedToEventNewUserEmail
-        eventTitle={context.eventTitle}
-        invitedBy={context.invitedBy}
-        registerUrl={context.registerUrl}
-      />
+      <AddedToEventNewUserEmail {...context} />
     ))
     .with({ template: MailTemplate.ADDED_TO_WISHLIST_AS_CO_OWNER }, ({ context }) => (
-      <AddedToWishlistAsCoOwnerEmail
-        invitedBy={context.invitedBy}
-        wishlistTitle={context.wishlistTitle}
-        wishlistUrl={context.wishlistUrl}
-      />
+      <AddedToWishlistAsCoOwnerEmail {...context} />
     ))
-    .with({ template: MailTemplate.CONFIRM_EMAIL_CHANGE }, ({ context }) => (
-      <ConfirmEmailChangeEmail newEmail={context.newEmail} url={context.url} />
-    ))
+    .with({ template: MailTemplate.CONFIRM_EMAIL_CHANGE }, ({ context }) => <ConfirmEmailChangeEmail {...context} />)
     .with({ template: MailTemplate.EMAIL_CHANGE_NOTIFICATION }, ({ context }) => (
-      <EmailChangeNotificationEmail newEmail={context.newEmail} refuseUrl={context.refuseUrl} />
+      <EmailChangeNotificationEmail {...context} />
     ))
     .with({ template: MailTemplate.EMAIL_CHANGED_CONFIRMATION }, ({ context }) => (
-      <EmailChangedConfirmationEmail newEmail={context.newEmail} />
+      <EmailChangedConfirmationEmail {...context} />
     ))
-    .with({ template: MailTemplate.EMAIL_CHANGED_SUCCESS }, ({ context }) => (
-      <EmailChangedSuccessEmail email={context.email} />
-    ))
-    .with({ template: MailTemplate.BIRTHDAY_REMINDER }, ({ context }) => (
-      <BirthdayReminderEmail
-        createEventUrl={context.createEventUrl}
-        createWishlistUrl={context.createWishlistUrl}
-        firstName={context.firstName}
-      />
-    ))
-    .with({ template: MailTemplate.WISHLIST_REMINDER }, ({ context }) => (
-      <WishlistReminderEmail
-        daysLeft={context.daysLeft}
-        eventTitle={context.eventTitle}
-        hasAccount={context.hasAccount}
-        remindedBy={context.remindedBy}
-        url={context.url}
-      />
-    ))
+    .with({ template: MailTemplate.EMAIL_CHANGED_SUCCESS }, ({ context }) => <EmailChangedSuccessEmail {...context} />)
+    .with({ template: MailTemplate.BIRTHDAY_REMINDER }, ({ context }) => <BirthdayReminderEmail {...context} />)
+    .with({ template: MailTemplate.WISHLIST_REMINDER }, ({ context }) => <WishlistReminderEmail {...context} />)
     .with({ template: MailTemplate.NEWS }, ({ context }) => <NewsEmail {...context} />)
     .exhaustive();

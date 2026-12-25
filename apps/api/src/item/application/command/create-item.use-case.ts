@@ -1,4 +1,4 @@
-import type { WishlistItemRepository } from '../../domain/wishlist-item.repository';
+import type { WishlistItemRepository } from '../../domain/repository/wishlist-item.repository';
 
 import { type ICurrentUser, type WishlistId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
@@ -6,8 +6,8 @@ import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 import { TidyURL } from 'tidy-url';
 
-import { type WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
-import { WishlistItem } from '../../domain/wishlist-item.model';
+import { type WishlistRepository } from '../../../wishlist/domain/repository/wishlist.repository';
+import { WishlistItem } from '../../domain/model/wishlist-item.model';
 
 export type CreateItemInput = {
   currentUser: ICurrentUser;

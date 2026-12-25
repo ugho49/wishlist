@@ -1,9 +1,10 @@
+import type { TransactionManager } from '../../../core/database/transaction-manager';
 import type { RateLimiter } from '../../../core/rate-limit/rate-limiter';
 import type { UserRepository } from '../../../user/domain/repository/user.repository';
-import type { WishlistRepository } from '../../domain/wishlist.repository';
+import type { WishlistRepository } from '../../domain/repository/wishlist.repository';
 
 import { EventPublisher } from '@znight/events';
-import { BadRequestException, ForbiddenException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builder';
@@ -12,13 +13,14 @@ import { BusinessRuleException } from '../../../core/common/business-rule.except
 import { RateLimitConfig } from '../../../core/rate-limit/rate-limit.config';
 import { User } from '../../../user/domain/model/user.model';
 import { UserAddedAsCoOwnerToWishlistEvent } from '../../domain/event/user-added-as-co-owner-to-wishlist.event';
-import { Wishlist } from '../../domain/wishlist.model';
+import { Wishlist } from '../../domain/model/wishlist.model';
 import { WishlistMode } from '../../domain/wishlist-mode.enum';
 import { AddCoOwnerUseCase } from './add-co-owner.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
 describe('AddCoOwnerUseCase', () => {
   const wishlistRepository = createMock<WishlistRepository>();
+  const transactionManager = createMock<TransactionManager>();
   const userRepository = createMock<UserRepository>();
   const eventBus = createMock<EventPublisher>();
   const rateLimiter = createMock<RateLimiter>();
@@ -30,15 +32,23 @@ describe('AddCoOwnerUseCase', () => {
 
   beforeEach(() => {
     mock.clearAllMocks();
+    transactionManager.runInTransaction.mockImplementation(async fn => fn({} as never));
 
     owner = new UserBuilder().withEmail('owner@test.fr').build();
     coOwner = new UserBuilder().withEmail('coowner@test.fr').build();
     wishlist = new WishlistBuilder().withOwner(owner).withMode(WishlistMode.SHARED).build();
 
-    wishlistRepository.findByIdOrFail.mockResolvedValue(wishlist);
+    wishlistRepository.lockByIdOrFail.mockResolvedValue(wishlist);
     userRepository.findByIdOrFail.mockResolvedValue(coOwner);
 
-    useCase = new AddCoOwnerUseCase(wishlistRepository, userRepository, eventBus, rateLimiter, new RateLimitConfig());
+    useCase = new AddCoOwnerUseCase(
+      wishlistRepository,
+      userRepository,
+      transactionManager,
+      eventBus,
+      rateLimiter,
+      new RateLimitConfig(),
+    );
   });
 
   it('should count against the invitations of the day, and stop over the limit', async () => {
@@ -67,7 +77,7 @@ describe('AddCoOwnerUseCase', () => {
   });
 
   it('should reject when the wishlist is private', async () => {
-    wishlistRepository.findByIdOrFail.mockResolvedValueOnce(
+    wishlistRepository.lockByIdOrFail.mockResolvedValueOnce(
       new WishlistBuilder().withOwner(owner).withMode(WishlistMode.SURPRISE).build(),
     );
 
@@ -77,7 +87,7 @@ describe('AddCoOwnerUseCase', () => {
         wishlistId: wishlist.id,
         coOwnerId: coOwner.id,
       }),
-    ).rejects.toThrow(BadRequestException);
+    ).rejects.toMatchObject({ code: 'INVALID_WISHLIST_MANAGEMENT' });
     expect(wishlistRepository.save).not.toHaveBeenCalled();
   });
 
@@ -88,7 +98,7 @@ describe('AddCoOwnerUseCase', () => {
         wishlistId: wishlist.id,
         coOwnerId: owner.id,
       }),
-    ).rejects.toThrow(BadRequestException);
+    ).rejects.toMatchObject({ code: 'INVALID_WISHLIST_MANAGEMENT' });
     expect(wishlistRepository.save).not.toHaveBeenCalled();
   });
 

@@ -340,6 +340,43 @@ describe('WishlistMutationResolver (GraphQL)', () => {
         await expectTable(Fixtures.EVENT_WISHLIST_TABLE).hasNumberOfRows(2);
       });
 
+      it('should keep every change made to the wishlist at once', async () => {
+        const eventIds: string[] = [];
+        for (const title of ['First Event', 'Second Event', 'Third Event', 'Fourth Event']) {
+          const { eventId } = await fixtures.insertEventWithMaintainer({ title, maintainerId: currentUserId });
+          eventIds.push(eventId);
+        }
+        const [firstEventId = '', ...otherEventIds] = eventIds;
+        const wishlistId = await fixtures.insertWishlist({
+          eventIds: [firstEventId],
+          userId: currentUserId,
+          title: 'My Wishlist',
+        });
+        const rename = /* GraphQL */ `
+          mutation UpdateWishlist($id: WishlistId!, $input: UpdateWishlistInput!) {
+            updateWishlist(id: $id, input: $input) {
+              __typename
+            }
+          }
+        `;
+
+        await Promise.all([
+          ...otherEventIds.map(eventId =>
+            request
+              .post(GRAPHQL_PATH)
+              .send({ query: mutation, variables: { id: wishlistId, eventId } })
+              .expect(200),
+          ),
+          request
+            .post(GRAPHQL_PATH)
+            .send({ query: rename, variables: { id: wishlistId, input: { title: 'Renamed' } } })
+            .expect(200),
+        ]);
+
+        await expectTable(Fixtures.EVENT_WISHLIST_TABLE).hasNumberOfRows(4);
+        await expectTable(Fixtures.WISHLIST_TABLE).hasNumberOfRows(1).row(0).toMatchObject({ title: 'Renamed' });
+      });
+
       it('should return NotFoundRejection when wishlist does not exist', async () => {
         const { eventId } = await fixtures.insertEventWithMaintainer({
           title: 'Event',
@@ -456,6 +493,24 @@ describe('WishlistMutationResolver (GraphQL)', () => {
         });
       });
 
+      it('should unlink a private wishlist from its only event, and leave it to its owner', async () => {
+        const { eventId } = await fixtures.insertEventWithMaintainer({ title: 'Event', maintainerId: currentUserId });
+        const wishlistId = await fixtures.insertWishlist({
+          eventIds: [eventId],
+          userId: currentUserId,
+          title: 'My Wishlist',
+        });
+
+        const res = await request
+          .post(GRAPHQL_PATH)
+          .send({ query: mutation, variables: { id: wishlistId, eventId } })
+          .expect(200);
+
+        expect(res.body.data.unlinkWishlistFromEvent).toEqual({ __typename: 'VoidOutput', success: true });
+        await expectTable(Fixtures.WISHLIST_TABLE).hasNumberOfRows(1).row(0).toMatchObject({ id: wishlistId });
+        await expectTable(Fixtures.EVENT_WISHLIST_TABLE).hasNumberOfRows(0).check();
+      });
+
       it('should return NotFoundRejection when wishlist does not exist', async () => {
         const res = await request
           .post(GRAPHQL_PATH)
@@ -514,6 +569,9 @@ describe('WishlistMutationResolver (GraphQL)', () => {
           ... on UnauthorizedRejection {
             message
           }
+          ... on BusinessRuleRejection {
+            code
+          }
         }
       }
     `;
@@ -566,6 +624,34 @@ describe('WishlistMutationResolver (GraphQL)', () => {
         await expectTable(Fixtures.WISHLIST_TABLE).hasNumberOfRows(1).row(0).toMatchObject({
           id: wishlistId,
           co_owner_id: coOwnerId,
+        });
+      });
+
+      it('should tell why a list in surprise mode has no co-owner', async () => {
+        const coOwnerId = await fixtures.insertUser({
+          email: 'coowner@test.com',
+          firstname: 'Co',
+          lastname: 'Owner',
+        });
+        const { eventId } = await fixtures.insertEventWithMaintainer({
+          title: 'Test Event',
+          maintainerId: currentUserId,
+        });
+        const wishlistId = await fixtures.insertWishlist({
+          eventIds: [eventId],
+          userId: currentUserId,
+          title: 'Surprise Wishlist',
+          mode: WishlistMode.SURPRISE,
+        });
+
+        const res = await request
+          .post(GRAPHQL_PATH)
+          .send({ query: mutation, variables: { id: wishlistId, input: { userId: coOwnerId } } })
+          .expect(200);
+
+        expect(res.body.data.addWishlistCoOwner).toEqual({
+          __typename: 'BusinessRuleRejection',
+          code: 'INVALID_WISHLIST_MANAGEMENT',
         });
       });
 

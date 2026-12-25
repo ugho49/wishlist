@@ -4,10 +4,10 @@ import { Args, Mutation, Query, Resolver } from '@znight/graphql';
 
 import { IsAdmin } from '../../../auth/infrastructure/decorators/admin.decorator';
 import { CurrentUser } from '../../../auth/infrastructure/decorators/user.decorator';
+import { UserIdSchema } from '../../../core/graphql/id.schema';
 import { type AdminMergeUsersResult, type AdminUserMergePreviewResult } from '../../../gql/generated-types';
 import { MergeUsersUseCase } from '../../application/command/merge-users.use-case';
 import { GetUserMergePreviewUseCase } from '../../application/query/get-user-merge-preview.use-case';
-import { UserIdSchema } from '../user.schema';
 import { AdminMergeUsersInputSchema, type AdminMergeUsersParsedInput } from '../user-admin.schema';
 import { userMergeMapper } from '../user-merge.mapper';
 

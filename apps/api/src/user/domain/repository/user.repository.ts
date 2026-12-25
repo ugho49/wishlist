@@ -4,9 +4,9 @@ import type { User } from '../model/user.model';
 
 export interface UserRepository {
   newId(): UserId;
-  findById(id: UserId): Promise<User | undefined>;
+  findById(id: UserId, tx?: DrizzleTransaction): Promise<User | undefined>;
   findByIds(userIds: UserId[]): Promise<User[]>;
-  findByIdOrFail(id: UserId): Promise<User>;
+  findByIdOrFail(id: UserId, tx?: DrizzleTransaction): Promise<User>;
   /** Makes the other transactions that lock this user wait for the end of this one. */
   lockById(id: UserId, tx: DrizzleTransaction): Promise<void>;
   findByEmail(email: string, tx?: DrizzleTransaction): Promise<User | undefined>;

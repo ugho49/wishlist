@@ -1,6 +1,6 @@
 import type { RateLimiter } from '../../../core/rate-limit/rate-limiter';
 import type { UserRepository } from '../../../user/domain/repository/user.repository';
-import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
+import type { WishlistRepository } from '../../../wishlist/domain/repository/wishlist.repository';
 import type { EventRepository } from '../../domain/repository/event.repository';
 import type { EventAttendeeRepository } from '../../domain/repository/event-attendee.repository';
 
@@ -16,6 +16,7 @@ import { RateLimitConfig } from '../../../core/rate-limit/rate-limit.config';
 import { AttendeeRemindedEvent } from '../../domain/event/attendee-reminded.event';
 import { EventAttendee } from '../../domain/model/event-attendee.model';
 import { invitationRateLimitRule } from '../invitation-rate-limit';
+import { assertRegularEvent } from '../regular-event';
 
 export type RemindAttendeesInput = {
   currentUser: ICurrentUser;
@@ -50,52 +51,61 @@ export class RemindAttendeesUseCase {
     const { currentUser, eventId } = input;
     this.logger.info('Remind attendees request received', { eventId, currentUser });
 
-    const event = await this.eventRepository.findByIdOrFail(eventId);
+    // Two organizers clicking at once send one reminder
+    const reminded = await this.transactionManager.runInTransaction(async tx => {
+      const event = await this.eventRepository.lockByIdOrFail(eventId, tx);
 
-    if (!event.canEdit(currentUser)) {
-      throw new ForbiddenException('Only creators and admins of the event can remind attendees');
-    }
+      if (!event.canEdit(currentUser)) {
+        throw new ForbiddenException('Only creators and admins of the event can remind attendees');
+      }
 
-    if (event.isFinished()) {
-      throw new BusinessRuleException('EVENT_FINISHED', 'Event is already finished');
-    }
+      assertRegularEvent(event);
 
-    const selectedAttendees = [...new Set(input.attendeeIds)].map(attendeeId => {
-      const attendee = event.attendees.find(a => a.id === attendeeId);
-      if (!attendee) throw new NotFoundException('Attendee not found');
-      return attendee;
-    });
+      if (event.isFinished()) {
+        throw new BusinessRuleException('EVENT_FINISHED', 'Event is already finished');
+      }
 
-    const filledWishlists = await this.wishlistRepository.findFilledByEventIds([event.id]);
-    const attendeeIdsWithoutWishlist = new Set(event.attendeesWithoutWishlist(filledWishlists).map(a => a.id));
-    const now = new Date();
+      const selectedAttendees = [...new Set(input.attendeeIds)].map(attendeeId => {
+        const attendee = event.attendees.find(a => a.id === attendeeId);
+        if (!attendee) throw new NotFoundException('Attendee not found');
+        return attendee;
+      });
 
-    const attendeesToRemind = selectedAttendees.filter(
-      attendee =>
-        attendeeIdsWithoutWishlist.has(attendee.id) &&
-        attendee.user?.id !== currentUser.id &&
-        attendee.canBeRemindedAt(now),
-    );
+      const filledWishlists = await this.wishlistRepository.findFilledByEventIds([event.id], tx);
+      const attendeeIdsWithoutWishlist = new Set(event.attendeesWithoutWishlist(filledWishlists).map(a => a.id));
+      const now = new Date();
 
-    if (attendeesToRemind.length === 0) {
-      this.logger.info('No attendee to remind', { eventId });
-      return { remindedAttendees: [] };
-    }
+      const remindedAttendees = selectedAttendees
+        .filter(
+          attendee =>
+            attendeeIdsWithoutWishlist.has(attendee.id) &&
+            attendee.user?.id !== currentUser.id &&
+            attendee.canBeRemindedAt(now),
+        )
+        .map(attendee => attendee.remind(now));
 
-    // Every reminder is an email to any address: it counts against the same daily quota as the invitations.
-    await this.rateLimiter.consume(
-      [invitationRateLimitRule(currentUser.id, this.rateLimitConfig)],
-      attendeesToRemind.length,
-    );
+      if (remindedAttendees.length === 0) return { event, remindedAttendees };
 
-    const remindedAttendees = attendeesToRemind.map(attendee => attendee.remind(now));
+      // Every reminder is an email to any address: it counts against the same daily quota as the invitations.
+      await this.rateLimiter.consume(
+        [invitationRateLimitRule(currentUser.id, this.rateLimitConfig)],
+        remindedAttendees.length,
+      );
 
-    this.logger.info('Saving reminded attendees...', { eventId, attendeeIds: remindedAttendees.map(a => a.id) });
-    await this.transactionManager.runInTransaction(async tx => {
+      this.logger.info('Saving reminded attendees...', { eventId, attendeeIds: remindedAttendees.map(a => a.id) });
       for (const attendee of remindedAttendees) {
         await this.attendeeRepository.save(attendee, tx);
       }
+
+      return { event, remindedAttendees };
     });
+
+    const { event, remindedAttendees } = reminded;
+
+    if (remindedAttendees.length === 0) {
+      this.logger.info('No attendee to remind', { eventId });
+      return { remindedAttendees };
+    }
 
     const remindedBy = await this.userRepository.findByIdOrFail(currentUser.id);
 

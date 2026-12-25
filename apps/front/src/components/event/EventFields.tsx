@@ -9,8 +9,14 @@ import { EmojiSelector } from '../common/EmojiSelector';
 import { TextareaMarkdown } from '../common/TextareaMarkdown';
 import { TextField } from '../ui/field';
 
+type EventFieldsProps = {
+  disabled?: boolean;
+  /** The description of a Secret Santa made without an event is one of its own settings. */
+  hasDescription?: boolean;
+};
+
 /** The fields of `eventFormSchema`, for a form given by a `FormProvider`. */
-export const EventFields = ({ disabled = false }: { disabled?: boolean }) => {
+export const EventFields = ({ disabled = false, hasDescription = true }: EventFieldsProps) => {
   const {
     register,
     control,
@@ -55,25 +61,27 @@ export const EventFields = ({ disabled = false }: { disabled?: boolean }) => {
         )}
       />
 
-      <Controller
-        control={control}
-        name="description"
-        render={({ field }) => (
-          <TextareaMarkdown
-            label="Description"
-            autoComplete="off"
-            disabled={disabled}
-            maxLength={INPUT_LIMITS.description}
-            placeholder="Une petite description (supporte le markdown) ..."
-            error={!!errors.description}
-            helperText={errors.description?.message}
-            value={field.value}
-            onChange={field.onChange}
-            onBlur={field.onBlur}
-            ref={field.ref}
-          />
-        )}
-      />
+      {hasDescription && (
+        <Controller
+          control={control}
+          name="description"
+          render={({ field }) => (
+            <TextareaMarkdown
+              label="Description"
+              autoComplete="off"
+              disabled={disabled}
+              maxLength={INPUT_LIMITS.description}
+              placeholder="Une petite description (supporte le markdown) ..."
+              error={!!errors.description}
+              helperText={errors.description?.message}
+              value={field.value}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              ref={field.ref}
+            />
+          )}
+        />
+      )}
     </>
   );
 };

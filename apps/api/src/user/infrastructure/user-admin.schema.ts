@@ -1,7 +1,9 @@
-import { type EventId, INPUT_LIMITS, type UserAccountId, type UserId, type WishlistId } from '@wishlist/common';
+import { INPUT_LIMITS } from '@wishlist/common';
 import { match } from 'ts-pattern';
 import z from 'zod';
 
+import { PaginationFiltersSchema, SearchCriteriaSchema } from '../../core/graphql/common-type.schema';
+import { EventIdSchema, UserAccountIdSchema, UserIdSchema, WishlistIdSchema } from '../../core/graphql/id.schema';
 import {
   type AdminGetAllUsersPaginationFilters,
   type AdminUpdateUserProfileInput,
@@ -10,11 +12,11 @@ import {
 import { UserMergeSide } from '../domain/user-merge-side.enum';
 import { PasswordSchema } from './user.schema';
 
-export const AdminGetAllUsersPaginationFiltersSchema = z.object({
-  page: z.number().int().min(1).optional(),
-  limit: z.number().int().min(1).optional(),
-  criteria: z.string().optional(),
+export const AdminGetAllUsersPaginationFiltersSchema = PaginationFiltersSchema.extend({
+  criteria: SearchCriteriaSchema.optional(),
 }) satisfies z.ZodType<AdminGetAllUsersPaginationFilters>;
+
+export type AdminUserFilters = z.output<typeof AdminGetAllUsersPaginationFiltersSchema>;
 
 export const AdminUpdateUserProfileInputSchema = z.object({
   email: z.email().max(INPUT_LIMITS.email).toLowerCase().optional(),
@@ -38,8 +40,8 @@ const MAX_MERGE_SELECTION = 500;
 
 export const AdminMergeUsersInputSchema = z
   .object({
-    sourceUserId: z.uuid().transform(val => val as UserId),
-    targetUserId: z.uuid().transform(val => val as UserId),
+    sourceUserId: UserIdSchema,
+    targetUserId: UserIdSchema,
     profile: z.object({
       email: MergeSideSchema,
       firstName: MergeSideSchema,
@@ -47,9 +49,9 @@ export const AdminMergeUsersInputSchema = z
       birthday: MergeSideSchema,
       picture: MergeSideSchema,
     }),
-    accountIds: z.array(z.uuid().transform(val => val as UserAccountId)).max(MAX_MERGE_SELECTION),
-    eventIds: z.array(z.uuid().transform(val => val as EventId)).max(MAX_MERGE_SELECTION),
-    wishlistIds: z.array(z.uuid().transform(val => val as WishlistId)).max(MAX_MERGE_SELECTION),
+    accountIds: z.array(UserAccountIdSchema).max(MAX_MERGE_SELECTION),
+    eventIds: z.array(EventIdSchema).max(MAX_MERGE_SELECTION),
+    wishlistIds: z.array(WishlistIdSchema).max(MAX_MERGE_SELECTION),
     transferReservations: z.boolean(),
   })
   .refine(input => input.sourceUserId !== input.targetUserId, {

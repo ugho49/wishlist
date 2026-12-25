@@ -1,5 +1,5 @@
-import { AuthConfig } from '../src/auth/infrastructure/auth.config';
-import { LinkSigner } from '../src/auth/infrastructure/link-signer';
+import { AuthConfig } from '../src/auth/application/auth.config';
+import { LinkSigner } from '../src/auth/application/link-signer';
 import { MailFooters } from '../src/notification/application/mail-footers';
 import { createFrontendRoutes } from './frontend-routes';
 

@@ -1,6 +1,6 @@
 import type { ItemId, UserId } from '@wishlist/common';
-import type { WishlistItem } from '../../item/domain/wishlist-item.model';
-import type { Wishlist } from '../domain/wishlist.model';
+import type { WishlistItem } from '../../item/domain/model/wishlist-item.model';
+import type { Wishlist } from '../domain/model/wishlist.model';
 
 /** What the public link shows of an item: never who reserved it. */
 export type PublicWishlistItemView = {

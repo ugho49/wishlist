@@ -7,7 +7,7 @@ import { Save } from 'lucide-react';
 import { useMemo } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 
-import { useAdminEventGetEventQuery, useAdminUpdateEventMutation } from '../../../gql';
+import { EventKind, useAdminEventGetEventQuery, useAdminUpdateEventMutation } from '../../../gql';
 import { useSettle } from '../../../hooks';
 import { AdminSection } from '../../admin/AdminSection';
 import { Button } from '../../ui/button';
@@ -46,7 +46,7 @@ export const AdminEventInformations = ({ event }: AdminEventInformationsProps) =
     <AdminSection>
       <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-5 md:gap-6">
         <FormProvider {...form}>
-          <EventFields disabled={loading} />
+          <EventFields disabled={loading} hasDescription={event.kind === EventKind.Event} />
         </FormProvider>
 
         <Button type="submit" loading={loading} className="md:self-start">

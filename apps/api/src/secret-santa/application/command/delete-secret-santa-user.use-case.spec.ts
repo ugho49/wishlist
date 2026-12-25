@@ -1,9 +1,10 @@
+import type { BucketService } from '../../../core/bucket/bucket.service';
 import type { TransactionManager } from '../../../core/database/transaction-manager';
 import type { EventRepository } from '../../../event/domain/repository/event.repository';
 import type { EventAttendeeRepository } from '../../../event/domain/repository/event-attendee.repository';
-import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
+import type { WishlistItemRepository } from '../../../item/domain/repository/wishlist-item.repository';
+import type { WishlistRepository } from '../../../wishlist/domain/repository/wishlist.repository';
 import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
-import type { SecretSantaUserRepository } from '../../domain/repository/secret-santa-user.repository';
 
 import { ForbiddenException, NotFoundException } from '@znight/http';
 
@@ -12,7 +13,9 @@ import { SecretSantaBuilder } from '../../../../test-utils/builders/secret-santa
 import { SecretSantaUserBuilder } from '../../../../test-utils/builders/secret-santa-user.builder';
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builder';
+import { WishlistItemBuilder } from '../../../../test-utils/builders/wishlist-item.builder';
 import { createMock } from '../../../../test-utils/mocks';
+import { EventDeparture } from '../../../event/application/event-departure';
 import { Event } from '../../../event/domain/model/event.model';
 import { User } from '../../../user/domain/model/user.model';
 import { SecretSanta } from '../../domain/model/secret-santa.model';
@@ -22,10 +25,11 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
 describe('DeleteSecretSantaUserUseCase', () => {
   const secretSantaRepository = createMock<SecretSantaRepository>();
-  const secretSantaUserRepository = createMock<SecretSantaUserRepository>();
   const eventRepository = createMock<EventRepository>();
   const attendeeRepository = createMock<EventAttendeeRepository>();
   const wishlistRepository = createMock<WishlistRepository>();
+  const itemRepository = createMock<WishlistItemRepository>();
+  const bucketService = createMock<BucketService>();
   const transactionManager = createMock<TransactionManager>();
 
   let useCase: DeleteSecretSantaUserUseCase;
@@ -34,6 +38,8 @@ describe('DeleteSecretSantaUserUseCase', () => {
   let event: Event;
   let santa: SecretSanta;
   let santaUser: SecretSantaUser;
+
+  const savedUserIds = () => secretSantaRepository.save.mock.calls[0]![0].users.map(user => user.id);
 
   beforeEach(() => {
     mock.clearAllMocks();
@@ -46,19 +52,24 @@ describe('DeleteSecretSantaUserUseCase', () => {
     santa = new SecretSantaBuilder().withEventId(event.id).withUsers(users).build();
 
     secretSantaRepository.lockByIdOrFail.mockResolvedValue(santa);
-    eventRepository.findByIdOrFail.mockResolvedValue(event);
+    eventRepository.lockByIdOrFail.mockResolvedValue(event);
 
     wishlistRepository.findByEvent.mockResolvedValue([]);
-    wishlistRepository.findFilledByEventIds.mockResolvedValue([]);
+    itemRepository.findByWishlistIds.mockResolvedValue([]);
 
     transactionManager.runInTransaction.mockImplementation(async fn => fn({} as never));
 
     useCase = new DeleteSecretSantaUserUseCase(
       secretSantaRepository,
-      secretSantaUserRepository,
       eventRepository,
-      attendeeRepository,
-      wishlistRepository,
+      new EventDeparture(
+        eventRepository,
+        attendeeRepository,
+        secretSantaRepository,
+        wishlistRepository,
+        itemRepository,
+        bucketService,
+      ),
       transactionManager,
     );
   });
@@ -71,7 +82,7 @@ describe('DeleteSecretSantaUserUseCase', () => {
         secretSantaUserId: santaUser.id,
       }),
     ).rejects.toThrow(ForbiddenException);
-    expect(secretSantaUserRepository.delete).not.toHaveBeenCalled();
+    expect(secretSantaRepository.save).not.toHaveBeenCalled();
   });
 
   it('should reject when the secret santa is already started', async () => {
@@ -90,7 +101,7 @@ describe('DeleteSecretSantaUserUseCase', () => {
         secretSantaUserId: santaUser.id,
       }),
     ).rejects.toMatchObject({ code: 'SECRET_SANTA_ALREADY_STARTED' });
-    expect(secretSantaUserRepository.delete).not.toHaveBeenCalled();
+    expect(secretSantaRepository.save).not.toHaveBeenCalled();
   });
 
   it('should not find a participant of another secret santa', async () => {
@@ -103,7 +114,7 @@ describe('DeleteSecretSantaUserUseCase', () => {
         secretSantaUserId: foreignParticipant.id,
       }),
     ).rejects.toThrow(NotFoundException);
-    expect(secretSantaUserRepository.delete).not.toHaveBeenCalled();
+    expect(secretSantaRepository.save).not.toHaveBeenCalled();
     expect(attendeeRepository.delete).not.toHaveBeenCalled();
   });
 
@@ -114,10 +125,7 @@ describe('DeleteSecretSantaUserUseCase', () => {
       secretSantaUserId: santaUser.id,
     });
 
-    expect(secretSantaUserRepository.delete).toHaveBeenCalledWith(
-      { id: santaUser.id, secretSantaId: santa.id },
-      expect.anything(),
-    );
+    expect(savedUserIds()).toEqual(santa.users.filter(user => user !== santaUser).map(user => user.id));
     expect(attendeeRepository.delete).not.toHaveBeenCalled();
   });
 
@@ -130,7 +138,7 @@ describe('DeleteSecretSantaUserUseCase', () => {
         .withUsers(event.attendees.map(a => new SecretSantaUserBuilder().withAttendeeId(a.id).build()))
         .build();
       secretSantaRepository.lockByIdOrFail.mockResolvedValue(santa);
-      eventRepository.findByIdOrFail.mockResolvedValue(event);
+      eventRepository.lockByIdOrFail.mockResolvedValue(event);
     });
 
     it('should also remove the attendee', async () => {
@@ -144,10 +152,7 @@ describe('DeleteSecretSantaUserUseCase', () => {
         secretSantaUserId: removed.id,
       });
 
-      expect(secretSantaUserRepository.delete).toHaveBeenCalledWith(
-        { id: removed.id, secretSantaId: santa.id },
-        expect.anything(),
-      );
+      expect(savedUserIds()).not.toContain(removed.id);
       expect(attendeeRepository.delete).toHaveBeenCalledWith(removed.attendeeId, expect.anything());
     });
 
@@ -166,12 +171,13 @@ describe('DeleteSecretSantaUserUseCase', () => {
 
       const saved = secretSantaRepository.save.mock.calls[0]![0];
       expect(saved.shareToken).toMatch(/^[0-9a-z]{20}$/);
+      expect(saved.hasUser(removed.attendeeId)).toBe(false);
 
       // A closed link stays closed
       secretSantaRepository.lockByIdOrFail.mockResolvedValue(santa.closeJoinLink());
       await remove();
 
-      expect(secretSantaRepository.save).toHaveBeenCalledTimes(1);
+      expect(secretSantaRepository.save.mock.calls[1]![0].shareToken).toBeUndefined();
     });
 
     it('should take only the list of the removed participant out of it', async () => {
@@ -181,7 +187,11 @@ describe('DeleteSecretSantaUserUseCase', () => {
       const removedList = new WishlistBuilder().withOwner(participant).withEventIds([event.id]).build();
       const otherList = new WishlistBuilder().withOwner(creator).withEventIds([event.id]).build();
       wishlistRepository.findByEvent.mockResolvedValueOnce([removedList, otherList]);
-      wishlistRepository.findFilledByEventIds.mockResolvedValueOnce([removedList, otherList]);
+      wishlistRepository.lockByIds.mockResolvedValueOnce([removedList]);
+      itemRepository.findByWishlistIds.mockResolvedValueOnce([
+        new WishlistItemBuilder().withWishlistId(removedList.id).build(),
+        new WishlistItemBuilder().withWishlistId(otherList.id).build(),
+      ]);
 
       await useCase.execute({
         currentUser: toCurrentUser(creator),
@@ -189,7 +199,7 @@ describe('DeleteSecretSantaUserUseCase', () => {
         secretSantaUserId: removed.id,
       });
 
-      expect(wishlistRepository.save).toHaveBeenCalledTimes(1);
+      expect(wishlistRepository.lockByIds).toHaveBeenCalledWith([removedList.id], expect.anything());
       expect(wishlistRepository.save.mock.calls[0]![0]).toMatchObject({ id: removedList.id, eventIds: [] });
       expect(wishlistRepository.delete).not.toHaveBeenCalled();
     });
@@ -203,12 +213,9 @@ describe('DeleteSecretSantaUserUseCase', () => {
         secretSantaUserId: removed.id,
       });
 
-      expect(secretSantaUserRepository.delete).toHaveBeenCalledWith(
-        { id: removed.id, secretSantaId: santa.id },
-        expect.anything(),
-      );
+      expect(savedUserIds()).not.toContain(removed.id);
+      expect(secretSantaRepository.save.mock.calls[0]![0].shareToken).toBe(santa.shareToken);
       expect(attendeeRepository.delete).not.toHaveBeenCalled();
-      expect(secretSantaRepository.save).not.toHaveBeenCalled();
     });
   });
 });

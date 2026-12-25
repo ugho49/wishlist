@@ -1,8 +1,9 @@
 import type { EventId, ICurrentUser, UserId, WishlistId } from '@wishlist/common';
-import type { Wishlist } from '../../../wishlist/domain/wishlist.model';
+import type { Wishlist } from '../../../wishlist/domain/model/wishlist.model';
 import type { EventAttendee } from './event-attendee.model';
 
 import { isPastDay } from '../../../core/common/calendar-day';
+import { WishlistMode } from '../../../wishlist/domain/wishlist-mode.enum';
 import { AttendeeRole } from '../attendee-role.enum';
 import { EventKind } from '../event-kind.enum';
 
@@ -81,14 +82,6 @@ export class Event {
     });
   }
 
-  addAttendees(attendees: EventAttendee[]): Event {
-    return new Event({
-      ...this,
-      attendees: [...this.attendees, ...attendees],
-      updatedAt: new Date(),
-    });
-  }
-
   /** A Secret Santa organized on its own: its event is only a container, never shown as an event. */
   isStandaloneSecretSanta(): boolean {
     return this.kind === EventKind.SECRET_SANTA;
@@ -111,6 +104,11 @@ export class Event {
       currentUser,
       acceptedRoles: [AttendeeRole.CREATOR, AttendeeRole.ADMIN, AttendeeRole.PARTICIPANT],
     });
+  }
+
+  /** In a standalone Secret Santa, everyone has a list for oneself: seeing who offers what would spoil the draw. */
+  accepts(wishlist: Wishlist): boolean {
+    return !this.isStandaloneSecretSanta() || wishlist.mode === WishlistMode.SURPRISE;
   }
 
   canAddWishlist(currentUserId: UserId): boolean {

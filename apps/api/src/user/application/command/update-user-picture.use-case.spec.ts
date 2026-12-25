@@ -22,6 +22,7 @@ describe('UpdateUserPictureUseCase', () => {
 
     user = new UserBuilder().withEmail('jean@test.fr').build();
     userRepository.findByIdOrFail.mockResolvedValue(user);
+    bucketService.newUserPictureDestination.mockReturnValue('pictures/new');
     bucketService.upload.mockResolvedValue('https://cdn/picture.png');
 
     useCase = new UpdateUserPictureUseCase(userRepository, bucketService);
@@ -31,12 +32,12 @@ describe('UpdateUserPictureUseCase', () => {
     const result = await useCase.execute({ currentUser: toCurrentUser(user), userId: user.id, file });
 
     expect(result.pictureUrl).toBe('https://cdn/picture.png');
-    expect(bucketService.upload).toHaveBeenCalledTimes(1);
+    expect(bucketService.upload.mock.calls).toMatchObject([[{ destination: 'pictures/new' }]]);
     expect(userRepository.save.mock.calls[0]?.[0]?.pictureUrl).toBe('https://cdn/picture.png');
   });
 
   it('should still upload when removing the existing picture fails', async () => {
-    bucketService.removeIfExist.mockRejectedValueOnce(new Error('bucket down'));
+    bucketService.removeUserPictures.mockRejectedValueOnce(new Error('bucket down'));
 
     const result = await useCase.execute({ currentUser: toCurrentUser(user), userId: user.id, file });
 
@@ -65,7 +66,7 @@ describe('UpdateUserPictureUseCase', () => {
       await expect(useCase.execute({ currentUser: toCurrentUser(admin), userId: target.id, file })).rejects.toThrow(
         ForbiddenException,
       );
-      expect(bucketService.removeIfExist).not.toHaveBeenCalled();
+      expect(bucketService.removeUserPictures).not.toHaveBeenCalled();
       expect(userRepository.save).not.toHaveBeenCalled();
     });
   });

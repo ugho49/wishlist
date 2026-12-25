@@ -28,13 +28,13 @@ import { alias } from 'drizzle-orm/pg-core';
 import { DateTime } from 'luxon';
 
 import { type DrizzleTransaction } from '../../core/database/transaction-manager';
-import { WishlistItem } from '../../item/domain/wishlist-item.model';
+import { WishlistItem } from '../../item/domain/model/wishlist-item.model';
 import {
   type NewItemNotificationRow,
   type ReservedItem,
   type ReservedItemPeriod,
   type WishlistItemRepository,
-} from '../../item/domain/wishlist-item.repository';
+} from '../../item/domain/repository/wishlist-item.repository';
 import { NotificationType } from '../../notification/domain/notification-type.enum';
 import { WishlistMode } from '../../wishlist/domain/wishlist-mode.enum';
 import { notificationEnabled } from './notification-enabled.condition';
@@ -96,8 +96,8 @@ export class PostgresWishlistItemRepository implements WishlistItemRepository {
     return result.map(PostgresWishlistItemRepository.toModel);
   }
 
-  async findByWishlistIds(wishlistIds: WishlistId[]): Promise<WishlistItem[]> {
-    const result = await this.db.query.item.findMany({
+  async findByWishlistIds(wishlistIds: WishlistId[], tx?: DrizzleTransaction): Promise<WishlistItem[]> {
+    const result = await (tx ?? this.db).query.item.findMany({
       where: inArray(schema.item.wishlistId, wishlistIds),
       with: { takers: true },
       orderBy: [desc(schema.item.createdAt), asc(schema.item.id)],

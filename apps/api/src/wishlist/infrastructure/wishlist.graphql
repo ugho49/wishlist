@@ -200,6 +200,7 @@ union UnlinkWishlistFromEventResult =
 union AddWishlistCoOwnerResult =
   | VoidOutput
   | ValidationRejection
+  | BusinessRuleRejection
   | UnauthorizedRejection
   | ForbiddenRejection
   | NotFoundRejection

@@ -122,8 +122,8 @@ describe('SecretSantaStandaloneResolver (GraphQL)', () => {
         /* GraphQL */ `
           query {
             mySecretSantas(filters: {}) { ... on GetSecretSantasPagedResponse { data { event { title } } } }
-            events(filters: { kind: EVENT }) { ... on GetEventsPagedResponse { data { id } } }
-            all: events(filters: {}) { ... on GetEventsPagedResponse { data { kind } } }
+            events(filters: {}) { ... on GetEventsPagedResponse { data { id } } }
+            hidden: events(filters: { kind: SECRET_SANTA }) { ... on GetEventsPagedResponse { data { kind } } }
           }
         `,
         {},
@@ -132,8 +132,67 @@ describe('SecretSantaStandaloneResolver (GraphQL)', () => {
       expect(data).toEqual({
         mySecretSantas: { data: [{ event: { title: 'Noël des collègues' } }] },
         events: { data: [] },
-        all: { data: [{ kind: 'SECRET_SANTA' }] },
+        hidden: { data: [{ kind: 'SECRET_SANTA' }] },
       });
+    });
+
+    it('should keep it out of the events of the admin, unless asked for', async () => {
+      await create();
+      const admin = await getRequest({ signedAs: 'ADMIN_USER' });
+
+      const { data } = await send(
+        admin,
+        /* GraphQL */ `
+          query {
+            adminEvents(filters: {}) { ... on GetEventsPagedResponse { data { id } } }
+            hidden: adminEvents(filters: { kind: SECRET_SANTA }) { ... on GetEventsPagedResponse { data { title } } }
+            adminEventsStats { ... on AdminEventsStats { totalCount createdByMonth { count } } }
+          }
+        `,
+        {},
+      );
+
+      expect(data).toMatchObject({
+        adminEvents: { data: [] },
+        hidden: { data: [{ title: 'Noël des collègues' }] },
+        adminEventsStats: { totalCount: 0 },
+      });
+      expect(data!['adminEventsStats'].createdByMonth.at(-1)).toEqual({ count: 0 });
+    });
+
+    it('should keep the actions of the events away from it', async () => {
+      const { eventId } = await create();
+      const { data: found } = await send(
+        request,
+        'query ($id: EventId!) { event(id: $id) { ... on Event { attendees { id pendingEmail } } } }',
+        { id: eventId },
+      );
+      const attendees = found!['event'].attendees as { id: string; pendingEmail: string | null }[];
+      const attendeeId = attendees.find(({ pendingEmail }) => pendingEmail === 'lea@test.fr')?.id;
+
+      const { data } = await send(
+        request,
+        /* GraphQL */ `
+          mutation ($eventId: EventId!, $attendeeId: AttendeeId!) {
+            addEventAttendee(eventId: $eventId, input: { email: "paul@test.fr" }) { __typename }
+            removeEventAttendee(eventId: $eventId, attendeeId: $attendeeId) { __typename }
+            updateEventAttendeeRole(eventId: $eventId, attendeeId: $attendeeId, role: ADMIN) { __typename }
+            remindEventAttendees(eventId: $eventId, attendeeIds: [$attendeeId]) { __typename }
+            deleteEvent(id: $eventId) { __typename }
+          }
+        `,
+        { eventId, attendeeId },
+      );
+
+      expect(data).toEqual({
+        addEventAttendee: { __typename: 'ForbiddenRejection' },
+        removeEventAttendee: { __typename: 'ForbiddenRejection' },
+        updateEventAttendeeRole: { __typename: 'ForbiddenRejection' },
+        remindEventAttendees: { __typename: 'ForbiddenRejection' },
+        deleteEvent: { __typename: 'ForbiddenRejection' },
+      });
+      await expectTable(Fixtures.EVENT_ATTENDEE_TABLE).hasNumberOfRows(2).check();
+      await expectTable(Fixtures.SECRET_SANTA_USER_TABLE).hasNumberOfRows(2).check();
     });
   });
 

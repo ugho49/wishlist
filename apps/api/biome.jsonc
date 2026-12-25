@@ -11,6 +11,47 @@
     {
       "includes": ["drizzle/schema/**"],
       "linter": { "rules": { "suspicious": { "noImportCycles": "off" } } }
+    },
+    // The layers: the infrastructure depends on the application, which depends on the domain
+    {
+      "includes": ["src/*/domain/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/application/**", "**/infrastructure/**", "**/repositories/**"],
+                    "message": "The domain depends on no other layer."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/*/application/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/infrastructure/**", "**/repositories/**"],
+                    "message": "Depend on an interface of the application or of the domain, that the infrastructure implements."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   ],
   "linter": {

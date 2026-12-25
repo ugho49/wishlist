@@ -4,9 +4,18 @@ import { type PaginationFilters } from '../../gql/generated-types';
 import { isPastDay } from '../common/calendar-day';
 
 export const PaginationFiltersSchema = z.object({
-  page: z.number().min(1).default(1),
-  limit: z.number().min(1).max(100).default(10),
+  page: z.number().int().min(1).default(1),
+  limit: z.number().int().min(1).max(100).default(10),
 }) satisfies z.ZodType<PaginationFilters>;
+
+export type PageFilters = z.output<typeof PaginationFiltersSchema>;
+
+/** What is typed in a search field. Empty, nothing is searched. */
+export const SearchCriteriaSchema = z
+  .string()
+  .trim()
+  .refine(criteria => criteria.length !== 1, { message: 'criteria must have at least 2 characters' })
+  .transform(criteria => criteria || undefined);
 
 /** The date of something being planned: today or later. */
 export const UpcomingDateSchema = z.iso
