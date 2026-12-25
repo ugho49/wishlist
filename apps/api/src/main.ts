@@ -8,6 +8,12 @@ import { createApplication } from './.znight/container.generated';
 import { createPlugins } from './app';
 import { CoreConfig } from './core/core.config';
 
+// `bun --watch` keeps the process alive once the application has stopped (it waits for a file change),
+// so the first Ctrl+C would not give the terminal back
+if (process.execArgv.includes('--watch')) {
+  process.once('beforeExit', () => process.exit());
+}
+
 const app = await createApplication({ plugins: createPlugins() });
 await app.start();
 
