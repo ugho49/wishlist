@@ -8,17 +8,37 @@ export class SecretSantaDrawError extends Error {
   }
 }
 
+const NOT_ENOUGH_USERS = "Pas assez d'utilisateurs pour tirer au sort.";
+const TOO_MANY_EXCLUSIONS =
+  "Avec ces exclusions, quelqu'un n'aurait personne à qui offrir : retirez-en une pour lancer le tirage.";
+
+/**
+ * Draws who gives to whom. The order is random, but the answer is exact: when a draw exists for these exclusions it is
+ * found, and `isDrawPossible` gives the same answer every time.
+ */
 export class SecretSantaDrawService {
   constructor(private readonly users: SecretSantaUser[]) {}
 
   public assignSecretSantas(): SecretSantaAssign[] {
     if (this.users.length < 2) {
-      throw new SecretSantaDrawError("Pas assez d'utilisateurs pour tirer au sort.");
+      throw new SecretSantaDrawError(NOT_ENOUGH_USERS);
     }
 
-    const possibleDraws = this.getPossibleDraws();
+    const candidatesByGiver = new Map(
+      this.users.map(user => {
+        const excludedIds = new Set([user.id, ...user.exclusions]);
+        return [user.id, shuffle(this.users.map(u => u.id).filter(id => !excludedIds.has(id)))];
+      }),
+    );
+    const giverByReceiver = new Map<string, string>();
 
-    return this.draw(possibleDraws);
+    for (const { id } of shuffle(this.users)) {
+      if (!assignReceiver({ giverId: id, candidatesByGiver, giverByReceiver, triedIds: new Set() })) {
+        throw new SecretSantaDrawError(TOO_MANY_EXCLUSIONS);
+      }
+    }
+
+    return [...giverByReceiver].map(([drawUserId, userId]) => ({ userId, drawUserId }));
   }
 
   public isDrawPossible(): { isPossible: boolean; reason?: string } {
@@ -31,55 +51,47 @@ export class SecretSantaDrawService {
       return { isPossible: false, reason };
     }
   }
+}
 
-  private getPossibleDraws() {
-    const sortedUsers = [...this.users].sort((a, b) => a.exclusions.length - b.exclusions.length);
+/**
+ * Finds someone for this giver, moving the givers already served to another person when needed (augmenting path of a
+ * bipartite matching). Fails only when no draw exists.
+ */
+function assignReceiver(params: {
+  giverId: string;
+  candidatesByGiver: Map<string, string[]>;
+  giverByReceiver: Map<string, string>;
+  triedIds: Set<string>;
+}): boolean {
+  const { giverId, candidatesByGiver, giverByReceiver, triedIds } = params;
+  const candidates = candidatesByGiver.get(giverId) ?? [];
 
-    const possibleDraws: { userId: string; possibleDrawIds: string[] }[] = [];
-    const drawUserIds = new Set<string>();
-
-    for (const user of sortedUsers) {
-      const exclusions = [user.id, ...user.exclusions];
-      const possibleDrawIds = sortedUsers.filter(u => !exclusions.includes(u.id)).map(u => u.id);
-
-      if (possibleDrawIds.length === 0) {
-        throw new SecretSantaDrawError('Impossible de tirer au sort un utilisateur en raison des exclusions.');
-      }
-
-      possibleDrawIds.forEach(id => {
-        drawUserIds.add(id);
-      });
-      possibleDraws.push({ userId: user.id, possibleDrawIds });
-    }
-
-    if (drawUserIds.size !== this.users.length) {
-      throw new SecretSantaDrawError('Impossible de tirer au sort un utilisateur en raison des exclusions.');
-    }
-
-    return possibleDraws;
+  const freeId = candidates.find(id => !giverByReceiver.has(id));
+  if (freeId !== undefined) {
+    giverByReceiver.set(freeId, giverId);
+    return true;
   }
 
-  private draw(possibleDraws: { userId: string; possibleDrawIds: string[] }[], retryCount = 0): SecretSantaAssign[] {
-    const finalDraws: SecretSantaAssign[] = [];
-    const drawnIds: string[] = [];
+  for (const receiverId of candidates) {
+    if (triedIds.has(receiverId)) continue;
+    triedIds.add(receiverId);
 
-    if (retryCount > 10) {
-      throw new SecretSantaDrawError('Le tirage ne semble pas correcte.');
+    const currentGiverId = giverByReceiver.get(receiverId);
+    if (currentGiverId === undefined || assignReceiver({ ...params, giverId: currentGiverId })) {
+      giverByReceiver.set(receiverId, giverId);
+      return true;
     }
-
-    for (const possibleDraw of possibleDraws) {
-      const possibleDrawIds = possibleDraw.possibleDrawIds.filter(id => !drawnIds.includes(id));
-      if (possibleDrawIds.length === 0) {
-        return this.draw(possibleDraws, retryCount + 1);
-      }
-      const drawUserId = possibleDrawIds[Math.floor(Math.random() * possibleDrawIds.length)];
-      if (!drawUserId) {
-        throw new SecretSantaDrawError('Impossible de tirer au sort un utilisateur en raison des exclusions.');
-      }
-      drawnIds.push(drawUserId);
-      finalDraws.push({ userId: possibleDraw.userId, drawUserId });
-    }
-
-    return finalDraws;
   }
+
+  return false;
+}
+
+/** Fisher-Yates, on a copy. */
+function shuffle<T>(values: readonly T[]): T[] {
+  const shuffled = [...values];
+  for (let last = shuffled.length - 1; last > 0; last--) {
+    const picked = Math.floor(Math.random() * (last + 1));
+    [shuffled[last], shuffled[picked]] = [shuffled[picked] as T, shuffled[last] as T];
+  }
+  return shuffled;
 }

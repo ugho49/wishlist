@@ -1,6 +1,7 @@
 import type { EventId, WishlistId } from '@wishlist/common';
 
 import { uuid } from '@wishlist/common';
+import { DateTime } from 'luxon';
 
 import { EventBuilder } from '../../../../test-utils/builders/event.builder';
 import { EventAttendeeBuilder } from '../../../../test-utils/builders/event-attendee.builder';
@@ -44,6 +45,23 @@ describe('Event', () => {
     expect(event.attendees.slice(1).map(attendee => attendee.id)).toEqual(
       [alpha.id, beta.id].toSorted((left, right) => left.localeCompare(right)),
     );
+  });
+
+  describe('isFinished', () => {
+    const eventOn = (day: DateTime) =>
+      new EventBuilder()
+        .withEventDate(new Date(day.toISODate() ?? ''))
+        .build()
+        .isFinished();
+    const today = DateTime.now().setZone('Europe/Paris');
+
+    it('is still going on the day of the event', () => {
+      expect(eventOn(today)).toBe(false);
+    });
+
+    it('is finished the day after', () => {
+      expect(eventOn(today.minus({ days: 1 }))).toBe(true);
+    });
   });
 
   describe('attendeesWithoutWishlist', () => {

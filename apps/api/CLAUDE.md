@@ -38,6 +38,8 @@ Do **not** add new REST endpoints unless the operation requires a file upload. S
 - **Public lists** — a wishlist with `is_public` is readable by anyone holding `public_token` (`publicWishlist`, `@Public()`), and only a public list may have no event. The page never says who reserved, and hides the reservations from the managers of a `SURPRISE` list. Reserving needs an account and goes through `setPublicItemReservation`: it states the wanted result (a reservation asked before signing up is replayed on return) and allows one person per item, unlike `toggleItem`. `WishlistRepository.hasAccess` is unchanged: holding the link does not open the signed-in list page
 - **Database** — PostgreSQL + Drizzle, branded UUIDs
 - **Transactions** — `TransactionManager`
+- **Clearing a field** — Drizzle skips `undefined` in an update: an optional column is written `value ?? null`, or emptying it does nothing
+- **Calendar days** — `event_date` has no time: compare it with `isPastDay` (`src/core/common/calendar-day.ts`, day in France), never with `new Date()`, which ends the event as its day starts
 
 Reference domain: `src/event/`.
 
@@ -78,6 +80,10 @@ Result mappers (`src/core/graphql/rejection.mapper.ts`, Znight "errors as data")
 | `NotFoundException`                       | `NotFoundRejection`      |
 | `ForbiddenException`                      | `ForbiddenRejection`     |
 | other `HttpException` / unexpected        | `InternalErrorRejection` |
+
+- `UnauthorizedException` is only for the session (no token, wrong login): the front reads it as « votre session a expiré ». A signed-in user without the rights gets `ForbiddenException`
+- A refusal the user can understand or fix is a `BusinessRuleException` with a code. A new code goes in `BUSINESS_RULE_CODES`, in the `BusinessRuleCode` enum of `base.graphql`, and in the messages of the front (`src/gql/rejection.ts`, a type error until it is there)
+- The union of the field has to declare the rejection, otherwise the user gets « réessayez plus tard »
 
 ### Validation
 

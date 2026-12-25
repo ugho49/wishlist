@@ -5,9 +5,10 @@ import type { EventAttendeeRepository } from '../../domain/repository/event-atte
 import { type EventId, type ICurrentUser } from '@wishlist/common';
 import { Injectable } from '@znight/core';
 import { EventPublisher } from '@znight/events';
-import { BadRequestException, UnauthorizedException } from '@znight/http';
+import { BadRequestException, ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
+import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { RateLimitConfig } from '../../../core/rate-limit/rate-limit.config';
 import { type UserRepository } from '../../../user/domain/repository/user.repository';
 import { AttendeeRole } from '../../domain/attendee-role.enum';
@@ -48,13 +49,13 @@ export class AddAttendeeUseCase {
     const event = await this.eventRepository.findByIdOrFail(eventId);
 
     if (!event.canEdit(currentUser)) {
-      throw new UnauthorizedException('Only creators and admins of the event can add an attendee');
+      throw new ForbiddenException('Only creators and admins of the event can add an attendee');
     }
 
     const attendeeAlreadyExists = event.attendees.some(attendee => attendee.getEmail() === input.newAttendee.email);
 
     if (attendeeAlreadyExists) {
-      throw new BadRequestException('This attendee already exist for this event');
+      throw new BusinessRuleException('ATTENDEE_ALREADY_INVITED', 'This attendee already exist for this event');
     }
 
     const role = input.newAttendee.role ?? AttendeeRole.PARTICIPANT;

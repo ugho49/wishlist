@@ -3,7 +3,7 @@ import type { EventAttendeeRepository } from '../../domain/repository/event-atte
 
 import { type AttendeeId, type EventId, type ICurrentUser } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { BadRequestException, ConflictException, NotFoundException, UnauthorizedException } from '@znight/http';
+import { BadRequestException, ForbiddenException, NotFoundException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { AttendeeRole } from '../../domain/attendee-role.enum';
@@ -31,7 +31,7 @@ export class UpdateAttendeeRoleUseCase {
     const event = await this.eventRepository.findByIdOrFail(eventId);
 
     if (!event.canEdit(currentUser)) {
-      throw new UnauthorizedException('Only creators and admins of the event can update an attendee role');
+      throw new ForbiddenException('Only creators and admins of the event can update an attendee role');
     }
 
     const attendee = event.attendees.find(a => a.id === attendeeId);
@@ -41,11 +41,11 @@ export class UpdateAttendeeRoleUseCase {
     }
 
     if (!currentUser.isAdmin && attendee.user?.id === currentUser.id) {
-      throw new ConflictException('You cannot change your own role');
+      throw new ForbiddenException('You cannot change your own role');
     }
 
     if (attendee.isCreator()) {
-      throw new ConflictException('You cannot change the creator role');
+      throw new ForbiddenException('You cannot change the creator role');
     }
 
     if (role === AttendeeRole.CREATOR) {

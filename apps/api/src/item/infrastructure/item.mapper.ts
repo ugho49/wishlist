@@ -63,6 +63,8 @@ function toGqlReservedItem(item: ReservedItem, anonymousReservers = NO_ANONYMOUS
     purchasedAt: item.purchasedAt?.toISOString(),
     wishlistId: item.wishlistId,
     wishlistTitle: item.wishlistTitle,
+    hasWishlistAccess: item.hasWishlistAccess,
+    wishlistPublicToken: item.wishlistPublicToken,
     ownerFirstName: item.ownerFirstName,
     ownerLastName: item.ownerLastName,
     events: item.events.map(event => ({

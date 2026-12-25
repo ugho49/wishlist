@@ -25,7 +25,7 @@ type AddSecretSantaUsersOutput {
   users: [SecretSantaUser!]!
 }
 
-union AddSecretSantaUsersResult = AddSecretSantaUsersOutput | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection
+union AddSecretSantaUsersResult = AddSecretSantaUsersOutput | BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection
 
 input AddWishlistCoOwnerInput {
   userId: UserId!
@@ -35,9 +35,9 @@ union AddWishlistCoOwnerResult = ForbiddenRejection | InternalErrorRejection | N
 
 union AdminDeleteEventAttendeeResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
-union AdminDeleteEventResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
+union AdminDeleteEventResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
-union AdminDeleteUserResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
+union AdminDeleteUserResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
 union AdminDeleteWishlistResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
@@ -74,7 +74,7 @@ union AdminGetEventByIdResult = Event | ForbiddenRejection | InternalErrorReject
 
 union AdminGetEventsResult = ForbiddenRejection | GetEventsPagedResponse | InternalErrorRejection | UnauthorizedRejection | ValidationRejection
 
-union AdminGetUserByIdResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | UserFull | ValidationRejection
+union AdminGetUserByIdResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | UserFull | ValidationRejection
 
 union AdminGetWishlistByIdResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | Wishlist
 
@@ -110,7 +110,7 @@ type AdminMonthlyCount {
   month: String!
 }
 
-union AdminRemoveUserPictureResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
+union AdminRemoveUserPictureResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
 union AdminRemoveWishlistCoOwnerResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
@@ -135,7 +135,7 @@ input AdminUpdateUserProfileInput {
   newPassword: String
 }
 
-union AdminUpdateUserProfileResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
+union AdminUpdateUserProfileResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
 """
 The managers and the mode of a list, set together since they constrain each other: only a list in shared mode can
@@ -213,15 +213,27 @@ enum AttendeeRole {
 }
 
 enum BusinessRuleCode {
+  ATTENDEE_ALREADY_INVITED
+  ATTENDEE_HAS_WISHLIST
   EMAIL_ALREADY_TAKEN
+  EMAIL_CHANGE_ALREADY_PENDING
+  EMAIL_UNCHANGED
+  EVENT_FINISHED
+  EVENT_HAS_WISHLISTS
+  GOOGLE_ACCOUNT_ALREADY_LINKED
+  GOOGLE_EMAIL_NOT_VERIFIED
   INVALID_USER_MERGE
+  INVALID_VERIFICATION_LINK
   INVALID_WISHLIST_MANAGEMENT
   ITEM_ALREADY_RESERVED
   NOTIFICATION_CANNOT_BE_DISABLED
   PUSH_NOT_CONFIGURED
   RATE_LIMITED
   SECRET_SANTA_ALREADY_STARTED
+  SECRET_SANTA_DRAW_IMPOSSIBLE
+  TOO_MANY_EVENTS
   USER_IN_STARTED_SECRET_SANTA
+  WISHLIST_NEEDS_AN_EVENT
   WRONG_OLD_PASSWORD
 }
 
@@ -230,7 +242,7 @@ type BusinessRuleRejection {
   message: String!
 }
 
-union CancelSecretSantaResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | VoidOutput
+union CancelSecretSantaResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | VoidOutput
 
 input ChangeUserPasswordInput {
   newPassword: String!
@@ -250,7 +262,7 @@ input ConfirmEmailChangeInput {
   token: String!
 }
 
-union ConfirmEmailChangeResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
+union ConfirmEmailChangeResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
 input CreateEventAttendeeInput {
   email: String!
@@ -276,7 +288,7 @@ input CreateItemInput {
   wishlistId: WishlistId!
 }
 
-union CreateItemResult = ForbiddenRejection | InternalErrorRejection | Item | UnauthorizedRejection | ValidationRejection
+union CreateItemResult = ForbiddenRejection | InternalErrorRejection | Item | NotFoundRejection | UnauthorizedRejection | ValidationRejection
 
 """A list without an event, open to anyone holding its link."""
 input CreatePublicWishlistInput {
@@ -296,7 +308,7 @@ input CreateSecretSantaInput {
   eventId: EventId!
 }
 
-union CreateSecretSantaResult = ForbiddenRejection | InternalErrorRejection | SecretSanta | UnauthorizedRejection | ValidationRejection
+union CreateSecretSantaResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | SecretSanta | UnauthorizedRejection | ValidationRejection
 
 """A Secret Santa without an event: everything it needs in one go."""
 input CreateStandaloneSecretSantaInput {
@@ -332,13 +344,13 @@ type CurrentUser {
   updatedAt: String!
 }
 
-union DeleteEventResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
+union DeleteEventResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
-union DeleteItemResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
+union DeleteItemResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
-union DeleteSecretSantaResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | VoidOutput
+union DeleteSecretSantaResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | VoidOutput
 
-union DeleteSecretSantaUserResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | VoidOutput
+union DeleteSecretSantaUserResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | VoidOutput
 
 union DeleteWishlistResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
@@ -418,13 +430,13 @@ type GetImportableItemsOutput {
   items: [Item!]!
 }
 
-union GetImportableItemsResult = ForbiddenRejection | GetImportableItemsOutput | InternalErrorRejection | UnauthorizedRejection
+union GetImportableItemsResult = ForbiddenRejection | GetImportableItemsOutput | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection
 
 union GetMyEventsResult = ForbiddenRejection | GetEventsPagedResponse | InternalErrorRejection | UnauthorizedRejection
 
 union GetMyReservedItemsResult = ForbiddenRejection | GetReservedItemsPagedResponse | InternalErrorRejection | UnauthorizedRejection
 
-union GetMySecretSantaDrawResult = ForbiddenRejection | InternalErrorRejection | MySecretSantaDraw | UnauthorizedRejection
+union GetMySecretSantaDrawResult = ForbiddenRejection | InternalErrorRejection | MySecretSantaDraw | NotFoundRejection | UnauthorizedRejection
 
 union GetMySecretSantasResult = ForbiddenRejection | GetSecretSantasPagedResponse | InternalErrorRejection | UnauthorizedRejection
 
@@ -445,7 +457,7 @@ type GetReservedItemsPagedResponse {
   purchasedCount: Int!
 }
 
-union GetSecretSantaForEventResult = ForbiddenRejection | InternalErrorRejection | SecretSanta | UnauthorizedRejection
+union GetSecretSantaForEventResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | SecretSanta | UnauthorizedRejection
 
 union GetSecretSantaGuestDrawResult = InternalErrorRejection | NotFoundRejection | SecretSantaGuestDraw
 
@@ -483,7 +495,7 @@ type ImportItemsOutput {
   items: [Item!]!
 }
 
-union ImportItemsResult = ForbiddenRejection | ImportItemsOutput | InternalErrorRejection | UnauthorizedRejection | ValidationRejection
+union ImportItemsResult = ForbiddenRejection | ImportItemsOutput | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection
 
 type InternalErrorRejection {
   message: String!
@@ -534,9 +546,9 @@ input LinkUserToGoogleInput {
   code: String!
 }
 
-union LinkUserToGoogleResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | UserAccount | ValidationRejection
+union LinkUserToGoogleResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | UserAccount | ValidationRejection
 
-union LinkWishlistToEventResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
+union LinkWishlistToEventResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
 input LoginInput {
   email: String!
@@ -912,11 +924,16 @@ input RequestEmailChangeInput {
   newEmail: String!
 }
 
-union RequestEmailChangeResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
+union RequestEmailChangeResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
 type ReservedItem {
   description: String
+  """Only the events the current user takes part in."""
   events: [ReservedItemEvent!]!
+  """
+  False when the gift was reserved through the public link of a list the current user is not a member of.
+  """
+  hasWishlistAccess: Boolean!
   id: ItemId!
   name: String!
   ownerFirstName: String!
@@ -929,6 +946,10 @@ type ReservedItem {
   takers: [ReservedItemTaker!]!
   url: String
   wishlistId: WishlistId!
+  """
+  The secret of the public link of the list. Null when the list is not public, or no longer.
+  """
+  wishlistPublicToken: String
   wishlistTitle: String!
 }
 
@@ -963,7 +984,7 @@ input ResetPasswordInput {
   token: String!
 }
 
-union ResetPasswordResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
+union ResetPasswordResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
 union RevealMySecretSantaDrawResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | VoidOutput
 
@@ -1092,7 +1113,7 @@ enum SignupSource {
   SOCIAL
 }
 
-union StartSecretSantaResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
+union StartSecretSantaResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
 """
 The subscription of a browser that still has push on, sent again on each visit
@@ -1109,7 +1130,7 @@ type ToggleItemOutput {
   takers: [ItemTaker!]!
 }
 
-union ToggleItemResult = ForbiddenRejection | InternalErrorRejection | ToggleItemOutput | UnauthorizedRejection | ValidationRejection
+union ToggleItemResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | ToggleItemOutput | UnauthorizedRejection | ValidationRejection
 
 type UnauthorizedRejection {
   message: String!
@@ -1117,7 +1138,7 @@ type UnauthorizedRejection {
 
 union UnlinkCurrentUserAccountResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
-union UnlinkWishlistFromEventResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
+union UnlinkWishlistFromEventResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
 input UnregisterPushSubscriptionInput {
   endpoint: String!
@@ -1144,7 +1165,7 @@ input UpdateItemInput {
   url: String
 }
 
-union UpdateItemResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
+union UpdateItemResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
 input UpdateNotificationPreferenceInput {
   channel: NotificationChannel!
@@ -1158,13 +1179,13 @@ input UpdateSecretSantaInput {
   description: String
 }
 
-union UpdateSecretSantaResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
+union UpdateSecretSantaResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
 input UpdateSecretSantaUserInput {
   exclusions: [SecretSantaUserId!]!
 }
 
-union UpdateSecretSantaUserResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
+union UpdateSecretSantaUserResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
 input UpdateUserPictureFromAccountInput {
   accountId: UserAccountId!

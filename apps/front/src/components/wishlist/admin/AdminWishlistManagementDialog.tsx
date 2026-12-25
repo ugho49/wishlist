@@ -8,7 +8,6 @@ import { useState } from 'react';
 import { match } from 'ts-pattern';
 
 import {
-  BusinessRuleCode,
   rejectionMessage,
   rejectionPattern,
   useAdminUpdateWishlistManagementMutation,
@@ -124,12 +123,6 @@ const ManagementDialog = ({ wishlist, onClose, onChanged }: Omit<AdminWishlistMa
         onChanged();
         onClose();
       })
-      .with({ __typename: 'BusinessRuleRejection', code: BusinessRuleCode.InvalidWishlistManagement }, () =>
-        addToast({
-          message: "Le co-propriétaire doit être différent du propriétaire, et le mode surprise n'en autorise pas",
-          variant: 'error',
-        }),
-      )
       .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
       .exhaustive();
   };

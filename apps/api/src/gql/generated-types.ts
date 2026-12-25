@@ -41,7 +41,7 @@ export type AddSecretSantaUsersOutput = {
   users: Array<SecretSantaUser>;
 };
 
-export type AddSecretSantaUsersResult = AddSecretSantaUsersOutput | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection;
+export type AddSecretSantaUsersResult = AddSecretSantaUsersOutput | BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection;
 
 export type AddWishlistCoOwnerInput = {
   userId: Scalars['UserId']['input'];
@@ -51,9 +51,9 @@ export type AddWishlistCoOwnerResult = ForbiddenRejection | InternalErrorRejecti
 
 export type AdminDeleteEventAttendeeResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
-export type AdminDeleteEventResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
+export type AdminDeleteEventResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
-export type AdminDeleteUserResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
+export type AdminDeleteUserResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
 export type AdminDeleteWishlistResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
@@ -92,7 +92,7 @@ export type AdminGetEventByIdResult = Event | ForbiddenRejection | InternalError
 
 export type AdminGetEventsResult = ForbiddenRejection | GetEventsPagedResponse | InternalErrorRejection | UnauthorizedRejection | ValidationRejection;
 
-export type AdminGetUserByIdResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | UserFull | ValidationRejection;
+export type AdminGetUserByIdResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | UserFull | ValidationRejection;
 
 export type AdminGetWishlistByIdResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | Wishlist;
 
@@ -130,7 +130,7 @@ export type AdminMonthlyCount = {
   month: Scalars['String']['output'];
 };
 
-export type AdminRemoveUserPictureResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
+export type AdminRemoveUserPictureResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
 export type AdminRemoveWishlistCoOwnerResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
@@ -155,7 +155,7 @@ export type AdminUpdateUserProfileInput = {
   newPassword?: InputMaybe<Scalars['String']['input']>;
 };
 
-export type AdminUpdateUserProfileResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
+export type AdminUpdateUserProfileResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
 /**
  * The managers and the mode of a list, set together since they constrain each other: only a list in shared mode can
@@ -236,15 +236,27 @@ export enum AttendeeRole {
 }
 
 export enum BusinessRuleCode {
+  AttendeeAlreadyInvited = 'ATTENDEE_ALREADY_INVITED',
+  AttendeeHasWishlist = 'ATTENDEE_HAS_WISHLIST',
   EmailAlreadyTaken = 'EMAIL_ALREADY_TAKEN',
+  EmailChangeAlreadyPending = 'EMAIL_CHANGE_ALREADY_PENDING',
+  EmailUnchanged = 'EMAIL_UNCHANGED',
+  EventFinished = 'EVENT_FINISHED',
+  EventHasWishlists = 'EVENT_HAS_WISHLISTS',
+  GoogleAccountAlreadyLinked = 'GOOGLE_ACCOUNT_ALREADY_LINKED',
+  GoogleEmailNotVerified = 'GOOGLE_EMAIL_NOT_VERIFIED',
   InvalidUserMerge = 'INVALID_USER_MERGE',
+  InvalidVerificationLink = 'INVALID_VERIFICATION_LINK',
   InvalidWishlistManagement = 'INVALID_WISHLIST_MANAGEMENT',
   ItemAlreadyReserved = 'ITEM_ALREADY_RESERVED',
   NotificationCannotBeDisabled = 'NOTIFICATION_CANNOT_BE_DISABLED',
   PushNotConfigured = 'PUSH_NOT_CONFIGURED',
   RateLimited = 'RATE_LIMITED',
   SecretSantaAlreadyStarted = 'SECRET_SANTA_ALREADY_STARTED',
+  SecretSantaDrawImpossible = 'SECRET_SANTA_DRAW_IMPOSSIBLE',
+  TooManyEvents = 'TOO_MANY_EVENTS',
   UserInStartedSecretSanta = 'USER_IN_STARTED_SECRET_SANTA',
+  WishlistNeedsAnEvent = 'WISHLIST_NEEDS_AN_EVENT',
   WrongOldPassword = 'WRONG_OLD_PASSWORD'
 }
 
@@ -254,7 +266,7 @@ export type BusinessRuleRejection = {
   message: Scalars['String']['output'];
 };
 
-export type CancelSecretSantaResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | VoidOutput;
+export type CancelSecretSantaResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | VoidOutput;
 
 export type ChangeUserPasswordInput = {
   newPassword: Scalars['String']['input'];
@@ -275,7 +287,7 @@ export type ConfirmEmailChangeInput = {
   token: Scalars['String']['input'];
 };
 
-export type ConfirmEmailChangeResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
+export type ConfirmEmailChangeResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
 export type CreateEventAttendeeInput = {
   email: Scalars['String']['input'];
@@ -301,7 +313,7 @@ export type CreateItemInput = {
   wishlistId: Scalars['WishlistId']['input'];
 };
 
-export type CreateItemResult = ForbiddenRejection | InternalErrorRejection | Item | UnauthorizedRejection | ValidationRejection;
+export type CreateItemResult = ForbiddenRejection | InternalErrorRejection | Item | NotFoundRejection | UnauthorizedRejection | ValidationRejection;
 
 /** A list without an event, open to anyone holding its link. */
 export type CreatePublicWishlistInput = {
@@ -321,7 +333,7 @@ export type CreateSecretSantaInput = {
   eventId: Scalars['EventId']['input'];
 };
 
-export type CreateSecretSantaResult = ForbiddenRejection | InternalErrorRejection | SecretSanta | UnauthorizedRejection | ValidationRejection;
+export type CreateSecretSantaResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | SecretSanta | UnauthorizedRejection | ValidationRejection;
 
 /** A Secret Santa without an event: everything it needs in one go. */
 export type CreateStandaloneSecretSantaInput = {
@@ -354,13 +366,13 @@ export type CurrentUser = {
   updatedAt: Scalars['String']['output'];
 };
 
-export type DeleteEventResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
+export type DeleteEventResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
-export type DeleteItemResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
+export type DeleteItemResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
-export type DeleteSecretSantaResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | VoidOutput;
+export type DeleteSecretSantaResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | VoidOutput;
 
-export type DeleteSecretSantaUserResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | VoidOutput;
+export type DeleteSecretSantaUserResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | VoidOutput;
 
 export type DeleteWishlistResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
@@ -432,13 +444,13 @@ export type GetImportableItemsOutput = {
   items: Array<Item>;
 };
 
-export type GetImportableItemsResult = ForbiddenRejection | GetImportableItemsOutput | InternalErrorRejection | UnauthorizedRejection;
+export type GetImportableItemsResult = ForbiddenRejection | GetImportableItemsOutput | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection;
 
 export type GetMyEventsResult = ForbiddenRejection | GetEventsPagedResponse | InternalErrorRejection | UnauthorizedRejection;
 
 export type GetMyReservedItemsResult = ForbiddenRejection | GetReservedItemsPagedResponse | InternalErrorRejection | UnauthorizedRejection;
 
-export type GetMySecretSantaDrawResult = ForbiddenRejection | InternalErrorRejection | MySecretSantaDraw | UnauthorizedRejection;
+export type GetMySecretSantaDrawResult = ForbiddenRejection | InternalErrorRejection | MySecretSantaDraw | NotFoundRejection | UnauthorizedRejection;
 
 export type GetMySecretSantasResult = ForbiddenRejection | GetSecretSantasPagedResponse | InternalErrorRejection | UnauthorizedRejection;
 
@@ -458,7 +470,7 @@ export type GetReservedItemsPagedResponse = {
   purchasedCount: Scalars['Int']['output'];
 };
 
-export type GetSecretSantaForEventResult = ForbiddenRejection | InternalErrorRejection | SecretSanta | UnauthorizedRejection;
+export type GetSecretSantaForEventResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | SecretSanta | UnauthorizedRejection;
 
 export type GetSecretSantaGuestDrawResult = InternalErrorRejection | NotFoundRejection | SecretSantaGuestDraw;
 
@@ -500,7 +512,7 @@ export type ImportItemsOutput = {
   items: Array<Item>;
 };
 
-export type ImportItemsResult = ForbiddenRejection | ImportItemsOutput | InternalErrorRejection | UnauthorizedRejection | ValidationRejection;
+export type ImportItemsResult = ForbiddenRejection | ImportItemsOutput | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection;
 
 export type InternalErrorRejection = {
   __typename: 'InternalErrorRejection';
@@ -552,9 +564,9 @@ export type LinkUserToGoogleInput = {
   code: Scalars['String']['input'];
 };
 
-export type LinkUserToGoogleResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | UserAccount | ValidationRejection;
+export type LinkUserToGoogleResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | UserAccount | ValidationRejection;
 
-export type LinkWishlistToEventResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
+export type LinkWishlistToEventResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
 export type LoginInput = {
   email: Scalars['String']['input'];
@@ -1433,12 +1445,15 @@ export type RequestEmailChangeInput = {
   newEmail: Scalars['String']['input'];
 };
 
-export type RequestEmailChangeResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
+export type RequestEmailChangeResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
 export type ReservedItem = {
   __typename: 'ReservedItem';
   description?: Maybe<Scalars['String']['output']>;
+  /** Only the events the current user takes part in. */
   events: Array<ReservedItemEvent>;
+  /** False when the gift was reserved through the public link of a list the current user is not a member of. */
+  hasWishlistAccess: Scalars['Boolean']['output'];
   id: Scalars['ItemId']['output'];
   name: Scalars['String']['output'];
   ownerFirstName: Scalars['String']['output'];
@@ -1451,6 +1466,8 @@ export type ReservedItem = {
   takers: Array<ReservedItemTaker>;
   url?: Maybe<Scalars['String']['output']>;
   wishlistId: Scalars['WishlistId']['output'];
+  /** The secret of the public link of the list. Null when the list is not public, or no longer. */
+  wishlistPublicToken?: Maybe<Scalars['String']['output']>;
   wishlistTitle: Scalars['String']['output'];
 };
 
@@ -1485,7 +1502,7 @@ export type ResetPasswordInput = {
   token: Scalars['String']['input'];
 };
 
-export type ResetPasswordResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
+export type ResetPasswordResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
 export type RevealMySecretSantaDrawResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | VoidOutput;
 
@@ -1611,7 +1628,7 @@ export enum SignupSource {
   Social = 'SOCIAL'
 }
 
-export type StartSecretSantaResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
+export type StartSecretSantaResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
 /** The subscription of a browser that still has push on, sent again on each visit */
 export type SyncPushSubscriptionInput = {
@@ -1627,7 +1644,7 @@ export type ToggleItemOutput = {
   takers: Array<ItemTaker>;
 };
 
-export type ToggleItemResult = ForbiddenRejection | InternalErrorRejection | ToggleItemOutput | UnauthorizedRejection | ValidationRejection;
+export type ToggleItemResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | ToggleItemOutput | UnauthorizedRejection | ValidationRejection;
 
 export type UnauthorizedRejection = {
   __typename: 'UnauthorizedRejection';
@@ -1636,7 +1653,7 @@ export type UnauthorizedRejection = {
 
 export type UnlinkCurrentUserAccountResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
-export type UnlinkWishlistFromEventResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
+export type UnlinkWishlistFromEventResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
 export type UnregisterPushSubscriptionInput = {
   endpoint: Scalars['String']['input'];
@@ -1663,7 +1680,7 @@ export type UpdateItemInput = {
   url?: InputMaybe<Scalars['String']['input']>;
 };
 
-export type UpdateItemResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
+export type UpdateItemResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
 export type UpdateNotificationPreferenceInput = {
   channel: NotificationChannel;
@@ -1677,13 +1694,13 @@ export type UpdateSecretSantaInput = {
   description?: InputMaybe<Scalars['String']['input']>;
 };
 
-export type UpdateSecretSantaResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
+export type UpdateSecretSantaResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
 export type UpdateSecretSantaUserInput = {
   exclusions: Array<Scalars['SecretSantaUserId']['input']>;
 };
 
-export type UpdateSecretSantaUserResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
+export type UpdateSecretSantaUserResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
 export type UpdateUserPictureFromAccountInput = {
   accountId: Scalars['UserAccountId']['input'];

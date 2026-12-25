@@ -1,7 +1,7 @@
 import type { BucketService } from '../../../core/bucket/bucket.service';
 import type { WishlistRepository } from '../../domain/wishlist.repository';
 
-import { UnauthorizedException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builder';
@@ -41,7 +41,7 @@ describe('DeleteWishlistUseCase', () => {
         currentUser: toCurrentUser(stranger),
         wishlistId: wishlist.id,
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(ForbiddenException);
     expect(wishlistRepository.delete).not.toHaveBeenCalled();
     expect(bucketService.removeIfExist).not.toHaveBeenCalled();
   });

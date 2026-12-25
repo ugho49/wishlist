@@ -6,7 +6,7 @@ import type { EventRepository } from '../../domain/repository/event.repository';
 import type { EventAttendeeRepository } from '../../domain/repository/event-attendee.repository';
 
 import { uuid } from '@wishlist/common';
-import { BadRequestException, ConflictException, NotFoundException, UnauthorizedException } from '@znight/http';
+import { BadRequestException, ForbiddenException, NotFoundException } from '@znight/http';
 
 import { EventBuilder } from '../../../../test-utils/builders/event.builder';
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
@@ -62,7 +62,7 @@ describe('UpdateAttendeeRoleUseCase', () => {
         attendeeId: participantAttendee.id,
         role: AttendeeRole.ADMIN,
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(ForbiddenException);
     expect(attendeeRepository.save).not.toHaveBeenCalled();
   });
 
@@ -90,7 +90,7 @@ describe('UpdateAttendeeRoleUseCase', () => {
         attendeeId: attendeeForUser(event, admin).id,
         role: AttendeeRole.PARTICIPANT,
       }),
-    ).rejects.toThrow(ConflictException);
+    ).rejects.toThrow(ForbiddenException);
     expect(attendeeRepository.save).not.toHaveBeenCalled();
   });
 
@@ -135,7 +135,7 @@ describe('UpdateAttendeeRoleUseCase', () => {
         attendeeId: creatorAttendeeOf(event).id,
         role: AttendeeRole.ADMIN,
       }),
-    ).rejects.toThrow(ConflictException);
+    ).rejects.toThrow(ForbiddenException);
     expect(attendeeRepository.save).not.toHaveBeenCalled();
   });
 

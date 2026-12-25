@@ -3,7 +3,7 @@ import type { EventRepository } from '../../../event/domain/repository/event.rep
 import type { WishlistRepository } from '../../domain/wishlist.repository';
 
 import { MAX_EVENTS_BY_LIST, uuid } from '@wishlist/common';
-import { BadRequestException, UnauthorizedException } from '@znight/http';
+import { BadRequestException, ForbiddenException } from '@znight/http';
 
 import { EventBuilder } from '../../../../test-utils/builders/event.builder';
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
@@ -49,7 +49,7 @@ describe('LinkWishlistToEventUseCase', () => {
         wishlistId: wishlist.id,
         eventId: event.id,
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(ForbiddenException);
     expect(eventRepository.findByIdOrFail).not.toHaveBeenCalled();
     expect(wishlistRepository.save).not.toHaveBeenCalled();
   });
@@ -63,7 +63,7 @@ describe('LinkWishlistToEventUseCase', () => {
         wishlistId: wishlist.id,
         eventId: event.id,
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(ForbiddenException);
     expect(wishlistRepository.save).not.toHaveBeenCalled();
   });
 
@@ -79,7 +79,7 @@ describe('LinkWishlistToEventUseCase', () => {
         wishlistId: wishlist.id,
         eventId: event.id,
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toMatchObject({ code: 'TOO_MANY_EVENTS' });
     expect(wishlistRepository.save).not.toHaveBeenCalled();
   });
 

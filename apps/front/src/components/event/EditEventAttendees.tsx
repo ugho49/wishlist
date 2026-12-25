@@ -95,12 +95,6 @@ export const EditEventAttendees = ({ eventId, attendees }: EditEventAttendeesPro
         void invalidateEvent();
         void invalidateSecretSanta();
       })
-      .with({ __typename: 'BusinessRuleRejection', code: BusinessRuleCode.UserInStartedSecretSanta }, () =>
-        addToast({
-          message: 'Ce participant fait partie du secret santa déjà tiré : annulez le tirage avant de le retirer',
-          variant: 'error',
-        }),
-      )
       .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
       .exhaustive();
   };

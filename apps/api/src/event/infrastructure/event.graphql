@@ -140,6 +140,7 @@ union DeleteEventResult =
   | UnauthorizedRejection
   | ForbiddenRejection
   | NotFoundRejection
+  | BusinessRuleRejection
   | InternalErrorRejection
 
 union AddEventAttendeeResult =
@@ -208,6 +209,7 @@ union AdminDeleteEventResult =
   | UnauthorizedRejection
   | ForbiddenRejection
   | NotFoundRejection
+  | BusinessRuleRejection
   | InternalErrorRejection
 
 union AdminDeleteEventAttendeeResult =

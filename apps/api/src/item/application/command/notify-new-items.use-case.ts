@@ -6,13 +6,12 @@ import { Injectable } from '@znight/core';
 import { getLogger } from '@znight/observability';
 import { DateTime } from 'luxon';
 
+import { APP_TIME_ZONE } from '../../../core/common/calendar-day';
 import { FrontendRoutesService } from '../../../core/frontend-routes/frontend-routes.service';
 import { MailTemplate } from '../../../core/mail/mail.type';
 import { type PushMessage } from '../../../core/push/push.type';
 import { Notifier } from '../../../notification/application/notifier';
 import { NotificationType } from '../../../notification/domain/notification-type.enum';
-
-const DIGEST_TIME_ZONE = 'Europe/Paris';
 
 type WishlistUpdate = {
   wishlistId: WishlistId;
@@ -42,7 +41,7 @@ export class NotifyNewItemsUseCase {
   async execute(now: DateTime = DateTime.now()): Promise<void> {
     try {
       const since = now.minus({ days: 1 }).toJSDate();
-      const digestDate = now.setZone(DIGEST_TIME_ZONE).toISODate();
+      const digestDate = now.setZone(APP_TIME_ZONE).toISODate();
 
       if (!digestDate) {
         this.logger.error('Unable to resolve the Paris digest date');

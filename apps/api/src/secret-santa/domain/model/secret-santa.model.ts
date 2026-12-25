@@ -119,10 +119,6 @@ export class SecretSanta {
       throw new Error('Secret Santa cannot be started, already started');
     }
 
-    if (this.users.length < 2) {
-      throw new Error('Secret Santa cannot be started, not enough users');
-    }
-
     const drawService = new SecretSantaDrawService(
       this.users.map(user => ({
         id: user.id,

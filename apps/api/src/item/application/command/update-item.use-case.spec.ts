@@ -1,7 +1,7 @@
 import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
 import type { WishlistItemRepository } from '../../domain/wishlist-item.repository';
 
-import { NotFoundException, UnauthorizedException } from '@znight/http';
+import { ForbiddenException, NotFoundException } from '@znight/http';
 
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builder';
@@ -48,7 +48,7 @@ describe('UpdateItemUseCase', () => {
         itemId: item.id,
         updateItem: { name: 'Nouveau nom' },
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(ForbiddenException);
     expect(itemRepository.save).not.toHaveBeenCalled();
   });
 
@@ -78,7 +78,7 @@ describe('UpdateItemUseCase', () => {
         itemId: item.id,
         updateItem: { name: 'Nouveau nom' },
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toMatchObject({ code: 'ITEM_ALREADY_RESERVED' });
     expect(itemRepository.save).not.toHaveBeenCalled();
   });
 
@@ -89,7 +89,7 @@ describe('UpdateItemUseCase', () => {
         itemId: item.id,
         updateItem: { name: 'Nouveau nom' },
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(ForbiddenException);
     expect(itemRepository.save).not.toHaveBeenCalled();
   });
 

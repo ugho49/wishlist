@@ -4,7 +4,6 @@ import type { UserEmailChangeVerificationRepository } from '../../domain/reposit
 
 import { uuid } from '@wishlist/common';
 import { EventPublisher } from '@znight/events';
-import { BadRequestException, UnauthorizedException } from '@znight/http';
 
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { UserEmailChangeVerificationBuilder } from '../../../../test-utils/builders/user-email-change-verification.builder';
@@ -47,8 +46,8 @@ describe('CreateEmailChangeVerificationUseCase', () => {
   });
 
   it('should reject when the new email is the same as the current email', async () => {
-    await expect(useCase.execute({ currentUser: toCurrentUser(user), newEmail: 'Jean@test.fr' })).rejects.toThrow(
-      BadRequestException,
+    await expect(useCase.execute({ currentUser: toCurrentUser(user), newEmail: 'Jean@test.fr' })).rejects.toMatchObject(
+      { code: 'EMAIL_UNCHANGED' },
     );
     expect(emailChangeVerificationRepository.save).not.toHaveBeenCalled();
     expect(eventBus.publish).not.toHaveBeenCalled();
@@ -57,9 +56,9 @@ describe('CreateEmailChangeVerificationUseCase', () => {
   it('should reject when the new email is already taken', async () => {
     userRepository.findByEmail.mockResolvedValueOnce(new UserBuilder().withEmail('taken@test.fr').build());
 
-    await expect(useCase.execute({ currentUser: toCurrentUser(user), newEmail: 'taken@test.fr' })).rejects.toThrow(
-      BadRequestException,
-    );
+    await expect(
+      useCase.execute({ currentUser: toCurrentUser(user), newEmail: 'taken@test.fr' }),
+    ).rejects.toMatchObject({ code: 'EMAIL_ALREADY_TAKEN' });
     expect(emailChangeVerificationRepository.save).not.toHaveBeenCalled();
   });
 
@@ -68,9 +67,9 @@ describe('CreateEmailChangeVerificationUseCase', () => {
       new UserEmailChangeVerificationBuilder().withUser(user).build(),
     ]);
 
-    await expect(useCase.execute({ currentUser: toCurrentUser(user), newEmail: 'new@test.fr' })).rejects.toThrow(
-      UnauthorizedException,
-    );
+    await expect(useCase.execute({ currentUser: toCurrentUser(user), newEmail: 'new@test.fr' })).rejects.toMatchObject({
+      code: 'EMAIL_CHANGE_ALREADY_PENDING',
+    });
     expect(emailChangeVerificationRepository.save).not.toHaveBeenCalled();
   });
 

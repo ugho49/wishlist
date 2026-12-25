@@ -170,14 +170,14 @@ describe('UserAdminResolver (GraphQL)', () => {
         });
       });
 
-      it('should return InternalErrorRejection when user does not exist', async () => {
+      it('should return NotFoundRejection when user does not exist', async () => {
         const res = await request
           .post(GRAPHQL_PATH)
           .send({ query, variables: { userId: uuid() } })
           .expect(200);
 
-        // NotFoundRejection is not a member of the field's result union: the fallback is InternalErrorRejection
-        expect(res.body.data.adminUser).toMatchObject({ __typename: 'InternalErrorRejection' });
+        // NotFoundRejection is not a member of the field's result union: the fallback is NotFoundRejection
+        expect(res.body.data.adminUser).toMatchObject({ __typename: 'NotFoundRejection' });
       });
 
       it('should not return a user when userId is malformed', async () => {
@@ -825,16 +825,16 @@ describe('UserAdminResolver (GraphQL)', () => {
           });
       });
 
-      it('should return UnauthorizedRejection when admin updates themselves', async () => {
+      it('should return ForbiddenRejection when admin updates themselves', async () => {
         const res = await request
           .post(GRAPHQL_PATH)
           .send({ query: mutation, variables: { userId: adminUserId, input: { firstname: 'Self' } } })
           .expect(200);
 
-        expect(res.body.data.adminUpdateUserProfile).toMatchObject({ __typename: 'UnauthorizedRejection' });
+        expect(res.body.data.adminUpdateUserProfile).toMatchObject({ __typename: 'ForbiddenRejection' });
       });
 
-      it('should return UnauthorizedRejection when admin tries to update another admin', async () => {
+      it('should return ForbiddenRejection when admin tries to update another admin', async () => {
         const otherAdminId = await fixtures.insertUser({
           email: 'other-admin@test.fr',
           firstname: 'Other',
@@ -847,7 +847,7 @@ describe('UserAdminResolver (GraphQL)', () => {
           .send({ query: mutation, variables: { userId: otherAdminId, input: { firstname: 'Changed' } } })
           .expect(200);
 
-        expect(res.body.data.adminUpdateUserProfile).toMatchObject({ __typename: 'UnauthorizedRejection' });
+        expect(res.body.data.adminUpdateUserProfile).toMatchObject({ __typename: 'ForbiddenRejection' });
 
         // admin@admin.fr (signed) < other-admin@test.fr -> other admin at index 1, unchanged.
         await expectTable(Fixtures.USER_TABLE, { email: 'ASC' })
@@ -855,14 +855,14 @@ describe('UserAdminResolver (GraphQL)', () => {
           .toMatchObject({ id: otherAdminId, first_name: 'Other' });
       });
 
-      it('should return InternalErrorRejection when user does not exist', async () => {
+      it('should return NotFoundRejection when user does not exist', async () => {
         const res = await request
           .post(GRAPHQL_PATH)
           .send({ query: mutation, variables: { userId: uuid(), input: { firstname: 'Ghost' } } })
           .expect(200);
 
-        // NotFoundRejection is not a member of the field's result union: the fallback is InternalErrorRejection
-        expect(res.body.data.adminUpdateUserProfile).toMatchObject({ __typename: 'InternalErrorRejection' });
+        // NotFoundRejection is not a member of the field's result union: the fallback is NotFoundRejection
+        expect(res.body.data.adminUpdateUserProfile).toMatchObject({ __typename: 'NotFoundRejection' });
       });
 
       it.each([
@@ -1053,18 +1053,18 @@ describe('UserAdminResolver (GraphQL)', () => {
         await expectTable(Fixtures.SECRET_SANTA_USER_TABLE).hasNumberOfRows(2);
       });
 
-      it('should return UnauthorizedRejection when admin deletes themselves', async () => {
+      it('should return ForbiddenRejection when admin deletes themselves', async () => {
         const res = await request
           .post(GRAPHQL_PATH)
           .send({ query: mutation, variables: { userId: adminUserId } })
           .expect(200);
 
-        expect(res.body.data.adminDeleteUser).toMatchObject({ __typename: 'UnauthorizedRejection' });
+        expect(res.body.data.adminDeleteUser).toMatchObject({ __typename: 'ForbiddenRejection' });
 
         await expectTable(Fixtures.USER_TABLE).hasNumberOfRows(1);
       });
 
-      it('should return UnauthorizedRejection when admin tries to delete another admin', async () => {
+      it('should return ForbiddenRejection when admin tries to delete another admin', async () => {
         const otherAdminId = await fixtures.insertUser({
           email: 'other-admin@test.fr',
           firstname: 'Other',
@@ -1077,19 +1077,19 @@ describe('UserAdminResolver (GraphQL)', () => {
           .send({ query: mutation, variables: { userId: otherAdminId } })
           .expect(200);
 
-        expect(res.body.data.adminDeleteUser).toMatchObject({ __typename: 'UnauthorizedRejection' });
+        expect(res.body.data.adminDeleteUser).toMatchObject({ __typename: 'ForbiddenRejection' });
 
         await expectTable(Fixtures.USER_TABLE).hasNumberOfRows(2);
       });
 
-      it('should return InternalErrorRejection when user does not exist', async () => {
+      it('should return NotFoundRejection when user does not exist', async () => {
         const res = await request
           .post(GRAPHQL_PATH)
           .send({ query: mutation, variables: { userId: uuid() } })
           .expect(200);
 
-        // NotFoundRejection is not a member of the field's result union: the fallback is InternalErrorRejection
-        expect(res.body.data.adminDeleteUser).toMatchObject({ __typename: 'InternalErrorRejection' });
+        // NotFoundRejection is not a member of the field's result union: the fallback is NotFoundRejection
+        expect(res.body.data.adminDeleteUser).toMatchObject({ __typename: 'NotFoundRejection' });
 
         await expectTable(Fixtures.USER_TABLE).hasNumberOfRows(1);
       });
@@ -1171,14 +1171,14 @@ describe('UserAdminResolver (GraphQL)', () => {
           .toMatchObject({ id: targetUserId, picture_url: null });
       });
 
-      it('should return InternalErrorRejection when user does not exist', async () => {
+      it('should return NotFoundRejection when user does not exist', async () => {
         const res = await request
           .post(GRAPHQL_PATH)
           .send({ query: mutation, variables: { userId: uuid() } })
           .expect(200);
 
-        // NotFoundRejection is not a member of the field's result union: the fallback is InternalErrorRejection
-        expect(res.body.data.adminRemoveUserPicture).toMatchObject({ __typename: 'InternalErrorRejection' });
+        // NotFoundRejection is not a member of the field's result union: the fallback is NotFoundRejection
+        expect(res.body.data.adminRemoveUserPicture).toMatchObject({ __typename: 'NotFoundRejection' });
       });
     });
   });
@@ -1353,7 +1353,7 @@ describe('UserAdminResolver (GraphQL)', () => {
         request = await getRequest({ signedAs: 'ADMIN_USER' });
       });
 
-      it('should return UnauthorizedRejection and not grant admin', async () => {
+      it('should return ForbiddenRejection and not grant admin', async () => {
         const targetUserId = await fixtures.insertUser({
           email: 'target@test.fr',
           firstname: 'Target',
@@ -1365,7 +1365,7 @@ describe('UserAdminResolver (GraphQL)', () => {
           .send({ query: mutation, variables: { userId: targetUserId, isAdmin: true } })
           .expect(200);
 
-        expect(res.body.data.adminSetUserAdmin).toMatchObject({ __typename: 'UnauthorizedRejection' });
+        expect(res.body.data.adminSetUserAdmin).toMatchObject({ __typename: 'ForbiddenRejection' });
 
         await expectTable(Fixtures.USER_TABLE, { email: 'ASC' })
           .row(1)
@@ -1466,20 +1466,20 @@ describe('UserAdminResolver (GraphQL)', () => {
         });
       });
 
-      it('should return UnauthorizedRejection when super-admin updates themselves', async () => {
+      it('should return ForbiddenRejection when super-admin updates themselves', async () => {
         const res = await request
           .post(GRAPHQL_PATH)
           .send({ query: mutation, variables: { userId: superAdminUserId, isAdmin: false } })
           .expect(200);
 
-        expect(res.body.data.adminSetUserAdmin).toMatchObject({ __typename: 'UnauthorizedRejection' });
+        expect(res.body.data.adminSetUserAdmin).toMatchObject({ __typename: 'ForbiddenRejection' });
 
         await expectTable(Fixtures.USER_TABLE)
           .row(0)
           .toMatchObject({ id: superAdminUserId, authorities: [Authorities.ROLE_SUPERADMIN] });
       });
 
-      it('should return UnauthorizedRejection when targeting another super-admin', async () => {
+      it('should return ForbiddenRejection when targeting another super-admin', async () => {
         const otherSuperAdminId = await fixtures.insertUser({
           email: 'other-super@test.fr',
           firstname: 'Other',
@@ -1492,7 +1492,7 @@ describe('UserAdminResolver (GraphQL)', () => {
           .send({ query: mutation, variables: { userId: otherSuperAdminId, isAdmin: false } })
           .expect(200);
 
-        expect(res.body.data.adminSetUserAdmin).toMatchObject({ __typename: 'UnauthorizedRejection' });
+        expect(res.body.data.adminSetUserAdmin).toMatchObject({ __typename: 'ForbiddenRejection' });
 
         await expectTable(Fixtures.USER_TABLE, { email: 'ASC' })
           .row(0)

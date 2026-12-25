@@ -5,7 +5,6 @@ import type { SecretSantaItem } from '../secret-santa.types';
 
 import { Navigate, useSearch } from '@tanstack/react-router';
 import { ChevronLeft, Pencil, Trash2 } from 'lucide-react';
-import { DateTime } from 'luxon';
 import { useState } from 'react';
 import { useSelector } from 'react-redux';
 
@@ -17,6 +16,7 @@ import {
   SecretSantaStatus,
   useStandaloneSecretSantaPageQuery,
 } from '../../../gql';
+import { isPastDay } from '../../../utils/date.utils';
 import { RouterLink } from '../../common/RouterLink';
 import { SEO } from '../../SEO';
 import { Alert } from '../../ui/alert';
@@ -57,7 +57,7 @@ const SecretSantaContent = ({ event, secretSanta }: { event: SecretSantaEvent; s
 
   const { users, budget, description, shareToken } = secretSanta;
   const started = secretSanta.status === SecretSantaStatus.Started;
-  const isPast = DateTime.fromISO(event.eventDate).endOf('day') < DateTime.now();
+  const isPast = isPastDay(event.eventDate);
   const isOrganizer = event.attendees.some(
     ({ user, role }) => user?.id === currentUserId && ORGANIZER_ROLES.includes(role),
   );

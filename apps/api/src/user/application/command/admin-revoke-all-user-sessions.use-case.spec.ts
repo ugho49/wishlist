@@ -1,7 +1,7 @@
 import type { UserRepository } from '../../domain/repository/user.repository';
 import type { UserSessionRepository } from '../../domain/repository/user-session.repository';
 
-import { UnauthorizedException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { createMock } from '../../../../test-utils/mocks';
@@ -27,7 +27,7 @@ describe('AdminRevokeAllUserSessionsUseCase', () => {
 
   it('should reject when the admin targets themselves', async () => {
     await expect(useCase.execute({ currentUser: toCurrentUser(admin), userId: admin.id })).rejects.toThrow(
-      UnauthorizedException,
+      ForbiddenException,
     );
     expect(sessionRepository.revokeAllByUserId).not.toHaveBeenCalled();
   });

@@ -3,7 +3,7 @@ import type { UserSessionRepository } from '../../domain/repository/user-session
 
 import { type ICurrentUser, type UserId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { UnauthorizedException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { TransactionManager } from '../../../core/database/transaction-manager';
@@ -29,17 +29,17 @@ export class SetUserAdminUseCase {
     const { userId, currentUser, isAdmin } = input;
 
     if (userId === currentUser.id) {
-      throw new UnauthorizedException('You cannot update yourself');
+      throw new ForbiddenException('You cannot update yourself');
     }
 
     if (!currentUser.isSuperAdmin) {
-      throw new UnauthorizedException('Only a super-admin can change admin status');
+      throw new ForbiddenException('Only a super-admin can change admin status');
     }
 
     const user = await this.userRepository.findByIdOrFail(userId);
 
     if (user.isSuperAdmin()) {
-      throw new UnauthorizedException('You cannot update this user');
+      throw new ForbiddenException('You cannot update this user');
     }
 
     const updatedUser = isAdmin ? user.grantAdmin() : user.revokeAdmin();

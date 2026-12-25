@@ -1,7 +1,7 @@
 import type { UserRepository } from '../../domain/repository/user.repository';
 import type { UserSessionRepository } from '../../domain/repository/user-session.repository';
 
-import { UnauthorizedException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { createMock } from '../../../../test-utils/mocks';
@@ -38,7 +38,7 @@ describe('SetUserAdminUseCase', () => {
         userId: superAdmin.id,
         isAdmin: true,
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(ForbiddenException);
     expect(userRepository.findByIdOrFail).not.toHaveBeenCalled();
     expect(userRepository.save).not.toHaveBeenCalled();
   });
@@ -52,7 +52,7 @@ describe('SetUserAdminUseCase', () => {
         userId: target.id,
         isAdmin: true,
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(ForbiddenException);
     expect(userRepository.findByIdOrFail).not.toHaveBeenCalled();
     expect(userRepository.save).not.toHaveBeenCalled();
   });
@@ -67,7 +67,7 @@ describe('SetUserAdminUseCase', () => {
         userId: otherSuperAdmin.id,
         isAdmin: true,
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(ForbiddenException);
     expect(userRepository.save).not.toHaveBeenCalled();
   });
 

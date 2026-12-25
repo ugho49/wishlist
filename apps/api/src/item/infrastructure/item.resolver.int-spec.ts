@@ -154,7 +154,7 @@ describe('ItemResolver (GraphQL)', () => {
         expect(res.body.data.importableItems.__typename).not.toBe('GetImportableItemsOutput');
       });
 
-      it('should return UnauthorizedRejection when user is not the owner of the wishlist', async () => {
+      it('should return ForbiddenRejection when user is not the owner of the wishlist', async () => {
         const otherUserId = await fixtures.insertUser({
           email: 'other@test.com',
           firstname: 'Other',
@@ -177,7 +177,7 @@ describe('ItemResolver (GraphQL)', () => {
           .send({ query, variables: { wishlistId: otherWishlistId } })
           .expect(200);
 
-        expect(res.body.data.importableItems.__typename).toBe('UnauthorizedRejection');
+        expect(res.body.data.importableItems.__typename).toBe('ForbiddenRejection');
       });
     });
   });
@@ -362,19 +362,19 @@ describe('ItemResolver (GraphQL)', () => {
         await expectTable(Fixtures.ITEM_TABLE).hasNumberOfRows(0);
       });
 
-      it('should return InternalErrorRejection when wishlist does not exist', async () => {
+      it('should return NotFoundRejection when wishlist does not exist', async () => {
         const res = await request
           .post('/graphql')
           .send({ query: mutation, variables: { input: { wishlistId: uuid(), name: 'Test Item' } } })
           .expect(200);
 
-        // NotFoundRejection is not a member of the field's result union: the fallback is InternalErrorRejection
-        expect(res.body.data.createItem.__typename).toBe('InternalErrorRejection');
+        // NotFoundRejection is not a member of the field's result union: the fallback is NotFoundRejection
+        expect(res.body.data.createItem.__typename).toBe('NotFoundRejection');
 
         await expectTable(Fixtures.ITEM_TABLE).hasNumberOfRows(0);
       });
 
-      it('should return UnauthorizedRejection when user has no access to wishlist', async () => {
+      it('should return ForbiddenRejection when user has no access to wishlist', async () => {
         const otherUserId = await fixtures.insertUser({
           email: 'other@test.com',
           firstname: 'Other',
@@ -397,7 +397,7 @@ describe('ItemResolver (GraphQL)', () => {
           .send({ query: mutation, variables: { input: { wishlistId, name: 'Test Item' } } })
           .expect(200);
 
-        expect(res.body.data.createItem.__typename).toBe('UnauthorizedRejection');
+        expect(res.body.data.createItem.__typename).toBe('ForbiddenRejection');
 
         await expectTable(Fixtures.ITEM_TABLE).hasNumberOfRows(0);
       });
@@ -535,17 +535,17 @@ describe('ItemResolver (GraphQL)', () => {
         });
       });
 
-      it('should return InternalErrorRejection when item does not exist', async () => {
+      it('should return NotFoundRejection when item does not exist', async () => {
         const res = await request
           .post('/graphql')
           .send({ query: mutation, variables: { itemId: uuid(), input: { name: 'Updated Item' } } })
           .expect(200);
 
-        // NotFoundRejection is not a member of the field's result union: the fallback is InternalErrorRejection
-        expect(res.body.data.updateItem.__typename).toBe('InternalErrorRejection');
+        // NotFoundRejection is not a member of the field's result union: the fallback is NotFoundRejection
+        expect(res.body.data.updateItem.__typename).toBe('NotFoundRejection');
       });
 
-      it('should return UnauthorizedRejection when user has no access to the item', async () => {
+      it('should return ForbiddenRejection when user has no access to the item', async () => {
         const otherUserId = await fixtures.insertUser({
           email: 'other@test.com',
           firstname: 'Other',
@@ -570,7 +570,7 @@ describe('ItemResolver (GraphQL)', () => {
           .send({ query: mutation, variables: { itemId, input: { name: 'Updated Item' } } })
           .expect(200);
 
-        expect(res.body.data.updateItem.__typename).toBe('UnauthorizedRejection');
+        expect(res.body.data.updateItem.__typename).toBe('ForbiddenRejection');
 
         // Verify no changes were made
         await expectTable(Fixtures.ITEM_TABLE).hasNumberOfRows(1).row(0).toMatchObject({
@@ -639,17 +639,17 @@ describe('ItemResolver (GraphQL)', () => {
         await expectTable(Fixtures.ITEM_TABLE).hasNumberOfRows(0);
       });
 
-      it('should return InternalErrorRejection when item does not exist', async () => {
+      it('should return NotFoundRejection when item does not exist', async () => {
         const res = await request
           .post('/graphql')
           .send({ query: mutation, variables: { itemId: uuid() } })
           .expect(200);
 
-        // NotFoundRejection is not a member of the field's result union: the fallback is InternalErrorRejection
-        expect(res.body.data.deleteItem.__typename).toBe('InternalErrorRejection');
+        // NotFoundRejection is not a member of the field's result union: the fallback is NotFoundRejection
+        expect(res.body.data.deleteItem.__typename).toBe('NotFoundRejection');
       });
 
-      it('should return UnauthorizedRejection when user has no access to the item and not delete it', async () => {
+      it('should return ForbiddenRejection when user has no access to the item and not delete it', async () => {
         const otherUserId = await fixtures.insertUser({
           email: 'other@test.com',
           firstname: 'Other',
@@ -671,7 +671,7 @@ describe('ItemResolver (GraphQL)', () => {
 
         const res = await request.post('/graphql').send({ query: mutation, variables: { itemId } }).expect(200);
 
-        expect(res.body.data.deleteItem.__typename).toBe('UnauthorizedRejection');
+        expect(res.body.data.deleteItem.__typename).toBe('ForbiddenRejection');
 
         // Verify the item still exists
         await expectTable(Fixtures.ITEM_TABLE).hasNumberOfRows(1);
@@ -912,17 +912,17 @@ describe('ItemResolver (GraphQL)', () => {
           .toMatchObject({ user_id: currentUserId, purchased_at: null });
       });
 
-      it('should return InternalErrorRejection when item does not exist', async () => {
+      it('should return NotFoundRejection when item does not exist', async () => {
         const res = await request
           .post('/graphql')
           .send({ query: mutation, variables: { itemId: uuid() } })
           .expect(200);
 
-        // NotFoundRejection is not a member of the field's result union: the fallback is InternalErrorRejection
-        expect(res.body.data.toggleItem.__typename).toBe('InternalErrorRejection');
+        // NotFoundRejection is not a member of the field's result union: the fallback is NotFoundRejection
+        expect(res.body.data.toggleItem.__typename).toBe('NotFoundRejection');
       });
 
-      it('should return UnauthorizedRejection when user has no access to the item', async () => {
+      it('should return ForbiddenRejection when user has no access to the item', async () => {
         const otherUserId = await fixtures.insertUser({
           email: 'other@test.com',
           firstname: 'Other',
@@ -944,7 +944,7 @@ describe('ItemResolver (GraphQL)', () => {
 
         const res = await request.post('/graphql').send({ query: mutation, variables: { itemId } }).expect(200);
 
-        expect(res.body.data.toggleItem.__typename).toBe('UnauthorizedRejection');
+        expect(res.body.data.toggleItem.__typename).toBe('ForbiddenRejection');
 
         // Item should remain untaken
         await expectTable(Fixtures.ITEM_TABLE).hasNumberOfRows(1).row(0).toMatchObject({
@@ -1220,18 +1220,18 @@ describe('ItemResolver (GraphQL)', () => {
         await expectTable(Fixtures.ITEM_TABLE).hasNumberOfRows(0);
       });
 
-      it('should return InternalErrorRejection when target wishlist does not exist', async () => {
+      it('should return NotFoundRejection when target wishlist does not exist', async () => {
         const res = await request
           .post('/graphql')
           .send({ query: mutation, variables: { input: { wishlistId: uuid(), sourceItemIds: [uuid()] } } })
           .expect(200);
 
-        // NotFoundRejection is not a member of the field's result union: the fallback is InternalErrorRejection
-        expect(res.body.data.importItems.__typename).toBe('InternalErrorRejection');
+        // NotFoundRejection is not a member of the field's result union: the fallback is NotFoundRejection
+        expect(res.body.data.importItems.__typename).toBe('NotFoundRejection');
         await expectTable(Fixtures.ITEM_TABLE).hasNumberOfRows(0);
       });
 
-      it('should return UnauthorizedRejection when target wishlist belongs to another user', async () => {
+      it('should return ForbiddenRejection when target wishlist belongs to another user', async () => {
         const otherUserId = await fixtures.insertUser({
           email: 'other@test.com',
           firstname: 'Other',
@@ -1254,12 +1254,12 @@ describe('ItemResolver (GraphQL)', () => {
           .send({ query: mutation, variables: { input: { wishlistId: otherWishlistId, sourceItemIds: [uuid()] } } })
           .expect(200);
 
-        expect(res.body.data.importItems.__typename).toBe('UnauthorizedRejection');
+        expect(res.body.data.importItems.__typename).toBe('ForbiddenRejection');
 
         await expectTable(Fixtures.ITEM_TABLE).hasNumberOfRows(0);
       });
 
-      it('should return UnauthorizedRejection when importing items from another user wishlist', async () => {
+      it('should return ForbiddenRejection when importing items from another user wishlist', async () => {
         const otherUserId = await fixtures.insertUser({
           email: 'other@test.com',
           firstname: 'Other',
@@ -1300,7 +1300,7 @@ describe('ItemResolver (GraphQL)', () => {
           })
           .expect(200);
 
-        expect(res.body.data.importItems.__typename).toBe('UnauthorizedRejection');
+        expect(res.body.data.importItems.__typename).toBe('ForbiddenRejection');
 
         // Only the original item should exist
         await expectTable(Fixtures.ITEM_TABLE).hasNumberOfRows(1);
@@ -1519,6 +1519,8 @@ describe('ItemResolver (GraphQL)', () => {
               purchasedAt
               wishlistId
               wishlistTitle
+              hasWishlistAccess
+              wishlistPublicToken
               ownerFirstName
               ownerLastName
               events {
@@ -1600,6 +1602,7 @@ describe('ItemResolver (GraphQL)', () => {
           userId: ownerId,
           title: 'Liste d Ada',
         });
+        await fixtures.insertActiveAttendee({ eventId, userId: currentUserId });
         const takenAt = new Date('2026-09-01T10:00:00.000Z');
         const itemId = await fixtures.insertItem({
           wishlistId,
@@ -1778,6 +1781,52 @@ describe('ItemResolver (GraphQL)', () => {
         expect(secondPage.body.data.myReservedItems.data.map((item: { id: string }) => item.id)).toEqual([ids[0]]);
       });
 
+      describe('when the gift was reserved through the public link of a list', () => {
+        const reserveOnPublicList = async (parameters: { publicToken?: string }) => {
+          const ownerId = await fixtures.insertUser({ email: 'bride@test.fr', firstname: 'Léa', lastname: 'Mariée' });
+          const { eventId } = await fixtures.insertEventWithMaintainer({ title: 'Mariage', maintainerId: ownerId });
+          const wishlistId = await fixtures.insertWishlist({
+            eventIds: [eventId],
+            userId: ownerId,
+            title: 'Liste de mariage',
+            publicToken: parameters.publicToken,
+          });
+          const guestId = await fixtures.insertUser({ email: 'guest@test.fr', firstname: 'Autre', lastname: 'Invité' });
+          const itemId = await fixtures.insertItem({ wishlistId, name: 'Vase', takerId: currentUserId });
+          await fixtures.insertItemTaker({ itemId, userId: guestId });
+        };
+
+        const getReservedItems = async () => {
+          const res = await request
+            .post('/graphql')
+            .send({ query, variables: { filters: {} } })
+            .expect(200);
+          return res.body.data.myReservedItems.data;
+        };
+
+        it('should give the public link, without the event nor the other reservers', async () => {
+          await reserveOnPublicList({ publicToken: 'secret-of-the-link' });
+
+          expect(await getReservedItems()).toMatchObject([
+            {
+              name: 'Vase',
+              hasWishlistAccess: false,
+              wishlistPublicToken: 'secret-of-the-link',
+              events: [],
+              takers: [{ userId: currentUserId }],
+            },
+          ]);
+        });
+
+        it('should give no way to the list once the link is closed', async () => {
+          await reserveOnPublicList({ publicToken: undefined });
+
+          expect(await getReservedItems()).toMatchObject([
+            { name: 'Vase', hasWishlistAccess: false, wishlistPublicToken: null },
+          ]);
+        });
+      });
+
       it('should return the purchases and list the gifts still to buy first', async () => {
         const ownerId = await fixtures.insertUser({
           email: 'todo@test.fr',
@@ -1795,6 +1844,7 @@ describe('ItemResolver (GraphQL)', () => {
           maintainerId: ownerId,
         });
         const wishlistId = await fixtures.insertWishlist({ eventIds: [eventId], userId: ownerId, title: 'Todo' });
+        await fixtures.insertActiveAttendee({ eventId, userId: currentUserId });
 
         const purchasedAt = new Date('2026-11-20T10:00:00.000Z');
         const coTakerPurchasedAt = new Date('2026-11-21T10:00:00.000Z');

@@ -63,10 +63,6 @@ export const UserTabNotifications = () => {
 
       match(res.updateNotificationPreference)
         .with({ __typename: 'NotificationPreference' }, () => undefined)
-        .with({ __typename: 'BusinessRuleRejection' }, rejection => {
-          rollback();
-          addToast({ message: rejection.message, variant: 'error' });
-        })
         .with(rejectionPattern, rejection => {
           rollback();
           addToast({ message: rejectionMessage(rejection), variant: 'error' });

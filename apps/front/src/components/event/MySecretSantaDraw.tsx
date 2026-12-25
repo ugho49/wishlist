@@ -2,14 +2,13 @@ import type { AttendeeId, EventId } from '@wishlist/common';
 import type { EventDetail } from './event.types';
 
 import { Euro, Hourglass, MessageSquareText, UsersRound } from 'lucide-react';
-import { DateTime } from 'luxon';
 import { useCallback, useRef, useState } from 'react';
-import { useMediaQuery } from 'usehooks-ts';
 
 import { SecretSantaStatus } from '../../gql';
 import { useMySecretSantaDraw, useSecretSantaDrawReveal } from '../../hooks';
 import { useBreakpoint } from '../../hooks/useBreakpoint';
 import { wholeEurosFormatter } from '../../utils/currency.utils';
+import { isPastDay } from '../../utils/date.utils';
 import { MarkdownContent } from '../common/MarkdownContent';
 import { MetaChip, MetaChipButton } from '../common/PageHero';
 import { DrawReveal } from '../secret-santa/reveal/DrawReveal';
@@ -54,7 +53,6 @@ export const MySecretSantaDraw = ({
 }: MySecretSantaDrawProps) => {
   const { mySecretSantaDraw: draw, revealed } = useMySecretSantaDraw(eventId);
   const { isRevealed, markRevealed } = useSecretSantaDrawReveal(eventId, revealed);
-  const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const isUpSm = useBreakpoint('sm');
   const [replaying, setReplaying] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
@@ -132,8 +130,8 @@ export const MySecretSantaDraw = ({
     : `${draw.user?.firstName} ${draw.user?.lastName}`;
   const pictureUrl = draw.user?.pictureUrl ?? undefined;
   const initials = draw.user ? `${draw.user.firstName[0] ?? ''}${draw.user.lastName[0] ?? ''}`.toUpperCase() : '?';
-  const eventIsPast = DateTime.fromISO(eventDate).startOf('day') < DateTime.now().startOf('day');
-  const firstVisit = !isRevealed && !prefersReducedMotion && !eventIsPast;
+  const eventIsPast = isPastDay(eventDate);
+  const firstVisit = !isRevealed && !eventIsPast;
 
   if (firstVisit) {
     return (

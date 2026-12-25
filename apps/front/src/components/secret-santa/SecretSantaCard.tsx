@@ -8,6 +8,7 @@ import { EventKind, SecretSantaStatus } from '../../gql';
 import { TabValues } from '../../routes/_authenticated/_with-layout/events/$eventId/edit';
 import { cn } from '../../utils/cn';
 import { wholeEurosFormatter } from '../../utils/currency.utils';
+import { isPastDay } from '../../utils/date.utils';
 import { Badge } from '../ui/badge';
 
 type SecretSantaListItem = Extract<
@@ -23,7 +24,7 @@ export const SecretSantaCard = ({ secretSanta }: { secretSanta: SecretSantaListI
   const { event, status, budget, users } = secretSanta;
   const eventId = event.id;
   const date = DateTime.fromISO(event.eventDate);
-  const isPast = date.endOf('day') < DateTime.now();
+  const isPast = isPastDay(event.eventDate);
   const isDrawn = status === SecretSantaStatus.Started;
 
   const content = (

@@ -5,6 +5,7 @@ import { DateTime } from 'luxon';
 
 import { cn } from '../../utils/cn';
 import { getCountdown } from '../../utils/countdown.utils';
+import { isPastDay } from '../../utils/date.utils';
 import { Card } from '../common/Card';
 import { Badge } from '../ui/badge';
 import { EventIcon } from './EventIcon';
@@ -18,7 +19,7 @@ export type EventCardProps = {
 export const EventCard = ({ event }: EventCardProps) => {
   const numberOfAttendees = event.attendees.length;
   const numberOfWishlists = event.wishlistIds.length;
-  const past = DateTime.fromISO(event.eventDate) < DateTime.now().minus({ days: 1 });
+  const past = isPastDay(event.eventDate);
   const countdown = getCountdown(event.eventDate);
   const navigate = useNavigate();
 

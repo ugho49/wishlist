@@ -2,8 +2,10 @@ import type { WishlistRepository } from '../../domain/wishlist.repository';
 
 import { type EventId, type ICurrentUser, type WishlistId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { BadRequestException, UnauthorizedException } from '@znight/http';
+import { BadRequestException, ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
+
+import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 
 export type UnlinkWishlistFromEventInput = {
   currentUser: ICurrentUser;
@@ -25,7 +27,7 @@ export class UnlinkWishlistFromEventUseCase {
     const wishlist = await this.wishlistRepository.findByIdOrFail(wishlistId);
 
     if (!wishlist.isOwnerOrCoOwner(currentUser.id)) {
-      throw new UnauthorizedException('Only the owner or co-owner of the list can update it');
+      throw new ForbiddenException('Only the owner or co-owner of the list can update it');
     }
 
     // 2. Check if wishlist is linked to this event
@@ -35,7 +37,10 @@ export class UnlinkWishlistFromEventUseCase {
 
     // 3. Check if the wishlist stays reachable (a private one must keep at least one event)
     if (wishlist.eventIds.length === 1 && !wishlist.canStandWithoutEvent()) {
-      throw new BadRequestException('A wishlist must be linked to at least one event. Delete the wishlist instead.');
+      throw new BusinessRuleException(
+        'WISHLIST_NEEDS_AN_EVENT',
+        'A wishlist must be linked to at least one event. Delete the wishlist instead.',
+      );
     }
 
     // 4. Unlink wishlist from event

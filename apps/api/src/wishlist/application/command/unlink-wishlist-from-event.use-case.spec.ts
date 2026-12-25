@@ -2,7 +2,7 @@ import type { EventId } from '@wishlist/common';
 import type { WishlistRepository } from '../../domain/wishlist.repository';
 
 import { uuid } from '@wishlist/common';
-import { BadRequestException, UnauthorizedException } from '@znight/http';
+import { BadRequestException, ForbiddenException } from '@znight/http';
 
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builder';
@@ -49,7 +49,7 @@ describe('UnlinkWishlistFromEventUseCase', () => {
         wishlistId: wishlist.id,
         eventId,
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(ForbiddenException);
     expect(wishlistRepository.save).not.toHaveBeenCalled();
   });
 
@@ -77,7 +77,7 @@ describe('UnlinkWishlistFromEventUseCase', () => {
         wishlistId: wishlist.id,
         eventId,
       }),
-    ).rejects.toThrow(BadRequestException);
+    ).rejects.toMatchObject({ code: 'WISHLIST_NEEDS_AN_EVENT' });
     expect(wishlistRepository.save).not.toHaveBeenCalled();
   });
 

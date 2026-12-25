@@ -12,6 +12,8 @@ query ReservedItemsListPage($filters: MyReservedItemsFilters!) {
         purchasedAt
         wishlistId
         wishlistTitle
+        hasWishlistAccess
+        wishlistPublicToken
         ownerFirstName
         ownerLastName
         events {

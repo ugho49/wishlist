@@ -6,8 +6,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { match, P } from 'ts-pattern';
 
 import {
-  BusinessRuleCode,
-  type RejectionTypename,
+  type ExplainableRejection,
   rejectionMessage,
   rejectionPattern,
   useCancelSecretSantaMutation,
@@ -60,14 +59,10 @@ export const useStandaloneSecretSantaActions = (eventId: EventId, secretSantaId:
 
   const settle = async (result: Result, successMessage: string): Promise<boolean> => {
     const error = match(result)
-      .with(
-        { __typename: 'BusinessRuleRejection', code: BusinessRuleCode.SecretSantaAlreadyStarted },
-        () => 'Le tirage est déjà fait : annulez-le pour changer les participants',
-      )
       .with({ __typename: 'ValidationRejection', errors: P.array({ message: P.string }) }, ({ errors }) =>
         errors.map(({ message }) => message).join(', '),
       )
-      .with(rejectionPattern, rejection => rejectionMessage(rejection as { __typename: RejectionTypename }))
+      .with(rejectionPattern, rejection => rejectionMessage(rejection as ExplainableRejection))
       .otherwise(() => undefined);
 
     addToast(

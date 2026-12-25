@@ -43,9 +43,15 @@ match(res.changeUserPassword)
   .exhaustive()
 ```
 
+`rejectionMessage` says what each business rule means (`BUSINESS_RULE_MESSAGES`, one entry per `BusinessRuleCode`): a call site only handles a code when it does or says more. It needs the `code`, so a document always asks for `... on BusinessRuleRejection { code }` when the union has it.
+
 Rejection typenames: `ValidationRejection`, `BusinessRuleRejection`, `UnauthorizedRejection`, `ForbiddenRejection`, `NotFoundRejection`, `InternalErrorRejection`.
 
 Frontend uses GraphQL-generated enums, not API domain enums.
+
+## Dates
+
+An event has a day, not a time: `isPastDay(event.eventDate)` (`src/utils/date.utils.ts`) says whether it is over. The day itself is not past yet, as on the API.
 
 ## REST uploads
 

@@ -2,9 +2,10 @@ import type { WishlistRepository } from '../../domain/wishlist.repository';
 
 import { type EventId, type ICurrentUser, MAX_EVENTS_BY_LIST, type WishlistId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { BadRequestException, UnauthorizedException } from '@znight/http';
+import { BadRequestException, ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
+import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { type EventRepository } from '../../../event/domain/repository/event.repository';
 
 export type LinkWishlistToEventInput = {
@@ -29,13 +30,13 @@ export class LinkWishlistToEventUseCase {
     const wishlist = await this.wishlistRepository.findByIdOrFail(wishlistId);
 
     if (!wishlist.isOwnerOrCoOwner(currentUser.id)) {
-      throw new UnauthorizedException('Only the owner or co-owner of the list can update it');
+      throw new ForbiddenException('Only the owner or co-owner of the list can update it');
     }
 
     const event = await this.eventRepository.findByIdOrFail(eventId);
 
     if (!event.canAddWishlist(currentUser.id)) {
-      throw new UnauthorizedException('You cannot add the wishlist to this event');
+      throw new ForbiddenException('You cannot add the wishlist to this event');
     }
 
     if (!wishlist.canBeLinkedTo(event)) {
@@ -43,7 +44,10 @@ export class LinkWishlistToEventUseCase {
     }
 
     if (wishlist.eventIds.length >= MAX_EVENTS_BY_LIST) {
-      throw new UnauthorizedException(`You cannot link your list to more than ${MAX_EVENTS_BY_LIST} events`);
+      throw new BusinessRuleException(
+        'TOO_MANY_EVENTS',
+        `You cannot link your list to more than ${MAX_EVENTS_BY_LIST} events`,
+      );
     }
 
     if (wishlist.isLinkedToEvent(eventId)) {

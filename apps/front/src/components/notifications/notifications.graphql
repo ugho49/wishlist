@@ -83,5 +83,8 @@ mutation RemovePushDevice($input: RemovePushDeviceInput!) {
 mutation SendTestPushNotification($input: SendTestPushNotificationInput!) {
   sendTestPushNotification(input: $input) {
     __typename
+    ... on BusinessRuleRejection {
+      code
+    }
   }
 }

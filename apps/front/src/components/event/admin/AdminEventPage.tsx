@@ -17,7 +17,6 @@ import z from 'zod';
 import {
   type AdminEventGetEventQuery,
   AttendeeRole,
-  BusinessRuleCode,
   isRejection,
   rejectionMessage,
   rejectionPattern,
@@ -138,12 +137,6 @@ export const AdminEventPage = ({ eventId }: AdminEventPageProps) => {
         void invalidateEvent();
         void invalidateSecretSanta();
       })
-      .with({ __typename: 'BusinessRuleRejection', code: BusinessRuleCode.UserInStartedSecretSanta }, () =>
-        addToast({
-          message: 'Ce participant fait partie du secret santa déjà tiré : annulez le tirage avant de le retirer',
-          variant: 'error',
-        }),
-      )
       .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
       .exhaustive();
   };
@@ -256,7 +249,8 @@ export const AdminEventPage = ({ eventId }: AdminEventPageProps) => {
     match(res.adminDeleteEvent)
       .with({ __typename: 'VoidOutput' }, () => {
         addToast({ message: 'Évènement supprimé avec succès', variant: 'success' });
-        void invalidateEvent();
+        void queryClient.invalidateQueries({ queryKey: ['AdminEventListEvents'] });
+        void navigate({ to: '/admin/events', replace: true });
       })
       .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
       .exhaustive();
@@ -337,7 +331,7 @@ export const AdminEventPage = ({ eventId }: AdminEventPageProps) => {
         actions={
           <ConfirmButton
             confirmTitle="Supprimer l'évènement"
-            confirmText="Etes vous sûr de supprimer l'évènement ? Cela supprimera toutes les listes associés !"
+            confirmText="Êtes-vous sûr de vouloir supprimer l'évènement ? S'il contient encore des listes, retirez-les d'abord."
             variant="destructive-outline"
             size="sm"
             destructive

@@ -2,7 +2,7 @@ import type { WishlistItemRepository } from '../../domain/wishlist-item.reposito
 
 import { type ICurrentUser, type ItemId, type WishlistId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { NotFoundException, UnauthorizedException } from '@znight/http';
+import { ForbiddenException, NotFoundException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { type UserRepository } from '../../../user/domain/repository/user.repository';
@@ -39,9 +39,7 @@ export class ToggleItemUseCase {
     });
 
     if (!hasAccess) {
-      throw new UnauthorizedException(
-        'You cannot toggle this item, you are not the owner of the list or a participant',
-      );
+      throw new ForbiddenException('You cannot toggle this item, you are not the owner of the list or a participant');
     }
 
     const wishlist = await this.wishlistRepository.findByIdOrFail(item.wishlistId);
@@ -69,7 +67,7 @@ export class ToggleItemUseCase {
         throw new NotFoundException('Item not found');
       }
 
-      throw new UnauthorizedException('You cannot check your own items');
+      throw new ForbiddenException('You cannot check your own items');
     }
 
     const user = await this.userRepository.findByIdOrFail(currentUser.id);
@@ -93,7 +91,7 @@ export class ToggleItemUseCase {
         throw new NotFoundException('Item not found');
       }
 
-      throw new UnauthorizedException('You cannot uncheck your own items');
+      throw new ForbiddenException('You cannot uncheck your own items');
     }
 
     const updatedItem = item.uncheck(currentUser.id);

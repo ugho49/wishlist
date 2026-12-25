@@ -1,6 +1,6 @@
 import type { WishlistRepository } from '../../domain/wishlist.repository';
 
-import { UnauthorizedException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builder';
@@ -40,7 +40,7 @@ describe('UpdateWishlistUseCase', () => {
         wishlistId: wishlist.id,
         updateWishlist: { title: 'Nouveau titre' },
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(ForbiddenException);
     expect(wishlistRepository.save).not.toHaveBeenCalled();
   });
 

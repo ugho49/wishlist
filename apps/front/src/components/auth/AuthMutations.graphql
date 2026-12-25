@@ -119,6 +119,9 @@ mutation AuthResetPassword($input: ResetPasswordInput!) {
         message
       }
     }
+    ... on BusinessRuleRejection {
+      code
+    }
   }
 }
 
@@ -133,6 +136,9 @@ mutation AuthConfirmEmailChange($input: ConfirmEmailChangeInput!) {
         field
         message
       }
+    }
+    ... on BusinessRuleRejection {
+      code
     }
   }
 }

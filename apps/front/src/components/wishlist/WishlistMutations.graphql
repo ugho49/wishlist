@@ -34,6 +34,9 @@ mutation LinkWishlistToEvent($id: WishlistId!, $eventId: EventId!) {
         message
       }
     }
+    ... on BusinessRuleRejection {
+      code
+    }
   }
 }
 
@@ -48,6 +51,9 @@ mutation UnlinkWishlistFromEvent($id: WishlistId!, $eventId: EventId!) {
         field
         message
       }
+    }
+    ... on BusinessRuleRejection {
+      code
     }
   }
 }

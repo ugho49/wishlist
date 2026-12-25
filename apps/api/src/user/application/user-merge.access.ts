@@ -2,7 +2,7 @@ import type { User } from '../domain/model/user.model';
 import type { UserRepository } from '../domain/repository/user.repository';
 
 import { type ICurrentUser, type UserId } from '@wishlist/common';
-import { UnauthorizedException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 
 import { BusinessRuleException } from '../../core/common/business-rule.exception';
 
@@ -23,7 +23,7 @@ export async function findMergeableUsers(params: {
   }
 
   if (currentUser.id === sourceUserId || currentUser.id === targetUserId) {
-    throw new UnauthorizedException('You cannot merge yourself');
+    throw new ForbiddenException('You cannot merge yourself');
   }
 
   const [source, target] = await Promise.all([
@@ -32,7 +32,7 @@ export async function findMergeableUsers(params: {
   ]);
 
   if (!source.canBeManagedBy(currentUser) || !target.canBeManagedBy(currentUser)) {
-    throw new UnauthorizedException('You cannot merge these users');
+    throw new ForbiddenException('You cannot merge these users');
   }
 
   return { source, target };

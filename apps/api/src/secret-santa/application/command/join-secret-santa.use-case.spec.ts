@@ -14,7 +14,6 @@ import { SecretSantaBuilder } from '../../../../test-utils/builders/secret-santa
 import { SecretSantaUserBuilder } from '../../../../test-utils/builders/secret-santa-user.builder';
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { createMock } from '../../../../test-utils/mocks';
-import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { Event } from '../../../event/domain/model/event.model';
 import { User } from '../../../user/domain/model/user.model';
 import { JoinSecretSantaUseCase } from './join-secret-santa.use-case';
@@ -76,14 +75,14 @@ describe('JoinSecretSantaUseCase', () => {
   it('should reject a newcomer once the draw is done', async () => {
     use(event, santaOf(event).started().build());
 
-    await expect(join()).rejects.toThrow(BusinessRuleException);
+    await expect(join()).rejects.toMatchObject({ code: 'SECRET_SANTA_ALREADY_STARTED' });
     expect(attendeeRepository.save).not.toHaveBeenCalled();
   });
 
   it('should reject a newcomer once the date has passed', async () => {
     use(new EventBuilder().withCreator(organizer).asStandaloneSecretSanta().finished().build());
 
-    await expect(join()).rejects.toThrow(BusinessRuleException);
+    await expect(join()).rejects.toMatchObject({ code: 'EVENT_FINISHED' });
   });
 
   it('should add the visitor to the participants', async () => {

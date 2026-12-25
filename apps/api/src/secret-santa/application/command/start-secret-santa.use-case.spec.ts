@@ -4,7 +4,7 @@ import type { SecretSantaRepository } from '../../domain/repository/secret-santa
 import type { SecretSantaUserRepository } from '../../domain/repository/secret-santa-user.repository';
 
 import { EventPublisher } from '@znight/events';
-import { BadRequestException, ForbiddenException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 
 import { EventBuilder } from '../../../../test-utils/builders/event.builder';
 import { SecretSantaBuilder } from '../../../../test-utils/builders/secret-santa.builder';
@@ -70,9 +70,9 @@ describe('StartSecretSantaUseCase', () => {
         .build(),
     );
 
-    await expect(useCase.execute({ currentUser: toCurrentUser(creator), secretSantaId: santa.id })).rejects.toThrow(
-      ForbiddenException,
-    );
+    await expect(
+      useCase.execute({ currentUser: toCurrentUser(creator), secretSantaId: santa.id }),
+    ).rejects.toMatchObject({ code: 'SECRET_SANTA_ALREADY_STARTED' });
     expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
     expect(eventBus.publish).not.toHaveBeenCalled();
   });
@@ -85,9 +85,9 @@ describe('StartSecretSantaUseCase', () => {
     );
     eventRepository.findByIdOrFail.mockResolvedValueOnce(finishedEvent);
 
-    await expect(useCase.execute({ currentUser: toCurrentUser(creator), secretSantaId: santa.id })).rejects.toThrow(
-      BadRequestException,
-    );
+    await expect(
+      useCase.execute({ currentUser: toCurrentUser(creator), secretSantaId: santa.id }),
+    ).rejects.toMatchObject({ code: 'EVENT_FINISHED' });
     expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
     expect(eventBus.publish).not.toHaveBeenCalled();
   });
@@ -100,9 +100,9 @@ describe('StartSecretSantaUseCase', () => {
     );
     eventRepository.findByIdOrFail.mockResolvedValueOnce(soloEvent);
 
-    await expect(useCase.execute({ currentUser: toCurrentUser(creator), secretSantaId: santa.id })).rejects.toThrow(
-      BadRequestException,
-    );
+    await expect(
+      useCase.execute({ currentUser: toCurrentUser(creator), secretSantaId: santa.id }),
+    ).rejects.toMatchObject({ code: 'SECRET_SANTA_DRAW_IMPOSSIBLE' });
     expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
     expect(eventBus.publish).not.toHaveBeenCalled();
   });

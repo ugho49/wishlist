@@ -60,8 +60,12 @@ export class JoinSecretSantaUseCase {
       return { eventId: event.id };
     }
 
-    if (!secretSanta.canBeModified() || event.isFinished()) {
+    if (!secretSanta.canBeModified()) {
       throw new BusinessRuleException('SECRET_SANTA_ALREADY_STARTED', 'Secret santa already started');
+    }
+
+    if (event.isFinished()) {
+      throw new BusinessRuleException('EVENT_FINISHED', 'Event is already finished');
     }
 
     const attendee = this.toAttendee({ existing, user, eventId: event.id });

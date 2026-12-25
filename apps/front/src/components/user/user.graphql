@@ -169,6 +169,9 @@ mutation LinkCurrentUserWithGoogle($input: LinkUserToGoogleInput!) {
         message
       }
     }
+    ... on BusinessRuleRejection {
+      code
+    }
   }
 }
 
@@ -210,6 +213,9 @@ mutation RequestUserEmailChange($input: RequestEmailChangeInput!) {
         field
         message
       }
+    }
+    ... on BusinessRuleRejection {
+      code
     }
   }
 }

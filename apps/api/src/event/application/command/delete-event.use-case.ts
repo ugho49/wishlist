@@ -3,9 +3,10 @@ import type { EventAttendeeRepository } from '../../domain/repository/event-atte
 
 import { type EventId, type ICurrentUser } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { BadRequestException, UnauthorizedException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
+import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { type WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
 
@@ -32,13 +33,13 @@ export class DeleteEventUseCase {
     const event = await this.eventRepository.findByIdOrFail(eventId);
 
     if (!event.canEdit(currentUser)) {
-      throw new UnauthorizedException('Only creators and admins of the event can delete it');
+      throw new ForbiddenException('Only creators and admins of the event can delete it');
     }
 
     const wishlists = await this.wishlistRepository.findByEvent(event.id);
 
     if (wishlists.length > 0) {
-      throw new BadRequestException('Event has wishlists, cannot delete it');
+      throw new BusinessRuleException('EVENT_HAS_WISHLISTS', 'Event has wishlists, cannot delete it');
     }
 
     await this.transactionManager.runInTransaction(async tx => {

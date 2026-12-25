@@ -2,7 +2,7 @@ import type { WishlistRepository } from '../../domain/wishlist.repository';
 
 import { type ICurrentUser, type WishlistId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { UnauthorizedException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { BucketService } from '../../../core/bucket/bucket.service';
@@ -29,7 +29,7 @@ export class DeleteWishlistUseCase {
     const wishlist = await this.wishlistRepository.findByIdOrFail(wishlistId);
 
     if (!wishlist.canBeModifiedBy(currentUser)) {
-      throw new UnauthorizedException('Only the owner or co-owner of the list can delete it');
+      throw new ForbiddenException('Only the owner or co-owner of the list can delete it');
     }
 
     // 2. Delete wishlist

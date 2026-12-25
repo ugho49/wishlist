@@ -65,7 +65,7 @@ describe('AddSecretSantaUsersUseCase', () => {
         secretSantaId: santa.id,
         attendeeIds: event.attendees.map(a => a.id),
       }),
-    ).rejects.toThrow(ForbiddenException);
+    ).rejects.toMatchObject({ code: 'SECRET_SANTA_ALREADY_STARTED' });
     expect(secretSantaUserRepository.saveAll).not.toHaveBeenCalled();
   });
 

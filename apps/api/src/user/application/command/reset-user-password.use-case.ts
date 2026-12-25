@@ -4,10 +4,10 @@ import type { UserPasswordVerificationRepository } from '../../domain/repository
 import type { UserSessionRepository } from '../../domain/repository/user-session.repository';
 
 import { Injectable } from '@znight/core';
-import { NotFoundException, UnauthorizedException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { PasswordManager } from '../../../auth/infrastructure/util/password-manager';
+import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { UserAccount } from '../../domain/model/user-account.model';
 import { UserAccountProvider } from '../../domain/user-account-provider.enum';
@@ -35,7 +35,7 @@ export class ResetUserPasswordUseCase {
     const user = await this.userRepository.findByEmail(input.email);
 
     if (!user) {
-      throw new NotFoundException('User not found');
+      throw new BusinessRuleException('INVALID_VERIFICATION_LINK', 'This reset code is not valid');
     }
 
     const passwordVerifications = await this.passwordVerificationRepository.findByUserId(user.id);
@@ -43,11 +43,11 @@ export class ResetUserPasswordUseCase {
     const passwordVerification = passwordVerifications.find(verification => verification.token === input.token);
 
     if (!passwordVerification) {
-      throw new UnauthorizedException('This reset code is not valid');
+      throw new BusinessRuleException('INVALID_VERIFICATION_LINK', 'This reset code is not valid');
     }
 
     if (passwordVerification.isExpired()) {
-      throw new UnauthorizedException('This reset code is expired');
+      throw new BusinessRuleException('INVALID_VERIFICATION_LINK', 'This reset code is expired');
     }
 
     const passwordHash = await PasswordManager.hash(input.newPassword);

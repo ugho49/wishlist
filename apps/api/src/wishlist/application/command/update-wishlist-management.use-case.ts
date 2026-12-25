@@ -4,7 +4,7 @@ import type { WishlistMode } from '../../domain/wishlist-mode.enum';
 
 import { type ICurrentUser, type UserId, type WishlistId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { UnauthorizedException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
@@ -39,7 +39,7 @@ export class UpdateWishlistManagementUseCase {
     const wishlist = await this.wishlistRepository.findByIdOrFail(command.wishlistId);
 
     if (!wishlist.canChangeManagementBy(command.currentUser)) {
-      throw new UnauthorizedException('Only an admin can change the managers or the mode of a list');
+      throw new ForbiddenException('Only an admin can change the managers or the mode of a list');
     }
 
     const updatedWishlist = wishlist.changeManagement(command.management);

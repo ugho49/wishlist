@@ -43,6 +43,35 @@ const Destination = ({ icon: Icon, label, onOpen }: DestinationProps) => (
   </Button>
 );
 
+type WishlistDestinationProps = {
+  item: ReservedItem;
+  onClose: () => void;
+};
+
+/** A gift can be reserved through a public link: the list then opens with this link, as long as it is not closed. */
+const WishlistDestination = ({ item, onClose }: WishlistDestinationProps) => {
+  const navigate = useNavigate();
+  const { wishlistId, wishlistTitle, hasWishlistAccess, wishlistPublicToken } = item;
+
+  if (!hasWishlistAccess && !wishlistPublicToken) {
+    return (
+      <p className="inline-flex items-center gap-2 text-muted-foreground text-sm">
+        <List aria-hidden className="size-4 shrink-0" />
+        {wishlistTitle} (cette liste n'est plus partagée)
+      </p>
+    );
+  }
+
+  const openWishlist = () => {
+    onClose();
+    void (hasWishlistAccess || !wishlistPublicToken
+      ? navigate({ to: '/wishlists/$wishlistId', params: { wishlistId } })
+      : navigate({ to: '/lists/$token', params: { token: wishlistPublicToken } }));
+  };
+
+  return <Destination icon={List} label={wishlistTitle} onOpen={openWishlist} />;
+};
+
 type EventDestinationProps = {
   event: ReservedItem['events'][number];
   onClose: () => void;
@@ -71,16 +100,10 @@ export type ReservedItemDetailsDialogProps = {
 };
 
 export const ReservedItemDetailsDialog = ({ item, onClose, onPurchasedChange }: ReservedItemDetailsDialogProps) => {
-  const navigate = useNavigate();
   const hideReservedByEnabled = useFeatureFlag(FeatureFlags.HIDE_RESERVED_BY_WHEN_SECRET_SANTA_IS_ON);
   const hasAnonymousTaker = hideReservedByEnabled && (item?.takers.some(taker => taker.isAnonymous) ?? false);
 
   if (!item) return null;
-
-  const openWishlist = () => {
-    onClose();
-    void navigate({ to: '/wishlists/$wishlistId', params: { wishlistId: item.wishlistId } });
-  };
 
   return (
     <Dialog
@@ -115,7 +138,7 @@ export const ReservedItemDetailsDialog = ({ item, onClose, onPurchasedChange }: 
         {item.purchasedAt ? `Acheté le ${formatDay(item.purchasedAt)}` : "Je l'ai acheté"}
       </ChoiceLabel>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Destination icon={List} label={item.wishlistTitle} onOpen={openWishlist} />
+        <WishlistDestination item={item} onClose={onClose} />
         {item.events.map(event => (
           <EventDestination key={event.id} event={event} onClose={onClose} />
         ))}

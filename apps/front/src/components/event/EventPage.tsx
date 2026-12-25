@@ -3,12 +3,12 @@ import type { RootState } from '../../core/store';
 import type { EventDetail } from './event.types';
 
 import { Navigate } from '@tanstack/react-router';
-import { DateTime } from 'luxon';
 import { useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { EventKind, isRejection, rejectionMessage, SecretSantaStatus, useEventPageGetEventQuery } from '../../gql';
 import { useSecretSantaSuggestion } from '../../hooks';
+import { isPastDay } from '../../utils/date.utils';
 import { SectionHeader, SectionTitle } from '../common/PageHero';
 import { SEO } from '../SEO';
 import { Alert } from '../ui/alert';
@@ -43,10 +43,7 @@ export const EventPage = ({ eventId }: EventPageProps) => {
     () => attendees.find(attendee => attendee.user?.id === currentUserId)?.id,
     [attendees, currentUserId],
   );
-  const eventIsPast = useMemo(
-    () => !!event && DateTime.fromISO(event.eventDate).startOf('day') < DateTime.now().startOf('day'),
-    [event],
-  );
+  const eventIsPast = !!event && isPastDay(event.eventDate);
   const canRemindAttendees = currentUserCanEdit && !eventIsPast;
   const remindAttendees = () => {
     setOpenAttendeesDialog(false);

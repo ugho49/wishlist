@@ -6,7 +6,7 @@ import type { EventAttendeeRepository } from '../../domain/repository/event-atte
 
 import { uuid } from '@wishlist/common';
 import { EventPublisher } from '@znight/events';
-import { BadRequestException, UnauthorizedException } from '@znight/http';
+import { BadRequestException, ForbiddenException } from '@znight/http';
 
 import { EventBuilder } from '../../../../test-utils/builders/event.builder';
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
@@ -65,7 +65,7 @@ describe('AddAttendeeUseCase', () => {
         eventId: event.id,
         newAttendee: { email: 'invite@test.fr' },
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(ForbiddenException);
     expect(attendeeRepository.save).not.toHaveBeenCalled();
     expect(eventBus.publish).not.toHaveBeenCalled();
   });
@@ -77,7 +77,7 @@ describe('AddAttendeeUseCase', () => {
         eventId: event.id,
         newAttendee: { email: creator.email },
       }),
-    ).rejects.toThrow(BadRequestException);
+    ).rejects.toMatchObject({ code: 'ATTENDEE_ALREADY_INVITED' });
     expect(attendeeRepository.save).not.toHaveBeenCalled();
   });
 

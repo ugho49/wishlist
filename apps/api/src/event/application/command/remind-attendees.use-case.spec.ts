@@ -7,7 +7,7 @@ import type { EventAttendeeRepository } from '../../domain/repository/event-atte
 
 import { uuid } from '@wishlist/common';
 import { EventPublisher } from '@znight/events';
-import { BadRequestException, NotFoundException, UnauthorizedException } from '@znight/http';
+import { ForbiddenException, NotFoundException } from '@znight/http';
 
 import { EventBuilder } from '../../../../test-utils/builders/event.builder';
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
@@ -90,7 +90,7 @@ describe('RemindAttendeesUseCase', () => {
           eventId: event.id,
           attendeeIds: [pendingAttendee().id],
         }),
-      ).rejects.toThrow(UnauthorizedException);
+      ).rejects.toThrow(ForbiddenException);
       expect(attendeeRepository.save).not.toHaveBeenCalled();
       expect(eventBus.publish).not.toHaveBeenCalled();
     });
@@ -104,7 +104,7 @@ describe('RemindAttendeesUseCase', () => {
           eventId: event.id,
           attendeeIds: [pendingAttendee().id],
         }),
-      ).rejects.toThrow(UnauthorizedException);
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('should let an admin of the event remind attendees', async () => {
@@ -132,7 +132,7 @@ describe('RemindAttendeesUseCase', () => {
 
     await expect(
       useCase.execute({ currentUser: toCurrentUser(creator), eventId: event.id, attendeeIds: [pendingAttendee().id] }),
-    ).rejects.toThrow(BadRequestException);
+    ).rejects.toMatchObject({ code: 'EVENT_FINISHED' });
     expect(eventBus.publish).not.toHaveBeenCalled();
   });
 

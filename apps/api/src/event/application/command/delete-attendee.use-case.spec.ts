@@ -11,7 +11,7 @@ import type { EventRepository } from '../../domain/repository/event.repository';
 import type { EventAttendeeRepository } from '../../domain/repository/event-attendee.repository';
 
 import { uuid } from '@wishlist/common';
-import { ConflictException, NotFoundException, UnauthorizedException } from '@znight/http';
+import { ForbiddenException, NotFoundException } from '@znight/http';
 
 import { EventBuilder } from '../../../../test-utils/builders/event.builder';
 import { SecretSantaBuilder } from '../../../../test-utils/builders/secret-santa.builder';
@@ -97,7 +97,7 @@ describe('DeleteAttendeeUseCase', () => {
         eventId: event.id,
         attendeeId: participantAttendee.id,
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(ForbiddenException);
     expect(attendeeRepository.delete).not.toHaveBeenCalled();
   });
 
@@ -123,7 +123,7 @@ describe('DeleteAttendeeUseCase', () => {
         eventId: event.id,
         attendeeId: attendeeForUser(event, admin).id,
       }),
-    ).rejects.toThrow(ConflictException);
+    ).rejects.toThrow(ForbiddenException);
     expect(attendeeRepository.delete).not.toHaveBeenCalled();
   });
 
@@ -138,7 +138,7 @@ describe('DeleteAttendeeUseCase', () => {
         eventId: event.id,
         attendeeId: creatorAttendeeOf(event).id,
       }),
-    ).rejects.toThrow(ConflictException);
+    ).rejects.toThrow(ForbiddenException);
     expect(attendeeRepository.delete).not.toHaveBeenCalled();
   });
 
@@ -155,7 +155,7 @@ describe('DeleteAttendeeUseCase', () => {
         eventId: event.id,
         attendeeId: participantAttendee.id,
       }),
-    ).rejects.toThrow(ConflictException);
+    ).rejects.toMatchObject({ code: 'ATTENDEE_HAS_WISHLIST' });
     expect(itemRepository.findByWishlist).toHaveBeenCalledWith(wishlist.id);
     expect(wishlistRepository.delete).not.toHaveBeenCalled();
     expect(wishlistRepository.save).not.toHaveBeenCalled();

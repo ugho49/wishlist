@@ -5,7 +5,7 @@ import type { UserRepository } from '../../../user/domain/repository/user.reposi
 import type { WishlistRepository } from '../../domain/wishlist.repository';
 
 import { uuid } from '@wishlist/common';
-import { NotFoundException, UnauthorizedException } from '@znight/http';
+import { ForbiddenException, NotFoundException } from '@znight/http';
 
 import { EventBuilder } from '../../../../test-utils/builders/event.builder';
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
@@ -64,7 +64,7 @@ describe('CreateWishlistUseCase', () => {
         currentUser: toCurrentUser(owner),
         newWishlist: { title: 'Ma liste', eventIds: [event.id], mode: WishlistMode.SURPRISE },
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(ForbiddenException);
     expect(wishlistRepository.save).not.toHaveBeenCalled();
   });
 

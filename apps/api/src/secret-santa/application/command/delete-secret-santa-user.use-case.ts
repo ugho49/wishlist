@@ -7,6 +7,7 @@ import { Injectable } from '@znight/core';
 import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
+import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { type EventRepository } from '../../../event/domain/repository/event.repository';
 import { type EventAttendeeRepository } from '../../../event/domain/repository/event-attendee.repository';
@@ -41,7 +42,7 @@ export class DeleteSecretSantaUserUseCase {
     }
 
     if (secretSanta.isStarted()) {
-      throw new ForbiddenException('Secret santa already started');
+      throw new BusinessRuleException('SECRET_SANTA_ALREADY_STARTED', 'Secret santa already started');
     }
 
     this.logger.info('Deleting secret santa user...', {

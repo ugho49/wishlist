@@ -4,7 +4,7 @@ import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repos
 import type { WishlistItemRepository } from '../../domain/wishlist-item.repository';
 
 import { uuid } from '@wishlist/common';
-import { UnauthorizedException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builder';
@@ -43,6 +43,7 @@ describe('ImportItemsUseCase', () => {
     wishlistRepository.hasAccess.mockResolvedValue(true);
     wishlistRepository.findByIds.mockResolvedValue([sourceWishlist]);
     itemRepository.findByIds.mockResolvedValue([sourceItem]);
+    itemRepository.findByWishlist.mockResolvedValue([]);
     itemRepository.newId.mockReturnValue(importedItemId);
     transactionManager.runInTransaction.mockImplementation(async callback => callback(undefined as never));
 
@@ -58,7 +59,7 @@ describe('ImportItemsUseCase', () => {
         wishlistId: targetWishlist.id,
         sourceItemIds: [sourceItem.id],
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(ForbiddenException);
     expect(itemRepository.findByIds).not.toHaveBeenCalled();
     expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
   });
@@ -74,7 +75,7 @@ describe('ImportItemsUseCase', () => {
         wishlistId: targetWishlist.id,
         sourceItemIds: [sourceItem.id],
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(ForbiddenException);
     expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
     expect(itemRepository.save).not.toHaveBeenCalled();
   });
@@ -94,5 +95,19 @@ describe('ImportItemsUseCase', () => {
     expect(transactionManager.runInTransaction).toHaveBeenCalledTimes(1);
     expect(itemRepository.save).toHaveBeenCalledTimes(1);
     expect(itemRepository.save).toHaveBeenCalledWith(importedItems[0], undefined);
+  });
+
+  it('should not import again an item the list already has', async () => {
+    const alreadyImported = sourceItem.exportTo({ id: uuid() as ItemId, wishlistId: targetWishlist.id });
+    itemRepository.findByWishlist.mockResolvedValueOnce([alreadyImported]);
+
+    const importedItems = await useCase.execute({
+      currentUser: toCurrentUser(owner),
+      wishlistId: targetWishlist.id,
+      sourceItemIds: [sourceItem.id],
+    });
+
+    expect(importedItems).toEqual([]);
+    expect(itemRepository.save).not.toHaveBeenCalled();
   });
 });

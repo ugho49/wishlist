@@ -2,9 +2,10 @@ import type { ICurrentUser, SecretSantaId } from '@wishlist/common';
 import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
 
 import { Injectable } from '@znight/core';
-import { ConflictException, ForbiddenException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
+import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { type EventRepository } from '../../../event/domain/repository/event.repository';
 
 export type UpdateSecretSantaInput = {
@@ -33,7 +34,7 @@ export class UpdateSecretSantaUseCase {
     }
 
     if (!secretSanta.canBeModified()) {
-      throw new ConflictException('Secret santa already started');
+      throw new BusinessRuleException('SECRET_SANTA_ALREADY_STARTED', 'Secret santa already started');
     }
 
     const updatedSecretSanta = secretSanta.update({

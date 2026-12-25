@@ -93,7 +93,7 @@ describe('WishlistController', () => {
         await expectTable(Fixtures.WISHLIST_TABLE).hasNumberOfRows(0);
       });
 
-      it('should return 401 when user is not attendee of event', async () => {
+      it('should return 403 when user is not attendee of event', async () => {
         const otherUserId = await fixtures.insertUser({
           email: 'other@test.com',
           firstname: 'Other',
@@ -116,10 +116,10 @@ describe('WishlistController', () => {
               event_ids: [eventId],
             }),
           )
-          .expect(401)
+          .expect(403)
           .expect(({ body }) =>
             expect(body).toMatchObject({
-              error: 'Unauthorized',
+              error: 'Forbidden',
               message: `You cannot add the wishlist to the event ${eventId}`,
             }),
           );

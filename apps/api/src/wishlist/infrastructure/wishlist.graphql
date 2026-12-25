@@ -176,6 +176,7 @@ union LinkWishlistToEventResult =
   | UnauthorizedRejection
   | ForbiddenRejection
   | NotFoundRejection
+  | BusinessRuleRejection
   | InternalErrorRejection
 
 union UnlinkWishlistFromEventResult =
@@ -184,6 +185,7 @@ union UnlinkWishlistFromEventResult =
   | UnauthorizedRejection
   | ForbiddenRejection
   | NotFoundRejection
+  | BusinessRuleRejection
   | InternalErrorRejection
 
 union AddWishlistCoOwnerResult =

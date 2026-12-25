@@ -89,7 +89,7 @@ describe('DeleteSecretSantaUserUseCase', () => {
         secretSantaId: santa.id,
         secretSantaUserId: santaUser.id,
       }),
-    ).rejects.toThrow(ForbiddenException);
+    ).rejects.toMatchObject({ code: 'SECRET_SANTA_ALREADY_STARTED' });
     expect(secretSantaUserRepository.delete).not.toHaveBeenCalled();
   });
 

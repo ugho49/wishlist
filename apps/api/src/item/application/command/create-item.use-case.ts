@@ -2,7 +2,7 @@ import type { WishlistItemRepository } from '../../domain/wishlist-item.reposito
 
 import { type ICurrentUser, type WishlistId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { UnauthorizedException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 import { TidyURL } from 'tidy-url';
 
@@ -39,7 +39,7 @@ export class CreateItemUseCase {
     });
 
     if (!hasAccess) {
-      throw new UnauthorizedException('You cannot add items to this wishlist');
+      throw new ForbiddenException('You cannot add items to this wishlist');
     }
 
     const isSuggested = !wishlist.isOwnerOrCoOwner(command.currentUser.id);

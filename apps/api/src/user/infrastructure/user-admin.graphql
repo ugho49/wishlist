@@ -114,6 +114,7 @@ union AdminGetUserByIdResult =
   | ValidationRejection
   | UnauthorizedRejection
   | ForbiddenRejection
+  | NotFoundRejection
   | InternalErrorRejection
 
 union AdminGetAllUsersResult =
@@ -130,6 +131,8 @@ union AdminUpdateUserProfileResult =
   | ValidationRejection
   | UnauthorizedRejection
   | ForbiddenRejection
+  | BusinessRuleRejection
+  | NotFoundRejection
   | InternalErrorRejection
 
 union AdminDeleteUserResult =
@@ -138,6 +141,7 @@ union AdminDeleteUserResult =
   | BusinessRuleRejection
   | UnauthorizedRejection
   | ForbiddenRejection
+  | NotFoundRejection
   | InternalErrorRejection
 
 union AdminRemoveUserPictureResult =
@@ -145,6 +149,7 @@ union AdminRemoveUserPictureResult =
   | ValidationRejection
   | UnauthorizedRejection
   | ForbiddenRejection
+  | NotFoundRejection
   | InternalErrorRejection
 
 union AdminRevokeUserSessionResult =

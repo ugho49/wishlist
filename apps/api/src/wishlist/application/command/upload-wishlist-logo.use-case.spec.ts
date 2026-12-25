@@ -1,7 +1,7 @@
 import type { BucketService } from '../../../core/bucket/bucket.service';
 import type { WishlistRepository } from '../../domain/wishlist.repository';
 
-import { UnauthorizedException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builder';
@@ -45,7 +45,7 @@ describe('UploadWishlistLogoUseCase', () => {
         wishlistId: wishlist.id,
         file,
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(ForbiddenException);
     expect(bucketService.uploadFile).not.toHaveBeenCalled();
     expect(wishlistRepository.save).not.toHaveBeenCalled();
   });

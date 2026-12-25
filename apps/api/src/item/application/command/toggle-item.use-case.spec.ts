@@ -2,7 +2,7 @@ import type { UserRepository } from '../../../user/domain/repository/user.reposi
 import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
 import type { WishlistItemRepository } from '../../domain/wishlist-item.repository';
 
-import { NotFoundException, UnauthorizedException } from '@znight/http';
+import { ForbiddenException, NotFoundException } from '@znight/http';
 
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builder';
@@ -46,7 +46,7 @@ describe('ToggleItemUseCase', () => {
     wishlistRepository.hasAccess.mockResolvedValueOnce(false);
 
     await expect(useCase.execute({ currentUser: toCurrentUser(participant), itemId: item.id })).rejects.toThrow(
-      UnauthorizedException,
+      ForbiddenException,
     );
     expect(itemRepository.save).not.toHaveBeenCalled();
     expect(wishlistRepository.findByIdOrFail).not.toHaveBeenCalled();
@@ -89,7 +89,7 @@ describe('ToggleItemUseCase', () => {
   describe('when the current user is the owner of a list in surprise mode', () => {
     it('should reject checking their own items', async () => {
       await expect(useCase.execute({ currentUser: toCurrentUser(owner), itemId: item.id })).rejects.toThrow(
-        UnauthorizedException,
+        ForbiddenException,
       );
       expect(itemRepository.save).not.toHaveBeenCalled();
     });
@@ -100,7 +100,7 @@ describe('ToggleItemUseCase', () => {
       );
 
       await expect(useCase.execute({ currentUser: toCurrentUser(owner), itemId: item.id })).rejects.toThrow(
-        UnauthorizedException,
+        ForbiddenException,
       );
       expect(itemRepository.save).not.toHaveBeenCalled();
     });

@@ -3,10 +3,11 @@ import type { UserAccountRepository } from '../../domain/repository/user-account
 
 import { type UserId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { BadRequestException, UnauthorizedException } from '@znight/http';
+import { BadRequestException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { GoogleAuthService } from '../../../auth/infrastructure/social/google-auth.service';
+import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { UserAccount } from '../../domain/model/user-account.model';
 import { UserAccountProvider } from '../../domain/user-account-provider.enum';
@@ -40,7 +41,7 @@ export class LinkUserToGoogleUseCase {
     const googleAccount = accounts.find(item => item.provider === UserAccountProvider.GOOGLE);
 
     if (googleAccount) {
-      throw new BadRequestException('User already linked to a Google Account');
+      throw new BusinessRuleException('GOOGLE_ACCOUNT_ALREADY_LINKED', 'User already linked to a Google Account');
     }
 
     const payload = await this.googleAuthService.getGoogleAccountFromCode(code);
@@ -51,11 +52,14 @@ export class LinkUserToGoogleUseCase {
     );
 
     if (existingAccount) {
-      throw new BadRequestException('This Google Account is already linked to another user');
+      throw new BusinessRuleException(
+        'GOOGLE_ACCOUNT_ALREADY_LINKED',
+        'This Google Account is already linked to another user',
+      );
     }
 
     if (!payload.email_verified) {
-      throw new UnauthorizedException('Email must be verified');
+      throw new BusinessRuleException('GOOGLE_EMAIL_NOT_VERIFIED', 'Email must be verified');
     }
 
     if (!payload.email) {

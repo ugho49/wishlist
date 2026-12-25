@@ -2,11 +2,13 @@ import type { ICurrentUser, SecretSantaId } from '@wishlist/common';
 import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
 import type { SecretSantaUserRepository } from '../../domain/repository/secret-santa-user.repository';
 
+import { SecretSantaDrawError } from '@wishlist/common';
 import { Injectable } from '@znight/core';
 import { EventPublisher } from '@znight/events';
-import { BadRequestException, ForbiddenException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
+import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { type EventRepository } from '../../../event/domain/repository/event.repository';
 import { SecretSantaStartedEvent } from '../../domain/event/secret-santa-started.event';
@@ -39,20 +41,21 @@ export class StartSecretSantaUseCase {
     }
 
     if (secretSanta.isStarted()) {
-      throw new ForbiddenException('Secret santa already started');
+      throw new BusinessRuleException('SECRET_SANTA_ALREADY_STARTED', 'Secret santa already started');
     }
 
     if (event.isFinished()) {
-      throw new BadRequestException('Event is already finished');
+      throw new BusinessRuleException('EVENT_FINISHED', 'Event is already finished');
     }
 
     try {
       this.logger.info('Starting secret santa and assigning draw...', { secretSantaId: secretSanta.id });
       secretSanta = secretSanta.startAndAssignDraw();
     } catch (error) {
-      throw new BadRequestException(error instanceof Error ? error.message : String(error), undefined, {
-        cause: error,
-      });
+      if (error instanceof SecretSantaDrawError) {
+        throw new BusinessRuleException('SECRET_SANTA_DRAW_IMPOSSIBLE', error.message);
+      }
+      throw error;
     }
 
     this.logger.info('Saving secret santa...', { secretSantaId: secretSanta.id, secretSanta });

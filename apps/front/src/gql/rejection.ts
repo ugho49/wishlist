@@ -3,7 +3,8 @@
  *
  * Every query/mutation in the API returns a discriminated union of a success
  * type plus typed rejections (ValidationRejection, UnauthorizedRejection,
- * NotFoundRejection, ForbiddenRejection, InternalErrorRejection). GraphQL
+ * NotFoundRejection, ForbiddenRejection, BusinessRuleRejection,
+ * InternalErrorRejection). GraphQL
  * always responds with HTTP 200, so rejections arrive as data, not errors:
  * every call site must narrow the union and decide what UI each case gets.
  *
@@ -23,6 +24,8 @@
  */
 
 import { P } from 'ts-pattern';
+
+import { BusinessRuleCode } from './__generated__/types';
 
 const REJECTION_TYPENAMES = [
   'ValidationRejection',
@@ -53,12 +56,52 @@ export const rejectionPattern = { __typename: P.string.endsWith('Rejection') } a
 const DEFAULT_MESSAGES: Record<RejectionTypename, string> = {
   ValidationRejection: 'Certaines informations saisies sont invalides',
   BusinessRuleRejection: 'Cette action ne peut pas être effectuée',
-  UnauthorizedRejection: 'Vous devez être connecté pour effectuer cette action',
+  UnauthorizedRejection: 'Votre session a expiré. Reconnectez-vous pour effectuer cette action',
   ForbiddenRejection: "Vous n'avez pas les droits nécessaires pour effectuer cette action",
   NotFoundRejection: "Cette ressource n'existe pas ou a été supprimée",
   InternalErrorRejection: "Une erreur s'est produite. Veuillez réessayer plus tard",
 };
 
-export function rejectionMessage(rejection: { __typename: RejectionTypename }): string {
-  return DEFAULT_MESSAGES[rejection.__typename];
+/** What to tell the user for each business rule. A call site only handles a code itself when it says or does more. */
+const BUSINESS_RULE_MESSAGES: Record<BusinessRuleCode, string> = {
+  [BusinessRuleCode.WrongOldPassword]: "L'ancien mot de passe est incorrect",
+  [BusinessRuleCode.InvalidUserMerge]: 'Ces utilisateurs ne peuvent pas être fusionnés',
+  [BusinessRuleCode.UserInStartedSecretSanta]:
+    'Cette personne fait partie du Secret Santa déjà tiré : annulez le tirage avant de la retirer',
+  [BusinessRuleCode.RateLimited]: 'Trop de tentatives. Veuillez réessayer plus tard',
+  [BusinessRuleCode.EmailAlreadyTaken]: 'Cette adresse email est déjà utilisée par un autre compte',
+  [BusinessRuleCode.InvalidWishlistManagement]:
+    "Le co-propriétaire doit être différent du propriétaire, et le mode surprise n'en autorise pas",
+  [BusinessRuleCode.NotificationCannotBeDisabled]: 'Cette notification ne peut pas être désactivée',
+  [BusinessRuleCode.PushNotConfigured]: 'Les notifications ne sont pas disponibles pour le moment',
+  [BusinessRuleCode.SecretSantaAlreadyStarted]: 'Le tirage est déjà fait : annulez-le pour changer les participants',
+  [BusinessRuleCode.ItemAlreadyReserved]: "Quelqu'un a déjà réservé ce souhait",
+  [BusinessRuleCode.EventHasWishlists]:
+    'Des listes sont encore liées à cet évènement : retirez-les avant de le supprimer',
+  [BusinessRuleCode.EventFinished]: "La date est passée, ce n'est plus possible",
+  [BusinessRuleCode.AttendeeAlreadyInvited]: 'Cette personne participe déjà à cet évènement',
+  [BusinessRuleCode.AttendeeHasWishlist]:
+    "Cette personne a une liste liée uniquement à cet évènement : elle doit d'abord la supprimer ou la lier à un autre",
+  [BusinessRuleCode.EmailUnchanged]: "C'est déjà votre adresse email",
+  [BusinessRuleCode.EmailChangeAlreadyPending]:
+    'Un changement est déjà en attente : ouvrez le lien reçu par email, ou réessayez plus tard',
+  [BusinessRuleCode.InvalidVerificationLink]: "Ce lien n'est plus valable, demandez-en un nouveau",
+  [BusinessRuleCode.GoogleAccountAlreadyLinked]: 'Ce compte Google est déjà lié à un compte Wishlist',
+  [BusinessRuleCode.GoogleEmailNotVerified]: "L'adresse email de ce compte Google n'est pas vérifiée",
+  [BusinessRuleCode.SecretSantaDrawImpossible]:
+    "Le tirage est impossible : avec ces exclusions, quelqu'un n'aurait personne à qui offrir",
+  [BusinessRuleCode.TooManyEvents]: "Cette liste est déjà liée au nombre maximum d'évènements",
+  [BusinessRuleCode.WishlistNeedsAnEvent]:
+    'Une liste privée doit rester liée à un évènement : supprimez-la, ou liez-la à un autre avant',
+};
+
+export type ExplainableRejection =
+  | { __typename: Exclude<RejectionTypename, 'BusinessRuleRejection'> }
+  // The document has to ask for the `code`: without it there is nothing to explain.
+  | { __typename: 'BusinessRuleRejection'; code: BusinessRuleCode };
+
+export function rejectionMessage(rejection: ExplainableRejection): string {
+  return rejection.__typename === 'BusinessRuleRejection'
+    ? BUSINESS_RULE_MESSAGES[rejection.code]
+    : DEFAULT_MESSAGES[rejection.__typename];
 }

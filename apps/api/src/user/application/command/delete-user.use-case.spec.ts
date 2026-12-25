@@ -3,7 +3,7 @@ import type { SecretSantaRepository } from '../../../secret-santa/domain/reposit
 import type { SecretSantaUserRepository } from '../../../secret-santa/domain/repository/secret-santa-user.repository';
 import type { UserRepository } from '../../domain/repository/user.repository';
 
-import { UnauthorizedException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 
 import { SecretSantaBuilder } from '../../../../test-utils/builders/secret-santa.builder';
 import { SecretSantaUserBuilder } from '../../../../test-utils/builders/secret-santa-user.builder';
@@ -44,7 +44,7 @@ describe('DeleteUserUseCase', () => {
 
   it('should reject when the current user tries to delete themselves', async () => {
     await expect(useCase.execute({ currentUser: toCurrentUser(admin), userId: admin.id })).rejects.toThrow(
-      UnauthorizedException,
+      ForbiddenException,
     );
     expect(userRepository.findByIdOrFail).not.toHaveBeenCalled();
     expect(userRepository.delete).not.toHaveBeenCalled();
@@ -55,7 +55,7 @@ describe('DeleteUserUseCase', () => {
     userRepository.findByIdOrFail.mockResolvedValueOnce(otherAdmin);
 
     await expect(useCase.execute({ currentUser: toCurrentUser(admin), userId: otherAdmin.id })).rejects.toThrow(
-      UnauthorizedException,
+      ForbiddenException,
     );
     expect(userRepository.delete).not.toHaveBeenCalled();
   });
@@ -67,7 +67,7 @@ describe('DeleteUserUseCase', () => {
 
     await expect(
       useCase.execute({ currentUser: toCurrentUser(superAdmin), userId: otherSuperAdmin.id }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(ForbiddenException);
     expect(userRepository.delete).not.toHaveBeenCalled();
   });
 

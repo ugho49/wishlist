@@ -201,6 +201,7 @@ union LinkUserToGoogleResult =
   | ValidationRejection
   | UnauthorizedRejection
   | ForbiddenRejection
+  | BusinessRuleRejection
   | InternalErrorRejection
 
 union UpdateUserProfileResult =
@@ -251,6 +252,7 @@ union RequestEmailChangeResult =
   | ValidationRejection
   | UnauthorizedRejection
   | ForbiddenRejection
+  | BusinessRuleRejection
   | InternalErrorRejection
 
 union ConfirmEmailChangeResult =
@@ -258,6 +260,7 @@ union ConfirmEmailChangeResult =
   | ValidationRejection
   | UnauthorizedRejection
   | ForbiddenRejection
+  | BusinessRuleRejection
   | InternalErrorRejection
 
 union SendResetPasswordEmailResult =
@@ -273,6 +276,7 @@ union ResetPasswordResult =
   | ValidationRejection
   | UnauthorizedRejection
   | ForbiddenRejection
+  | BusinessRuleRejection
   | InternalErrorRejection
 
 union RevokeSessionResult =
