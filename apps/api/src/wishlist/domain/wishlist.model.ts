@@ -132,6 +132,15 @@ export class Wishlist {
     return new Wishlist({ ...this, isPublic: false, updatedAt: new Date() });
   }
 
+  /** For a link that went too far: the one sent so far never works again, even once the list reopens. */
+  renewPublicLink() {
+    return new Wishlist({
+      ...this,
+      publicToken: generateRandomToken(PUBLIC_TOKEN_LENGTH),
+      updatedAt: new Date(),
+    });
+  }
+
   /** A private list is only seen through its events; a public one has its link. */
   canStandWithoutEvent(): boolean {
     return this.isPublic;

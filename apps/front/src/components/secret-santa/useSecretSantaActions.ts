@@ -13,6 +13,7 @@ import {
   useGetSecretSantaForEventQuery,
   useInviteSecretSantaParticipantsMutation,
   useSecretSantaListPageQuery,
+  useSetSecretSantaJoinLinkMutation,
   useStandaloneSecretSantaPageQuery,
   useStartSecretSantaMutation,
   useUpdateSecretSantaMutation,
@@ -47,13 +48,14 @@ export const useSecretSantaActions = (eventId: EventId, secretSantaId: SecretSan
   const update = useUpdateSecretSantaMutation({ onSuccess: refresh });
   const addAttendees = useAddSecretSantaUsersMutation({ onSuccess: refresh });
   const invite = useInviteSecretSantaParticipantsMutation({ onSuccess: refresh });
+  const setLink = useSetSecretSantaJoinLinkMutation({ onSuccess: refresh });
   const removeUser = useDeleteSecretSantaUserMutation({ onSuccess: refresh });
   const updateUser = useUpdateSecretSantaUserMutation({ onSuccess: refresh });
   // The page of a Secret Santa made on its own is left as is: it goes away with it
   const remove = useDeleteSecretSantaMutation({ onSuccess: refreshLists });
 
   return {
-    isPending: [start, cancel, update, addAttendees, invite, removeUser, updateUser, remove].some(
+    isPending: [start, cancel, update, addAttendees, invite, setLink, removeUser, updateUser, remove].some(
       mutation => mutation.isPending,
     ),
 
@@ -88,6 +90,13 @@ export const useSecretSantaActions = (eventId: EventId, secretSantaId: SecretSan
       Boolean(
         await settle(invite.mutateAsync({ id: secretSantaId, participants }), {
           success: participants.length > 1 ? 'Participants ajoutés' : 'Participant ajouté',
+        }),
+      ),
+
+    setJoinLink: async (isOpen: boolean) =>
+      Boolean(
+        await settle(setLink.mutateAsync({ id: secretSantaId, isOpen }), {
+          success: isOpen ? 'Le nouveau lien est prêt' : 'Le lien est fermé',
         }),
       ),
 

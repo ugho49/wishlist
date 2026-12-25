@@ -909,6 +909,21 @@ export type InviteSecretSantaParticipantsMutation = { inviteSecretSantaParticipa
     | { __typename: 'ValidationRejection', errors: Array<{ field: string, message: string }> }
    };
 
+export type SetSecretSantaJoinLinkMutationVariables = Exact<{
+  id: Ids["SecretSantaId"];
+  isOpen: boolean;
+}>;
+
+
+export type SetSecretSantaJoinLinkMutation = { setSecretSantaJoinLink:
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode, message: string }
+    | { __typename: 'ForbiddenRejection' }
+    | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotFoundRejection' }
+    | { __typename: 'UnauthorizedRejection' }
+    | { __typename: 'VoidOutput', success: boolean }
+   };
+
 export type OpenMySecretSantaWishlistMutationVariables = Exact<{
   eventId: Ids["EventId"];
 }>;
@@ -1565,6 +1580,19 @@ export type SetWishlistPublicMutation = { setWishlistPublic:
     | { __typename: 'NotFoundRejection' }
     | { __typename: 'UnauthorizedRejection' }
     | { __typename: 'Wishlist', id: Ids["WishlistId"], isPublic: boolean }
+   };
+
+export type RenewPublicWishlistLinkMutationVariables = Exact<{
+  id: Ids["WishlistId"];
+}>;
+
+
+export type RenewPublicWishlistLinkMutation = { renewPublicWishlistLink:
+    | { __typename: 'ForbiddenRejection' }
+    | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotFoundRejection' }
+    | { __typename: 'UnauthorizedRejection' }
+    | { __typename: 'Wishlist', id: Ids["WishlistId"] }
    };
 
 export type SetPublicItemReservationMutationVariables = Exact<{
@@ -4175,6 +4203,34 @@ export const useInviteSecretSantaParticipantsMutation = <
   }
     )};
 
+export const SetSecretSantaJoinLinkDocument = new TypedDocumentString(`
+    mutation SetSecretSantaJoinLink($id: SecretSantaId!, $isOpen: Boolean!) {
+  setSecretSantaJoinLink(id: $id, isOpen: $isOpen) {
+    __typename
+    ... on VoidOutput {
+      success
+    }
+    ... on BusinessRuleRejection {
+      code
+      message
+    }
+  }
+}
+    `);
+
+export const useSetSecretSantaJoinLinkMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<SetSecretSantaJoinLinkMutation, TError, SetSecretSantaJoinLinkMutationVariables, TContext>) => {
+    
+    return useMutation<SetSecretSantaJoinLinkMutation, TError, SetSecretSantaJoinLinkMutationVariables, TContext>(
+      {
+    mutationKey: ['SetSecretSantaJoinLink'],
+    mutationFn: (variables?: SetSecretSantaJoinLinkMutationVariables) => fetchGql<SetSecretSantaJoinLinkMutation, SetSecretSantaJoinLinkMutationVariables>(SetSecretSantaJoinLinkDocument, variables)(),
+    ...options
+  }
+    )};
+
 export const OpenMySecretSantaWishlistDocument = new TypedDocumentString(`
     mutation OpenMySecretSantaWishlist($eventId: EventId!) {
   openMySecretSantaWishlist(eventId: $eventId) {
@@ -5921,6 +5977,30 @@ export const useSetWishlistPublicMutation = <
       {
     mutationKey: ['SetWishlistPublic'],
     mutationFn: (variables?: SetWishlistPublicMutationVariables) => fetchGql<SetWishlistPublicMutation, SetWishlistPublicMutationVariables>(SetWishlistPublicDocument, variables)(),
+    ...options
+  }
+    )};
+
+export const RenewPublicWishlistLinkDocument = new TypedDocumentString(`
+    mutation RenewPublicWishlistLink($id: WishlistId!) {
+  renewPublicWishlistLink(id: $id) {
+    __typename
+    ... on Wishlist {
+      id
+    }
+  }
+}
+    `);
+
+export const useRenewPublicWishlistLinkMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<RenewPublicWishlistLinkMutation, TError, RenewPublicWishlistLinkMutationVariables, TContext>) => {
+    
+    return useMutation<RenewPublicWishlistLinkMutation, TError, RenewPublicWishlistLinkMutationVariables, TContext>(
+      {
+    mutationKey: ['RenewPublicWishlistLink'],
+    mutationFn: (variables?: RenewPublicWishlistLinkMutationVariables) => fetchGql<RenewPublicWishlistLinkMutation, RenewPublicWishlistLinkMutationVariables>(RenewPublicWishlistLinkDocument, variables)(),
     ...options
   }
     )};

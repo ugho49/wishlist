@@ -136,6 +136,10 @@ export class SecretSantaUser {
     });
   }
 
+  withoutExclusions(): SecretSantaUser {
+    return new SecretSantaUser({ ...this, exclusions: [] });
+  }
+
   resetDraw(): SecretSantaUser {
     return new SecretSantaUser({
       ...this,

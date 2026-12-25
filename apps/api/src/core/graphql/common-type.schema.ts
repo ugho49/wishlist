@@ -12,3 +12,5 @@ export const PaginationFiltersSchema = z.object({
 export const UpcomingDateSchema = z.iso
   .date({ message: 'eventDate must be in format YYYY-MM-DD', abort: true })
   .refine(date => !isPastDay(new Date(date)), { message: 'eventDate must not be in the past' });
+
+export const FlagSchema = z.boolean();

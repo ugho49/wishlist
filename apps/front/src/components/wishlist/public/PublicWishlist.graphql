@@ -54,6 +54,15 @@ mutation SetWishlistPublic($id: WishlistId!, $isPublic: Boolean!) {
   }
 }
 
+mutation RenewPublicWishlistLink($id: WishlistId!) {
+  renewPublicWishlistLink(id: $id) {
+    __typename
+    ... on Wishlist {
+      id
+    }
+  }
+}
+
 mutation SetPublicItemReservation($token: String!, $itemId: ItemId!, $reserved: Boolean!) {
   setPublicItemReservation(token: $token, itemId: $itemId, reserved: $reserved) {
     __typename

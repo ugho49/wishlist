@@ -50,6 +50,9 @@ export class JoinSecretSantaUseCase {
     // Joining several times at once makes one participant, and nobody joins while the draw is made
     await this.transactionManager.runInTransaction(async tx => {
       const secretSanta = await this.secretSantaRepository.lockByIdOrFail(found.id, tx);
+      // The organizer may have closed or replaced the link meanwhile
+      if (secretSanta.shareToken !== token) throw new NotFoundException('Secret santa not found');
+
       const event = await this.eventRepository.findByIdOrFail(secretSanta.eventId, tx);
       const existing = event.attendees.find(
         ({ user: attendeeUser, pendingEmail }) => attendeeUser?.id === user.id || pendingEmail === user.email,

@@ -156,6 +156,13 @@ union SetWishlistPublicResult =
   | NotFoundRejection
   | InternalErrorRejection
 
+union RenewPublicWishlistLinkResult =
+  | Wishlist
+  | UnauthorizedRejection
+  | ForbiddenRejection
+  | NotFoundRejection
+  | InternalErrorRejection
+
 union SetPublicItemReservationResult =
   | PublicWishlistItem
   | BusinessRuleRejection
@@ -218,6 +225,8 @@ extend type Mutation {
   createPublicWishlist(input: CreatePublicWishlistInput!): CreatePublicWishlistResult!
   "Opens or closes the public link. Reopening gives the same link again."
   setWishlistPublic(id: WishlistId!, isPublic: Boolean!): SetWishlistPublicResult!
+  "Gives the list a new public link. The previous one stops working for good."
+  renewPublicWishlistLink(id: WishlistId!): RenewPublicWishlistLinkResult!
   "Reserves an item of a public list, or gives it back. Asking twice for the same thing changes nothing."
   setPublicItemReservation(token: String!, itemId: ItemId!, reserved: Boolean!): SetPublicItemReservationResult!
   updateWishlist(id: WishlistId!, input: UpdateWishlistInput!): UpdateWishlistResult!

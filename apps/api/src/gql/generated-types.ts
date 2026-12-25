@@ -681,6 +681,8 @@ export type Mutation = {
   removeUserPicture: RemoveUserPictureResult;
   removeWishlistCoOwner: RemoveWishlistCoOwnerResult;
   removeWishlistLogo: RemoveWishlistLogoResult;
+  /** Gives the list a new public link. The previous one stops working for good. */
+  renewPublicWishlistLink: RenewPublicWishlistLinkResult;
   requestEmailChange: RequestEmailChangeResult;
   resetPassword: ResetPasswordResult;
   revealMySecretSantaDraw: RevealMySecretSantaDrawResult;
@@ -694,6 +696,8 @@ export type Mutation = {
   setItemsPurchased: SetItemsPurchasedResult;
   /** Reserves an item of a public list, or gives it back. Asking twice for the same thing changes nothing. */
   setPublicItemReservation: SetPublicItemReservationResult;
+  /** Opens or closes the invitation link of a standalone Secret Santa. Reopening gives a new link. */
+  setSecretSantaJoinLink: SetSecretSantaJoinLinkResult;
   setSignupSource: SetSignupSourceResult;
   /** Opens or closes the public link. Reopening gives the same link again. */
   setWishlistPublic: SetWishlistPublicResult;
@@ -990,6 +994,11 @@ export type MutationRemoveWishlistLogoArgs = {
 };
 
 
+export type MutationRenewPublicWishlistLinkArgs = {
+  id: Scalars['WishlistId']['input'];
+};
+
+
 export type MutationRequestEmailChangeArgs = {
   input: RequestEmailChangeInput;
 };
@@ -1034,6 +1043,12 @@ export type MutationSetPublicItemReservationArgs = {
   itemId: Scalars['ItemId']['input'];
   reserved: Scalars['Boolean']['input'];
   token: Scalars['String']['input'];
+};
+
+
+export type MutationSetSecretSantaJoinLinkArgs = {
+  id: Scalars['SecretSantaId']['input'];
+  isOpen: Scalars['Boolean']['input'];
 };
 
 
@@ -1483,6 +1498,8 @@ export type RemoveWishlistCoOwnerResult = ForbiddenRejection | InternalErrorReje
 
 export type RemoveWishlistLogoResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
+export type RenewPublicWishlistLinkResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | Wishlist;
+
 export type RequestEmailChangeInput = {
   /** The code of a login with the linked Google account, when the account has no password */
   googleCode?: InputMaybe<Scalars['String']['input']>;
@@ -1584,7 +1601,10 @@ export type SecretSanta = {
   description?: Maybe<Scalars['String']['output']>;
   eventId: Scalars['EventId']['output'];
   id: Scalars['SecretSantaId']['output'];
-  /** The secret of the invitation link, for a Secret Santa without an event: anyone holding it can join before the draw. */
+  /**
+   * The secret of the invitation link, for a Secret Santa without an event: anyone holding it can join before the draw.
+   * Null when the link is closed, and for someone who does not organize the Secret Santa.
+   */
   shareToken?: Maybe<Scalars['String']['output']>;
   status: SecretSantaStatus;
   updatedAt: Scalars['String']['output'];
@@ -1629,6 +1649,7 @@ export enum SecretSantaStatus {
 export type SecretSantaUser = {
   __typename: 'SecretSantaUser';
   attendeeId: Scalars['AttendeeId']['output'];
+  /** Who they must not draw. Always empty for someone who does not organize the Secret Santa. */
   exclusions: Array<Scalars['SecretSantaUserId']['output']>;
   id: Scalars['SecretSantaUserId']['output'];
 };
@@ -1660,6 +1681,8 @@ export type SetItemsPurchasedOutput = {
 export type SetItemsPurchasedResult = InternalErrorRejection | NotFoundRejection | SetItemsPurchasedOutput | UnauthorizedRejection | ValidationRejection;
 
 export type SetPublicItemReservationResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | PublicWishlistItem | UnauthorizedRejection;
+
+export type SetSecretSantaJoinLinkResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | VoidOutput;
 
 export type SetSignupSourceInput = {
   detail?: InputMaybe<Scalars['String']['input']>;

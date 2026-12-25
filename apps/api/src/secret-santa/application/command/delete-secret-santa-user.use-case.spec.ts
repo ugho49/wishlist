@@ -126,6 +126,7 @@ describe('DeleteSecretSantaUserUseCase', () => {
       event = new EventBuilder().withCreator(creator).withAttendee(participant).asStandaloneSecretSanta().build();
       santa = new SecretSantaBuilder()
         .withEventId(event.id)
+        .withShareToken('sent-link')
         .withUsers(event.attendees.map(a => new SecretSantaUserBuilder().withAttendeeId(a.id).build()))
         .build();
       secretSantaRepository.lockByIdOrFail.mockResolvedValue(santa);
@@ -148,6 +149,29 @@ describe('DeleteSecretSantaUserUseCase', () => {
         expect.anything(),
       );
       expect(attendeeRepository.delete).toHaveBeenCalledWith(removed.attendeeId, expect.anything());
+    });
+
+    it('should replace the invitation link, which would bring them back', async () => {
+      const removed = santa.users.find(
+        user => user.attendeeId === event.attendees.find(a => a.user?.id === participant.id)?.id,
+      )!;
+      const remove = () =>
+        useCase.execute({
+          currentUser: toCurrentUser(creator),
+          secretSantaId: santa.id,
+          secretSantaUserId: removed.id,
+        });
+
+      await remove();
+
+      const saved = secretSantaRepository.save.mock.calls[0]![0];
+      expect(saved.shareToken).toMatch(/^[0-9a-z]{20}$/);
+
+      // A closed link stays closed
+      secretSantaRepository.lockByIdOrFail.mockResolvedValue(santa.closeJoinLink());
+      await remove();
+
+      expect(secretSantaRepository.save).toHaveBeenCalledTimes(1);
     });
 
     it('should take only the list of the removed participant out of it', async () => {
@@ -184,6 +208,7 @@ describe('DeleteSecretSantaUserUseCase', () => {
         expect.anything(),
       );
       expect(attendeeRepository.delete).not.toHaveBeenCalled();
+      expect(secretSantaRepository.save).not.toHaveBeenCalled();
     });
   });
 });

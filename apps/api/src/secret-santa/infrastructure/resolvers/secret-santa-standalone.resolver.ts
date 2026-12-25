@@ -5,6 +5,7 @@ import { DateTime } from 'luxon';
 
 import { Authenticated, Public } from '../../../auth/infrastructure/decorators/public.metadata';
 import { CurrentUser } from '../../../auth/infrastructure/decorators/user.decorator';
+import { FlagSchema } from '../../../core/graphql/common-type.schema';
 import {
   type CreateStandaloneSecretSantaInput,
   type CreateStandaloneSecretSantaResult,
@@ -14,12 +15,14 @@ import {
   type JoinSecretSantaResult,
   type OpenMySecretSantaWishlistResult,
   type SecretSantaParticipantInput,
+  type SetSecretSantaJoinLinkResult,
 } from '../../../gql/generated-types';
 import { wishlistMapper } from '../../../wishlist/infrastructure/wishlist.mapper';
 import { CreateStandaloneSecretSantaUseCase } from '../../application/command/create-standalone-secret-santa.use-case';
 import { InviteSecretSantaParticipantsUseCase } from '../../application/command/invite-secret-santa-participants.use-case';
 import { JoinSecretSantaUseCase } from '../../application/command/join-secret-santa.use-case';
 import { OpenMySecretSantaWishlistUseCase } from '../../application/command/open-my-secret-santa-wishlist.use-case';
+import { SetSecretSantaJoinLinkUseCase } from '../../application/command/set-secret-santa-join-link.use-case';
 import { GetSecretSantaDrawByTokenUseCase } from '../../application/query/get-secret-santa-draw-by-token.use-case';
 import { GetSecretSantaInvitationUseCase } from '../../application/query/get-secret-santa-invitation.use-case';
 import { secretSantaMapper } from '../secret-santa.mapper';
@@ -45,6 +48,7 @@ export class SecretSantaStandaloneResolver {
   constructor(
     private readonly createStandaloneSecretSantaUseCase: CreateStandaloneSecretSantaUseCase,
     private readonly inviteSecretSantaParticipantsUseCase: InviteSecretSantaParticipantsUseCase,
+    private readonly setSecretSantaJoinLinkUseCase: SetSecretSantaJoinLinkUseCase,
     private readonly joinSecretSantaUseCase: JoinSecretSantaUseCase,
     private readonly openMySecretSantaWishlistUseCase: OpenMySecretSantaWishlistUseCase,
     private readonly getSecretSantaInvitationUseCase: GetSecretSantaInvitationUseCase,
@@ -96,6 +100,16 @@ export class SecretSantaStandaloneResolver {
     });
 
     return { __typename: 'AddSecretSantaUsersOutput', users: users.map(secretSantaMapper.toGqlSecretSantaUser) };
+  }
+
+  @Mutation()
+  async setSecretSantaJoinLink(
+    @Args('id', SecretSantaIdSchema) id: SecretSantaId,
+    @Args('isOpen', FlagSchema) isOpen: boolean,
+    @CurrentUser() currentUser: ICurrentUser,
+  ): Promise<SetSecretSantaJoinLinkResult> {
+    await this.setSecretSantaJoinLinkUseCase.execute({ currentUser, secretSantaId: id, isOpen });
+    return { __typename: 'VoidOutput', success: true };
   }
 
   @Mutation()

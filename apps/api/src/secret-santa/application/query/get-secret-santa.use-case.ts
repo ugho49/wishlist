@@ -36,6 +36,6 @@ export class GetSecretSantaUseCase {
       throw new ForbiddenException('Event cannot be viewed by this user');
     }
 
-    return { secretSanta };
+    return { secretSanta: event.canEdit(query.currentUser) ? secretSanta : secretSanta.asSeenByParticipant() };
   }
 }

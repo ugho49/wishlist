@@ -177,6 +177,48 @@ describe('PublicWishlistResolver (GraphQL)', () => {
     });
   });
 
+  describe('Mutation renewPublicWishlistLink', () => {
+    const renewMutation = /* GraphQL */ `
+      mutation Renew($id: WishlistId!) {
+        renewPublicWishlistLink(id: $id) {
+          __typename
+          ... on Wishlist { isPublic publicToken }
+        }
+      }
+    `;
+
+    it('should open the list with the new link only, for good', async () => {
+      const { wishlistId } = await givenPublicList();
+
+      const renewed = await send(owner, renewMutation, { id: wishlistId });
+      await send(owner, setPublicMutation, { id: wishlistId, isPublic: false });
+      const reopened = await send(owner, setPublicMutation, { id: wishlistId, isPublic: true });
+
+      const newToken = renewed.data['renewPublicWishlistLink']?.publicToken;
+      expect(newToken).not.toBe(token);
+      expect(reopened.data['setWishlistPublic']).toMatchObject({ isPublic: true, publicToken: newToken });
+      const read = async (link: unknown) =>
+        (await send(visitor, publicWishlistQuery, { token: link })).data['publicWishlist']?.__typename;
+      expect(await read(newToken)).toBe('PublicWishlist');
+      expect(await read(token)).toBe('NotFoundRejection');
+    });
+
+    it('should be for the managers of the list', async () => {
+      const wishlistId = await fixtures.insertWishlist({
+        eventIds: [],
+        userId: guestId,
+        title: 'Noé',
+        publicToken: token,
+      });
+
+      const asOther = await send(owner, renewMutation, { id: wishlistId });
+      const asVisitor = await send(visitor, renewMutation, { id: wishlistId });
+
+      expect(asOther.data['renewPublicWishlistLink']?.__typename).toBe('ForbiddenRejection');
+      expect(asVisitor.data['renewPublicWishlistLink']?.__typename).toBe('UnauthorizedRejection');
+    });
+  });
+
   describe('Mutation setPublicItemReservation', () => {
     it('should reserve once, and give the item back', async () => {
       const { itemId } = await givenPublicList();
