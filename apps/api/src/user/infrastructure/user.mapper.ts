@@ -39,7 +39,6 @@ function toGqlUser(user: User): GqlUser {
     id: user.id,
     firstName: user.firstName,
     lastName: user.lastName,
-    email: user.email,
     pictureUrl: user.pictureUrl,
   };
 }

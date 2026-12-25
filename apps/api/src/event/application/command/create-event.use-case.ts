@@ -7,7 +7,7 @@ import { Injectable } from '@znight/core';
 import { EventPublisher } from '@znight/events';
 import { BadRequestException } from '@znight/http';
 import { getLogger } from '@znight/observability';
-import { uniqBy } from 'lodash';
+import { uniqBy, zipWith } from 'lodash';
 
 import { RateLimitConfig } from '../../../core/rate-limit/rate-limit.config';
 import { type UserRepository } from '../../../user/domain/repository/user.repository';
@@ -16,11 +16,9 @@ import { AttendeeAddedEvent } from '../../domain/event/attendee-added.event';
 import { Event } from '../../domain/model/event.model';
 import { EventAttendee } from '../../domain/model/event-attendee.model';
 import { invitationRateLimitRule } from '../invitation-rate-limit';
+import { type Invitee, InviteeEmails } from '../invitee-emails';
 
-type NewEventAttendee = {
-  email: string;
-  role?: AttendeeRole;
-};
+type NewEventAttendee = Invitee & { role?: AttendeeRole };
 
 type NewEvent = {
   title: string;
@@ -50,14 +48,18 @@ export class CreateEventUseCase {
     private readonly eventBus: EventPublisher,
     private readonly rateLimiter: RateLimiter,
     private readonly rateLimitConfig: RateLimitConfig,
+    private readonly inviteeEmails: InviteeEmails,
   ) {}
 
   async execute(input: CreateEventInput): Promise<CreateEventOutput> {
     this.logger.info('Create event request received', { input });
+    const newAttendees = input.newEvent.attendees ?? [];
+    const emails = await this.inviteeEmails.resolve(input.currentUser.id, newAttendees);
     // Each email once, and never the current user (added below as creator)
-    const invitedAttendees = uniqBy(input.newEvent.attendees ?? [], attendee => attendee.email).filter(
-      attendee => attendee.email !== input.currentUser.email,
-    );
+    const invitedAttendees = uniqBy(
+      zipWith(newAttendees, emails, ({ role }, email) => ({ email, role })),
+      attendee => attendee.email,
+    ).filter(attendee => attendee.email !== input.currentUser.email);
 
     if (invitedAttendees.some(attendee => attendee.role === AttendeeRole.CREATOR)) {
       throw new BadRequestException('Cannot assign the creator role to an invited attendee');

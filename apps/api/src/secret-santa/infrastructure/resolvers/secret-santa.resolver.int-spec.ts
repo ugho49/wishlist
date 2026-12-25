@@ -237,6 +237,38 @@ describe('SecretSantaResolver (GraphQL)', () => {
       });
     });
 
+    it('should name a drawn guest by their address, which only the organizers see elsewhere', async () => {
+      const { eventId } = await fixtures.insertEventWithMaintainer({
+        title: 'Test Event',
+        maintainerId: await fixtures.insertUser({ email: 'owner@test.fr', firstname: 'Event', lastname: 'Owner' }),
+      });
+      const attendeeId = await fixtures.insertActiveAttendee({ eventId, userId: currentUserId });
+      const guestId = await fixtures.insertPendingAttendee({ eventId, tempUserEmail: 'guest@test.fr' });
+      const secretSantaId = await fixtures.insertSecretSanta({ eventId, status: SecretSantaStatus.STARTED });
+      const drawUserId = await fixtures.insertSecretSantaUser({ secretSantaId, attendeeId: guestId });
+      await fixtures.insertSecretSantaUser({ secretSantaId, attendeeId, drawUserId });
+
+      const res = await request
+        .post('/graphql')
+        .send({
+          query: /* GraphQL */ `
+            query GetDrawnGuest($eventId: EventId!) {
+              mySecretSantaDraw(eventId: $eventId) {
+                ... on MySecretSantaDraw { attendee { status pendingName pendingEmail } }
+              }
+            }
+          `,
+          variables: { eventId },
+        })
+        .expect(200);
+
+      expect(res.body.data.mySecretSantaDraw.attendee).toEqual({
+        status: 'INVITED',
+        pendingName: 'guest@test.fr',
+        pendingEmail: null,
+      });
+    });
+
     it('should return the draw as already revealed when the participant opened it', async () => {
       const { eventId, attendeeId } = await fixtures.insertEventWithMaintainer({
         title: 'Test Event',

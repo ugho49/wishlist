@@ -1,7 +1,7 @@
 import type { DrizzleDatabase } from '../../core/database/database.factory';
 
 import { schema } from '@wishlist/api-drizzle';
-import { type AttendeeId, type EventId, uuid } from '@wishlist/common';
+import { type AttendeeId, type EventId, type UserId, uuid } from '@wishlist/common';
 import { Injectable } from '@znight/core';
 import { NotFoundException } from '@znight/http';
 import { and, eq, inArray, notInArray, or } from 'drizzle-orm';
@@ -10,6 +10,7 @@ import { type DrizzleTransaction } from '../../core/database/transaction-manager
 import { EventAttendee } from '../../event/domain/model/event-attendee.model';
 import { type EventAttendeeRepository } from '../../event/domain/repository/event-attendee.repository';
 import { type User } from '../../user/domain/model/user.model';
+import { organizedEventIds } from './organized-event-ids';
 import { PostgresUserRepository } from './postgres-user.repository';
 
 @Injectable()
@@ -64,6 +65,22 @@ export class PostgresEventAttendeeRepository implements EventAttendeeRepository 
     });
 
     return attendees.map(PostgresEventAttendeeRepository.toModel);
+  }
+
+  async findPendingEmailsVisibleTo(viewerId: UserId, attendeeIds: AttendeeId[]): Promise<Map<AttendeeId, string>> {
+    if (attendeeIds.length === 0) return new Map();
+
+    const attendees = await this.db
+      .select({ id: schema.eventAttendee.id, email: schema.eventAttendee.tempUserEmail })
+      .from(schema.eventAttendee)
+      .where(
+        and(
+          inArray(schema.eventAttendee.id, attendeeIds),
+          inArray(schema.eventAttendee.eventId, organizedEventIds(this.db, viewerId)),
+        ),
+      );
+
+    return new Map(attendees.flatMap(({ id, email }) => (email ? [[id, email]] : [])));
   }
 
   async existByEventAndEmail(param: { eventId: EventId; email: string }): Promise<boolean> {

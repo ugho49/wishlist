@@ -1,3 +1,4 @@
+import type { UserId } from '@wishlist/common';
 import type { SearchUsersSelectQuery } from '../../gql';
 
 import { isValidEmail } from '@wishlist/common';
@@ -15,12 +16,20 @@ import {
 import { Avatar } from '../ui/avatar';
 import { Combobox } from '../ui/combobox';
 
+/** Their email is only known to the organizers of an event they attend. */
 type MiniUser = Extract<SearchUsersSelectQuery['searchUsers'], { __typename: 'SearchUsersOutput' }>['users'][number];
 
 /** `circle`: people the user already attends an event with; `email`: account found by its exact email. */
 type UserOptionType = MiniUser & { group: 'circle' | 'email' };
 
+/** A user, or the email of someone without an account. */
 export type OptionType = UserOptionType | string;
+
+/** What the API needs to invite whoever was picked: their email, or their id when the email is not shown. */
+export const toInvitee = (picked: OptionType): { email: string } | { userId: UserId } => {
+  if (typeof picked === 'string') return { email: picked };
+  return picked.email ? { email: picked.email } : { userId: picked.id };
+};
 
 const SEARCH_MIN_LENGTH = 2;
 const SEARCH_DEBOUNCE_MS = 400;
@@ -35,7 +44,7 @@ const GROUP_LABELS: Record<UserOptionType['group'] | 'invite', string> = {
 const normalize = (value: string) => value.trim().toLowerCase();
 
 const matchesInput = (user: MiniUser, input: string) =>
-  normalize(`${user.firstName} ${user.lastName} ${user.email}`).includes(normalize(input));
+  normalize(`${user.firstName} ${user.lastName} ${user.email ?? ''}`).includes(normalize(input));
 
 const byName = (a: MiniUser, b: MiniUser) =>
   `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`, 'fr', { sensitivity: 'base' });
@@ -44,19 +53,20 @@ export type SearchUserSelectProps = {
   label?: string;
   disabled?: boolean;
   onChange: (value: OptionType) => void;
-  excludedEmails: string[];
+  /** Who is already in. The email of a user is not always known, so both are needed. */
+  excluded: { userIds: UserId[]; emails: (string | null | undefined)[] };
   acceptNewUsers?: boolean;
 };
 
 /**
- * Picks a user among the people the current user already attends an event with (searched by name or
- * email), or by the exact email of any account. The rest of the user base is never searchable: the
+ * Picks a user among the people the current user already attends an event with (searched by name, or by
+ * email when it is shown), or by the exact email of any account. The rest of the user base is never searchable: the
  * exact-email lookup is rate limited by the API.
  */
 export const SearchUserSelect = ({
   disabled,
   onChange,
-  excludedEmails,
+  excluded,
   label,
   acceptNewUsers = true,
 }: SearchUserSelectProps) => {
@@ -94,8 +104,8 @@ export const SearchUserSelect = ({
 
   // Only look an exact email up when nobody of the circle has it: every lookup counts against a quota
   const email = isValidEmail(keyword) ? normalize(keyword) : '';
-  const emailInCircle = circleUsers.some(user => normalize(user.email) === email);
-  const lookupEnabled = email !== '' && !emailInCircle && !excludedEmails.includes(email);
+  const emailInCircle = circleUsers.some(user => user.email && normalize(user.email) === email);
+  const lookupEnabled = email !== '' && !emailInCircle && !excluded.emails.includes(email);
   const { data: emailLookup, isFetching: lookingUp } = useUserByEmailQuery(
     { email },
     {
@@ -133,7 +143,7 @@ export const SearchUserSelect = ({
     const result: OptionType[] = [...sortedCircleOptions];
 
     if (emailUser && normalize(input) === email) {
-      result.push({ ...emailUser, group: 'email' });
+      result.push({ ...emailUser, email, group: 'email' });
     }
 
     // No account found (or the lookup was refused): the address can still be invited
@@ -180,7 +190,9 @@ export const SearchUserSelect = ({
       }}
       groupBy={option => (typeof option === 'string' ? GROUP_LABELS.invite : GROUP_LABELS[option.group])}
       getOptionKey={option => (typeof option === 'string' ? option : option.id)}
-      getOptionDisabled={option => excludedEmails.includes(typeof option === 'string' ? option : option.email)}
+      getOptionDisabled={option =>
+        typeof option === 'string' ? excluded.emails.includes(option) : excluded.userIds.includes(option.id)
+      }
       renderOption={option =>
         typeof option === 'string' ? (
           <>
@@ -199,7 +211,9 @@ export const SearchUserSelect = ({
               <span className="block truncate font-medium">
                 {option.firstName} {option.lastName}
               </span>
-              <span className="block truncate text-muted-foreground text-xs">{option.email}</span>
+              {option.email ? (
+                <span className="block truncate text-muted-foreground text-xs">{option.email}</span>
+              ) : null}
             </span>
           </>
         )

@@ -12,8 +12,15 @@ export interface UserRepository {
   findByEmail(email: string, tx?: DrizzleTransaction): Promise<User | undefined>;
   /** The accounts to link an invitation to: only those whose owner proved that the address is theirs. */
   findVerifiedByEmails(emails: string[], tx?: DrizzleTransaction): Promise<User[]>;
-  /** Enabled users of the user's circle (who attend an event with them) whose name or email contains the keyword. */
+  /**
+   * Enabled users of the user's circle (who attend an event with them) whose name contains the keyword, or whose
+   * email does when the user may see it.
+   */
   searchInCircle(params: { userId: UserId; keyword: string; limit: number }): Promise<User[]>;
+  /** Among these users, the enabled ones of the user's circle. */
+  findInCircle(params: { userId: UserId; ids: UserId[] }, tx?: DrizzleTransaction): Promise<User[]>;
+  /** The emails that a user may see among these users: their own, and those of the people attending an event they organize. */
+  findEmailsVisibleTo(viewerId: UserId, userIds: UserId[]): Promise<Map<UserId, string>>;
   findAllPaginated(params: {
     criteria?: string;
     pagination: { take: number; skip: number };

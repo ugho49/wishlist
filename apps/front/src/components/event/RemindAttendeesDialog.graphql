@@ -12,7 +12,6 @@ query EventAttendeesWithoutWishlist($eventId: EventId!) {
           id
           firstName
           lastName
-          email
           pictureUrl
         }
       }

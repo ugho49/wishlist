@@ -34,6 +34,7 @@ import {
   GqlAttendeeRoleSchema,
   RemindEventAttendeeIdsSchema,
   toDomainAttendeeRole,
+  toNewAttendee,
   UpdateEventInputSchema,
 } from '../event.schema';
 
@@ -62,10 +63,7 @@ export class EventMutationResolver {
         description: input.description ?? undefined,
         icon: input.icon ?? undefined,
         eventDate: new Date(input.eventDate),
-        attendees: input.attendees?.map(attendee => ({
-          email: attendee.email,
-          role: toDomainAttendeeRole(attendee.role ?? undefined),
-        })),
+        attendees: input.attendees?.map(toNewAttendee),
       },
     });
 
@@ -110,10 +108,7 @@ export class EventMutationResolver {
     const { attendee } = await this.addAttendeeUseCase.execute({
       currentUser,
       eventId,
-      newAttendee: {
-        email: input.email,
-        role: toDomainAttendeeRole(input.role ?? undefined),
-      },
+      newAttendee: toNewAttendee(input),
     });
 
     return eventMapper.toGqlEventAttendee(attendee);

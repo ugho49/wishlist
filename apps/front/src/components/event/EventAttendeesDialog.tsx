@@ -4,6 +4,7 @@ import type { EventAttendee } from './event.types';
 import { Link } from '@tanstack/react-router';
 import { MailPlus, UsersRound } from 'lucide-react';
 
+import { EventAttendeeStatus } from '../../gql';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 import { attendeeName } from './attendee-name';
@@ -58,8 +59,8 @@ export const EventAttendeesDialog = ({
           <ListItemAttendee
             role={attendee.role}
             userName={attendeeName(attendee)}
-            isPending={!!attendee.pendingEmail}
-            email={attendee.pendingEmail ?? attendee.user?.email ?? ''}
+            isPending={attendee.status === EventAttendeeStatus.Invited}
+            email={attendee.user?.email}
             pictureUrl={attendee.user?.pictureUrl ?? undefined}
           />
         </AttendeeListItem>
