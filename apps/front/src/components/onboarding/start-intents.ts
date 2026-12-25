@@ -12,7 +12,10 @@ type StartIntentInfo = {
   tint: string;
   /** Of the button that leads there. */
   action: string;
-  link: { to: '/secret-santas/new' } | { to: '/events/new' } | { to: '/lists/new'; search?: { occasion: 'OTHER' } };
+  link:
+    | { to: '/secret-santas/new'; search: { standalone: true } }
+    | { to: '/events/new' }
+    | { to: '/lists/new'; search?: { occasion: 'OTHER' } };
 };
 
 /** What people come here for, each with the shortest way to it. */
@@ -23,7 +26,8 @@ export const START_INTENTS: Record<StartIntent, StartIntentInfo> = {
     icon: TreePine,
     tint: 'bg-destructive-soft text-destructive',
     action: 'Organiser mon Secret Santa',
-    link: { to: '/secret-santas/new' },
+    // These people have no event yet: nothing to ask about it
+    link: { to: '/secret-santas/new', search: { standalone: true } },
   },
   occasion: {
     title: 'Partager une liste de mariage, de naissance…',

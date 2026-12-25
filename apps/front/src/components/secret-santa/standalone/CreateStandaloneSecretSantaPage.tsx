@@ -1,12 +1,13 @@
 import type { SecretSantaForm } from './secret-santa-draft';
 
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { MessageSquareText } from 'lucide-react';
+import { ArrowLeft, MessageSquareText } from 'lucide-react';
 import { useState } from 'react';
 import { Controller, useFieldArray } from 'react-hook-form';
 
 import { useDraftedForm } from '../../../hooks/useDraftedForm';
 import { useIsSignedIn } from '../../../hooks/useIsSignedIn';
+import { useStepFocus } from '../../../hooks/useStepFocus';
 import { Card } from '../../common/Card';
 import { Genie } from '../../common/Genie';
 import { PublicPage } from '../../common/PublicPage';
@@ -16,17 +17,18 @@ import { ChoiceLabel, Switch } from '../../ui/choice';
 import { Spinner } from '../../ui/feedback';
 import { TextareaField, TextField } from '../../ui/field';
 import { BudgetField } from '../BudgetField';
-import { CreateSecretSantaFromEventDialog } from '../CreateSecretSantaFromEventDialog';
+import { AttachToEventStep } from './AttachToEventStep';
 import { ParticipantRows } from './ParticipantRows';
 import { emptySecretSantaForm, secretSantaDrafts, secretSantaFormSchema, today } from './secret-santa-draft';
 import { useCreateStandaloneSecretSanta } from './useCreateStandaloneSecretSanta';
 
 /**
  * Everything a Secret Santa needs on one screen, open to people without an account: they fill it first, sign up
- * next, and come back here with `resume`, which creates it right away.
+ * next, and come back here with `resume`, which creates it right away. People signed in are first asked whether it goes
+ * in one of their events; `standalone` says that it does not.
  */
 export const CreateStandaloneSecretSantaPage = () => {
-  const { resume } = useSearch({ from: '/secret-santas/new' });
+  const { resume, standalone } = useSearch({ from: '/secret-santas/new' });
   const navigate = useNavigate();
   const isSignedIn = useIsSignedIn();
   const { create, isPending } = useCreateStandaloneSecretSanta();
@@ -38,7 +40,9 @@ export const CreateStandaloneSecretSantaPage = () => {
     create,
   });
   const [noteShown, setNoteShown] = useState(Boolean(draft?.description));
-  const [fromEventOpen, setFromEventOpen] = useState(false);
+  // Without an account there is no event to offer
+  const asksForEvent = isSignedIn && !standalone && !resume;
+  const stepTitleRef = useStepFocus<HTMLHeadingElement>(asksForEvent ? 'event' : 'form');
 
   const {
     register,
@@ -47,6 +51,12 @@ export const CreateStandaloneSecretSantaPage = () => {
     formState: { errors, isSubmitting },
   } = form;
   const participants = useFieldArray({ control, name: 'participants' });
+
+  // The form keeps what was typed from one step to the other
+  const goToStep = (search: { standalone?: true }) => {
+    void navigate({ to: '/secret-santas/new', search, replace: true });
+    window.scrollTo({ top: 0 });
+  };
 
   const onSubmit = async (values: SecretSantaForm) => {
     if (isSignedIn) {
@@ -67,12 +77,28 @@ export const CreateStandaloneSecretSantaPage = () => {
     );
   }
 
+  if (asksForEvent) {
+    return (
+      <PublicPage>
+        <AttachToEventStep titleRef={stepTitleRef} onStandalone={() => goToStep({ standalone: true })} />
+      </PublicPage>
+    );
+  }
+
   return (
     <PublicPage>
+      {isSignedIn ? (
+        <Button variant="link" className="mb-3" onClick={() => goToStep({})}>
+          <ArrowLeft />
+          Retour
+        </Button>
+      ) : null}
       <div className="mb-6 flex items-center gap-4">
         <Genie variant="santa" size={88} eager />
         <div>
-          <h1 className="text-2xl leading-tight sm:text-3xl">Créez votre Secret Santa</h1>
+          <h1 ref={stepTitleRef} tabIndex={-1} className="text-2xl leading-tight outline-none sm:text-3xl">
+            Créez votre Secret Santa
+          </h1>
           <p className="mt-1 text-muted-foreground text-sm">
             Chacun tire une personne au sort et lui offre un cadeau. Prêt en une minute.
           </p>
@@ -155,25 +181,15 @@ export const CreateStandaloneSecretSantaPage = () => {
         <Button type="submit" size="lg" fullWidth loading={isPending || isSubmitting}>
           {isSignedIn ? 'Créer le Secret Santa' : 'Continuer'}
         </Button>
-        <p className="text-center text-muted-foreground text-sm">
-          {isSignedIn ? (
-            <Button variant="link" className="shrink whitespace-normal" onClick={() => setFromEventOpen(true)}>
-              L'organiser plutôt dans un évènement existant
-            </Button>
-          ) : (
-            <>
-              Votre compte gratuit se crée à l'étape suivante, rien n'est perdu.{' '}
-              <RouterLink to="/login" search={{ redirectUrl: '/secret-santas/new' }}>
-                Déjà inscrit ?
-              </RouterLink>
-            </>
-          )}
-        </p>
+        {isSignedIn ? null : (
+          <p className="text-center text-muted-foreground text-sm">
+            Votre compte gratuit se crée à l'étape suivante, rien n'est perdu.{' '}
+            <RouterLink to="/login" search={{ redirectUrl: '/secret-santas/new?standalone=true' }}>
+              Déjà inscrit ?
+            </RouterLink>
+          </p>
+        )}
       </form>
-
-      {isSignedIn ? (
-        <CreateSecretSantaFromEventDialog open={fromEventOpen} onClose={() => setFromEventOpen(false)} />
-      ) : null}
     </PublicPage>
   );
 };

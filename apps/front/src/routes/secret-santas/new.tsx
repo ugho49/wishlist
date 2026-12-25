@@ -9,6 +9,8 @@ export const Route = createFileRoute('/secret-santas/new')({
   validateSearch: z.object({
     /** Back from signing up: creates the Secret Santa filled before. */
     resume: z.boolean().optional().catch(undefined),
+    /** Not in an event, so nothing to ask before the form. */
+    standalone: z.boolean().optional().catch(undefined),
   }),
   errorComponent: PublicRouteErrorScreen,
   component: () => (
