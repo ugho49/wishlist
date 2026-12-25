@@ -46,12 +46,6 @@
           "notNull": true,
           "default": "'event'"
         },
-        "share_token": {
-          "name": "share_token",
-          "type": "varchar(40)",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -86,13 +80,7 @@
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "event_share_token_key": {
-          "name": "event_share_token_key",
-          "nullsNotDistinct": false,
-          "columns": ["share_token"]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -636,6 +624,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "share_token": {
+          "name": "share_token",
+          "type": "varchar(40)",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -656,6 +650,11 @@
           "name": "secret_santa_event_id_unique",
           "nullsNotDistinct": false,
           "columns": ["event_id"]
+        },
+        "secret_santa_share_token_key": {
+          "name": "secret_santa_share_token_key",
+          "nullsNotDistinct": false,
+          "columns": ["share_token"]
         }
       },
       "policies": {},
