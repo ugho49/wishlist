@@ -1,11 +1,11 @@
-import data from '@emoji-mart/data';
-import frenchTexts from '@emoji-mart/data/i18n/fr.json';
-import Picker from '@emoji-mart/react';
+import type { EmojiPicker } from './EmojiPicker';
+
 import { SmilePlus, X } from 'lucide-react';
 import { useState } from 'react';
 
-import { useAppTheme } from '../../theme/ThemeProvider';
+import { Spinner } from '../ui/feedback';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { QueryErrorAlert } from './QueryErrorAlert';
 
 export type EmojiSelectorProps = {
   value?: string;
@@ -14,12 +14,29 @@ export type EmojiSelectorProps = {
 };
 
 export const EmojiSelector = ({ value, onChange, disabled }: EmojiSelectorProps) => {
-  const { theme } = useAppTheme();
   const [open, setOpen] = useState(false);
+  const [Picker, setPicker] = useState<typeof EmojiPicker>();
+  const [loadState, setLoadState] = useState<'idle' | 'loading' | 'error'>('idle');
+
+  const loadPicker = async () => {
+    setLoadState('loading');
+    try {
+      const module = await import('./EmojiPicker');
+      setPicker(() => module.EmojiPicker);
+      setLoadState('idle');
+    } catch {
+      setLoadState('error');
+    }
+  };
+
+  const changeOpen = (nextOpen: boolean) => {
+    setOpen(nextOpen);
+    if (nextOpen && !Picker && loadState !== 'loading') void loadPicker();
+  };
 
   return (
     <div className="relative inline-block shrink-0">
-      <Popover open={open} onOpenChange={setOpen}>
+      <Popover open={open} onOpenChange={changeOpen}>
         <PopoverTrigger
           type="button"
           disabled={disabled}
@@ -29,22 +46,23 @@ export const EmojiSelector = ({ value, onChange, disabled }: EmojiSelectorProps)
           {value || <SmilePlus className="size-5" />}
         </PopoverTrigger>
         <PopoverContent align="start" className="overflow-hidden p-0">
-          <Picker
-            data={data}
-            onEmojiSelect={(emoji: { native: string }) => {
-              onChange(emoji.native);
-              setOpen(false);
-            }}
-            theme={theme}
-            set="native"
-            skinTonePosition="none"
-            previewPosition="none"
-            maxFrequentRows={0}
-            searchPosition="sticky"
-            locale="fr"
-            // Without it, the picker downloads them from a CDN
-            i18n={frenchTexts}
-          />
+          {Picker ? (
+            <Picker
+              onSelect={emoji => {
+                onChange(emoji);
+                setOpen(false);
+              }}
+            />
+          ) : (
+            // The size of the picker, so that nothing moves when it comes
+            <div className="grid h-[435px] w-[352px] max-w-[calc(100vw-1.5rem)] place-items-center p-4">
+              {loadState === 'error' ? (
+                <QueryErrorAlert query={{ isError: true, isFetching: false, refetch: loadPicker }} />
+              ) : (
+                <Spinner />
+              )}
+            </div>
+          )}
         </PopoverContent>
       </Popover>
       {value && (

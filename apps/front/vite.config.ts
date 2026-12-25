@@ -8,6 +8,8 @@ import browserslistToEsbuild from 'browserslist-to-esbuild';
 import { defineConfig } from 'vite';
 import svgr from 'vite-plugin-svgr';
 
+import { initialLoadBudget } from './initial-load-budget.ts';
+
 const isNxGraphCreation = Boolean(
   (globalThis as typeof globalThis & { NX_GRAPH_CREATION?: boolean }).NX_GRAPH_CREATION,
 );
@@ -64,6 +66,7 @@ const config: UserConfig = {
     react(),
     tailwindcss(),
     svgr(),
+    initialLoadBudget({ maxGzipKb: 235 }),
   ],
 };
 
