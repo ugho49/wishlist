@@ -36,8 +36,13 @@ jobs:
 
   deploy-front:
     name: Deploy Front
-    needs: pr-checks
-    if: contains(needs.pr-checks.outputs.affected_projects, '"front"')
+    # After the API, whose schema it needs; at once when the API has nothing to deploy.
+    needs: [ pr-checks, deploy-api ]
+    if: >-
+      !cancelled()
+      && needs.pr-checks.result == 'success'
+      && (needs.deploy-api.result == 'success' || needs.deploy-api.result == 'skipped')
+      && contains(needs.pr-checks.outputs.affected_projects, '"front"')
     uses: ./.github/workflows/deploy-front.yml
     concurrency:
       group: deploy-front

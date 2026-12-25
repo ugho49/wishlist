@@ -1,5 +1,5 @@
 name: Deploy to VPS
-description: Deploy an application to the VPS via the Dokploy API
+description: Deploy an application to the VPS via the Dokploy API, and wait until only the new version answers
 
 inputs:
   application-id:
@@ -16,6 +16,9 @@ inputs:
     required: true
   vps-api-key:
     description: The VPS API key
+    required: true
+  health-url:
+    description: The public health check, whose JSON answer holds `status` and `version`
     required: true
 
 runs:
@@ -48,3 +51,11 @@ runs:
             \"title\": \"Deploy ${{ inputs.version }} from GitHub Actions\",
             \"description\": \"Version ${{ inputs.version }} (commit: ${SHORT_SHA})\"
           }"
+
+    # Dokploy only acknowledges the request: the containers are replaced afterwards.
+    - name: Wait for the new version
+      shell: bash
+      env:
+        HEALTH_URL: ${{ inputs.health-url }}
+        VERSION: ${{ inputs.version }}
+      run: '"$GITHUB_ACTION_PATH/wait-for-version.sh" "$HEALTH_URL" "$VERSION"'
