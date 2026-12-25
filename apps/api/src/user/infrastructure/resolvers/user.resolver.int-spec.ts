@@ -673,7 +673,7 @@ describe('UserResolver (GraphQL)', () => {
         row => row.id,
       );
     const currentEmail = async (): Promise<string> =>
-      (await runSql(`SELECT email FROM "user" WHERE id = '${currentUserId}'`))[0]?.email;
+      (await runSql(`SELECT email FROM "user" WHERE id = '${currentUserId}'`))[0]?.email as string;
 
     const insertPendingChange = async () => {
       const session = (tokenHash: string) =>
@@ -767,7 +767,7 @@ describe('UserResolver (GraphQL)', () => {
     };
 
     it('should give the same answer whether the email has an account or not', async () => {
-      const email = (await runSql(`SELECT email FROM "user" WHERE id = '${currentUserId}'`))[0]?.email;
+      const email = (await runSql(`SELECT email FROM "user" WHERE id = '${currentUserId}'`))[0]?.email as string;
 
       const known = await resetPassword(email, 'wrong-token');
 

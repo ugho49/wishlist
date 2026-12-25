@@ -1,3 +1,4 @@
+import { UserSessionDeviceType } from '../domain/user-session-device-type.enum';
 import { parseUserAgent } from './user-agent.parser';
 import { describe, expect, it } from 'bun:test';
 
@@ -13,7 +14,7 @@ describe('parseUserAgent', () => {
     expect(parseUserAgent(undefined)).toEqual({
       browser: 'Navigateur inconnu',
       os: 'Système inconnu',
-      type: 'unknown',
+      type: UserSessionDeviceType.UNKNOWN,
       label: 'Appareil inconnu',
     });
   });
@@ -23,7 +24,7 @@ describe('parseUserAgent', () => {
 
     expect(parsed.browser).toBe('Chrome');
     expect(parsed.os).toBe('macOS');
-    expect(parsed.type).toBe('desktop');
+    expect(parsed.type).toBe(UserSessionDeviceType.DESKTOP);
     expect(parsed.label).toBe('Apple Macintosh');
     expect(parsed.vendor).toBe('Apple');
     expect(parsed.model).toBe('Macintosh');
@@ -33,13 +34,13 @@ describe('parseUserAgent', () => {
     const parsed = parseUserAgent(CHROME_LINUX);
 
     expect(parsed.os).toBe('Linux');
-    expect(parsed.type).toBe('desktop');
+    expect(parsed.type).toBe(UserSessionDeviceType.DESKTOP);
   });
 
   it('should extract an iPhone as a mobile device', () => {
     const parsed = parseUserAgent(IPHONE);
 
-    expect(parsed.type).toBe('mobile');
+    expect(parsed.type).toBe(UserSessionDeviceType.MOBILE);
     expect(parsed.os).toBe('iOS');
     expect(parsed.vendor).toBe('Apple');
     expect(parsed.model).toBe('iPhone');

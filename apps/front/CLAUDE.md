@@ -177,4 +177,4 @@ Nested containers are fine when they differ by semantics (`<section><ul>`), anim
 
 Vitest. Run `bun test:unit` from the repo root, or `bun nx test front`.
 
-`bun typecheck` does not cover this app: run `bunx tsc --noEmit -p apps/front/tsconfig.app.json` from the repo root.
+`bun typecheck` covers this app and its specs; `bun nx typecheck front` checks it alone.

@@ -14,15 +14,15 @@ const setJoinLink = vi.fn(async () => true);
 const actions = { isPending: false, setJoinLink } as unknown as SecretSantaActions;
 
 const participant = (id: string, firstName: string, role: AttendeeRole): SecretSantaUserItem => ({
-  __typename: 'SecretSantaUser',
   id: id as SecretSantaUserId,
   attendeeId: id as AttendeeId,
   exclusions: [],
   attendee: {
-    __typename: 'EventAttendee',
     id: id as AttendeeId,
     role,
-    user: { __typename: 'User', id: id as UserId, firstName, lastName: 'Test', email: `${id}@test.fr` },
+    pendingEmail: null,
+    pendingName: null,
+    user: { id: id as UserId, firstName, lastName: 'Test', email: `${id}@test.fr`, pictureUrl: null },
   },
 });
 

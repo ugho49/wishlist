@@ -1,3 +1,4 @@
+import type { EventId, UserId, WishlistId } from '@wishlist/common';
 import type { ItemDigestReceiptRepository } from '../../domain/item-digest-receipt.repository';
 import type { NewItemNotificationRow, WishlistItemRepository } from '../../domain/wishlist-item.repository';
 
@@ -48,10 +49,10 @@ describe('NotifyNewItemsUseCase', () => {
   });
 
   it('should send one recap with two lists of the same event', async () => {
-    const recipientId = uuid();
-    const eventId = uuid();
-    const firstWishlistId = uuid();
-    const secondWishlistId = uuid();
+    const recipientId = uuid() as UserId;
+    const eventId = uuid() as EventId;
+    const firstWishlistId = uuid() as WishlistId;
+    const secondWishlistId = uuid() as WishlistId;
     itemRepository.findNewItemNotifications.mockResolvedValueOnce([
       notificationRow({
         recipientUserId: recipientId,
@@ -106,10 +107,10 @@ describe('NotifyNewItemsUseCase', () => {
   });
 
   it('should send one mail when the same list is linked to two events', async () => {
-    const recipientId = uuid();
-    const wishlistId = uuid();
-    const christmasId = uuid();
-    const birthdayId = uuid();
+    const recipientId = uuid() as UserId;
+    const wishlistId = uuid() as WishlistId;
+    const christmasId = uuid() as EventId;
+    const birthdayId = uuid() as EventId;
     itemRepository.findNewItemNotifications.mockResolvedValueOnce([
       notificationRow({
         recipientUserId: recipientId,
@@ -164,9 +165,9 @@ describe('NotifyNewItemsUseCase', () => {
   });
 
   it('should only mention events the recipient attends', async () => {
-    const wishlistId = uuid();
-    const jeanId = uuid();
-    const paulId = uuid();
+    const wishlistId = uuid() as WishlistId;
+    const jeanId = uuid() as UserId;
+    const paulId = uuid() as UserId;
     itemRepository.findNewItemNotifications.mockResolvedValueOnce([
       notificationRow({
         recipientUserId: jeanId,
@@ -206,8 +207,8 @@ describe('NotifyNewItemsUseCase', () => {
 
   describe('with past events', () => {
     it('should only mention the events still ahead when the list is linked to a past one', async () => {
-      const recipientId = uuid();
-      const wishlistId = uuid();
+      const recipientId = uuid() as UserId;
+      const wishlistId = uuid() as WishlistId;
       itemRepository.findNewItemNotifications.mockResolvedValueOnce([
         notificationRow({
           recipientUserId: recipientId,
@@ -247,8 +248,8 @@ describe('NotifyNewItemsUseCase', () => {
     });
 
     it('should drop a list whose shared events are all over', async () => {
-      const recipientId = uuid();
-      const paulWishlistId = uuid();
+      const recipientId = uuid() as UserId;
+      const paulWishlistId = uuid() as WishlistId;
       itemRepository.findNewItemNotifications.mockResolvedValueOnce([
         notificationRow({
           recipientUserId: recipientId,
@@ -302,8 +303,8 @@ describe('NotifyNewItemsUseCase', () => {
 
   describe('push message', () => {
     it('should send the digest as a new items notification of the recipient, linking the list', async () => {
-      const recipientId = uuid();
-      const wishlistId = uuid();
+      const recipientId = uuid() as UserId;
+      const wishlistId = uuid() as WishlistId;
       itemRepository.findNewItemNotifications.mockResolvedValueOnce([
         notificationRow({
           recipientUserId: recipientId,
@@ -330,7 +331,7 @@ describe('NotifyNewItemsUseCase', () => {
     });
 
     it('should sum the items of several lists and link the events', async () => {
-      const recipientId = uuid();
+      const recipientId = uuid() as UserId;
       itemRepository.findNewItemNotifications.mockResolvedValueOnce([
         notificationRow({
           recipientUserId: recipientId,
@@ -340,7 +341,7 @@ describe('NotifyNewItemsUseCase', () => {
         }),
         notificationRow({
           recipientUserId: recipientId,
-          wishlistId: uuid(),
+          wishlistId: uuid() as WishlistId,
           wishlistTitle: 'Liste Tata',
           ownerName: 'Paul',
           nbNewItems: 1,
@@ -359,8 +360,8 @@ describe('NotifyNewItemsUseCase', () => {
   });
 
   it('should exclude the recipient own list from the recap', async () => {
-    const marieId = uuid();
-    const paulWishlistId = uuid();
+    const marieId = uuid() as UserId;
+    const paulWishlistId = uuid() as WishlistId;
     itemRepository.findNewItemNotifications.mockResolvedValueOnce([
       notificationRow({
         recipientUserId: marieId,
@@ -399,7 +400,7 @@ describe('NotifyNewItemsUseCase', () => {
   });
 
   it('should not email a recipient when only their own list changed', async () => {
-    const ownerId = uuid();
+    const ownerId = uuid() as UserId;
     itemRepository.findNewItemNotifications.mockResolvedValueOnce([
       notificationRow({ recipientUserId: ownerId, recipientEmail: 'marie@test.fr', ownerId }),
     ]);
@@ -411,10 +412,20 @@ describe('NotifyNewItemsUseCase', () => {
   });
 
   it('should send one email per recipient', async () => {
-    const wishlistId = uuid();
+    const wishlistId = uuid() as WishlistId;
     itemRepository.findNewItemNotifications.mockResolvedValueOnce([
-      notificationRow({ recipientUserId: uuid(), recipientEmail: 'jean@test.fr', wishlistId, ownerName: 'Marie' }),
-      notificationRow({ recipientUserId: uuid(), recipientEmail: 'paul@test.fr', wishlistId, ownerName: 'Marie' }),
+      notificationRow({
+        recipientUserId: uuid() as UserId,
+        recipientEmail: 'jean@test.fr',
+        wishlistId,
+        ownerName: 'Marie',
+      }),
+      notificationRow({
+        recipientUserId: uuid() as UserId,
+        recipientEmail: 'paul@test.fr',
+        wishlistId,
+        ownerName: 'Marie',
+      }),
     ]);
 
     await useCase.execute(now);
@@ -435,7 +446,7 @@ describe('NotifyNewItemsUseCase', () => {
   });
 
   it('should release the claim when enqueueing the mail fails', async () => {
-    const recipientId = uuid();
+    const recipientId = uuid() as UserId;
     itemRepository.findNewItemNotifications.mockResolvedValueOnce([
       notificationRow({ recipientUserId: recipientId, recipientEmail: 'jean@test.fr' }),
     ]);
@@ -456,15 +467,15 @@ describe('NotifyNewItemsUseCase', () => {
 
 function notificationRow(overrides: Partial<NewItemNotificationRow> = {}): NewItemNotificationRow {
   return {
-    wishlistId: uuid(),
+    wishlistId: uuid() as WishlistId,
     wishlistTitle: 'Liste',
-    ownerId: uuid(),
+    ownerId: uuid() as UserId,
     ownerName: 'Jean',
     nbNewItems: 2,
-    eventId: uuid(),
+    eventId: uuid() as EventId,
     eventTitle: 'Noël',
     eventDate: '2026-12-25',
-    recipientUserId: uuid(),
+    recipientUserId: uuid() as UserId,
     recipientEmail: 'jean@test.fr',
     ...overrides,
   };

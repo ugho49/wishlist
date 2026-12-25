@@ -8,6 +8,7 @@ import { createMock } from '../../../../test-utils/mocks';
 import { PasswordManager } from '../../../auth/infrastructure/util/password-manager';
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { User } from '../../domain/model/user.model';
+import { UserAccountProvider } from '../../domain/user-account-provider.enum';
 import { UpdateUserPasswordUseCase } from './update-user-password.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
@@ -44,7 +45,7 @@ describe('UpdateUserPasswordUseCase', () => {
   });
 
   it('should update the password when the old password matches', async () => {
-    const existingAccount = await userAccountRepository.findByUserIdAndProvider(user.id);
+    const existingAccount = await userAccountRepository.findByUserIdAndProvider(user.id, UserAccountProvider.PASSWORD);
     await useCase.execute({ currentUser: toCurrentUser(user), oldPassword: OLD_PASSWORD, newPassword: NEW_PASSWORD });
 
     expect(userAccountRepository.save).toHaveBeenCalledTimes(1);

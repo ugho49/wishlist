@@ -1,7 +1,9 @@
+import type { MailPayload } from './mail.type';
+
 import { render } from '@wishlist/mail';
 
 import { mapPayloadToTemplate } from './mail.mapper';
-import { MailPayload, MailTemplate } from './mail.type';
+import { MailTemplate } from './mail.type';
 
 const base = { to: 'test@test.fr', subject: 'Test' };
 
@@ -66,7 +68,11 @@ const payloads: MailPayload[] = [
     template: MailTemplate.CONFIRM_EMAIL_CHANGE,
     context: { url: 'https://x/c', newEmail: 'new@test.fr' },
   },
-  { ...base, template: MailTemplate.EMAIL_CHANGE_NOTIFICATION, context: { newEmail: 'new@test.fr' } },
+  {
+    ...base,
+    template: MailTemplate.EMAIL_CHANGE_NOTIFICATION,
+    context: { newEmail: 'new@test.fr', refuseUrl: 'https://x/refuse' },
+  },
   { ...base, template: MailTemplate.EMAIL_CHANGED_CONFIRMATION, context: { newEmail: 'new@test.fr' } },
   { ...base, template: MailTemplate.EMAIL_CHANGED_SUCCESS, context: { email: 'new@test.fr' } },
   {

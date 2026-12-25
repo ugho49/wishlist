@@ -13,7 +13,7 @@ describe('SecretSantaStandaloneResolver (GraphQL)', () => {
 
   const send = async (client: RequestApp, query: string, variables: Record<string, unknown>) => {
     const res = await client.post('/graphql').send({ query, variables }).expect(200);
-    return res.body as { data?: Record<string, never>; errors?: unknown[] };
+    return res.body;
   };
 
   const createMutation = /* GraphQL */ `

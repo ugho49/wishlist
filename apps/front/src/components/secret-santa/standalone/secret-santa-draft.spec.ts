@@ -8,6 +8,9 @@ import {
   toSecretSantaInput,
 } from './secret-santa-draft';
 
+const localDate = (year: number, month: number, day: number, hour = 0) =>
+  DateTime.local(year, month, day, hour) as DateTime<true>;
+
 const form = (overrides: object = {}) => ({ ...emptySecretSantaForm(), ...overrides });
 
 describe('secret santa form', () => {
@@ -49,7 +52,7 @@ describe('secret santa form', () => {
   });
 
   it('proposes the next Christmas Eve', () => {
-    expect(nextChristmasEve(DateTime.local(2026, 12, 24, 18))).toBe('2026-12-24');
-    expect(nextChristmasEve(DateTime.local(2026, 12, 25))).toBe('2027-12-24');
+    expect(nextChristmasEve(localDate(2026, 12, 24, 18))).toBe('2026-12-24');
+    expect(nextChristmasEve(localDate(2026, 12, 25))).toBe('2027-12-24');
   });
 });

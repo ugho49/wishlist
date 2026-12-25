@@ -316,7 +316,12 @@ describe('EventResolver (GraphQL)', () => {
         .expect(200);
 
       expect(res.body.data.event.__typename).toBe('Event');
-      const attendees = res.body.data.event.attendeesWithoutWishlist as Array<{ id: string }>;
+      const attendees = res.body.data.event.attendeesWithoutWishlist as Array<{
+        id: string;
+        pendingEmail: string | null;
+        lastRemindedAt: string | null;
+        canBeReminded: boolean;
+      }>;
       expect(attendees.map(attendee => attendee.id).toSorted(byText)).toEqual(
         [maintainerAttendeeId, emptyListAttendeeId, suggestedOnlyAttendeeId, pendingAttendeeId].toSorted(byText),
       );

@@ -1,4 +1,5 @@
 import type { UserAccountId } from '@wishlist/common';
+import type { TokenPayload } from 'google-auth-library';
 import type { UserRepository } from '../../domain/repository/user.repository';
 import type { UserAccountRepository } from '../../domain/repository/user-account.repository';
 
@@ -29,7 +30,11 @@ describe('LinkUserToGoogleUseCase', () => {
   let useCase: LinkUserToGoogleUseCase;
   let user: User;
 
-  const googlePayload = {
+  const googlePayload: TokenPayload = {
+    iss: 'https://accounts.google.com',
+    aud: 'client-id',
+    iat: 0,
+    exp: 0,
     sub: 'google-sub',
     email: 'jean@test.fr',
     email_verified: true,
