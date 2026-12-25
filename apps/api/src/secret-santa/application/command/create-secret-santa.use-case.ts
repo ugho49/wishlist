@@ -2,9 +2,11 @@ import type { EventId, ICurrentUser } from '@wishlist/common';
 import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
 
 import { Injectable } from '@znight/core';
-import { ConflictException, ForbiddenException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
+import { BusinessRuleException } from '../../../core/common/business-rule.exception';
+import { TransactionManager } from '../../../core/database/transaction-manager';
 import { assertRegularEvent } from '../../../event/application/regular-event';
 import { type EventRepository } from '../../../event/domain/repository/event.repository';
 import { SecretSanta } from '../../domain/model/secret-santa.model';
@@ -27,34 +29,36 @@ export class CreateSecretSantaUseCase {
   constructor(
     private readonly eventRepository: EventRepository,
     private readonly secretSantaRepository: SecretSantaRepository,
+    private readonly transactionManager: TransactionManager,
   ) {}
 
-  async execute(command: CreateSecretSantaInput): Promise<CreateSecretSantaResult> {
+  execute(command: CreateSecretSantaInput): Promise<CreateSecretSantaResult> {
     this.logger.info('Create secret santa request received', { command });
-    const alreadyExists = await this.secretSantaRepository.existsForEvent(command.eventId);
+    return this.transactionManager.runInTransaction(async tx => {
+      // Two organizers may create it at once: the second one waits here, and is told that it exists
+      const event = await this.eventRepository.lockByIdOrFail(command.eventId, tx);
 
-    if (alreadyExists) {
-      throw new ConflictException('Secret santa already exists for event');
-    }
+      if (!event.canEdit(command.currentUser)) {
+        throw new ForbiddenException('Event cannot be edited by this user');
+      }
 
-    const event = await this.eventRepository.findByIdOrFail(command.eventId);
+      assertRegularEvent(event);
 
-    if (!event.canEdit(command.currentUser)) {
-      throw new ForbiddenException('Event cannot be edited by this user');
-    }
+      if (await this.secretSantaRepository.existsForEvent(event.id, tx)) {
+        throw new BusinessRuleException('SECRET_SANTA_ALREADY_EXISTS', 'Secret santa already exists for event');
+      }
 
-    assertRegularEvent(event);
+      const secretSanta = SecretSanta.create({
+        id: this.secretSantaRepository.newId(),
+        eventId: event.id,
+        budget: command.budget,
+        description: command.description,
+      });
 
-    const secretSanta = SecretSanta.create({
-      id: this.secretSantaRepository.newId(),
-      eventId: command.eventId,
-      budget: command.budget,
-      description: command.description,
+      this.logger.info('Saving secret santa...', { secretSantaId: secretSanta.id });
+      await this.secretSantaRepository.save(secretSanta, tx);
+
+      return { secretSanta };
     });
-
-    this.logger.info('Saving secret santa...', { secretSantaId: secretSanta.id });
-    await this.secretSantaRepository.save(secretSanta);
-
-    return { secretSanta };
   }
 }

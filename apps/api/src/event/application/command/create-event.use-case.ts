@@ -8,14 +8,14 @@ import { getLogger } from '@znight/observability';
 import { zipWith } from 'lodash';
 
 import { type UserRepository } from '../../../user/domain/repository/user.repository';
-import { AttendeeRole } from '../../domain/attendee-role.enum';
+import { type AssignableRole, AttendeeRole } from '../../domain/attendee-role.enum';
 import { AttendeeAddedEvent } from '../../domain/event/attendee-added.event';
 import { Event } from '../../domain/model/event.model';
 import { EventAttendee } from '../../domain/model/event-attendee.model';
 import { AttendeeInviter, uniqueInvitations } from '../attendee-inviter';
 import { type Invitee, InviteeEmails } from '../invitee-emails';
 
-type NewEventAttendee = Invitee & { role?: AttendeeRole };
+type NewEventAttendee = Invitee & { role?: AssignableRole };
 
 type NewEvent = {
   title: string;

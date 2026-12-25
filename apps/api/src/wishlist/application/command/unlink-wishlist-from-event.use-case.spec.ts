@@ -4,7 +4,7 @@ import type { EventRepository } from '../../../event/domain/repository/event.rep
 import type { WishlistRepository } from '../../domain/wishlist.repository';
 
 import { uuid } from '@wishlist/common';
-import { BadRequestException, ForbiddenException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 
 import { EventBuilder } from '../../../../test-utils/builders/event.builder';
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
@@ -60,16 +60,15 @@ describe('UnlinkWishlistFromEventUseCase', () => {
     expect(wishlistRepository.save).not.toHaveBeenCalled();
   });
 
-  it('should reject when the wishlist is not linked to the event', async () => {
+  it('should change nothing when the wishlist is not linked to the event', async () => {
     const unlinkedEventId = uuid() as EventId;
 
-    await expect(
-      useCase.execute({
-        currentUser: toCurrentUser(owner),
-        wishlistId: wishlist.id,
-        eventId: unlinkedEventId,
-      }),
-    ).rejects.toThrow(BadRequestException);
+    await useCase.execute({
+      currentUser: toCurrentUser(owner),
+      wishlistId: wishlist.id,
+      eventId: unlinkedEventId,
+    });
+
     expect(wishlistRepository.save).not.toHaveBeenCalled();
   });
 

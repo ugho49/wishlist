@@ -1,7 +1,5 @@
 import type { UserRepository } from '../../domain/repository/user.repository';
 
-import { BadRequestException } from '@znight/http';
-
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { createMock } from '../../../../test-utils/mocks';
 import { User } from '../../domain/model/user.model';
@@ -25,22 +23,8 @@ describe('SearchUsersInCircleUseCase', () => {
     useCase = new SearchUsersInCircleUseCase(userRepository);
   });
 
-  it('should reject when the keyword is empty', async () => {
-    await expect(useCase.execute({ currentUser: toCurrentUser(currentUser), keyword: '' })).rejects.toThrow(
-      BadRequestException,
-    );
-    expect(userRepository.searchInCircle).not.toHaveBeenCalled();
-  });
-
-  it('should reject when the keyword is shorter than 2 characters once trimmed', async () => {
-    await expect(useCase.execute({ currentUser: toCurrentUser(currentUser), keyword: ' a ' })).rejects.toThrow(
-      BadRequestException,
-    );
-    expect(userRepository.searchInCircle).not.toHaveBeenCalled();
-  });
-
-  it('should search the trimmed keyword in the circle of the current user', async () => {
-    const { users } = await useCase.execute({ currentUser: toCurrentUser(currentUser), keyword: ' pa ' });
+  it('should search the keyword in the circle of the current user', async () => {
+    const { users } = await useCase.execute({ currentUser: toCurrentUser(currentUser), keyword: 'pa' });
 
     expect(users).toEqual([matchingUser]);
     expect(userRepository.searchInCircle).toHaveBeenCalledWith({

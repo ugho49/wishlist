@@ -4,7 +4,7 @@ import type { EventRepository } from '../../../event/domain/repository/event.rep
 import type { WishlistRepository } from '../../domain/wishlist.repository';
 
 import { MAX_EVENTS_BY_LIST, uuid } from '@wishlist/common';
-import { BadRequestException, ForbiddenException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 
 import { EventBuilder } from '../../../../test-utils/builders/event.builder';
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
@@ -99,18 +99,20 @@ describe('LinkWishlistToEventUseCase', () => {
     expect(wishlistRepository.save).not.toHaveBeenCalled();
   });
 
-  it('should reject when the wishlist is already linked to the event', async () => {
+  it('should change nothing when the wishlist is already linked to the event, even to the maximum number of them', async () => {
     wishlistRepository.lockByIdOrFail.mockResolvedValueOnce(
-      new WishlistBuilder().withOwner(owner).withEventIds([event.id]).build(),
+      new WishlistBuilder()
+        .withOwner(owner)
+        .withEventIds([event.id, ...Array.from({ length: MAX_EVENTS_BY_LIST - 1 }, () => uuid() as EventId)])
+        .build(),
     );
 
-    await expect(
-      useCase.execute({
-        currentUser: toCurrentUser(owner),
-        wishlistId: wishlist.id,
-        eventId: event.id,
-      }),
-    ).rejects.toThrow(BadRequestException);
+    await useCase.execute({
+      currentUser: toCurrentUser(owner),
+      wishlistId: wishlist.id,
+      eventId: event.id,
+    });
+
     expect(wishlistRepository.save).not.toHaveBeenCalled();
   });
 

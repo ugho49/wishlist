@@ -1,9 +1,10 @@
 import type { SecretSantaId } from '@wishlist/common';
+import type { DrizzleTransaction, TransactionManager } from '../../../core/database/transaction-manager';
 import type { EventRepository } from '../../../event/domain/repository/event.repository';
 import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
 
 import { uuid } from '@wishlist/common';
-import { ConflictException, ForbiddenException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 
 import { EventBuilder } from '../../../../test-utils/builders/event.builder';
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
@@ -16,6 +17,8 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test';
 describe('CreateSecretSantaUseCase', () => {
   const eventRepository = createMock<EventRepository>();
   const secretSantaRepository = createMock<SecretSantaRepository>();
+  const transactionManager = createMock<TransactionManager>();
+  const tx = {} as DrizzleTransaction;
 
   let useCase: CreateSecretSantaUseCase;
   let creator: User;
@@ -32,19 +35,20 @@ describe('CreateSecretSantaUseCase', () => {
     secretSantaId = uuid() as SecretSantaId;
 
     secretSantaRepository.existsForEvent.mockResolvedValue(false);
-    eventRepository.findByIdOrFail.mockResolvedValue(event);
+    eventRepository.lockByIdOrFail.mockResolvedValue(event);
     secretSantaRepository.newId.mockReturnValue(secretSantaId);
 
-    useCase = new CreateSecretSantaUseCase(eventRepository, secretSantaRepository);
+    transactionManager.runInTransaction.mockImplementation(async fn => fn(tx));
+
+    useCase = new CreateSecretSantaUseCase(eventRepository, secretSantaRepository, transactionManager);
   });
 
   it('should reject when a secret santa already exists for the event', async () => {
     secretSantaRepository.existsForEvent.mockResolvedValueOnce(true);
 
-    await expect(useCase.execute({ currentUser: toCurrentUser(creator), eventId: event.id })).rejects.toThrow(
-      ConflictException,
-    );
-    expect(eventRepository.findByIdOrFail).not.toHaveBeenCalled();
+    await expect(useCase.execute({ currentUser: toCurrentUser(creator), eventId: event.id })).rejects.toMatchObject({
+      code: 'SECRET_SANTA_ALREADY_EXISTS',
+    });
     expect(secretSantaRepository.save).not.toHaveBeenCalled();
   });
 
@@ -67,6 +71,6 @@ describe('CreateSecretSantaUseCase', () => {
     expect(secretSanta.eventId).toBe(event.id);
     expect(secretSanta.description).toBe('Tirage au sort');
     expect(secretSanta.budget).toBe(30);
-    expect(secretSantaRepository.save).toHaveBeenCalledWith(secretSanta);
+    expect(secretSantaRepository.save).toHaveBeenCalledWith(secretSanta, tx);
   });
 });

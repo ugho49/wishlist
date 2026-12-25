@@ -15,7 +15,6 @@ import {
   type AdminGetEventsResult,
   type AdminUpdateEventAttendeeRoleResult,
   type AdminUpdateEventResult,
-  AttendeeRole as GqlAttendeeRole,
   type UpdateEventInput,
 } from '../../../gql/generated-types';
 import { DeleteAttendeeUseCase } from '../../application/command/delete-attendee.use-case';
@@ -30,10 +29,11 @@ import { eventMapper } from '../event.mapper';
 import {
   type AdminEventFilters,
   AdminEventPaginationFiltersSchema,
+  type AssignableGqlRole,
+  AssignableRoleSchema,
   AttendeeIdSchema,
   EventIdSchema,
-  GqlAttendeeRoleSchema,
-  toDomainAttendeeRole,
+  toAssignableRole,
   toDomainEventKind,
   UpdateEventInputSchema,
 } from '../event.schema';
@@ -157,14 +157,14 @@ export class EventAdminResolver {
   async adminUpdateEventAttendeeRole(
     @Args('eventId', EventIdSchema) eventId: EventId,
     @Args('attendeeId', AttendeeIdSchema) attendeeId: AttendeeId,
-    @Args('role', GqlAttendeeRoleSchema) role: GqlAttendeeRole,
+    @Args('role', AssignableRoleSchema) role: AssignableGqlRole,
     @CurrentUser() currentUser: ICurrentUser,
   ): Promise<AdminUpdateEventAttendeeRoleResult> {
     await this.updateAttendeeRoleUseCase.execute({
       currentUser,
       eventId,
       attendeeId,
-      role: toDomainAttendeeRole(role),
+      role: toAssignableRole(role),
     });
     return { __typename: 'VoidOutput', success: true };
   }

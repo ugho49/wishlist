@@ -122,7 +122,10 @@ export const RegisterPage = () => {
 
   const registerWithGoogle = async (code: string) => {
     const output = await settle(loginWithGoogleMutation({ input: { code, createUserIfNotExists: true } }), {
-      messages: { [BusinessRuleCode.RateLimited]: SIGN_UP_RATE_LIMITED_MESSAGE },
+      messages: {
+        [BusinessRuleCode.RateLimited]: SIGN_UP_RATE_LIMITED_MESSAGE,
+        UnauthorizedRejection: 'Impossible de vous connecter avec ce compte Google',
+      },
     });
     if (output) handleRegisterSuccess(output.accessToken, output.refreshToken, 'social');
     else setSocialLoading(false);

@@ -4,9 +4,10 @@ import type { LoginOutput } from '../login.types';
 
 import { Injectable } from '@znight/core';
 import { EventPublisher } from '@znight/events';
-import { BadRequestException, UnauthorizedException } from '@znight/http';
+import { UnauthorizedException } from '@znight/http';
 import { type TokenPayload } from 'google-auth-library';
 
+import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { RateLimitConfig } from '../../../core/rate-limit/rate-limit.config';
 import { rateLimitRules } from '../../../core/rate-limit/rate-limit.policies';
@@ -58,11 +59,11 @@ export class LoginWithGoogleUseCase extends CommonLoginUseCase {
     const payload = await this.googleAuthService.getGoogleAccountFromCode(code);
 
     if (!payload.email) {
-      throw new BadRequestException('Email is not given by Google');
+      throw new BusinessRuleException('GOOGLE_PROFILE_INCOMPLETE', 'Email is not given by Google');
     }
 
     if (!payload.email_verified) {
-      throw new UnauthorizedException('Email must be verified');
+      throw new BusinessRuleException('GOOGLE_EMAIL_NOT_VERIFIED', 'Email must be verified');
     }
 
     const userAccount = await this.userAccountRepository.findByProviderAccountId(
@@ -81,7 +82,7 @@ export class LoginWithGoogleUseCase extends CommonLoginUseCase {
     }
 
     if (!createUserIfNotExists) {
-      throw new UnauthorizedException('User not found');
+      throw new BusinessRuleException('GOOGLE_ACCOUNT_UNKNOWN', 'No account for this Google account');
     }
 
     return this.createUserWithGoogleAndLogin({ payload, ip, userAgent });
@@ -127,11 +128,11 @@ export class LoginWithGoogleUseCase extends CommonLoginUseCase {
     this.logger.info('Creating user with Google and login...', { ip });
 
     if (!payload.given_name) {
-      throw new BadRequestException('Given name is not given by Google');
+      throw new BusinessRuleException('GOOGLE_PROFILE_INCOMPLETE', 'Given name is not given by Google');
     }
 
     if (!payload.family_name) {
-      throw new BadRequestException('Family name is not given by Google');
+      throw new BusinessRuleException('GOOGLE_PROFILE_INCOMPLETE', 'Family name is not given by Google');
     }
 
     // Only a creation counts (a login of a known Google account is free), on the sign-up counter

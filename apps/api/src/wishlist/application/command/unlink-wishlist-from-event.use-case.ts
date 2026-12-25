@@ -3,7 +3,7 @@ import type { WishlistRepository } from '../../domain/wishlist.repository';
 
 import { type EventId, type ICurrentUser, type WishlistId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { BadRequestException, ForbiddenException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { TransactionManager } from '../../../core/database/transaction-manager';
@@ -36,10 +36,8 @@ export class UnlinkWishlistFromEventUseCase {
         throw new ForbiddenException('Only the owner or co-owner of the list can update it');
       }
 
-      // 2. Check if wishlist is linked to this event
-      if (!wishlist.isLinkedToEvent(eventId)) {
-        throw new BadRequestException('Wishlist is not linked to this event');
-      }
+      // 2. Already out of it (asked twice, or by the co-owner too): what is wanted is done
+      if (!wishlist.isLinkedToEvent(eventId)) return;
 
       // 3. A participant of a standalone secret santa always has a list in it
       const event = await this.eventRepository.findByIdOrFail(eventId, tx);

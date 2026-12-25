@@ -1,6 +1,6 @@
 import type { UserAccountRepository } from '../../domain/repository/user-account.repository';
 
-import { BadRequestException, NotFoundException } from '@znight/http';
+import { NotFoundException } from '@znight/http';
 
 import { UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { UserAccountBuilder } from '../../../../test-utils/builders/user-account.builder';
@@ -38,9 +38,9 @@ describe('UnlinkUserAccountUseCase', () => {
     const passwordAccount = new UserAccountBuilder().buildPassword(user, 'hash');
     userAccountRepository.findByUserId.mockResolvedValueOnce([passwordAccount]);
 
-    await expect(useCase.execute({ userId: user.id, accountId: passwordAccount.id })).rejects.toThrow(
-      BadRequestException,
-    );
+    await expect(useCase.execute({ userId: user.id, accountId: passwordAccount.id })).rejects.toMatchObject({
+      code: 'PASSWORD_CANNOT_BE_UNLINKED',
+    });
     expect(userAccountRepository.delete).not.toHaveBeenCalled();
   });
 

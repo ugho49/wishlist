@@ -569,6 +569,9 @@ describe('WishlistMutationResolver (GraphQL)', () => {
           ... on UnauthorizedRejection {
             message
           }
+          ... on BusinessRuleRejection {
+            code
+          }
         }
       }
     `;
@@ -621,6 +624,34 @@ describe('WishlistMutationResolver (GraphQL)', () => {
         await expectTable(Fixtures.WISHLIST_TABLE).hasNumberOfRows(1).row(0).toMatchObject({
           id: wishlistId,
           co_owner_id: coOwnerId,
+        });
+      });
+
+      it('should tell why a list in surprise mode has no co-owner', async () => {
+        const coOwnerId = await fixtures.insertUser({
+          email: 'coowner@test.com',
+          firstname: 'Co',
+          lastname: 'Owner',
+        });
+        const { eventId } = await fixtures.insertEventWithMaintainer({
+          title: 'Test Event',
+          maintainerId: currentUserId,
+        });
+        const wishlistId = await fixtures.insertWishlist({
+          eventIds: [eventId],
+          userId: currentUserId,
+          title: 'Surprise Wishlist',
+          mode: WishlistMode.SURPRISE,
+        });
+
+        const res = await request
+          .post(GRAPHQL_PATH)
+          .send({ query: mutation, variables: { id: wishlistId, input: { userId: coOwnerId } } })
+          .expect(200);
+
+        expect(res.body.data.addWishlistCoOwner).toEqual({
+          __typename: 'BusinessRuleRejection',
+          code: 'INVALID_WISHLIST_MANAGEMENT',
         });
       });
 

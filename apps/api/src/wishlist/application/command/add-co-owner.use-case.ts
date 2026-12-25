@@ -4,9 +4,10 @@ import type { WishlistRepository } from '../../domain/wishlist.repository';
 import { type ICurrentUser, type UserId, type WishlistId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
 import { EventPublisher } from '@znight/events';
-import { BadRequestException, ForbiddenException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
+import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { RateLimitConfig } from '../../../core/rate-limit/rate-limit.config';
 import { invitationRateLimitRule } from '../../../event/application/invitation-rate-limit';
@@ -44,12 +45,15 @@ export class AddCoOwnerUseCase {
 
       // A list in surprise mode is for its owner only
       if (!wishlist.canHaveCoOwner()) {
-        throw new BadRequestException('Cannot add a co-owner to a list in surprise mode');
+        throw new BusinessRuleException(
+          'INVALID_WISHLIST_MANAGEMENT',
+          'Cannot add a co-owner to a list in surprise mode',
+        );
       }
 
       // Cannot add the owner as co-owner
       if (wishlist.isOwner(command.coOwnerId)) {
-        throw new BadRequestException('Cannot add the owner as co-owner');
+        throw new BusinessRuleException('INVALID_WISHLIST_MANAGEMENT', 'Cannot add the owner as co-owner');
       }
 
       // Fetch the co-owner user

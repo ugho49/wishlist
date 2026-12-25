@@ -10,7 +10,6 @@ import type { TokenService } from '../../infrastructure/token.service';
 
 import { uuid } from '@wishlist/common';
 import { EventPublisher } from '@znight/events';
-import { BadRequestException, UnauthorizedException } from '@znight/http';
 
 import { UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { UserAccountBuilder } from '../../../../test-utils/builders/user-account.builder';
@@ -116,16 +115,16 @@ describe('LoginWithGoogleUseCase', () => {
     it('should not count a creation refused because Google gives no family name', async () => {
       googleAuthService.getGoogleAccountFromCode.mockResolvedValueOnce({ ...payload, family_name: undefined });
 
-      await expect(useCase.execute({ code: 'code', createUserIfNotExists: true, ip: '1.2.3.4' })).rejects.toThrow(
-        BadRequestException,
+      await expect(useCase.execute({ code: 'code', createUserIfNotExists: true, ip: '1.2.3.4' })).rejects.toMatchObject(
+        { code: 'GOOGLE_PROFILE_INCOMPLETE' },
       );
       expect(rateLimiter.consume).not.toHaveBeenCalled();
     });
 
     it('should refuse an unknown Google account when the caller does not want to create one', async () => {
-      await expect(useCase.execute({ code: 'code', createUserIfNotExists: false, ip: '1.2.3.4' })).rejects.toThrow(
-        UnauthorizedException,
-      );
+      await expect(
+        useCase.execute({ code: 'code', createUserIfNotExists: false, ip: '1.2.3.4' }),
+      ).rejects.toMatchObject({ code: 'GOOGLE_ACCOUNT_UNKNOWN' });
       expect(rateLimiter.consume).not.toHaveBeenCalled();
       expect(emailOwnership.confirm).not.toHaveBeenCalled();
     });

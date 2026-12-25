@@ -3,9 +3,7 @@ import type { UserRepository } from '../../domain/repository/user.repository';
 
 import { type ICurrentUser } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { BadRequestException } from '@znight/http';
 
-const MIN_KEYWORD_LENGTH = 2;
 const MAX_RESULTS = 10;
 
 export type SearchUsersInCircleInput = {
@@ -26,15 +24,9 @@ export class SearchUsersInCircleUseCase {
   constructor(private readonly userRepository: UserRepository) {}
 
   async execute(input: SearchUsersInCircleInput): Promise<SearchUsersInCircleOutput> {
-    const keyword = input.keyword.trim();
-
-    if (keyword.length < MIN_KEYWORD_LENGTH) {
-      throw new BadRequestException('Invalid search keyword');
-    }
-
     const users = await this.userRepository.searchInCircle({
       userId: input.currentUser.id,
-      keyword,
+      keyword: input.keyword,
       limit: MAX_RESULTS,
     });
 

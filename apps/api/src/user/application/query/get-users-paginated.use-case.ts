@@ -1,7 +1,6 @@
 import type { UserRepository } from '../../domain/repository/user.repository';
 
 import { Injectable } from '@znight/core';
-import { BadRequestException } from '@znight/http';
 
 import { User } from '../../domain/model/user.model';
 
@@ -23,10 +22,6 @@ export class GetUsersPaginatedUseCase {
   async execute(query: GetUsersPaginatedInput): Promise<GetUsersPaginatedOutput> {
     const { criteria, pageNumber, pageSize } = query;
     const skip = pageSize * (pageNumber - 1);
-
-    if (criteria && criteria.trim().length < 2) {
-      throw new BadRequestException('Invalid search criteria');
-    }
 
     const { users, totalCount } = await this.userRepository.findAllPaginated({
       criteria,

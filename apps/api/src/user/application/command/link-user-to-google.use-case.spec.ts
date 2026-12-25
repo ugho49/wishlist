@@ -5,7 +5,6 @@ import type { UserAccountRepository } from '../../domain/repository/user-account
 
 import { uuid } from '@wishlist/common';
 import { EventPublisher } from '@znight/events';
-import { BadRequestException } from '@znight/http';
 
 import { UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { UserAccountBuilder } from '../../../../test-utils/builders/user-account.builder';
@@ -98,7 +97,9 @@ describe('LinkUserToGoogleUseCase', () => {
   it('should reject when Google does not provide an email', async () => {
     googleAuthService.getGoogleAccountFromCode.mockResolvedValueOnce({ ...googlePayload, email: undefined });
 
-    await expect(useCase.execute({ code: 'code', userId: user.id })).rejects.toThrow(BadRequestException);
+    await expect(useCase.execute({ code: 'code', userId: user.id })).rejects.toMatchObject({
+      code: 'GOOGLE_PROFILE_INCOMPLETE',
+    });
   });
 
   it('should link the Google account and copy the picture when the user has none', async () => {

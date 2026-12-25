@@ -89,8 +89,9 @@ Result mappers (`src/core/graphql/rejection.mapper.ts`, Znight "errors as data")
 | other `HttpException` / unexpected        | `InternalErrorRejection` |
 
 - `UnauthorizedException` is only for the session (no token, wrong login): the front reads it as « votre session a expiré ». A signed-in user without the rights gets `ForbiddenException`
-- A refusal the user can understand or fix is a `BusinessRuleException` with a code. A new code goes in `BUSINESS_RULE_CODES`, in the `BusinessRuleCode` enum of `base.graphql`, and in the messages of the front (`src/gql/rejection.ts`, a type error until it is there)
+- A refusal the user can understand or fix is a `BusinessRuleException` with a code. A new code goes in the `BusinessRuleCode` enum of `base.graphql` (the type of the API comes from it, after `nx run api:codegen`) and in the messages of the front (`src/gql/rejection.ts`, a type error until it is there)
 - The union of the field has to declare the rejection, otherwise the user gets « réessayez plus tard »
+- What an argument alone can tell is wrong is refused by its `@Args` schema, and not checked again in the use case. Asking for what is already done (linking a list twice) is not an error
 
 ### Validation
 

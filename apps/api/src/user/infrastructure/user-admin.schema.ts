@@ -2,6 +2,7 @@ import { type EventId, INPUT_LIMITS, type UserAccountId, type UserId, type Wishl
 import { match } from 'ts-pattern';
 import z from 'zod';
 
+import { SearchCriteriaSchema } from '../../core/graphql/common-type.schema';
 import {
   type AdminGetAllUsersPaginationFilters,
   type AdminUpdateUserProfileInput,
@@ -13,7 +14,7 @@ import { PasswordSchema } from './user.schema';
 export const AdminGetAllUsersPaginationFiltersSchema = z.object({
   page: z.number().int().min(1).optional(),
   limit: z.number().int().min(1).optional(),
-  criteria: z.string().optional(),
+  criteria: SearchCriteriaSchema.optional(),
 }) satisfies z.ZodType<AdminGetAllUsersPaginationFilters>;
 
 export const AdminUpdateUserProfileInputSchema = z.object({
