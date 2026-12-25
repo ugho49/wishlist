@@ -5,7 +5,10 @@ import { ArrowLeft } from 'lucide-react';
 
 import { Card } from '../common/Card';
 import { PageMain } from '../common/PageMain';
+import { TextLink } from '../common/RouterLink';
 import { Button } from '../ui/button';
+
+const CONTACT_EMAIL = 'contact@wishlistapp.fr';
 
 type LegalPageProps = PropsWithChildren<{
   title: string;
@@ -36,9 +39,13 @@ export const LegalSection = ({ title, children }: PropsWithChildren<{ title: str
   </section>
 );
 
+export const LegalContactLink = () => <TextLink href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</TextLink>;
+
 export const LegalContact = ({ children }: PropsWithChildren) => (
   <section className="mt-8 rounded-2xl bg-muted p-5">
     <h2 className="mb-2 text-xl leading-snug">Contact</h2>
-    {children}
+    <p>
+      {children} <LegalContactLink />.
+    </p>
   </section>
 );

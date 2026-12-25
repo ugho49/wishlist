@@ -1,11 +1,8 @@
-import { Link } from '@tanstack/react-router';
-
 import { Genie } from '../common/Genie';
+import { LEGAL_LINK, LegalLinks } from '../legal/LegalLinks';
 import { SignUpButton } from './SignUpButton';
 
 const CONTACT_EMAIL = 'contact@wishlistapp.fr';
-const FOOTER_LINK =
-  'inline-flex min-h-11 items-center hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring';
 
 export const ClosingSection = () => (
   <section className="flex flex-col items-center px-4 pt-4 pb-16 text-center md:pb-24">
@@ -16,21 +13,12 @@ export const ClosingSection = () => (
 );
 
 export const LandingFooter = () => (
-  <footer className="border-t px-4 py-4 text-sm text-muted-foreground">
-    <nav
-      aria-label="Liens du pied de page"
-      className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-x-6"
-    >
-      <Link to="/privacy" className={FOOTER_LINK}>
-        Confidentialité
-      </Link>
-      <Link to="/terms" className={FOOTER_LINK}>
-        Conditions
-      </Link>
-      <a href={`mailto:${CONTACT_EMAIL}`} className={FOOTER_LINK}>
+  <footer className="border-t px-4 py-4">
+    <LegalLinks label="Liens du pied de page" className="mx-auto max-w-5xl">
+      <a href={`mailto:${CONTACT_EMAIL}`} className={LEGAL_LINK}>
         Contact
       </a>
       <span>© {new Date().getFullYear()} Wishlist</span>
-    </nav>
+    </LegalLinks>
   </footer>
 );

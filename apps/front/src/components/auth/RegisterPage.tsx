@@ -200,6 +200,19 @@ export const RegisterPage = () => {
         >
           S'inscrire avec Google
         </GoogleButton>
+
+        {/* In a new tab: what is typed above stays */}
+        <p className="text-pretty text-center text-muted-foreground text-sm">
+          En créant un compte, vous confirmez avoir au moins 15 ans et vous acceptez les{' '}
+          <RouterLink to="/terms" target="_blank">
+            conditions d'utilisation
+          </RouterLink>
+          . Vos données sont traitées selon la{' '}
+          <RouterLink to="/privacy" target="_blank">
+            politique de confidentialité
+          </RouterLink>
+          .
+        </p>
       </form>
 
       <AuthLinks>

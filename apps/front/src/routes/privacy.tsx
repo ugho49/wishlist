@@ -7,8 +7,8 @@ export const Route = createFileRoute('/privacy')({
   component: () => (
     <>
       <SEO
-        title="Politique de Confidentialité"
-        description="Découvrez comment Wishlist collecte, utilise et protège vos données personnelles. Votre vie privée est notre priorité."
+        title="Politique de confidentialité"
+        description="Quelles données Wishlist garde, à quoi elles servent, qui les voit et comment les faire effacer."
         canonical="/privacy"
         indexByRobots
       />

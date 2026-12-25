@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AnonymousWithLayoutRouteImport } from './routes/_anonymous-with-layout'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as ConfirmEmailChangeRouteImport } from './routes/confirm-email-change'
+import { Route as LegalRouteImport } from './routes/legal'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RefuseEmailChangeRouteImport } from './routes/refuse-email-change'
 import { Route as TermsRouteImport } from './routes/terms'
@@ -67,6 +68,11 @@ const AuthenticatedRoute = AuthenticatedRouteImport.update({
 const ConfirmEmailChangeRoute = ConfirmEmailChangeRouteImport.update({
   id: '/confirm-email-change',
   path: '/confirm-email-change',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LegalRoute = LegalRouteImport.update({
+  id: '/legal',
+  path: '/legal',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -284,6 +290,7 @@ const AuthenticatedWithLayoutWishlistsWishlistIdEditRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/confirm-email-change': typeof ConfirmEmailChangeRoute
+  '/legal': typeof LegalRoute
   '/privacy': typeof PrivacyRoute
   '/refuse-email-change': typeof RefuseEmailChangeRoute
   '/terms': typeof TermsRoute
@@ -324,6 +331,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/confirm-email-change': typeof ConfirmEmailChangeRoute
+  '/legal': typeof LegalRoute
   '/privacy': typeof PrivacyRoute
   '/refuse-email-change': typeof RefuseEmailChangeRoute
   '/terms': typeof TermsRoute
@@ -366,6 +374,7 @@ export interface FileRoutesById {
   '/_anonymous-with-layout': typeof AnonymousWithLayoutRouteWithChildren
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/confirm-email-change': typeof ConfirmEmailChangeRoute
+  '/legal': typeof LegalRoute
   '/privacy': typeof PrivacyRoute
   '/refuse-email-change': typeof RefuseEmailChangeRoute
   '/terms': typeof TermsRoute
@@ -409,6 +418,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/confirm-email-change'
+    | '/legal'
     | '/privacy'
     | '/refuse-email-change'
     | '/terms'
@@ -449,6 +459,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/confirm-email-change'
+    | '/legal'
     | '/privacy'
     | '/refuse-email-change'
     | '/terms'
@@ -490,6 +501,7 @@ export interface FileRouteTypes {
     | '/_anonymous-with-layout'
     | '/_authenticated'
     | '/confirm-email-change'
+    | '/legal'
     | '/privacy'
     | '/refuse-email-change'
     | '/terms'
@@ -534,6 +546,7 @@ export interface RootRouteChildren {
   AnonymousWithLayoutRoute: typeof AnonymousWithLayoutRouteWithChildren
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   ConfirmEmailChangeRoute: typeof ConfirmEmailChangeRoute
+  LegalRoute: typeof LegalRoute
   PrivacyRoute: typeof PrivacyRoute
   RefuseEmailChangeRoute: typeof RefuseEmailChangeRoute
   TermsRoute: typeof TermsRoute
@@ -574,6 +587,13 @@ declare module '@tanstack/react-router' {
       path: '/confirm-email-change'
       fullPath: '/confirm-email-change'
       preLoaderRoute: typeof ConfirmEmailChangeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal': {
+      id: '/legal'
+      path: '/legal'
+      fullPath: '/legal'
+      preLoaderRoute: typeof LegalRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -962,6 +982,7 @@ const rootRouteChildren: RootRouteChildren = {
   AnonymousWithLayoutRoute: AnonymousWithLayoutRouteWithChildren,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   ConfirmEmailChangeRoute: ConfirmEmailChangeRoute,
+  LegalRoute: LegalRoute,
   PrivacyRoute: PrivacyRoute,
   RefuseEmailChangeRoute: RefuseEmailChangeRoute,
   TermsRoute: TermsRoute,

@@ -3,6 +3,7 @@ import { Bell, IdCard, Lock, MonitorSmartphone } from 'lucide-react';
 
 import { useCurrentUser } from '../../hooks/useCurrentUser';
 import { Loader } from '../common/Loader';
+import { LegalLinks } from '../legal/LegalLinks';
 import { InstallAppBanner } from '../pwa/InstallAppBanner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { ProfilePictureButton } from './ProfilePictureButton';
@@ -86,6 +87,8 @@ export const UserProfilePage = () => {
           <UserTabPassword />
         </TabsContent>
       </Tabs>
+
+      <LegalLinks label="Informations légales" className="mt-6" />
     </>
   );
 };
