@@ -37,7 +37,13 @@ describe('holdsSecret', () => {
 });
 
 describe('startAnalytics', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
   afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
     tag()?.remove();
     Object.assign(window, { [DISABLED]: undefined });
     window.history.replaceState(null, '', '/');
@@ -47,13 +53,47 @@ describe('startAnalytics', () => {
     window.history.replaceState(null, '', '/lists/abc');
 
     startAnalytics(createMemoryHistory());
+    vi.runAllTimers();
 
     expect(tag()).toBeNull();
+  });
+
+  it('should leave the connection to the app: the tag waits for the page, then two more seconds', () => {
+    const readyState = vi.spyOn(document, 'readyState', 'get').mockReturnValue('interactive');
+    startAnalytics(createMemoryHistory());
+    vi.runAllTimers();
+    expect(tag()).toBeNull();
+
+    readyState.mockReturnValue('complete');
+    window.dispatchEvent(new Event('load'));
+    vi.advanceTimersByTime(1999);
+    expect(tag()).toBeNull();
+
+    vi.advanceTimersByTime(1);
+    expect(tag()).not.toBeNull();
+  });
+
+  it.each([
+    ['before the page is loaded', 'interactive'],
+    ['while the tag waits', 'complete'],
+  ] as const)('should never load the tag when a secret address is opened %s', (_, readyState) => {
+    vi.spyOn(document, 'readyState', 'get').mockReturnValue(readyState);
+    const history = createMemoryHistory();
+    startAnalytics(history);
+
+    history.push('/lists/abc');
+    history.push('/events');
+    window.dispatchEvent(new Event('load'));
+    vi.runAllTimers();
+
+    expect(tag()).toBeNull();
+    expect(isDisabled()).toBe(true);
   });
 
   it('should load the tag, then silence it for good when a secret address is opened', () => {
     const history = createMemoryHistory();
     startAnalytics(history);
+    vi.runAllTimers();
 
     history.push('/events');
     expect(tag()).not.toBeNull();

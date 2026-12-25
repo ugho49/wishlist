@@ -23,6 +23,9 @@ export function holdsSecret(href: string): boolean {
   return redirectUrl ? holdsSecret(redirectUrl) : false;
 }
 
+/** The tag is as heavy as half the app: loaded with it, it delays the first screen on a slow connection. */
+const TAG_DELAY_MS = 2000;
+
 /**
  * Google Analytics, never told about an address that holds a secret: it records the full address of the pages, and of
  * the page before. So the tag is not loaded on such a page, and once one is opened it stays silent until the next load.
@@ -30,8 +33,12 @@ export function holdsSecret(href: string): boolean {
 export function startAnalytics(history: Pick<RouterHistory, 'subscribe'>): void {
   if (holdsSecret(window.location.href)) return;
 
+  let tagTimer: ReturnType<typeof setTimeout> | undefined;
+
   const unsubscribe = history.subscribe(({ location }) => {
     if (!holdsSecret(location.href)) return;
+    window.removeEventListener('load', scheduleTag);
+    clearTimeout(tagTimer);
     // Read by the tag before each request
     Object.assign(window, { [`ga-disable-${MEASUREMENT_ID}`]: true });
     unsubscribe();
@@ -47,6 +54,15 @@ export function startAnalytics(history: Pick<RouterHistory, 'subscribe'>): void 
   gtag('js', new Date());
   gtag('config', MEASUREMENT_ID);
 
+  function scheduleTag() {
+    tagTimer = setTimeout(loadTag, TAG_DELAY_MS);
+  }
+
+  if (document.readyState === 'complete') scheduleTag();
+  else window.addEventListener('load', scheduleTag, { once: true });
+}
+
+function loadTag() {
   const script = document.createElement('script');
   script.async = true;
   script.src = `https://www.googletagmanager.com/gtag/js?id=${MEASUREMENT_ID}`;

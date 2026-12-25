@@ -24,6 +24,15 @@ Updating query params on the current route (page, search, sort, filter, tab) pas
 
 The enum of the tabs, filters or sorts of a page lives in its own small file next to the page (`edit-event-tab.ts`), never in the page: a route that imports a value from its page puts the whole page in the first bundle, without a warning.
 
+## First load
+
+Everybody downloads the entry of the build before seeing anything, often on a phone from a link. `initial-load-budget.ts` fails the build when its JavaScript goes over the limit of `vite.config.ts`, and lists the heaviest modules.
+
+- What one page or one dialog needs comes with it. A big library behind a click is loaded on that click, as `EmojiSelector` does with `EmojiPicker`
+- Import lodash by function (`lodash/uniqBy`), never from `lodash`
+- A screen is prepared as soon as its link is hovered or touched (`defaultPreload` in `src/router.ts`): a `beforeLoad` or a `loader` must have no side effect
+- `firebase.json` keeps the files of `/assets` for a year, since their name changes with their content, and asks for the page again at each visit. A missing file answers 404, never the page
+
 ## Forms
 
 - React Hook Form + Zod. Never copy server data into the form with an effect: pass it as `values`, with `resetOptions: { keepDirtyValues: true }` in a dialog, so that a refetch never erases what is being typed
