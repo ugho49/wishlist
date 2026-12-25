@@ -112,6 +112,7 @@ A refused picture throws a `UserFacingError`, whose message is for the user (`er
 - Icons: `lucide-react`. An icon alone needs an `aria-label` on its button
 - Layers: bars 30, sheet 40, dialog 50, popover and confirm 60, tooltip 70
 - `ReactNode` tests: use `hasContent()` rather than `node &&`
+- No floating button: it hides what is under it and crowds the phone bar. What adds to a list is on the line of its title (`AddLink`, in the `action` of `Title` or in a `SectionHeader`), or is an empty spot in the grid (`AddItemCard` for the wishes)
 - `Card` is the only bordered block: `<Card asChild><section>` for a part of the page, `<Card asChild interactive><Link>` for a card that opens something. Never a `div` with an `onClick`: a link opens in a new tab
 
 ### Accessibility

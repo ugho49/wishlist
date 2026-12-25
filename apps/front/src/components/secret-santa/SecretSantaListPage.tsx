@@ -1,10 +1,10 @@
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { Plus } from 'lucide-react';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 
 import { isRejection, rejectionMessage, useSecretSantaListPageQuery } from '../../gql';
+import { AddLink } from '../common/AddLink';
 import { Pagination } from '../common/Pagination';
+import { Title } from '../common/Title';
 import { Alert } from '../ui/alert';
-import { Button } from '../ui/button';
 import { Skeleton } from '../ui/feedback';
 import { EmptySecretSantasState } from './EmptySecretSantasState';
 import { SecretSantaCard } from './SecretSantaCard';
@@ -35,15 +35,7 @@ export const SecretSantaListPage = () => {
 
   return (
     <>
-      <header className="mb-5 flex items-center justify-between gap-3">
-        <h1 className="text-3xl">Secret Santa</h1>
-        <Button asChild>
-          <Link to="/secret-santas/new">
-            <Plus />
-            Nouveau
-          </Link>
-        </Button>
-      </header>
+      <Title action={<AddLink to="/secret-santas/new" verb="Créer" object="un Secret Santa" />}>Secret Santa</Title>
 
       {queryRejection ? <Alert severity="error">{rejectionMessage(queryRejection)}</Alert> : null}
 

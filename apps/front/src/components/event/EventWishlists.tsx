@@ -2,9 +2,7 @@ import type { EventId } from '@wishlist/common';
 import type { EventWishlist } from './event.types';
 
 import { useNavigate } from '@tanstack/react-router';
-import { Plus } from 'lucide-react';
 
-import { FabAutoGrow } from '../common/FabAutoGrow';
 import { EmptyListsState } from '../wishlist/EmptyListsState';
 import { WishlistCardWithOwner } from '../wishlist/WishlistCardWithOwner';
 import { WishlistCardWithOwnerSkeleton } from '../wishlist/WishlistCardWithOwnerSkeleton';
@@ -43,16 +41,12 @@ export const EventWishlists = (props: EventWishlistsProps) => {
   }
 
   return (
-    <>
-      <div className={GRID_CLASSES}>
-        {[...wishlists]
-          .sort((a, b) => a.title.localeCompare(b.title))
-          .map(wishlist => (
-            <WishlistCardWithOwner key={wishlist.id} wishlist={wishlist} eventId={eventId} />
-          ))}
-      </div>
-
-      <FabAutoGrow label="Ajouter une liste" icon={<Plus />} onClick={() => handleAddList()} />
-    </>
+    <div className={GRID_CLASSES}>
+      {[...wishlists]
+        .sort((a, b) => a.title.localeCompare(b.title))
+        .map(wishlist => (
+          <WishlistCardWithOwner key={wishlist.id} wishlist={wishlist} eventId={eventId} />
+        ))}
+    </div>
   );
 };

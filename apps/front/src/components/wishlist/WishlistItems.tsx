@@ -2,14 +2,14 @@ import type { DetailedWishlist, WishlistItem } from './wishlist.types';
 
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { FeatureFlags } from '@wishlist/common';
-import { ListX, Plus } from 'lucide-react';
+import { ListX } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import { WishlistMode } from '../../gql';
 import { useCurrentUserId } from '../../hooks/useCurrentUserId';
 import { useFeatureFlag } from '../../hooks/useFeatureFlag';
 import { EmptyState } from '../common/EmptyState';
-import { FabAutoGrow } from '../common/FabAutoGrow';
+import { AddItemCard } from '../item/AddItemCard';
 import { ItemCard } from '../item/ItemCard';
 import { ItemCardSkeleton } from '../item/ItemCardSkeleton';
 import { ItemFormDialog } from '../item/ItemFormDialog';
@@ -78,6 +78,14 @@ const WishlistItemsLoaded = ({
     [wishlist.items, filter, sort],
   );
 
+  const addItemLabel = ownerOrCoOwnerOfTheList ? 'Ajouter un souhait' : 'Suggérer un souhait';
+  // First on their own list, where they come to add. Last on someone else's, once they have seen what is there
+  const addItemCard = (
+    <li>
+      <AddItemCard label={addItemLabel} onClick={() => setOpenItemFormDialog(true)} />
+    </li>
+  );
+
   return (
     <>
       {nbOfItems > 0 && (
@@ -90,7 +98,7 @@ const WishlistItemsLoaded = ({
               ? null
               : `${filterLabel(filter)} : ${itemsFilteredAndSorted.length} sur ${nbOfItems}`}
           </p>
-          {itemsFilteredAndSorted.length === 0 && (
+          {itemsFilteredAndSorted.length === 0 ? (
             <EmptyState
               className="mt-8"
               title="Aucun souhait avec ce filtre"
@@ -101,27 +109,24 @@ const WishlistItemsLoaded = ({
                 </Button>
               }
             />
+          ) : (
+            <ul className={GRID}>
+              {ownerOrCoOwnerOfTheList ? addItemCard : null}
+              {itemsFilteredAndSorted.map(item => (
+                <li key={item.id}>
+                  <ItemCard
+                    wishlist={wishlist}
+                    item={item}
+                    onImageClick={() => {
+                      setCurrentItem(item);
+                      setOpenImageDialog(true);
+                    }}
+                  />
+                </li>
+              ))}
+              {ownerOrCoOwnerOfTheList ? null : addItemCard}
+            </ul>
           )}
-          <ul className={GRID}>
-            {itemsFilteredAndSorted.map(item => (
-              <li key={item.id}>
-                <ItemCard
-                  wishlist={wishlist}
-                  item={item}
-                  onImageClick={() => {
-                    setCurrentItem(item);
-                    setOpenImageDialog(true);
-                  }}
-                />
-              </li>
-            ))}
-          </ul>
-
-          <FabAutoGrow
-            label={ownerOrCoOwnerOfTheList ? 'Ajouter un souhait' : 'Suggérer un souhait'}
-            icon={<Plus />}
-            onClick={() => setOpenItemFormDialog(true)}
-          />
         </>
       )}
 
@@ -137,7 +142,7 @@ const WishlistItemsLoaded = ({
 
       <ItemFormDialog
         mode="create"
-        title={ownerOrCoOwnerOfTheList ? 'Ajouter un souhait' : 'Suggérer un souhait'}
+        title={addItemLabel}
         wishlistId={wishlist.id}
         open={openItemFormDialog}
         handleClose={() => setOpenItemFormDialog(false)}

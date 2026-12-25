@@ -8,6 +8,7 @@ import { EventKind, isRejection, rejectionMessage, SecretSantaStatus, useEventPa
 import { useSecretSantaSuggestion } from '../../hooks';
 import { useCurrentUserId } from '../../hooks/useCurrentUserId';
 import { isPastDay } from '../../utils/date.utils';
+import { AddLink } from '../common/AddLink';
 import { SectionHeader, SectionTitle } from '../common/PageHero';
 import { SEO } from '../SEO';
 import { Alert } from '../ui/alert';
@@ -120,6 +121,9 @@ export const EventPage = ({ eventId }: EventPageProps) => {
           <section className="mt-6 md:mt-8">
             <SectionHeader>
               <SectionTitle count={event.wishlists.length}>Listes</SectionTitle>
+              {event.wishlists.length > 0 ? (
+                <AddLink to="/wishlists/new" search={{ fromEvent: event.id }} verb="Ajouter" object="une liste" />
+              ) : null}
             </SectionHeader>
             <EventWishlists eventId={event.id} wishlists={event.wishlists} />
           </section>

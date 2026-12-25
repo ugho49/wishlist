@@ -34,7 +34,7 @@ export const AuthenticatedContainerOutlet = () => {
         {isAdminRoute ? (
           <Outlet />
         ) : (
-          <div className="mx-auto w-full max-w-6xl px-4 pt-5 pb-24 md:px-8 md:pt-8">
+          <div className="mx-auto w-full max-w-6xl px-4 pt-5 pb-8 md:px-8 md:pt-8 md:pb-12">
             <Outlet />
           </div>
         )}
