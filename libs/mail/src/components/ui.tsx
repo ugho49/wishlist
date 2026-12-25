@@ -73,13 +73,7 @@ export function Panel({ children }: WithChildren) {
 
 /** Icon tiles of apps/front/public/email (icon-*.png). */
 export type EmailIcon =
-  | 'email'
-  | 'event'
-  | 'list'
-  | 'start-event'
-  | 'start-list'
-  | 'start-secret-santa'
-  | 'start-wishes';
+  'email' | 'event' | 'list' | 'start-event' | 'start-list' | 'start-secret-santa' | 'start-wishes';
 
 interface PanelRowProps {
   readonly icon?: EmailIcon;
