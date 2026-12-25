@@ -167,7 +167,8 @@ extend type Mutation {
   createItem(input: CreateItemInput!): CreateItemResult!
   updateItem(itemId: ItemId!, input: UpdateItemInput!): UpdateItemResult!
   deleteItem(itemId: ItemId!): DeleteItemResult!
-  toggleItem(itemId: ItemId!): ToggleItemResult!
+  "Reserves the item for the current user, or gives it back. Without `reserved`, reverses what is there: only for the pages opened before it existed."
+  toggleItem(itemId: ItemId!, reserved: Boolean): ToggleItemResult!
   scanItemUrl(input: ScanItemUrlInput!): ScanItemUrlResult!
   importItems(input: ImportItemsInput!): ImportItemsResult!
   "Marks or unmarks as bought gifts the current user reserved. All or nothing: one unknown or unreserved gift rejects the whole call."

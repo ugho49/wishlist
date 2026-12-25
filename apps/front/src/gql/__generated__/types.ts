@@ -763,6 +763,7 @@ export type Mutation = {
    * browser unsubscribes then
    */
   syncPushSubscription: SyncPushSubscriptionResult;
+  /** Reserves the item for the current user, or gives it back. Without `reserved`, reverses what is there: only for the pages opened before it existed. */
   toggleItem: ToggleItemResult;
   /** Public: turns off, by email and push, one of the notifications whose canBeDisabled is true */
   turnOffNotification: TurnOffNotificationResult;
@@ -1142,6 +1143,7 @@ export type MutationSyncPushSubscriptionArgs = {
 
 export type MutationToggleItemArgs = {
   itemId: Scalars['ItemId']['input'];
+  reserved?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 

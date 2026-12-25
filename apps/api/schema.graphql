@@ -772,7 +772,10 @@ type Mutation {
   browser unsubscribes then
   """
   syncPushSubscription(input: SyncPushSubscriptionInput!): SyncPushSubscriptionResult!
-  toggleItem(itemId: ItemId!): ToggleItemResult!
+  """
+  Reserves the item for the current user, or gives it back. Without `reserved`, reverses what is there: only for the pages opened before it existed.
+  """
+  toggleItem(itemId: ItemId!, reserved: Boolean): ToggleItemResult!
   """
   Public: turns off, by email and push, one of the notifications whose canBeDisabled is true
   """

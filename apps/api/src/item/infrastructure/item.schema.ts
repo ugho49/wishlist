@@ -49,6 +49,8 @@ export const ImportItemsInputSchema = z.object({
   sourceItemIds: z.array(ItemIdSchema).min(1).max(MAX_IMPORTED_ITEMS_PER_CALL),
 }) satisfies z.ZodType<ImportItemsInput>;
 
+export const ToggleItemReservedSchema = z.boolean().nullish();
+
 export const MAX_PURCHASED_ITEMS_PER_CALL = 100;
 
 export const SetItemsPurchasedInputSchema = z.object({

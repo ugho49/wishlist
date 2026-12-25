@@ -15,6 +15,8 @@ import { RunningDrawParticipants } from '../running-draw-participants';
 export type ToggleItemInput = {
   currentUser: ICurrentUser;
   itemId: ItemId;
+  /** The wanted state. Without it, the reservation of the user is reversed. */
+  reserved?: boolean;
 };
 
 export type ToggleItemOutput = {
@@ -55,7 +57,8 @@ export class ToggleItemUseCase {
 
     const { takers } = await this.transactionManager.runInTransaction(async tx => {
       const current = await this.itemRepository.lockByIdOrFail(item.id, tx);
-      const updated = current.isTakenBy(user.id) ? current.uncheck(user.id) : current.check(user, { duringDraw });
+      const reserved = command.reserved ?? !current.isTakenBy(user.id);
+      const updated = reserved ? current.check(user, { duringDraw }) : current.uncheck(user.id);
 
       await this.itemRepository.saveReservation({ item: updated, userId: user.id }, tx);
 

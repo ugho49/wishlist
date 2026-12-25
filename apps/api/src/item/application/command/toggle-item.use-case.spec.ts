@@ -93,6 +93,28 @@ describe('ToggleItemUseCase', () => {
       expect(itemRepository.saveReservation).toHaveBeenCalledTimes(1);
     });
 
+    it('should keep a reservation already made, when the wanted state is given', async () => {
+      item = new WishlistItemBuilder().withWishlistId(wishlist.id).takenBy(participant).build();
+
+      const result = await useCase.execute({
+        currentUser: toCurrentUser(participant),
+        itemId: item.id,
+        reserved: true,
+      });
+
+      expect(result.takers).toEqual(item.takers);
+    });
+
+    it('should not reserve an item already given back, when the wanted state is given', async () => {
+      const result = await useCase.execute({
+        currentUser: toCurrentUser(participant),
+        itemId: item.id,
+        reserved: false,
+      });
+
+      expect(result.takers).toEqual([]);
+    });
+
     it('should join an item already taken by someone else', async () => {
       const otherTaker = new UserBuilder().withEmail('other@test.fr').build();
       item = new WishlistItemBuilder().withWishlistId(wishlist.id).takenBy(otherTaker).build();

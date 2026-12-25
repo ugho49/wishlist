@@ -51,10 +51,14 @@ function fakeApi() {
   });
 
   const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
-    const { query } = JSON.parse(init.body as string) as { query: string };
+    const { query, variables } = JSON.parse(init.body as string) as {
+      query: string;
+      variables: { reserved?: boolean };
+    };
 
     if (query.includes('mutation ToggleItem')) {
-      takers = takers.includes(ME) ? takers.filter(other => other !== ME) : [...takers, ME];
+      const others = takers.filter(other => other !== ME);
+      takers = variables.reserved ? [...others, ME] : others;
       return Response.json({ data: { toggleItem: { __typename: 'ToggleItemOutput', takers } } });
     }
 
@@ -136,6 +140,17 @@ describe('ItemCard', () => {
     expect(screen.queryByRole('button', { name: 'Réserver : Un livre' })).toBeNull();
     await waitFor(() => expect(queryClient.isFetching()).toBe(0));
     expect(screen.getByRole('button', { name: 'Libérer : Un livre' })).toBeDefined();
+    expect(api.getTakers()).toEqual([ME]);
+  });
+
+  it('should keep the reservation I already made in another tab', async () => {
+    openList();
+    const reserve = await screen.findByRole('button', { name: 'Réserver : Un livre' });
+    api.setTakers([ME]);
+
+    fireEvent.click(reserve);
+
+    await screen.findByRole('button', { name: 'Libérer : Un livre' });
     expect(api.getTakers()).toEqual([ME]);
   });
 

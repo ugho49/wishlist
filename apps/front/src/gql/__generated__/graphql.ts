@@ -502,6 +502,7 @@ export type DeleteItemMutation = { deleteItem:
 
 export type ToggleItemMutationVariables = Exact<{
   itemId: Ids["ItemId"];
+  reserved: boolean;
 }>;
 
 
@@ -3100,8 +3101,8 @@ export const useDeleteItemMutation = <
     )};
 
 export const ToggleItemDocument = new TypedDocumentString(`
-    mutation ToggleItem($itemId: ItemId!) {
-  toggleItem(itemId: $itemId) {
+    mutation ToggleItem($itemId: ItemId!, $reserved: Boolean!) {
+  toggleItem(itemId: $itemId, reserved: $reserved) {
     __typename
     ... on ToggleItemOutput {
       takers {

@@ -683,8 +683,8 @@ describe('ItemResolver (GraphQL)', () => {
 
   describe('Mutation toggleItem', () => {
     const mutation = /* GraphQL */ `
-      mutation ToggleItem($itemId: ItemId!) {
-        toggleItem(itemId: $itemId) {
+      mutation ToggleItem($itemId: ItemId!, $reserved: Boolean) {
+        toggleItem(itemId: $itemId, reserved: $reserved) {
           __typename
           ... on ToggleItemOutput {
             takers {
@@ -798,6 +798,30 @@ describe('ItemResolver (GraphQL)', () => {
           user_id: currentUserId,
           taken_at: expect.toBeDate(),
         });
+      });
+
+      it('should reach the wanted state, however many times it is asked', async () => {
+        const otherUserId = await fixtures.insertUser({
+          email: 'other@test.com',
+          firstname: 'Other',
+          lastname: 'User',
+        });
+        const { eventId } = await fixtures.insertEventWithMaintainer({ title: 'Noël', maintainerId: otherUserId });
+        await fixtures.insertActiveAttendee({ eventId, userId: currentUserId, role: AttendeeRole.PARTICIPANT });
+        const wishlistId = await fixtures.insertWishlist({ eventIds: [eventId], userId: otherUserId, title: 'A list' });
+        const itemId = await fixtures.insertItem({ wishlistId, name: 'A book', isSuggested: false });
+        const ask = async (reserved: boolean) => {
+          const res = await request.post('/graphql').send({ query: mutation, variables: { itemId, reserved } });
+          return res.body.data.toggleItem.takers.map((taker: { userId: string }) => taker.userId);
+        };
+
+        expect(await ask(true)).toEqual([currentUserId]);
+        expect(await ask(true)).toEqual([currentUserId]);
+        await expectTable(Fixtures.ITEM_TAKER_TABLE).hasNumberOfRows(1);
+
+        expect(await ask(false)).toEqual([]);
+        expect(await ask(false)).toEqual([]);
+        await expectTable(Fixtures.ITEM_TAKER_TABLE).hasNumberOfRows(0);
       });
 
       it('should uncheck (release) an item already taken by the current user (flip state)', async () => {
