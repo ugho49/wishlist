@@ -30,8 +30,8 @@ export type WelcomeUserContext = {
 export type SecretSantaDrawContext = {
   eventTitle: string;
   eventUrl: string;
-  budget: string;
-  description: string;
+  budget?: string;
+  description?: string;
   isStandalone: boolean;
 };
 

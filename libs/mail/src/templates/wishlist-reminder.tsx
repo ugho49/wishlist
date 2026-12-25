@@ -1,8 +1,5 @@
-import { Section, Text } from 'react-email';
-
 import { EmailLayout } from '../components/layout';
-import { ButtonFallback, Callout, ContentSection, Heading, Paragraph, PrimaryButton } from '../components/ui';
-import * as styles from '../styles';
+import { Panel, PanelRow, Paragraph, PrimaryButton, Strong, Title } from '../components/ui';
 
 export interface WishlistReminderEmailProps {
   readonly eventTitle: string;
@@ -14,10 +11,10 @@ export interface WishlistReminderEmailProps {
   readonly hasAccount: boolean;
 }
 
-function countdownLabel(daysLeft: number): string {
-  if (daysLeft <= 0) return "C'est aujourd'hui !";
-  if (daysLeft === 1) return "C'est demain !";
-  return `Plus que ${daysLeft} jours avant le jour J`;
+function countdown(daysLeft: number): { badge: string; label: string } {
+  if (daysLeft <= 0) return { badge: 'Jour J', label: "C'est aujourd'hui" };
+  if (daysLeft === 1) return { badge: 'J-1', label: "C'est demain" };
+  return { badge: `J-${daysLeft}`, label: `Dans ${daysLeft} jours` };
 }
 
 export default function WishlistReminderEmail({
@@ -27,49 +24,21 @@ export default function WishlistReminderEmail({
   url,
   hasAccount,
 }: WishlistReminderEmailProps) {
+  const { badge, label } = countdown(daysLeft);
+
   return (
-    <EmailLayout preview={`${remindedBy} attend vos idées de cadeaux pour ${eventTitle}`} genie="wishlist">
-      <ContentSection>
-        <Heading>Votre liste se fait attendre ! 🎁</Heading>
-        <Paragraph style={{ margin: 0 }}>
-          <b>{remindedBy}</b> vous rappelle que vos proches attendent vos idées de cadeaux pour l'événement :
-        </Paragraph>
-      </ContentSection>
-
-      <Callout background={styles.palette.reminder.background}>
-        <Text
-          style={{
-            ...styles.calloutTitle(styles.palette.reminder.text),
-            fontSize: '22px',
-            lineHeight: '28px',
-            margin: '0 0 8px 0',
-          }}
-        >
-          📅 {eventTitle}
-        </Text>
-        <Text style={{ ...styles.calloutText(styles.palette.reminder.text), margin: 0 }}>
-          ⏳ {countdownLabel(daysLeft)}
-        </Text>
-      </Callout>
-
-      <ContentSection style={{ padding: '25px 30px 20px 30px' }}>
-        {hasAccount ? (
-          <Paragraph style={{ margin: 0 }}>
-            Ajoutez quelques souhaits à votre liste pour que vos proches puissent vous faire plaisir. Pas besoin d'en
-            faire des tonnes : quelques idées suffisent pour bien démarrer !
-          </Paragraph>
-        ) : (
-          <Paragraph style={{ margin: 0 }}>
-            Vous n'avez pas encore créé votre compte Wishlist. C'est gratuit et rapide : inscrivez-vous avec cette
-            adresse email pour rejoindre l'événement et partager votre liste de souhaits.
-          </Paragraph>
-        )}
-      </ContentSection>
-
-      <Section style={styles.buttonSection}>
-        <PrimaryButton href={url}>{hasAccount ? 'Remplir ma liste' : 'Créer mon compte'}</PrimaryButton>
-        <ButtonFallback href={url} />
-      </Section>
+    <EmailLayout genie="wishlist" preview={`${remindedBy} attend vos idées de cadeaux.`}>
+      <Title>Et vous, qu'est-ce qui vous ferait plaisir ?</Title>
+      <Paragraph>
+        <Strong>{remindedBy}</Strong> attend votre liste.{' '}
+        {hasAccount
+          ? 'Deux ou trois idées suffisent pour commencer, vous pourrez en ajouter ensuite.'
+          : "Créez d'abord votre compte, c'est gratuit, avec l'adresse qui a reçu ce mail : l'évènement vous y attendra."}
+      </Paragraph>
+      <Panel>
+        <PanelRow badge={badge} badgeTone="gold" text={label} title={eventTitle} />
+      </Panel>
+      <PrimaryButton href={url}>{hasAccount ? 'Remplir ma liste' : 'Créer mon compte'}</PrimaryButton>
     </EmailLayout>
   );
 }

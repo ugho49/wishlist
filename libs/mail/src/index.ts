@@ -4,7 +4,18 @@
 export { render } from 'react-email';
 
 export { EmailLayout } from './components/layout';
-export { ButtonFallback, Callout, ContentSection, Heading, Paragraph, PrimaryButton } from './components/ui';
+export {
+  EmailAddress,
+  Note,
+  Panel,
+  PanelDetail,
+  PanelRow,
+  Paragraph,
+  PrimaryButton,
+  Strong,
+  TextLink,
+  Title,
+} from './components/ui';
 // Shared building blocks (exposed so the preview server and consumers can reuse them).
 export * from './styles';
 export { type AddedToEventEmailProps, default as AddedToEventEmail } from './templates/added-to-event';
