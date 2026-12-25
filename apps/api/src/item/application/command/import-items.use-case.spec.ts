@@ -40,7 +40,6 @@ describe('ImportItemsUseCase', () => {
     importedItemId = uuid() as ItemId;
 
     wishlistRepository.findByIdOrFail.mockResolvedValue(targetWishlist);
-    wishlistRepository.hasAccess.mockResolvedValue(true);
     wishlistRepository.findByIds.mockResolvedValue([sourceWishlist]);
     itemRepository.findByIds.mockResolvedValue([sourceItem]);
     itemRepository.findByWishlist.mockResolvedValue([]);
@@ -50,12 +49,10 @@ describe('ImportItemsUseCase', () => {
     useCase = new ImportItemsUseCase(wishlistRepository, itemRepository, transactionManager);
   });
 
-  it('should reject when the user has no access to the target wishlist', async () => {
-    wishlistRepository.hasAccess.mockResolvedValueOnce(false);
-
+  it('should reject a participant who does not manage the target wishlist', async () => {
     await expect(
       useCase.execute({
-        currentUser: toCurrentUser(owner),
+        currentUser: toCurrentUser(stranger),
         wishlistId: targetWishlist.id,
         sourceItemIds: [sourceItem.id],
       }),

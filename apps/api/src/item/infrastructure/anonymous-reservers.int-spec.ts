@@ -1,6 +1,6 @@
 import type { RequestApp } from '@wishlist/api-test-utils';
 
-import { type Fixtures, useTestApp } from '@wishlist/api-test-utils';
+import { Fixtures, useTestApp } from '@wishlist/api-test-utils';
 import { FeatureFlags } from '@wishlist/common';
 
 import { SecretSantaStatus } from '../../secret-santa/domain/secret-santa-status.enum';
@@ -15,7 +15,7 @@ import { WishlistMode } from '../../wishlist/domain/wishlist-mode.enum';
  * - guestC is only invited to C
  */
 describe('Anonymous reservers (GraphQL)', () => {
-  const { getRequest, getFixtures, enableFeatureFlags } = useTestApp();
+  const { getRequest, getFixtures, enableFeatureFlags, expectTable, runSql } = useTestApp();
   const GRAPHQL_PATH = '/graphql';
 
   let fixtures: Fixtures;
@@ -266,6 +266,33 @@ describe('Anonymous reservers (GraphQL)', () => {
 
       expect(res.body.data.toggleItem.__typename).toBe('ToggleItemOutput');
       expect(res.body.data.toggleItem.takers).toEqual([anonymousTaker, visibleTaker(viewerId)]);
+    });
+
+    it('should keep a reservation made during the draw secret once the draw is cancelled', async () => {
+      await setup();
+      enableFeatureFlags(FeatureFlags.HIDE_RESERVED_BY_WHEN_SECRET_SANTA_IS_ON);
+      const itemId = await fixtures.insertItem({ wishlistId, name: 'Vase' });
+      const reserve = (client: RequestApp) =>
+        client.post(GRAPHQL_PATH).send({ query: mutation, variables: { itemId } }).expect(200);
+
+      await reserve(request);
+      await runSql(`UPDATE secret_santa SET status = '${SecretSantaStatus.CREATED}'`);
+
+      await expectTable(Fixtures.ITEM_TAKER_TABLE, { taken_at: 'ASC' })
+        .hasNumberOfRows(4)
+        .row(3)
+        .toMatchObject({ user_id: viewerId, made_during_draw: true });
+
+      // Another guest reads the list after the cancellation
+      const guest = await getRequest({ signedAs: 'ADMIN_USER' });
+      const adminId = await fixtures.getSignedUserId('ADMIN_USER');
+      const { eventId } = await fixtures.insertEventWithCreator({ title: 'D', creatorId: ownerId });
+      await fixtures.insertActiveAttendee({ eventId, userId: adminId });
+      await runSql(`INSERT INTO event_wishlist (event_id, wishlist_id) VALUES ('${eventId}', '${wishlistId}')`);
+
+      const res = await reserve(guest);
+
+      expect(res.body.data.toggleItem.takers).toEqual([anonymousTaker, visibleTaker(adminId)]);
     });
   });
 

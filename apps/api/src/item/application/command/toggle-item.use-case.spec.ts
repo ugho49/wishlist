@@ -12,6 +12,7 @@ import { User } from '../../../user/domain/model/user.model';
 import { Wishlist } from '../../../wishlist/domain/wishlist.model';
 import { WishlistMode } from '../../../wishlist/domain/wishlist-mode.enum';
 import { WishlistItem } from '../../domain/wishlist-item.model';
+import { RunningDrawParticipants } from '../running-draw-participants';
 import { ToggleItemUseCase } from './toggle-item.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
@@ -19,6 +20,7 @@ describe('ToggleItemUseCase', () => {
   const itemRepository = createMock<WishlistItemRepository>();
   const wishlistRepository = createMock<WishlistRepository>();
   const userRepository = createMock<UserRepository>();
+  const runningDrawParticipants = createMock<RunningDrawParticipants>();
 
   let useCase: ToggleItemUseCase;
   let owner: User;
@@ -38,8 +40,9 @@ describe('ToggleItemUseCase', () => {
     wishlistRepository.hasAccess.mockResolvedValue(true);
     wishlistRepository.findByIdOrFail.mockResolvedValue(wishlist);
     userRepository.findByIdOrFail.mockResolvedValue(participant);
+    runningDrawParticipants.includes.mockResolvedValue(false);
 
-    useCase = new ToggleItemUseCase(itemRepository, wishlistRepository, userRepository);
+    useCase = new ToggleItemUseCase(itemRepository, wishlistRepository, userRepository, runningDrawParticipants);
   });
 
   it('should reject when the user has no access to the wishlist', async () => {
@@ -58,7 +61,17 @@ describe('ToggleItemUseCase', () => {
 
       expect(result.takers).toHaveLength(1);
       expect(result.takers[0]?.userId).toBe(participant.id);
+      expect(result.takers[0]?.madeDuringDraw).toBe(false);
       expect(itemRepository.save).toHaveBeenCalledTimes(1);
+    });
+
+    it('should remember a reservation made during a draw they share with the owner', async () => {
+      runningDrawParticipants.includes.mockResolvedValueOnce(true);
+
+      const result = await useCase.execute({ currentUser: toCurrentUser(participant), itemId: item.id });
+
+      expect(result.takers[0]?.madeDuringDraw).toBe(true);
+      expect(runningDrawParticipants.includes).toHaveBeenCalledWith({ wishlist, userId: participant.id });
     });
 
     it('should uncheck an item already taken by them', async () => {

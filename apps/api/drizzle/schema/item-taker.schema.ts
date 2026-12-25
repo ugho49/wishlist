@@ -1,5 +1,5 @@
 import { relations } from 'drizzle-orm';
-import { foreignKey, pgTable, primaryKey } from 'drizzle-orm/pg-core';
+import { boolean, foreignKey, pgTable, primaryKey } from 'drizzle-orm/pg-core';
 
 import { timestampWithTimezone } from '../helpers';
 import { itemId, userId } from '../ids';
@@ -13,6 +13,8 @@ export const itemTaker = pgTable(
     userId: userId('user_id').notNull(),
     takenAt: timestampWithTimezone('taken_at').notNull(),
     purchasedAt: timestampWithTimezone('purchased_at'),
+    /** The reserver and the owner were in the same running draw: who reserved stays secret, even once it is cancelled. */
+    madeDuringDraw: boolean('made_during_draw').default(false).notNull(),
   },
   table => [
     primaryKey({ columns: [table.itemId, table.userId] }),

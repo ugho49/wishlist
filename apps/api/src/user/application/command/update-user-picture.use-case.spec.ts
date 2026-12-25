@@ -1,6 +1,8 @@
 import type { UserRepository } from '../../domain/repository/user.repository';
 
-import { UserBuilder } from '../../../../test-utils/builders/user.builder';
+import { ForbiddenException } from '@znight/http';
+
+import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { createMock } from '../../../../test-utils/mocks';
 import { BucketService } from '../../../core/bucket/bucket.service';
 import { User } from '../../domain/model/user.model';
@@ -26,7 +28,7 @@ describe('UpdateUserPictureUseCase', () => {
   });
 
   it('should upload the picture and persist the public url', async () => {
-    const result = await useCase.execute({ userId: user.id, file });
+    const result = await useCase.execute({ currentUser: toCurrentUser(user), userId: user.id, file });
 
     expect(result.pictureUrl).toBe('https://cdn/picture.png');
     expect(bucketService.upload).toHaveBeenCalledTimes(1);
@@ -36,9 +38,35 @@ describe('UpdateUserPictureUseCase', () => {
   it('should still upload when removing the existing picture fails', async () => {
     bucketService.removeIfExist.mockRejectedValueOnce(new Error('bucket down'));
 
-    const result = await useCase.execute({ userId: user.id, file });
+    const result = await useCase.execute({ currentUser: toCurrentUser(user), userId: user.id, file });
 
     expect(result.pictureUrl).toBe('https://cdn/picture.png');
     expect(userRepository.save).toHaveBeenCalledTimes(1);
+  });
+
+  describe('when the current user is an admin', () => {
+    const admin = new UserBuilder().withEmail('admin@test.fr').asAdmin().build();
+
+    it('should accept the picture of a user they manage', async () => {
+      const target = new UserBuilder().withEmail('target@test.fr').build();
+      userRepository.findByIdOrFail.mockResolvedValueOnce(target);
+
+      await useCase.execute({ currentUser: toCurrentUser(admin), userId: target.id, file });
+
+      expect(userRepository.save).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['another admin', new UserBuilder().withEmail('other-admin@test.fr').asAdmin().build()],
+      ['the super-admin', new UserBuilder().withEmail('super@test.fr').asSuperAdmin().build()],
+    ])('should reject the picture of %s', async (_, target) => {
+      userRepository.findByIdOrFail.mockResolvedValueOnce(target);
+
+      await expect(useCase.execute({ currentUser: toCurrentUser(admin), userId: target.id, file })).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(bucketService.removeIfExist).not.toHaveBeenCalled();
+      expect(userRepository.save).not.toHaveBeenCalled();
+    });
   });
 });

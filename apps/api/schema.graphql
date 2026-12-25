@@ -527,7 +527,8 @@ type ItemPurchaseState {
 """
 A reservation of an item. Who reserved stays hidden (isAnonymous) from the other users when the reserver and the owner of
 the list take part in the same started Secret Santa, on an event of the list: otherwise the reservations would hint at
-who drew whom. The reserver always sees their own reservations.
+who drew whom. What was reserved during a draw stays anonymous once it is cancelled. The reserver always sees their own
+reservations.
 """
 type ItemTaker {
   isAnonymous: Boolean!
@@ -784,7 +785,9 @@ type PublicWishlist {
   occasionDate: String
   """First names of the managers."""
   ownerNames: [String!]!
-  """True for the managers of a list in surprise mode."""
+  """
+  On a list in surprise mode: true for its managers, and for a visitor who is not signed in (they may be one).
+  """
   reservationsHidden: Boolean!
   title: String!
 }
@@ -793,9 +796,7 @@ type PublicWishlist {
 type PublicWishlistItem {
   description: String
   id: ItemId!
-  """
-  Always false for the managers of a list in surprise mode, see PublicWishlist.reservationsHidden.
-  """
+  """Always false when PublicWishlist.reservationsHidden is true."""
   isReserved: Boolean!
   isReservedByMe: Boolean!
   name: String!
@@ -943,7 +944,10 @@ type ReservedItem {
   id: ItemId!
   name: String!
   ownerFirstName: String!
-  ownerLastName: String!
+  """
+  Null without access to the list: its public page only shows the first name.
+  """
+  ownerLastName: String
   pictureUrl: String
   """When the current user marked the gift as bought."""
   purchasedAt: String

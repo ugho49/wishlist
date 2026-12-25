@@ -3,7 +3,8 @@ scalar ItemId
 """
 A reservation of an item. Who reserved stays hidden (isAnonymous) from the other users when the reserver and the owner of
 the list take part in the same started Secret Santa, on an event of the list: otherwise the reservations would hint at
-who drew whom. The reserver always sees their own reservations.
+who drew whom. What was reserved during a draw stays anonymous once it is cancelled. The reserver always sees their own
+reservations.
 """
 type ItemTaker {
   "Null when the reserver is anonymous."
@@ -211,7 +212,8 @@ type ReservedItem {
   "The secret of the public link of the list. Null when the list is not public, or no longer."
   wishlistPublicToken: String
   ownerFirstName: String!
-  ownerLastName: String!
+  "Null without access to the list: its public page only shows the first name."
+  ownerLastName: String
   "Only the events the current user takes part in."
   events: [ReservedItemEvent!]!
   takers: [ReservedItemTaker!]!

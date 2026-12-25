@@ -28,6 +28,11 @@ export const WishlistImageDialog = ({ item, open, onClose }: WishlistImageDialog
       ) : undefined
     }
   >
-    <img src={item?.pictureUrl ?? undefined} alt="" className="max-h-[60dvh] max-w-full rounded-xl object-contain" />
+    <img
+      src={item?.pictureUrl ?? undefined}
+      alt=""
+      referrerPolicy="no-referrer"
+      className="max-h-[60dvh] max-w-full rounded-xl object-contain"
+    />
   </Dialog>
 );

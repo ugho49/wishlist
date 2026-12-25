@@ -16,6 +16,8 @@ import {
 } from '@wishlist/common';
 import z from 'zod';
 
+import { UpcomingDateSchema } from '../../core/graphql/common-type.schema';
+
 export const SecretSantaIdSchema = z.string().transform(val => val as SecretSantaId);
 export const SecretSantaUserIdSchema = z.string().transform(val => val as SecretSantaUserId);
 export const EventIdSchema = z.string().transform(val => val as EventId);
@@ -39,7 +41,7 @@ export const SecretSantaParticipantsSchema = z
 
 export const CreateStandaloneSecretSantaInputSchema = z.object({
   title: z.string().trim().nonempty().max(INPUT_LIMITS.title),
-  eventDate: z.iso.date({ message: 'eventDate must be in format YYYY-MM-DD' }),
+  eventDate: UpcomingDateSchema,
   description: z.string().max(INPUT_LIMITS.description).optional(),
   budget: z.number().int().positive().optional(),
   organizerParticipates: z.boolean().optional(),

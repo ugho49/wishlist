@@ -85,7 +85,7 @@ export class DeleteAttendeeUseCase {
           secretSantaId: secretSantaParticipation.secretSantaId,
           secretSantaUserId: secretSantaParticipation.id,
         });
-        await this.secretSantaUserRepository.delete(secretSantaParticipation.id, tx);
+        await this.secretSantaUserRepository.delete(secretSantaParticipation, tx);
       }
 
       this.logger.info('Removing attendee from event...', { attendeeId, eventId });

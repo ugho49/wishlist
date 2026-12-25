@@ -93,8 +93,8 @@ export const ImportItemsDialog = ({
       title="Importer des souhaits"
       description={
         <>
-          Vous avez <strong>{importableItems.length}</strong> souhait{importableItems.length > 1 ? 's' : ''} non pris
-          dans vos anciennes listes. Sélectionnez ceux que vous souhaitez importer dans votre nouvelle liste.
+          Vous avez <strong>{importableItems.length}</strong> souhait{importableItems.length > 1 ? 's' : ''} dans vos
+          anciennes listes. Choisissez ceux qui vous feraient encore plaisir, sauf ceux que vous avez déjà reçus.
         </>
       }
       footer={

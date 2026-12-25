@@ -2,7 +2,7 @@ import type { WishlistItemRepository } from '../../domain/wishlist-item.reposito
 
 import { type ICurrentUser, type ItemId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { ForbiddenException } from '@znight/http';
+import { ForbiddenException, NotFoundException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
@@ -38,7 +38,8 @@ export class DeleteItemUseCase {
     const isOwnerOrCoOwnerOfList = wishlist.isOwnerOrCoOwner(command.currentUser.id);
 
     if (item.isSuggested && wishlist.isSurpriseFor(command.currentUser.id)) {
-      throw new ForbiddenException('You cannot delete this item');
+      // Same answer as for an item that is gone: a reserved item deleted by its owner becomes a hidden suggestion.
+      throw new NotFoundException('Item not found');
     }
 
     if (item.isSuggested && item.isTakenBySomeone() && !item.isTakenBy(command.currentUser.id)) {

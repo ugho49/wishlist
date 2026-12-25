@@ -160,6 +160,18 @@ export const PublicWishlistPage = ({ token }: { token: string }) => {
               </p>
             ) : null}
           </div>
+          {wishlist.reservationsHidden && !isManager ? (
+            <p className="mb-4 text-muted-foreground text-sm">
+              Cette liste est une surprise : ce qui est déjà réservé ne s'affiche qu'une fois connecté.{' '}
+              <Link
+                to="/login"
+                search={{ redirectUrl: `/lists/${token}` }}
+                className="font-medium text-primary hover:underline"
+              >
+                Me connecter
+              </Link>
+            </p>
+          ) : null}
           <ul className={ITEMS_CLASSES}>
             {items.map(item => (
               <PublicItemCard

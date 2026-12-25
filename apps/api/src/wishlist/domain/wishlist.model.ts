@@ -199,6 +199,15 @@ export class Wishlist {
     return this.mode === WishlistMode.SURPRISE && this.isOwnerOrCoOwner(userId);
   }
 
+  /**
+   * Whether the public page keeps to itself what is already reserved. A visitor without an account may be a manager
+   * of the list who signed out, so the surprise holds for them too.
+   */
+  hidesReservationsFrom(viewerId: UserId | undefined): boolean {
+    if (viewerId === undefined) return this.mode === WishlistMode.SURPRISE;
+    return this.isSurpriseFor(viewerId);
+  }
+
   canHaveCoOwner(): boolean {
     return this.mode === WishlistMode.SHARED;
   }

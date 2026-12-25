@@ -9,6 +9,7 @@ import { getLogger } from '@znight/observability';
 
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
+import { RunningDrawParticipants } from '../../../item/application/running-draw-participants';
 import { type PublicWishlistItemView, toPublicItemView } from '../public-wishlist-item';
 
 export type SetPublicItemReservationInput = {
@@ -33,6 +34,7 @@ export class SetPublicItemReservationUseCase {
     private readonly wishlistRepository: WishlistRepository,
     private readonly itemRepository: WishlistItemRepository,
     private readonly userRepository: UserRepository,
+    private readonly runningDrawParticipants: RunningDrawParticipants,
     private readonly transactionManager: TransactionManager,
   ) {}
 
@@ -49,6 +51,7 @@ export class SetPublicItemReservationUseCase {
     }
 
     const user = await this.userRepository.findByIdOrFail(currentUser.id);
+    const duringDraw = await this.runningDrawParticipants.includes({ wishlist, userId: user.id });
 
     const item = await this.transactionManager.runInTransaction(async tx => {
       const current = await this.itemRepository.findByIdForUpdate(itemId, tx);
@@ -61,7 +64,7 @@ export class SetPublicItemReservationUseCase {
         throw new BusinessRuleException('ITEM_ALREADY_RESERVED', 'This item is already reserved');
       }
 
-      const updated = reserved ? current.check(user) : current.uncheck(user.id);
+      const updated = reserved ? current.check(user, { duringDraw }) : current.uncheck(user.id);
       if (updated !== current) await this.itemRepository.save(updated, tx);
 
       return updated;

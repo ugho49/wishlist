@@ -4,7 +4,7 @@ import type { SecretSantaRepository } from '../../domain/repository/secret-santa
 import type { SecretSantaUserRepository } from '../../domain/repository/secret-santa-user.repository';
 
 import { Injectable } from '@znight/core';
-import { ForbiddenException } from '@znight/http';
+import { ForbiddenException, NotFoundException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
@@ -45,12 +45,15 @@ export class DeleteSecretSantaUserUseCase {
       throw new BusinessRuleException('SECRET_SANTA_ALREADY_STARTED', 'Secret santa already started');
     }
 
+    // The rights were checked on this Secret Santa: a participant of another one is none of its business.
+    const participant = secretSanta.users.find(user => user.id === command.secretSantaUserId);
+    if (!participant) throw new NotFoundException('Secret santa user not found');
+
     this.logger.info('Deleting secret santa user...', {
       secretSantaId: secretSanta.id,
       secretSantaUserId: command.secretSantaUserId,
     });
-    const participant = secretSanta.users.find(user => user.id === command.secretSantaUserId);
-    const attendee = event.attendees.find(a => a.id === participant?.attendeeId);
+    const attendee = event.attendees.find(a => a.id === participant.attendeeId);
 
     const removedUserId = event.isStandaloneSecretSanta() ? attendee?.user?.id : undefined;
     const wishlists = removedUserId
@@ -59,7 +62,7 @@ export class DeleteSecretSantaUserUseCase {
 
     await this.transactionManager.runInTransaction(async tx => {
       await leaveSecretSanta({ wishlists, eventId: event.id, wishlistRepository: this.wishlistRepository, tx });
-      await this.secretSantaUserRepository.delete(command.secretSantaUserId, tx);
+      await this.secretSantaUserRepository.delete({ id: participant.id, secretSantaId: secretSanta.id }, tx);
       // In a standalone Secret Santa, someone who no longer takes part has nothing left to see. The organizer stays.
       if (event.isStandaloneSecretSanta() && attendee && !attendee.isCreator()) {
         await this.attendeeRepository.delete(attendee.id, tx);

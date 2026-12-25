@@ -103,7 +103,7 @@ bun check / bun check:fix
 
 bun db:migrate / bun db:seed
 nx run api:drizzle:studio
-nx run api:drizzle:generate --name <name>
+nx run api:drizzle:generate <name>
 
 bun mail:preview
 bun docker:up / bun docker:down

@@ -45,8 +45,8 @@ describe('GetPublicWishlistUseCase', () => {
     await expect(useCase.execute({ token })).rejects.toThrow(NotFoundException);
   });
 
-  it('should show a visitor what is reserved, never by whom, and not the suggested items', async () => {
-    given(WishlistMode.SURPRISE);
+  it('should show a visitor what is reserved on a shared list, never by whom, and not the suggested items', async () => {
+    given(WishlistMode.SHARED);
 
     const result = await useCase.execute({ token });
 
@@ -59,12 +59,25 @@ describe('GetPublicWishlistUseCase', () => {
     expect(JSON.stringify(result)).not.toContain(guest.id);
   });
 
+  it('should hide the reservations of a surprise list from a visitor, who may be its owner signed out', async () => {
+    given(WishlistMode.SURPRISE);
+
+    const result = await useCase.execute({ token });
+
+    expect(result.reservationsHidden).toBe(true);
+    expect(result.items).toMatchObject([
+      { name: 'Libre', isReserved: false },
+      { name: 'Réservé', isReserved: false },
+    ]);
+  });
+
   it('should tell a guest which items they reserved', async () => {
     given(WishlistMode.SURPRISE);
 
     const result = await useCase.execute({ token, viewerId: guest.id });
 
     expect(result.items[1]).toMatchObject({ isReserved: true, isReservedByMe: true });
+    expect(result.reservationsHidden).toBe(false);
   });
 
   it('should hide the reservations from the managers of a list in surprise mode', async () => {

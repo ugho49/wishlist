@@ -101,7 +101,7 @@ Result mappers (`src/core/graphql/rejection.mapper.ts`, Znight "errors as data")
 ## Database
 
 - **Studio**: `bun nx run api:drizzle:studio`
-- **Generate**: `bun nx run api:drizzle:generate --name <migration-name>`
+- **Generate**: `bun nx run api:drizzle:generate <migration-name>`
 - **Migrate**: `bun nx run api:drizzle:migrate`
 - **Seed**: `bun nx run api:drizzle:seed`
 - **Schema**: `drizzle/schema/` (barrel: `drizzle/schema/index.ts`)

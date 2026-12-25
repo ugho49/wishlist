@@ -9,6 +9,7 @@ import { type UserRepository } from '../../../user/domain/repository/user.reposi
 import { Wishlist } from '../../../wishlist/domain/wishlist.model';
 import { type WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
 import { type ItemTaker, WishlistItem } from '../../domain/wishlist-item.model';
+import { RunningDrawParticipants } from '../running-draw-participants';
 
 export type ToggleItemInput = {
   currentUser: ICurrentUser;
@@ -28,6 +29,7 @@ export class ToggleItemUseCase {
     private readonly itemRepository: WishlistItemRepository,
     private readonly wishlistRepository: WishlistRepository,
     private readonly userRepository: UserRepository,
+    private readonly runningDrawParticipants: RunningDrawParticipants,
   ) {}
 
   async execute(command: ToggleItemInput): Promise<ToggleItemOutput> {
@@ -71,7 +73,8 @@ export class ToggleItemUseCase {
     }
 
     const user = await this.userRepository.findByIdOrFail(currentUser.id);
-    const updatedItem = item.check(user);
+    const duringDraw = await this.runningDrawParticipants.includes({ wishlist, userId: user.id });
+    const updatedItem = item.check(user, { duringDraw });
 
     await this.itemRepository.save(updatedItem);
 

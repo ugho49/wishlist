@@ -145,8 +145,11 @@ export class UserAdminResolver {
   }
 
   @Mutation()
-  async adminRemoveUserPicture(@Args('userId', UserIdSchema) userId: UserId): Promise<AdminRemoveUserPictureResult> {
-    await this.removeUserPictureUseCase.execute({ userId });
+  async adminRemoveUserPicture(
+    @Args('userId', UserIdSchema) userId: UserId,
+    @CurrentUser() currentUser: ICurrentUser,
+  ): Promise<AdminRemoveUserPictureResult> {
+    await this.removeUserPictureUseCase.execute({ currentUser, userId });
     return { __typename: 'VoidOutput', success: true };
   }
 

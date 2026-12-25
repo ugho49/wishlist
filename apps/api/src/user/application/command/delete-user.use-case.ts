@@ -63,7 +63,7 @@ export class DeleteUserUseCase {
           secretSantaId: participation.secretSantaId,
           secretSantaUserId: participation.id,
         });
-        await this.secretSantaUserRepository.delete(participation.id, tx);
+        await this.secretSantaUserRepository.delete(participation, tx);
       }
 
       this.logger.info('Deleting user...', { userId });

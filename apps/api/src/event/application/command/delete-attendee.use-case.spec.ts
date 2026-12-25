@@ -231,7 +231,7 @@ describe('DeleteAttendeeUseCase', () => {
 
       expect(secretSantaRepository.findForEvent).toHaveBeenCalledWith({ eventId: event.id });
       expect(secretSantaUserRepository.delete).toHaveBeenCalledTimes(1);
-      expect(secretSantaUserRepository.delete).toHaveBeenCalledWith(participation.id, tx);
+      expect(secretSantaUserRepository.delete).toHaveBeenCalledWith(participation, tx);
       expect(attendeeRepository.delete).toHaveBeenCalledWith(participantAttendee.id, tx);
       const [participationDeletion] = secretSantaUserRepository.delete.mock.invocationCallOrder;
       const [attendeeDeletion] = attendeeRepository.delete.mock.invocationCallOrder;

@@ -10,6 +10,7 @@ import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builde
 import { WishlistItemBuilder } from '../../../../test-utils/builders/wishlist-item.builder';
 import { createMock } from '../../../../test-utils/mocks';
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
+import { RunningDrawParticipants } from '../../../item/application/running-draw-participants';
 import { User } from '../../../user/domain/model/user.model';
 import { SetPublicItemReservationUseCase } from './set-public-item-reservation.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
@@ -18,11 +19,13 @@ describe('SetPublicItemReservationUseCase', () => {
   const wishlistRepository = createMock<WishlistRepository>();
   const itemRepository = createMock<WishlistItemRepository>();
   const userRepository = createMock<UserRepository>();
+  const runningDrawParticipants = createMock<RunningDrawParticipants>();
   const transactionManager = createMock<TransactionManager>();
   const useCase = new SetPublicItemReservationUseCase(
     wishlistRepository,
     itemRepository,
     userRepository,
+    runningDrawParticipants,
     transactionManager,
   );
 
@@ -46,6 +49,7 @@ describe('SetPublicItemReservationUseCase', () => {
     mock.clearAllMocks();
     wishlistRepository.findByPublicToken.mockResolvedValue(wishlist);
     userRepository.findByIdOrFail.mockResolvedValue(guest);
+    runningDrawParticipants.includes.mockResolvedValue(false);
     transactionManager.runInTransaction.mockImplementation(async fn => fn({} as never));
   });
 
@@ -54,6 +58,14 @@ describe('SetPublicItemReservationUseCase', () => {
 
     expect(result).toMatchObject({ isReserved: true, isReservedByMe: true });
     expect(itemRepository.save.mock.calls[0]?.[0].isTakenBy(guest.id)).toBe(true);
+  });
+
+  it('should remember a reservation made during a draw they share with the owner', async () => {
+    runningDrawParticipants.includes.mockResolvedValueOnce(true);
+
+    await execute({ item: itemBuilder().build(), reserved: true });
+
+    expect(itemRepository.save.mock.calls[0]?.[0].takers[0]?.madeDuringDraw).toBe(true);
   });
 
   it('should change nothing when the same reservation is asked again', async () => {

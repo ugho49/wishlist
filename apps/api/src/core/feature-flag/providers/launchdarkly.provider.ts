@@ -13,7 +13,7 @@ const INITIALIZATION_TIMEOUT_IN_SECONDS = 5;
  * Feature flags of LaunchDarkly, evaluated for a user with the context the frontend identifies
  * (`kind: 'user'`, `key`: the user id), so that the API and the frontend agree on each flag.
  *
- * Without SDK key, or when LaunchDarkly cannot answer, every flag is off.
+ * Without SDK key, or when LaunchDarkly cannot answer, a flag is off unless the caller asked for `whenUnavailable`.
  */
 @Injectable()
 export class LaunchDarklyFeatureFlagProvider implements FeatureFlagProvider, OnStart, OnStop {
@@ -41,14 +41,18 @@ export class LaunchDarklyFeatureFlagProvider implements FeatureFlagProvider, OnS
     }
   }
 
-  async isEnabled(flag: FeatureFlags, user: ICurrentUser): Promise<boolean> {
-    if (!this.client) return false;
+  async isEnabled(
+    flag: FeatureFlags,
+    user: ICurrentUser,
+    { whenUnavailable = false }: { whenUnavailable?: boolean } = {},
+  ): Promise<boolean> {
+    if (!this.client) return whenUnavailable;
 
     try {
-      return await this.client.boolVariation(flag, { kind: 'user', key: user.id, email: user.email }, false);
+      return await this.client.boolVariation(flag, { kind: 'user', key: user.id, email: user.email }, whenUnavailable);
     } catch (error) {
-      this.logger.warn('Fail to evaluate feature flag, considered off', { flag, error });
-      return false;
+      this.logger.warn('Fail to evaluate feature flag', { flag, whenUnavailable, error });
+      return whenUnavailable;
     }
   }
 

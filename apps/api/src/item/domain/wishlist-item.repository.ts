@@ -50,7 +50,8 @@ export type ReservedItem = {
   /** The public link of the list, while it is open. */
   wishlistPublicToken?: string;
   ownerFirstName: string;
-  ownerLastName: string;
+  /** Only with access to the list: its public page shows the first name alone. */
+  ownerLastName?: string;
   /** Only the events the user takes part in: the public page of a list does not show the others either. */
   events: ReservedItemEvent[];
   takers: ReservedItemTaker[];
@@ -65,6 +66,8 @@ export interface WishlistItemRepository {
   findByIdForUpdate(id: ItemId, tx: DrizzleTransaction): Promise<WishlistItem | undefined>;
   findByWishlist(wishlistId: WishlistId): Promise<WishlistItem[]>;
   findByWishlistIds(wishlistIds: WishlistId[]): Promise<WishlistItem[]>;
+  /** For each list, who reserved one of its items while a draw they shared with the owner was running. */
+  findReserversDuringDraw(wishlistIds: WishlistId[]): Promise<Map<WishlistId, UserId[]>>;
   findNewItemNotifications(since: Date): Promise<NewItemNotificationRow[]>;
   findImportableItems(params: { userId: UserId; wishlistId: WishlistId }): Promise<WishlistItem[]>;
   findReservedByUserPaginated(params: {

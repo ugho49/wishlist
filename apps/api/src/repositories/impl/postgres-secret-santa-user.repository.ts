@@ -107,7 +107,10 @@ export class PostgresSecretSantaUserRepository implements SecretSantaUserReposit
       .for('update');
   }
 
-  async delete(id: SecretSantaUserId, tx?: DrizzleTransaction): Promise<void> {
+  async delete(
+    { id, secretSantaId }: { id: SecretSantaUserId; secretSantaId: SecretSantaId },
+    tx?: DrizzleTransaction,
+  ): Promise<void> {
     const client = tx || this.db;
 
     await client.transaction(async (subTx: DrizzleTransaction) => {
@@ -117,10 +120,12 @@ export class PostgresSecretSantaUserRepository implements SecretSantaUserReposit
         .set({
           exclusions: sql`array_remove(exclusions, ${id})`,
         })
-        .where(sql`${id} = ANY(exclusions)`);
+        .where(and(eq(schema.secretSantaUser.secretSantaId, secretSantaId), sql`${id} = ANY(exclusions)`));
 
       // Then delete the user
-      await subTx.delete(schema.secretSantaUser).where(eq(schema.secretSantaUser.id, id));
+      await subTx
+        .delete(schema.secretSantaUser)
+        .where(and(eq(schema.secretSantaUser.id, id), eq(schema.secretSantaUser.secretSantaId, secretSantaId)));
     });
   }
 

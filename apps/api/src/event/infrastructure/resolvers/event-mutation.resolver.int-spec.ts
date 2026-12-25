@@ -144,6 +144,7 @@ describe('EventMutationResolver (GraphQL)', () => {
         { case: 'empty title', input: { title: '', eventDate: futureDate() }, field: 'title' },
         { case: 'title too long', input: { title: 'a'.repeat(101), eventDate: futureDate() }, field: 'title' },
         { case: 'invalid event date', input: { title: 'Event', eventDate: 'not-a-date' }, field: 'eventDate' },
+        { case: 'event date in the past', input: { title: 'Event', eventDate: '2020-12-24' }, field: 'eventDate' },
         { case: 'invalid icon', input: { title: 'Event', eventDate: futureDate(), icon: 'abc' }, field: 'icon' },
         {
           case: 'invalid attendee email',
