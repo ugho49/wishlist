@@ -75,9 +75,7 @@ export const EventListPage = () => {
         </>
       )}
 
-      {totalElements === 0 && !loading && !queryRejection && (
-        <EmptyEventsState sx={{ marginTop: '100px' }} onAddEventClick={() => handleAddEventClick()} />
-      )}
+      {totalElements === 0 && !loading && !queryRejection && <EmptyEventsState />}
     </Box>
   );
 };

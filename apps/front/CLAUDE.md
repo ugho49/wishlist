@@ -101,6 +101,11 @@ Nested containers are fine when they differ by semantics (`<section><ul>`), anim
 - A Secret Santa made on its own lives in an event of kind `SECRET_SANTA`: its page is `/secret-santas/$eventId` (`components/secret-santa/standalone`), and the lists of events ask for `EventKind.Event`
 - **Public lists** (`components/wishlist/public`): `/lists/new` creates a list without an event, `/lists/$token` is what the link opens, with `reserve` as its return param. Their occasions (label, icon, colors, default of « Garder la surprise ») are in `wishlist-occasion.ts`. A list may have no event: never assume `events[0]`
 
+## Onboarding
+
+- New users land on `/welcome` (`components/onboarding`), unless `redirectUrl` takes them back to what they were doing: what they came for, then one optional screen (photo, birthday, signup source), then straight to that flow
+- `START_INTENTS` (`start-intents.ts`) lists the ways to start; `StartIntentList` shows them there and on the events page while it is empty
+
 ## Push notifications
 
 - `public/sw.js` (plain service worker, also the PWA fetch handler) shows the `push` messages and opens their `url` on click
