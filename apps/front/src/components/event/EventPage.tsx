@@ -3,11 +3,12 @@ import type { RootState } from '../../core/store';
 import type { EventDetail } from './event.types';
 
 import { Alert, Box, Container, Stack, styled } from '@mui/material';
+import { Navigate } from '@tanstack/react-router';
 import { DateTime } from 'luxon';
 import { useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 
-import { isRejection, rejectionMessage, SecretSantaStatus, useEventPageGetEventQuery } from '../../gql';
+import { EventKind, isRejection, rejectionMessage, SecretSantaStatus, useEventPageGetEventQuery } from '../../gql';
 import { useSecretSantaSuggestion } from '../../hooks';
 import { SectionHeader, SectionTitle } from '../common/PageHero';
 import { SEO } from '../SEO';
@@ -66,6 +67,11 @@ export const EventPage = ({ eventId }: EventPageProps) => {
     eventDate: event?.eventDate,
     currentUserCanEdit,
   });
+
+  // The container of a Secret Santa made on its own has its own page
+  if (event?.kind === EventKind.SecretSanta) {
+    return <Navigate to="/secret-santas/$eventId" params={{ eventId }} replace />;
+  }
 
   const renderSecretSantaRow = (loadedEvent: EventDetail) => {
     if (shouldShowSuggestion) {

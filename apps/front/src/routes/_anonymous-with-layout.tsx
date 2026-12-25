@@ -1,37 +1,26 @@
-import type { RootState } from '../core/store';
-
-import { createFileRoute, Navigate } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
-import { useSelector } from 'react-redux';
+import { createFileRoute, useNavigate, useSearch } from '@tanstack/react-router';
+import { useEffect } from 'react';
 
 import { AnonymousContainerOutlet } from '../components/common/router/outlet/AnonymousContainerOutlet';
-
-const mapAuthState = (state: RootState) => state.auth;
+import { useIsSignedIn } from '../hooks/useIsSignedIn';
+import { safeRedirectUrl } from '../utils/auth-redirect';
 
 export const Route = createFileRoute('/_anonymous-with-layout')({
   component: () => {
-    const { accessToken } = useSelector(mapAuthState);
-    const [shouldRedirect, setShouldRedirect] = useState(false);
-    const isLoggedIn = accessToken !== undefined;
+    const isSignedIn = useIsSignedIn();
+    const navigate = useNavigate();
+    const { redirectUrl } = useSearch({ strict: false });
 
     useEffect(() => {
-      let timeout: NodeJS.Timeout;
+      if (!isSignedIn) return;
 
-      if (isLoggedIn) {
-        // We need to wait for the page to be rendered before redirecting to avoid a flash of the login page
-        timeout = setTimeout(() => {
-          setShouldRedirect(true);
-        }, 100);
-      } else {
-        setShouldRedirect(false);
-      }
+      // We need to wait for the page to be rendered before redirecting to avoid a flash of the login page
+      const timeout = setTimeout(() => {
+        void navigate({ href: safeRedirectUrl(redirectUrl), replace: true });
+      }, 100);
 
       return () => clearTimeout(timeout);
-    }, [isLoggedIn]);
-
-    if (shouldRedirect) {
-      return <Navigate to="/" replace />;
-    }
+    }, [isSignedIn, redirectUrl, navigate]);
 
     return <AnonymousContainerOutlet />;
   },

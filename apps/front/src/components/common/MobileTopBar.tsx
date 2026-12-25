@@ -8,7 +8,8 @@ const AppBarStyled = styled(AppBar)(({ theme }) => ({
   borderBottom: `1px solid ${theme.palette.primary.dark}`,
   boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
   color: 'white',
-  zIndex: theme.zIndex.drawer - 2,
+  // Under the dialogs of components/ui
+  zIndex: 30,
 }));
 
 const ToolbarStyled = styled(Toolbar)(() => ({
