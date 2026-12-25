@@ -91,7 +91,7 @@ input EventPaginationFilters {
   page: Int
   limit: Int
   onlyFuture: Boolean
-  "Every kind when left out."
+  "Only the events when left out."
   kind: EventKind
 }
 
@@ -147,6 +147,8 @@ input AddEventAttendeeInput {
 input AdminEventPaginationFilters {
   page: Int
   limit: Int
+  "Only the events when left out."
+  kind: EventKind
   userId: UserId
   criteria: String
 }

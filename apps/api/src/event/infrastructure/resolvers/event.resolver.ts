@@ -5,15 +5,11 @@ import { NotFoundException } from '@znight/http';
 import { Authenticated } from '../../../auth/infrastructure/decorators/public.metadata';
 import { CurrentUserId } from '../../../auth/infrastructure/decorators/user.decorator';
 import { DEFAULT_RESULT_NUMBER } from '../../../core/common/pagination';
-import {
-  type EventPaginationFilters,
-  type GetEventByIdResult,
-  type GetMyEventsResult,
-} from '../../../gql/generated-types';
+import { type GetEventByIdResult, type GetMyEventsResult } from '../../../gql/generated-types';
 import { GetEventsByUserUseCase } from '../../application/query/get-events-by-user.use-case';
 import { EventsById } from '../event.dataloader';
 import { eventMapper } from '../event.mapper';
-import { EventPaginationFiltersSchema, toDomainEventKind } from '../event.schema';
+import { type EventFilters, EventPaginationFiltersSchema, toDomainEventKind } from '../event.schema';
 
 @Resolver()
 @Authenticated()
@@ -31,7 +27,7 @@ export class EventResolver {
 
   @Query()
   async events(
-    @Args('filters', EventPaginationFiltersSchema) filters: EventPaginationFilters,
+    @Args('filters', EventPaginationFiltersSchema) filters: EventFilters,
     @CurrentUserId() currentUserId: UserId,
   ): Promise<GetMyEventsResult> {
     const pageSize = filters.limit ?? DEFAULT_RESULT_NUMBER;
@@ -41,8 +37,8 @@ export class EventResolver {
       userId: currentUserId,
       pageNumber,
       pageSize,
-      ignorePastEvents: filters.onlyFuture ?? false,
-      kind: toDomainEventKind(filters.kind ?? undefined),
+      ignorePastEvents: filters.onlyFuture,
+      kind: toDomainEventKind(filters.kind),
     });
 
     const pagedResponse = createPagedResponse({

@@ -88,17 +88,18 @@ export class PostgresEventRepository implements EventRepository {
 
   async findAllPaginated(params: {
     pagination: { take: number; skip: number };
+    kind: EventKind;
     criteria?: string;
   }): Promise<{ events: Event[]; totalCount: number }> {
-    const titleCondition = titleMatches(params.criteria);
-    const totalCountResult = await this.db.select({ count: count() }).from(schema.event).where(titleCondition);
+    const condition = and(eq(schema.event.kind, params.kind), titleMatches(params.criteria));
+    const totalCountResult = await this.db.select({ count: count() }).from(schema.event).where(condition);
 
     const totalCount = totalCountResult[0]?.count ?? 0;
 
     if (totalCount === 0) return { events: [], totalCount };
 
     const result = await this.db.query.event.findMany({
-      where: titleCondition,
+      where: condition,
       with: { attendees: { with: { user: true } }, eventWishlists: true },
       orderBy: desc(schema.event.createdAt),
       limit: params.pagination.take,
@@ -110,7 +111,7 @@ export class PostgresEventRepository implements EventRepository {
     return { events, totalCount };
   }
 
-  async countAdminStats(): Promise<{ totalCount: number; upcomingCount: number; pastCount: number }> {
+  async countAdminStats(kind: EventKind): Promise<{ totalCount: number; upcomingCount: number; pastCount: number }> {
     const today = DateTime.now().toISODate() ?? '';
     const [stats] = await this.db
       .select({
@@ -118,7 +119,8 @@ export class PostgresEventRepository implements EventRepository {
         upcomingCount: sql<number>`cast(count(*) filter (where ${schema.event.eventDate} >= ${today}) as int)`,
         pastCount: sql<number>`cast(count(*) filter (where ${schema.event.eventDate} < ${today}) as int)`,
       })
-      .from(schema.event);
+      .from(schema.event)
+      .where(eq(schema.event.kind, kind));
 
     return {
       totalCount: stats?.totalCount ?? 0,
@@ -127,7 +129,13 @@ export class PostgresEventRepository implements EventRepository {
     };
   }
 
-  countCreatedByMonth(since: Date): Promise<Array<{ month: string; count: number }>> {
+  countCreatedByMonth({
+    kind,
+    since,
+  }: {
+    kind: EventKind;
+    since: Date;
+  }): Promise<Array<{ month: string; count: number }>> {
     const month = sql<string>`to_char(date_trunc('month', ${schema.event.createdAt}), 'YYYY-MM')`;
     return this.db
       .select({
@@ -135,7 +143,7 @@ export class PostgresEventRepository implements EventRepository {
         count: sql<number>`cast(count(*) as int)`,
       })
       .from(schema.event)
-      .where(gte(schema.event.createdAt, since))
+      .where(and(eq(schema.event.kind, kind), gte(schema.event.createdAt, since)))
       .groupBy(month)
       .orderBy(month);
   }
@@ -144,7 +152,7 @@ export class PostgresEventRepository implements EventRepository {
     userId: UserId;
     pagination: { take: number; skip: number };
     onlyFuture: boolean;
-    kind?: EventKind;
+    kind: EventKind;
     criteria?: string;
   }): Promise<{ events: Event[]; totalCount: number }> {
     // biome-ignore lint/suspicious/noExplicitAny: type is too complex
@@ -157,7 +165,7 @@ export class PostgresEventRepository implements EventRepository {
           and(
             eq(schema.eventAttendee.userId, params.userId),
             ...(params.onlyFuture ? [gte(schema.event.eventDate, DateTime.now().toISODate())] : []),
-            ...(params.kind ? [eq(schema.event.kind, params.kind)] : []),
+            eq(schema.event.kind, params.kind),
             titleMatches(params.criteria),
           ),
         );

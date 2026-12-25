@@ -47,6 +47,8 @@ union AdminDeleteWishlistResult = ForbiddenRejection | InternalErrorRejection | 
 
 input AdminEventPaginationFilters {
   criteria: String
+  """Only the events when left out."""
+  kind: EventKind
   limit: Int
   page: Int
   userId: UserId
@@ -248,6 +250,7 @@ enum BusinessRuleCode {
   RATE_LIMITED
   SECRET_SANTA_ALREADY_STARTED
   SECRET_SANTA_DRAW_IMPOSSIBLE
+  SURPRISE_LIST_REQUIRED
   TOO_MANY_EVENTS
   TOO_MANY_RESERVATIONS
   USER_IN_STARTED_SECRET_SANTA
@@ -462,7 +465,7 @@ enum EventKind {
 }
 
 input EventPaginationFilters {
-  """Every kind when left out."""
+  """Only the events when left out."""
   kind: EventKind
   limit: Int
   onlyFuture: Boolean

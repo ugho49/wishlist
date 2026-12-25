@@ -17,6 +17,7 @@ import { AttendeeAddedEvent } from '../../domain/event/attendee-added.event';
 import { EventAttendee } from '../../domain/model/event-attendee.model';
 import { invitationRateLimitRule } from '../invitation-rate-limit';
 import { type Invitee, InviteeEmails } from '../invitee-emails';
+import { assertRegularEvent } from '../regular-event';
 
 export type AddAttendeeInput = {
   currentUser: ICurrentUser;
@@ -53,6 +54,8 @@ export class AddAttendeeUseCase {
       if (!event.canEdit(currentUser)) {
         throw new ForbiddenException('Only creators and admins of the event can add an attendee');
       }
+
+      assertRegularEvent(event);
 
       const [email = ''] = await this.inviteeEmails.resolve(currentUser.id, [input.newAttendee], tx);
 

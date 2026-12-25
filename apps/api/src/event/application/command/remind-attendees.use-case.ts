@@ -16,6 +16,7 @@ import { RateLimitConfig } from '../../../core/rate-limit/rate-limit.config';
 import { AttendeeRemindedEvent } from '../../domain/event/attendee-reminded.event';
 import { EventAttendee } from '../../domain/model/event-attendee.model';
 import { invitationRateLimitRule } from '../invitation-rate-limit';
+import { assertRegularEvent } from '../regular-event';
 
 export type RemindAttendeesInput = {
   currentUser: ICurrentUser;
@@ -57,6 +58,8 @@ export class RemindAttendeesUseCase {
       if (!event.canEdit(currentUser)) {
         throw new ForbiddenException('Only creators and admins of the event can remind attendees');
       }
+
+      assertRegularEvent(event);
 
       if (event.isFinished()) {
         throw new BusinessRuleException('EVENT_FINISHED', 'Event is already finished');

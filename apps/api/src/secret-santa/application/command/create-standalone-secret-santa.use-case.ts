@@ -87,7 +87,6 @@ export class CreateStandaloneSecretSantaUseCase {
     const event = Event.create({
       id: eventId,
       title: input.title,
-      description: input.description,
       eventDate: input.eventDate,
       kind: EventKind.SECRET_SANTA,
       attendees: [organizerAttendee, ...invitedAttendees],

@@ -2,7 +2,11 @@ import { type AttendeeId, type EventId, INPUT_LIMITS, type UserId } from '@wishl
 import { match } from 'ts-pattern';
 import z from 'zod';
 
-import { PaginationFiltersSchema, UpcomingDateSchema } from '../../core/graphql/common-type.schema';
+import {
+  PaginationFiltersSchema,
+  SearchCriteriaSchema,
+  UpcomingDateSchema,
+} from '../../core/graphql/common-type.schema';
 import {
   type AddEventAttendeeInput,
   type AdminEventPaginationFilters,
@@ -24,17 +28,25 @@ export const UserIdSchema = z.string().transform(val => val as UserId);
 // domain AttendeeRole enum values (creator / admin / participant).
 export const GqlAttendeeRoleSchema = z.enum(GqlAttendeeRole);
 
+// The hidden event of a standalone Secret Santa is only given to those who ask for it
+const EventKindFilterSchema = z.enum(GqlEventKind).default(GqlEventKind.Event);
+
 export const EventPaginationFiltersSchema = PaginationFiltersSchema.extend({
   onlyFuture: z.boolean().default(false),
-  kind: z.enum(GqlEventKind).optional(),
+  kind: EventKindFilterSchema,
 }) satisfies z.ZodType<EventPaginationFilters>;
+
+export type EventFilters = z.output<typeof EventPaginationFiltersSchema>;
 
 export const AdminEventPaginationFiltersSchema = z.object({
   page: z.number().int().min(1).optional(),
   limit: z.number().int().min(1).optional(),
+  kind: EventKindFilterSchema,
   userId: UserIdSchema.optional(),
-  criteria: z.string().optional(),
+  criteria: SearchCriteriaSchema.optional(),
 }) satisfies z.ZodType<AdminEventPaginationFilters>;
+
+export type AdminEventFilters = z.output<typeof AdminEventPaginationFiltersSchema>;
 
 const iconSchema = z
   .string()
@@ -91,8 +103,7 @@ export function toDomainAttendeeRole(role?: GqlAttendeeRole): AttendeeRole | und
     .exhaustive();
 }
 
-export function toDomainEventKind(kind?: GqlEventKind): EventKind | undefined {
-  if (!kind) return undefined;
+export function toDomainEventKind(kind: GqlEventKind): EventKind {
   return match(kind)
     .with(GqlEventKind.Event, () => EventKind.EVENT)
     .with(GqlEventKind.SecretSanta, () => EventKind.SECRET_SANTA)

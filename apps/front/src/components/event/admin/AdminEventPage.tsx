@@ -7,6 +7,7 @@ import { DateTime } from 'luxon';
 
 import {
   AttendeeRole,
+  EventKind,
   isRejection,
   rejectionMessage,
   useAdminDeleteEventMutation,
@@ -50,12 +51,17 @@ export const AdminEventPage = ({ eventId }: AdminEventPageProps) => {
 
   const { mutateAsync: deleteEventMutation } = useAdminDeleteEventMutation();
 
+  // Made without an event, a Secret Santa has only this hidden one: it is managed, and deleted, in its own tab
+  const isStandaloneSecretSanta = event?.kind === EventKind.SecretSanta;
+
+  const backToList = () => {
+    void queryClient.invalidateQueries({ queryKey: [useAdminEventListEventsQuery.rootKey] });
+    void navigate({ to: '/admin/events', search: { kind: event?.kind }, replace: true });
+  };
+
   const deleteEvent = async () => {
     const deleted = await settle(deleteEventMutation({ id: eventId }), { success: 'Évènement supprimé avec succès' });
-    if (!deleted) return;
-
-    void queryClient.invalidateQueries({ queryKey: [useAdminEventListEventsQuery.rootKey] });
-    void navigate({ to: '/admin/events', replace: true });
+    if (deleted) backToList();
   };
 
   const eventTitle = event?.title ?? 'Évènement';
@@ -79,7 +85,8 @@ export const AdminEventPage = ({ eventId }: AdminEventPageProps) => {
           .filter(Boolean)
           .join(' · ')}
         actions={
-          event && (
+          event &&
+          !isStandaloneSecretSanta && (
             <ConfirmButton
               confirmTitle="Supprimer l'évènement"
               confirmText="Êtes-vous sûr de vouloir supprimer l'évènement ? S'il contient encore des listes, retirez-les d'abord."
@@ -107,8 +114,12 @@ export const AdminEventPage = ({ eventId }: AdminEventPageProps) => {
           onChange={newTab => void navigate({ search: { tab: newTab }, replace: true })}
         >
           {tab === AdminEventTab.info && <AdminEventInformations event={event} />}
-          {tab === AdminEventTab.secretSanta && <AdminSecretSantaTab eventId={eventId} />}
-          {tab === AdminEventTab.attendees && <AdminListAttendees eventId={eventId} attendees={event.attendees} />}
+          {tab === AdminEventTab.secretSanta && (
+            <AdminSecretSantaTab eventId={eventId} onRemoved={isStandaloneSecretSanta ? backToList : undefined} />
+          )}
+          {tab === AdminEventTab.attendees && (
+            <AdminListAttendees eventId={eventId} attendees={event.attendees} readOnly={isStandaloneSecretSanta} />
+          )}
           {tab === AdminEventTab.wishlists && <AdminListWishlistsForEvent wishlists={event.wishlists} />}
         </AdminTabs>
       )}

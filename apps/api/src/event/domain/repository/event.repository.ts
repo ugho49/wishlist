@@ -19,16 +19,16 @@ export interface EventRepository {
     userId: UserId;
     pagination: { take: number; skip: number };
     onlyFuture: boolean;
-    /** Every kind when left out. */
-    kind?: EventKind;
+    kind: EventKind;
     criteria?: string;
   }): Promise<{ events: Event[]; totalCount: number }>;
   findAllPaginated(params: {
     pagination: { take: number; skip: number };
+    kind: EventKind;
     criteria?: string;
   }): Promise<{ events: Event[]; totalCount: number }>;
-  countAdminStats(): Promise<{ totalCount: number; upcomingCount: number; pastCount: number }>;
-  countCreatedByMonth(since: Date): Promise<Array<{ month: string; count: number }>>;
+  countAdminStats(kind: EventKind): Promise<{ totalCount: number; upcomingCount: number; pastCount: number }>;
+  countCreatedByMonth(params: { kind: EventKind; since: Date }): Promise<Array<{ month: string; count: number }>>;
   /** Stores a new event, with its first attendees. */
   create(event: Event, tx?: DrizzleTransaction): Promise<void>;
   /** Stores the event alone: its attendees go through their own repository, so that nobody invited meanwhile is lost. */

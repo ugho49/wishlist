@@ -8,6 +8,7 @@ import { getLogger } from '@znight/observability';
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { EventDeparture } from '../event-departure';
+import { assertRegularEvent } from '../regular-event';
 
 export type DeleteEventInput = {
   currentUser: ICurrentUser;
@@ -35,6 +36,8 @@ export class DeleteEventUseCase {
       if (!event.canEdit(currentUser)) {
         throw new ForbiddenException('Only creators and admins of the event can delete it');
       }
+
+      assertRegularEvent(event);
 
       // They are preparing a gift for the person they drew. Once the day has passed, the gifts are offered.
       if (secretSanta?.isStarted() && !event.isFinished()) {

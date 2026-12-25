@@ -1,5 +1,6 @@
 import type { UserId } from '@wishlist/common';
 import type { RootState } from '../../../core/store';
+import type { EventKind } from '../../../gql';
 import type { AdminUserDetail } from './admin-user.types';
 
 import { useQueryClient } from '@tanstack/react-query';
@@ -85,7 +86,7 @@ const AdminUser = ({ user }: { user: AdminUserDetail }) => {
   const { user: currentUser } = useSelector(mapState);
   const queryClient = useQueryClient();
   const [updatePasswordModalOpen, setUpdatePasswordModalOpen] = useState(false);
-  const { eventPage, eventSearch, wishlistPage, tab } = useSearch({
+  const { eventPage, eventSearch, eventKind, wishlistPage, tab } = useSearch({
     from: '/_authenticated/_with-layout/admin/users/$userId',
   });
   const navigate = useNavigate({ from: '/admin/users/$userId' });
@@ -96,6 +97,10 @@ const AdminUser = ({ user }: { user: AdminUserDetail }) => {
 
   const changeEventSearch = (search: string) => {
     void navigate({ search: prev => ({ ...prev, eventPage: 1, eventSearch: search }), replace: true });
+  };
+
+  const changeEventKind = (kind: EventKind) => {
+    void navigate({ search: prev => ({ ...prev, eventPage: 1, eventKind: kind }), replace: true });
   };
 
   const invalidateUser = () => queryClient.invalidateQueries({ queryKey: useAdminUserDetailQuery.getKey({ userId }) });
@@ -264,8 +269,10 @@ const AdminUser = ({ user }: { user: AdminUserDetail }) => {
             userId={userId}
             currentPage={eventPage}
             search={eventSearch}
+            kind={eventKind}
             changeCurrentPage={changeEventPage}
             changeSearch={changeEventSearch}
+            changeKind={changeEventKind}
           />
         )}
 

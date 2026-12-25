@@ -10,7 +10,6 @@ import { DEFAULT_RESULT_NUMBER } from '../../../core/common/pagination';
 import {
   type AdminDeleteEventAttendeeResult,
   type AdminDeleteEventResult,
-  type AdminEventPaginationFilters,
   type AdminEventsStatsResult,
   type AdminGetEventByIdResult,
   type AdminGetEventsResult,
@@ -25,15 +24,17 @@ import { UpdateAttendeeRoleUseCase } from '../../application/command/update-atte
 import { UpdateEventUseCase } from '../../application/command/update-event.use-case';
 import { GetAdminEventsStatsUseCase } from '../../application/query/get-admin-events-stats.use-case';
 import { GetEventsUseCase } from '../../application/query/get-events.use-case';
-import { GetEventsForUserUseCase } from '../../application/query/get-events-for-user.use-case';
+import { GetEventsByUserUseCase } from '../../application/query/get-events-by-user.use-case';
 import { EventsById } from '../event.dataloader';
 import { eventMapper } from '../event.mapper';
 import {
+  type AdminEventFilters,
   AdminEventPaginationFiltersSchema,
   AttendeeIdSchema,
   EventIdSchema,
   GqlAttendeeRoleSchema,
   toDomainAttendeeRole,
+  toDomainEventKind,
   UpdateEventInputSchema,
 } from '../event.schema';
 
@@ -43,7 +44,7 @@ export class EventAdminResolver {
   constructor(
     private readonly getEventsUseCase: GetEventsUseCase,
     private readonly getAdminEventsStatsUseCase: GetAdminEventsStatsUseCase,
-    private readonly getEventsForUserUseCase: GetEventsForUserUseCase,
+    private readonly getEventsByUserUseCase: GetEventsByUserUseCase,
     private readonly updateEventUseCase: UpdateEventUseCase,
     private readonly deleteEventUseCase: DeleteEventUseCase,
     private readonly deleteAttendeeUseCase: DeleteAttendeeUseCase,
@@ -65,24 +66,15 @@ export class EventAdminResolver {
 
   @Query()
   async adminEvents(
-    @Args('filters', AdminEventPaginationFiltersSchema) filters: AdminEventPaginationFilters,
+    @Args('filters', AdminEventPaginationFiltersSchema) filters: AdminEventFilters,
   ): Promise<AdminGetEventsResult> {
     const pageSize = filters.limit ?? DEFAULT_RESULT_NUMBER;
     const pageNumber = filters.page ?? 1;
 
+    const search = { pageNumber, pageSize, kind: toDomainEventKind(filters.kind), criteria: filters.criteria };
     const { events, totalCount: totalEventsCount } = filters.userId
-      ? await this.getEventsForUserUseCase.execute({
-          userId: filters.userId,
-          pageNumber,
-          pageSize,
-          ignorePastEvents: false,
-          criteria: filters.criteria ?? undefined,
-        })
-      : await this.getEventsUseCase.execute({
-          pageNumber,
-          pageSize,
-          criteria: filters.criteria ?? undefined,
-        });
+      ? await this.getEventsByUserUseCase.execute({ ...search, userId: filters.userId, ignorePastEvents: false })
+      : await this.getEventsUseCase.execute(search);
 
     const pagedResponse = createPagedResponse({
       resources: events.map(event => eventMapper.toGqlEvent(event)),
