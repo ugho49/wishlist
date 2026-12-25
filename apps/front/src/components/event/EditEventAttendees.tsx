@@ -11,6 +11,7 @@ import { useSelector } from 'react-redux';
 import {
   AttendeeRole,
   BusinessRuleCode,
+  EventAttendeeStatus,
   useAddEventAttendeeMutation,
   useEventPageGetEventQuery,
   useGetSecretSantaForEventQuery,
@@ -22,7 +23,7 @@ import { useCurrentUserId } from '../../hooks/useCurrentUserId';
 import { Card } from '../common/Card';
 import { ConfirmIconButton } from '../common/ConfirmIconButton';
 import { Subtitle } from '../common/Subtitle';
-import { SearchUserSelect } from '../user/SearchUserSelect';
+import { type OptionType, SearchUserSelect, toInvitee } from '../user/SearchUserSelect';
 import { AttendeeRolesHint } from './AttendeeRolesHint';
 import { attendeeName } from './attendee-name';
 import { INVITATIONS_RATE_LIMITED_MESSAGE } from './event.messages';
@@ -41,9 +42,12 @@ export const EditEventAttendees = ({ eventId, attendees }: EditEventAttendeesPro
   const settle = useSettle();
   const queryClient = useQueryClient();
 
-  const attendeeEmails = useMemo(
-    () => attendees.map(attendee => (attendee.pendingEmail ? attendee.pendingEmail : attendee.user?.email || '')),
-    [attendees],
+  const excluded = useMemo(
+    () => ({
+      userIds: attendees.flatMap(({ user }) => (user ? [user.id] : [])),
+      emails: [...attendees.map(({ user, pendingEmail }) => user?.email ?? pendingEmail), currentUserEmail],
+    }),
+    [attendees, currentUserEmail],
   );
 
   const eventQueryKey = useEventPageGetEventQuery.getKey({ eventId });
@@ -69,11 +73,14 @@ export const EditEventAttendees = ({ eventId, attendees }: EditEventAttendeesPro
   const { mutateAsync: removeAttendeeMutation, isPending: deleteAttendeePending } = useRemoveEventAttendeeMutation();
   const { mutateAsync: updateRoleMutation, isPending: updateRolePending } = useUpdateEventAttendeeRoleMutation();
 
-  const addAttendee = async (email: string) => {
-    const added = await settle(addAttendeeMutation({ eventId, input: { email, role: AttendeeRole.Participant } }), {
-      success: "Participant ajouté à l'évènement !",
-      messages: { [BusinessRuleCode.RateLimited]: INVITATIONS_RATE_LIMITED_MESSAGE },
-    });
+  const addAttendee = async (picked: OptionType) => {
+    const added = await settle(
+      addAttendeeMutation({ eventId, input: { ...toInvitee(picked), role: AttendeeRole.Participant } }),
+      {
+        success: "Participant ajouté à l'évènement !",
+        messages: { [BusinessRuleCode.RateLimited]: INVITATIONS_RATE_LIMITED_MESSAGE },
+      },
+    );
     if (!added) return;
 
     void invalidateEvent();
@@ -111,8 +118,8 @@ export const EditEventAttendees = ({ eventId, attendees }: EditEventAttendeesPro
         <SearchUserSelect
           label="Ajouter un participant"
           disabled={loading}
-          excludedEmails={[...attendeeEmails, currentUserEmail || '']}
-          onChange={value => addAttendee(typeof value === 'string' ? value : value.email)}
+          excluded={excluded}
+          onChange={addAttendee}
         />
       </div>
 
@@ -146,8 +153,8 @@ export const EditEventAttendees = ({ eventId, attendees }: EditEventAttendeesPro
               <ListItemAttendee
                 role={attendee.role}
                 userName={attendeeName(attendee)}
-                isPending={!!attendee.pendingEmail}
-                email={attendee.pendingEmail ?? attendee.user?.email ?? ''}
+                isPending={attendee.status === EventAttendeeStatus.Invited}
+                email={attendee.user?.email}
                 pictureUrl={attendee.user?.pictureUrl ?? undefined}
                 roleEditable={canChangeRole}
                 roleDisabled={loading}

@@ -17,14 +17,12 @@ query WishlistPage($wishlistId: WishlistId!) {
         id
         firstName
         lastName
-        email
         pictureUrl
       }
       coOwner {
         id
         firstName
         lastName
-        email
         pictureUrl
       }
       events {

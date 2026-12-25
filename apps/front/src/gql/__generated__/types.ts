@@ -20,9 +20,11 @@ export type Scalars = {
   WishlistId: { input: Ids["WishlistId"]; output: Ids["WishlistId"]; }
 };
 
+/** Either an email, or the id of someone the current user already attends an event with. */
 export type AddEventAttendeeInput = {
-  email: Scalars['String']['input'];
+  email?: InputMaybe<Scalars['String']['input']>;
   role?: InputMaybe<AttendeeRole>;
+  userId?: InputMaybe<Scalars['UserId']['input']>;
 };
 
 export type AddEventAttendeeResult = BusinessRuleRejection | EventAttendee | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection;
@@ -298,9 +300,11 @@ export type ConfirmEmailChangeInput = {
 
 export type ConfirmEmailChangeResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
+/** Either an email, or the id of someone the current user already attends an event with. */
 export type CreateEventAttendeeInput = {
-  email: Scalars['String']['input'];
+  email?: InputMaybe<Scalars['String']['input']>;
   role?: InputMaybe<AttendeeRole>;
+  userId?: InputMaybe<Scalars['UserId']['input']>;
 };
 
 export type CreateEventInput = {
@@ -426,6 +430,7 @@ export type EventAttendee = {
   id: Scalars['AttendeeId']['output'];
   /** When an admin of the event last reminded the attendee to fill their wishlist. */
   lastRemindedAt?: Maybe<Scalars['String']['output']>;
+  /** The address of an invitee without an account yet. Null for someone who does not organize the event: see `status`. */
   pendingEmail?: Maybe<Scalars['String']['output']>;
   /** How the organizer named an invitee without an account yet. */
   pendingName?: Maybe<Scalars['String']['output']>;
@@ -1889,7 +1894,8 @@ export type UpdateWishlistResult = ForbiddenRejection | InternalErrorRejection |
  */
 export type User = {
   __typename?: 'User';
-  email: Scalars['String']['output'];
+  /** Null, except for that user, the organizers of an event they attend and the admins of the site */
+  email?: Maybe<Scalars['String']['output']>;
   firstName: Scalars['String']['output'];
   id: Scalars['UserId']['output'];
   lastName: Scalars['String']['output'];

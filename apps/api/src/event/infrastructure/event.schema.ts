@@ -12,6 +12,7 @@ import {
   EventKind as GqlEventKind,
   type UpdateEventInput,
 } from '../../gql/generated-types';
+import { type Invitee } from '../application/invitee-emails';
 import { AttendeeRole } from '../domain/attendee-role.enum';
 import { EventKind } from '../domain/event-kind.enum';
 
@@ -42,20 +43,23 @@ const iconSchema = z
     message: 'icon must be a valid emoji',
   });
 
+const InviteeSchema = z
+  .object({
+    email: z.email().max(INPUT_LIMITS.email).toLowerCase().optional(),
+    userId: UserIdSchema.optional(),
+    role: GqlAttendeeRoleSchema.optional(),
+  })
+  .refine(({ email, userId }) => (email === undefined) !== (userId === undefined), {
+    message: 'either email or userId is required',
+    path: ['email'],
+  });
+
 export const CreateEventInputSchema = z.object({
   title: z.string().nonempty().max(INPUT_LIMITS.title),
   description: z.string().max(INPUT_LIMITS.description).optional(),
   icon: iconSchema.optional(),
   eventDate: UpcomingDateSchema,
-  attendees: z
-    .array(
-      z.object({
-        email: z.email().max(INPUT_LIMITS.email).toLowerCase(),
-        role: GqlAttendeeRoleSchema.optional(),
-      }),
-    )
-    .max(INPUT_LIMITS.invitedAttendees)
-    .optional(),
+  attendees: z.array(InviteeSchema).max(INPUT_LIMITS.invitedAttendees).optional(),
 }) satisfies z.ZodType<CreateEventInput>;
 
 export const UpdateEventInputSchema = z.object({
@@ -67,10 +71,13 @@ export const UpdateEventInputSchema = z.object({
 
 export const RemindEventAttendeeIdsSchema = z.array(AttendeeIdSchema).min(1).max(INPUT_LIMITS.invitedAttendees);
 
-export const AddEventAttendeeInputSchema = z.object({
-  email: z.email().max(INPUT_LIMITS.email).toLowerCase(),
-  role: GqlAttendeeRoleSchema.optional(),
-}) satisfies z.ZodType<AddEventAttendeeInput>;
+export const AddEventAttendeeInputSchema = InviteeSchema satisfies z.ZodType<AddEventAttendeeInput>;
+
+/** The input has either an email or a user id, checked by its schema: the types of GraphQL cannot say it. */
+export function toNewAttendee({ email, userId, role }: AddEventAttendeeInput): Invitee & { role?: AttendeeRole } {
+  const domainRole = toDomainAttendeeRole(role ?? undefined);
+  return userId ? { userId, role: domainRole } : { email: email ?? '', role: domainRole };
+}
 
 // Maps GraphQL enum value (CREATOR / ADMIN / PARTICIPANT) to the domain AttendeeRole enum.
 export function toDomainAttendeeRole(role: GqlAttendeeRole): AttendeeRole;

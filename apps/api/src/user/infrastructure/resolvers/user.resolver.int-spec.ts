@@ -1044,6 +1044,18 @@ describe('UserResolver (GraphQL)', () => {
       expect(await searchIds('test')).not.toContain(currentUserId);
     });
 
+    it('should neither show nor search the email of someone whose events the user does not organize', async () => {
+      const { eventId: otherEventId } = await fixtures.insertEventWithCreator({
+        title: 'Other',
+        creatorId: await fixtures.insertUser({ email: 'hidden@gmail.com', firstname: 'Zorglub', lastname: 'Creator' }),
+      });
+      await fixtures.insertActiveAttendee({ eventId: otherEventId, userId: currentUserId });
+
+      expect(await searchIds('hidden@')).toEqual([]);
+      const res = await request.post('/graphql').send({ query, variables: { keyword: 'Zorglub' } });
+      expect(res.body.data.searchUsers.users).toEqual([expect.objectContaining({ firstName: 'Zorglub', email: null })]);
+    });
+
     it('should never return a user who attends no event with the current user', async () => {
       await fixtures.insertUser({ email: 'stranger@gmail.com', firstname: 'Zorglub', lastname: 'Stranger' });
       const { eventId: otherEventId } = await fixtures.insertEventWithCreator({
@@ -1179,7 +1191,8 @@ describe('UserResolver (GraphQL)', () => {
           id: userId,
           firstName: 'Paul',
           lastName: 'Martin',
-          email: 'paul@test.fr',
+          // The one who searches typed it: the API does not have to confirm it
+          email: null,
           pictureUrl: null,
         },
       });

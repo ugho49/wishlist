@@ -249,7 +249,7 @@ export type AddEventAttendeeMutationVariables = Exact<{
 
 export type AddEventAttendeeMutation = { addEventAttendee:
     | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode, message: string }
-    | { __typename: 'EventAttendee', id: Ids["AttendeeId"], pendingEmail: string | null, role: Types.AttendeeRole, user: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null }
+    | { __typename: 'EventAttendee', id: Ids["AttendeeId"] }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'NotFoundRejection' }
@@ -295,7 +295,7 @@ export type EventPageGetEventQueryVariables = Exact<{
 
 
 export type EventPageGetEventQuery = { event:
-    | { __typename: 'Event', id: Ids["EventId"], title: string, description: string | null, icon: string | null, eventDate: string, kind: Types.EventKind, attendees: Array<{ id: Ids["AttendeeId"], status: Types.EventAttendeeStatus, pendingEmail: string | null, pendingName: string | null, role: Types.AttendeeRole, user: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null }>, wishlists: Array<{ id: Ids["WishlistId"], title: string, logoUrl: string | null, mode: Types.WishlistMode, owner: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } }>, secretSanta: { id: Ids["SecretSantaId"], description: string | null, budget: number | null, status: Types.SecretSantaStatus, updatedAt: string, users: Array<{ id: Ids["SecretSantaUserId"], attendeeId: Ids["AttendeeId"] }> } | null }
+    | { __typename: 'Event', id: Ids["EventId"], title: string, description: string | null, icon: string | null, eventDate: string, kind: Types.EventKind, attendees: Array<{ id: Ids["AttendeeId"], status: Types.EventAttendeeStatus, pendingEmail: string | null, pendingName: string | null, role: Types.AttendeeRole, user: { id: Ids["UserId"], firstName: string, lastName: string, email: string | null, pictureUrl: string | null } | null }>, wishlists: Array<{ id: Ids["WishlistId"], title: string, logoUrl: string | null, mode: Types.WishlistMode, owner: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } }>, secretSanta: { id: Ids["SecretSantaId"], description: string | null, budget: number | null, status: Types.SecretSantaStatus, updatedAt: string, users: Array<{ id: Ids["SecretSantaUserId"], attendeeId: Ids["AttendeeId"] }> } | null }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'NotFoundRejection', message: string }
@@ -308,7 +308,7 @@ export type EventAttendeesWithoutWishlistQueryVariables = Exact<{
 
 
 export type EventAttendeesWithoutWishlistQuery = { event:
-    | { __typename: 'Event', id: Ids["EventId"], attendeesWithoutWishlist: Array<{ id: Ids["AttendeeId"], pendingEmail: string | null, lastRemindedAt: string | null, canBeReminded: boolean, user: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null }> }
+    | { __typename: 'Event', id: Ids["EventId"], attendeesWithoutWishlist: Array<{ id: Ids["AttendeeId"], pendingEmail: string | null, lastRemindedAt: string | null, canBeReminded: boolean, user: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } | null }> }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'NotFoundRejection' }
@@ -362,7 +362,7 @@ export type AdminEventGetEventQueryVariables = Exact<{
 
 
 export type AdminEventGetEventQuery = { adminEvent:
-    | { __typename: 'Event', id: Ids["EventId"], title: string, description: string | null, icon: string | null, eventDate: string, createdAt: string, attendees: Array<{ id: Ids["AttendeeId"], pendingEmail: string | null, role: Types.AttendeeRole, user: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null }>, wishlists: Array<{ id: Ids["WishlistId"], title: string, logoUrl: string | null, mode: Types.WishlistMode, createdAt: string, owner: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null }, coOwner: { id: Ids["UserId"], firstName: string, lastName: string } | null }> }
+    | { __typename: 'Event', id: Ids["EventId"], title: string, description: string | null, icon: string | null, eventDate: string, createdAt: string, attendees: Array<{ id: Ids["AttendeeId"], pendingEmail: string | null, role: Types.AttendeeRole, user: { id: Ids["UserId"], firstName: string, lastName: string, email: string | null, pictureUrl: string | null } | null }>, wishlists: Array<{ id: Ids["WishlistId"], title: string, logoUrl: string | null, mode: Types.WishlistMode, createdAt: string, owner: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null }, coOwner: { id: Ids["UserId"], firstName: string, lastName: string } | null }> }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'NotFoundRejection' }
@@ -663,9 +663,9 @@ export type SendTestPushNotificationMutation = { sendTestPushNotification:
     | { __typename: 'VoidOutput' }
    };
 
-export type SecretSantaUserItemFragment = { id: Ids["SecretSantaUserId"], attendeeId: Ids["AttendeeId"], exclusions: Array<Ids["SecretSantaUserId"]>, attendee: { id: Ids["AttendeeId"], status: Types.EventAttendeeStatus, pendingEmail: string | null, pendingName: string | null, role: Types.AttendeeRole, user: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null } };
+export type SecretSantaUserItemFragment = { id: Ids["SecretSantaUserId"], attendeeId: Ids["AttendeeId"], exclusions: Array<Ids["SecretSantaUserId"]>, attendee: { id: Ids["AttendeeId"], status: Types.EventAttendeeStatus, pendingEmail: string | null, pendingName: string | null, role: Types.AttendeeRole, user: { id: Ids["UserId"], firstName: string, lastName: string, email: string | null, pictureUrl: string | null } | null } };
 
-export type SecretSantaItemFragment = { id: Ids["SecretSantaId"], eventId: Ids["EventId"], description: string | null, budget: number | null, status: Types.SecretSantaStatus, shareToken: string | null, createdAt: string, updatedAt: string, users: Array<{ id: Ids["SecretSantaUserId"], attendeeId: Ids["AttendeeId"], exclusions: Array<Ids["SecretSantaUserId"]>, attendee: { id: Ids["AttendeeId"], status: Types.EventAttendeeStatus, pendingEmail: string | null, pendingName: string | null, role: Types.AttendeeRole, user: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null } }> };
+export type SecretSantaItemFragment = { id: Ids["SecretSantaId"], eventId: Ids["EventId"], description: string | null, budget: number | null, status: Types.SecretSantaStatus, shareToken: string | null, createdAt: string, updatedAt: string, users: Array<{ id: Ids["SecretSantaUserId"], attendeeId: Ids["AttendeeId"], exclusions: Array<Ids["SecretSantaUserId"]>, attendee: { id: Ids["AttendeeId"], status: Types.EventAttendeeStatus, pendingEmail: string | null, pendingName: string | null, role: Types.AttendeeRole, user: { id: Ids["UserId"], firstName: string, lastName: string, email: string | null, pictureUrl: string | null } | null } }> };
 
 export type GetSecretSantaForEventQueryVariables = Exact<{
   eventId: Ids["EventId"];
@@ -676,7 +676,7 @@ export type GetSecretSantaForEventQuery = { secretSanta:
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'NotFoundRejection' }
-    | { __typename: 'SecretSanta', id: Ids["SecretSantaId"], eventId: Ids["EventId"], description: string | null, budget: number | null, status: Types.SecretSantaStatus, shareToken: string | null, createdAt: string, updatedAt: string, users: Array<{ id: Ids["SecretSantaUserId"], attendeeId: Ids["AttendeeId"], exclusions: Array<Ids["SecretSantaUserId"]>, attendee: { id: Ids["AttendeeId"], status: Types.EventAttendeeStatus, pendingEmail: string | null, pendingName: string | null, role: Types.AttendeeRole, user: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null } }> }
+    | { __typename: 'SecretSanta', id: Ids["SecretSantaId"], eventId: Ids["EventId"], description: string | null, budget: number | null, status: Types.SecretSantaStatus, shareToken: string | null, createdAt: string, updatedAt: string, users: Array<{ id: Ids["SecretSantaUserId"], attendeeId: Ids["AttendeeId"], exclusions: Array<Ids["SecretSantaUserId"]>, attendee: { id: Ids["AttendeeId"], status: Types.EventAttendeeStatus, pendingEmail: string | null, pendingName: string | null, role: Types.AttendeeRole, user: { id: Ids["UserId"], firstName: string, lastName: string, email: string | null, pictureUrl: string | null } | null } }> }
     | { __typename: 'UnauthorizedRejection' }
    | null };
 
@@ -688,7 +688,7 @@ export type GetMySecretSantaDrawQueryVariables = Exact<{
 export type GetMySecretSantaDrawQuery = { mySecretSantaDraw:
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
-    | { __typename: 'MySecretSantaDraw', revealed: boolean, attendee: { id: Ids["AttendeeId"], status: Types.EventAttendeeStatus, pendingEmail: string | null, pendingName: string | null, role: Types.AttendeeRole, user: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null } }
+    | { __typename: 'MySecretSantaDraw', revealed: boolean, attendee: { id: Ids["AttendeeId"], status: Types.EventAttendeeStatus, pendingName: string | null, role: Types.AttendeeRole, user: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } | null } }
     | { __typename: 'NotFoundRejection' }
     | { __typename: 'UnauthorizedRejection' }
    | null };
@@ -715,7 +715,7 @@ export type CreateSecretSantaMutation = { createSecretSanta:
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'NotFoundRejection' }
-    | { __typename: 'SecretSanta', id: Ids["SecretSantaId"], eventId: Ids["EventId"], description: string | null, budget: number | null, status: Types.SecretSantaStatus, shareToken: string | null, createdAt: string, updatedAt: string, users: Array<{ id: Ids["SecretSantaUserId"], attendeeId: Ids["AttendeeId"], exclusions: Array<Ids["SecretSantaUserId"]>, attendee: { id: Ids["AttendeeId"], status: Types.EventAttendeeStatus, pendingEmail: string | null, pendingName: string | null, role: Types.AttendeeRole, user: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null } }> }
+    | { __typename: 'SecretSanta', id: Ids["SecretSantaId"], eventId: Ids["EventId"], description: string | null, budget: number | null, status: Types.SecretSantaStatus, shareToken: string | null, createdAt: string, updatedAt: string, users: Array<{ id: Ids["SecretSantaUserId"], attendeeId: Ids["AttendeeId"], exclusions: Array<Ids["SecretSantaUserId"]>, attendee: { id: Ids["AttendeeId"], status: Types.EventAttendeeStatus, pendingEmail: string | null, pendingName: string | null, role: Types.AttendeeRole, user: { id: Ids["UserId"], firstName: string, lastName: string, email: string | null, pictureUrl: string | null } | null } }> }
     | { __typename: 'UnauthorizedRejection' }
     | { __typename: 'ValidationRejection', errors: Array<{ field: string, message: string }> }
    };
@@ -785,7 +785,7 @@ export type AddSecretSantaUsersMutationVariables = Exact<{
 
 
 export type AddSecretSantaUsersMutation = { addSecretSantaUsers:
-    | { __typename: 'AddSecretSantaUsersOutput', users: Array<{ id: Ids["SecretSantaUserId"], attendeeId: Ids["AttendeeId"], exclusions: Array<Ids["SecretSantaUserId"]>, attendee: { id: Ids["AttendeeId"], status: Types.EventAttendeeStatus, pendingEmail: string | null, pendingName: string | null, role: Types.AttendeeRole, user: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null } }> }
+    | { __typename: 'AddSecretSantaUsersOutput', users: Array<{ id: Ids["SecretSantaUserId"], attendeeId: Ids["AttendeeId"], exclusions: Array<Ids["SecretSantaUserId"]>, attendee: { id: Ids["AttendeeId"], status: Types.EventAttendeeStatus, pendingEmail: string | null, pendingName: string | null, role: Types.AttendeeRole, user: { id: Ids["UserId"], firstName: string, lastName: string, email: string | null, pictureUrl: string | null } | null } }> }
     | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
@@ -853,7 +853,7 @@ export type StandaloneSecretSantaPageQuery = { event:
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'NotFoundRejection' }
-    | { __typename: 'SecretSanta', id: Ids["SecretSantaId"], eventId: Ids["EventId"], description: string | null, budget: number | null, status: Types.SecretSantaStatus, shareToken: string | null, createdAt: string, updatedAt: string, users: Array<{ id: Ids["SecretSantaUserId"], attendeeId: Ids["AttendeeId"], exclusions: Array<Ids["SecretSantaUserId"]>, attendee: { id: Ids["AttendeeId"], status: Types.EventAttendeeStatus, pendingEmail: string | null, pendingName: string | null, role: Types.AttendeeRole, user: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null } }> }
+    | { __typename: 'SecretSanta', id: Ids["SecretSantaId"], eventId: Ids["EventId"], description: string | null, budget: number | null, status: Types.SecretSantaStatus, shareToken: string | null, createdAt: string, updatedAt: string, users: Array<{ id: Ids["SecretSantaUserId"], attendeeId: Ids["AttendeeId"], exclusions: Array<Ids["SecretSantaUserId"]>, attendee: { id: Ids["AttendeeId"], status: Types.EventAttendeeStatus, pendingEmail: string | null, pendingName: string | null, role: Types.AttendeeRole, user: { id: Ids["UserId"], firstName: string, lastName: string, email: string | null, pictureUrl: string | null } | null } }> }
     | { __typename: 'UnauthorizedRejection' }
    | null };
 
@@ -1190,7 +1190,7 @@ export type SearchUsersSelectQueryVariables = Exact<{
 export type SearchUsersSelectQuery = { searchUsers:
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
-    | { __typename: 'SearchUsersOutput', users: Array<{ id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null }> }
+    | { __typename: 'SearchUsersOutput', users: Array<{ id: Ids["UserId"], firstName: string, lastName: string, email: string | null, pictureUrl: string | null }> }
     | { __typename: 'UnauthorizedRejection' }
     | { __typename: 'ValidationRejection' }
    };
@@ -1205,7 +1205,7 @@ export type UserByEmailQuery = { userByEmail:
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'UnauthorizedRejection' }
-    | { __typename: 'UserByEmailOutput', user: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null }
+    | { __typename: 'UserByEmailOutput', user: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } | null }
     | { __typename: 'ValidationRejection' }
    };
 
@@ -1215,7 +1215,7 @@ export type UserClosestFriendsQueryVariables = Exact<{
 
 
 export type UserClosestFriendsQuery = { closestFriends:
-    | { __typename: 'ClosestFriendsOutput', users: Array<{ id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null }> }
+    | { __typename: 'ClosestFriendsOutput', users: Array<{ id: Ids["UserId"], firstName: string, lastName: string, email: string | null, pictureUrl: string | null }> }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'UnauthorizedRejection' }
@@ -1492,7 +1492,7 @@ export type WishlistPageQuery = { wishlist:
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'NotFoundRejection' }
     | { __typename: 'UnauthorizedRejection' }
-    | { __typename: 'Wishlist', id: Ids["WishlistId"], title: string, description: string | null, logoUrl: string | null, ownerId: Ids["UserId"], coOwnerId: Ids["UserId"] | null, mode: Types.WishlistMode, isPublic: boolean, publicToken: string | null, occasion: Types.WishlistOccasion | null, occasionDate: string | null, createdAt: string, updatedAt: string, owner: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null }, coOwner: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null, events: Array<{ id: Ids["EventId"], title: string, icon: string | null, eventDate: string, kind: Types.EventKind }>, items: Array<{ id: Ids["ItemId"], name: string, description: string | null, url: string | null, score: number | null, isSuggested: boolean | null, pictureUrl: string | null, createdAt: string, takers: Array<{ userId: Ids["UserId"] | null, takenAt: string, isAnonymous: boolean, user: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } | null }> }> }
+    | { __typename: 'Wishlist', id: Ids["WishlistId"], title: string, description: string | null, logoUrl: string | null, ownerId: Ids["UserId"], coOwnerId: Ids["UserId"] | null, mode: Types.WishlistMode, isPublic: boolean, publicToken: string | null, occasion: Types.WishlistOccasion | null, occasionDate: string | null, createdAt: string, updatedAt: string, owner: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null }, coOwner: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } | null, events: Array<{ id: Ids["EventId"], title: string, icon: string | null, eventDate: string, kind: Types.EventKind }>, items: Array<{ id: Ids["ItemId"], name: string, description: string | null, url: string | null, score: number | null, isSuggested: boolean | null, pictureUrl: string | null, createdAt: string, takers: Array<{ userId: Ids["UserId"] | null, takenAt: string, isAnonymous: boolean, user: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } | null }> }> }
    | null };
 
 export type AdminListWishlistsForUserQueryVariables = Exact<{
@@ -1519,7 +1519,7 @@ export type AdminWishlistGetWishlistQuery = { adminWishlist:
     | { __typename: 'NotFoundRejection' }
     | { __typename: 'UnauthorizedRejection' }
     | { __typename: 'ValidationRejection' }
-    | { __typename: 'Wishlist', id: Ids["WishlistId"], title: string, description: string | null, logoUrl: string | null, mode: Types.WishlistMode, createdAt: string, updatedAt: string, owner: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null }, coOwner: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null, events: Array<{ id: Ids["EventId"], title: string, icon: string | null, eventDate: string }>, items: Array<{ id: Ids["ItemId"], name: string, url: string | null, score: number | null, isSuggested: boolean | null, pictureUrl: string | null, createdAt: string, takers: Array<{ userId: Ids["UserId"] | null, takenAt: string, user: { id: Ids["UserId"], firstName: string, lastName: string } | null }> }> }
+    | { __typename: 'Wishlist', id: Ids["WishlistId"], title: string, description: string | null, logoUrl: string | null, mode: Types.WishlistMode, createdAt: string, updatedAt: string, owner: { id: Ids["UserId"], firstName: string, lastName: string, email: string | null, pictureUrl: string | null }, coOwner: { id: Ids["UserId"], firstName: string, lastName: string, email: string | null, pictureUrl: string | null } | null, events: Array<{ id: Ids["EventId"], title: string, icon: string | null, eventDate: string }>, items: Array<{ id: Ids["ItemId"], name: string, url: string | null, score: number | null, isSuggested: boolean | null, pictureUrl: string | null, createdAt: string, takers: Array<{ userId: Ids["UserId"] | null, takenAt: string, user: { id: Ids["UserId"], firstName: string, lastName: string } | null }> }> }
    };
 
 export type AdminUpdateWishlistMutationVariables = Exact<{
@@ -2397,15 +2397,6 @@ export const AddEventAttendeeDocument = new TypedDocumentString(`
     __typename
     ... on EventAttendee {
       id
-      pendingEmail
-      role
-      user {
-        id
-        firstName
-        lastName
-        email
-        pictureUrl
-      }
     }
     ... on BusinessRuleRejection {
       code
@@ -2577,7 +2568,6 @@ export const EventAttendeesWithoutWishlistDocument = new TypedDocumentString(`
           id
           firstName
           lastName
-          email
           pictureUrl
         }
       }
@@ -3618,14 +3608,12 @@ export const GetMySecretSantaDrawDocument = new TypedDocumentString(`
       attendee {
         id
         status
-        pendingEmail
         pendingName
         role
         user {
           id
           firstName
           lastName
-          email
           pictureUrl
         }
       }
@@ -5072,7 +5060,6 @@ export const UserByEmailDocument = new TypedDocumentString(`
         id
         firstName
         lastName
-        email
         pictureUrl
       }
     }
@@ -5736,14 +5723,12 @@ export const WishlistPageDocument = new TypedDocumentString(`
         id
         firstName
         lastName
-        email
         pictureUrl
       }
       coOwner {
         id
         firstName
         lastName
-        email
         pictureUrl
       }
       events {

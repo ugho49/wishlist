@@ -4,14 +4,23 @@ import { Loader, Parent, ResolveField, Resolver } from '@znight/graphql';
 import { CurrentUserId } from '../../../auth/infrastructure/decorators/user.decorator';
 import {
   type CurrentUser as GqlCurrentUser,
+  type User as GqlUser,
   type UserAccount,
   UserAccountProvider,
   type UserSession,
 } from '../../../gql/generated-types';
-import { UserAccountsByUserId, UserSessionsByUserId } from '../user.dataloader';
+import { UserAccountsByUserId, UserSessionsByUserId, VisibleEmailsByUserId } from '../user.dataloader';
+
+@Resolver('User')
+export class UserFieldResolver {
+  @ResolveField()
+  email(@Parent() user: GqlUser, @Loader() emailsLoader: Loader<VisibleEmailsByUserId>): Promise<string | null> {
+    return emailsLoader.load(user.id);
+  }
+}
 
 @Resolver('CurrentUser')
-export class UserFieldResolver {
+export class CurrentUserFieldResolver {
   @ResolveField()
   async accounts(
     @Parent() user: GqlCurrentUser,

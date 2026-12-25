@@ -9,7 +9,7 @@ import { WishlistMode } from '../../../wishlist/domain/wishlist-mode.enum';
 const byText = (left: string, right: string) => left.localeCompare(right);
 
 describe('EventResolver (GraphQL)', () => {
-  const { getRequest, getFixtures } = useTestApp();
+  const { getRequest, getFixtures, runSql } = useTestApp();
   let fixtures: Fixtures;
   let request: RequestApp;
   let currentUserId: string;
@@ -212,6 +212,44 @@ describe('EventResolver (GraphQL)', () => {
             firstName: 'Guest',
             lastName: 'Person',
           },
+        });
+      });
+
+      it('should show the emails of the others to the organizers only', async () => {
+        const { eventId } = await fixtures.insertEventWithMaintainer({
+          title: 'Event',
+          maintainerId: await fixtures.insertUser({ email: 'owner@test.fr', firstname: 'Event', lastname: 'Owner' }),
+        });
+        await fixtures.insertPendingAttendee({ eventId, tempUserEmail: 'guest@test.fr' });
+        const attendeeId = await fixtures.insertActiveAttendee({ eventId, userId: currentUserId });
+
+        const readEmails = async () => {
+          const emailsQuery = /* GraphQL */ `
+            query GetEmails($id: EventId!) {
+              event(id: $id) { ... on Event { attendees { status pendingEmail user { firstName email } } } }
+            }
+          `;
+          const res = await request
+            .post('/graphql')
+            .send({ query: emailsQuery, variables: { id: eventId } })
+            .expect(200);
+          const attendees: {
+            status: string;
+            pendingEmail: string | null;
+            user: { firstName: string; email: string | null } | null;
+          }[] = res.body.data.event.attendees;
+          return Object.fromEntries(
+            attendees.map(({ status, pendingEmail, user }) => [user?.firstName ?? status, user?.email ?? pendingEmail]),
+          );
+        };
+
+        expect(await readEmails()).toEqual({ Event: null, INVITED: null, John: Fixtures.BASE_USER_EMAIL });
+
+        await runSql(`UPDATE ${Fixtures.EVENT_ATTENDEE_TABLE} SET role = 'admin' WHERE id = '${attendeeId}'`);
+        expect(await readEmails()).toEqual({
+          Event: 'owner@test.fr',
+          INVITED: 'guest@test.fr',
+          John: Fixtures.BASE_USER_EMAIL,
         });
       });
 

@@ -489,6 +489,40 @@ describe('EventMutationResolver (GraphQL)', () => {
         await expectTable(Fixtures.EVENT_ATTENDEE_TABLE).hasNumberOfRows(2);
       });
 
+      it('should add someone the user already attends an event with by their id, and nobody else', async () => {
+        const { eventId } = await fixtures.insertEventWithMaintainer({ title: 'Event', maintainerId: currentUserId });
+        const friendId = await fixtures.insertUser({ email: 'friend@test.com', firstname: 'A', lastname: 'Friend' });
+        const strangerId = await fixtures.insertUser({ email: 'stranger@test.com', firstname: 'A', lastname: 'B' });
+        const { eventId: pastEventId } = await fixtures.insertEventWithMaintainer({
+          title: 'Past',
+          maintainerId: friendId,
+        });
+        await fixtures.insertActiveAttendee({ eventId: pastEventId, userId: currentUserId });
+        const add = async (userId: string) => {
+          const res = await request
+            .post(GRAPHQL_PATH)
+            .send({ query: mutation, variables: { eventId, input: { userId } } })
+            .expect(200);
+          return res.body.data.addEventAttendee;
+        };
+
+        expect(await add(strangerId)).toMatchObject({ __typename: 'NotFoundRejection' });
+        expect(await add(friendId)).toMatchObject({ __typename: 'EventAttendee', pendingEmail: null });
+        await expectTable(Fixtures.EVENT_ATTENDEE_TABLE, { user_id: 'ASC' }).hasNumberOfRows(4);
+      });
+
+      it.each([
+        { input: {}, case: 'neither an email nor a user' },
+        { input: { email: 'a@test.com', userId: uuid() }, case: 'an email and a user' },
+      ])('should return ValidationRejection for $case', async ({ input }) => {
+        const res = await request
+          .post(GRAPHQL_PATH)
+          .send({ query: mutation, variables: { eventId: uuid(), input } })
+          .expect(200);
+
+        expect(res.body.data.addEventAttendee.errors).toEqual([expect.objectContaining({ field: 'email' })]);
+      });
+
       it('should return BusinessRuleRejection RATE_LIMITED when the daily invitation quota is reached', async () => {
         const { eventId } = await fixtures.insertEventWithMaintainer({
           title: 'Event',

@@ -15,6 +15,7 @@ import { RateLimitConfig } from '../../../core/rate-limit/rate-limit.config';
 import { User } from '../../../user/domain/model/user.model';
 import { AttendeeRole } from '../../domain/attendee-role.enum';
 import { AttendeeAddedEvent } from '../../domain/event/attendee-added.event';
+import { InviteeEmails } from '../invitee-emails';
 import { CreateEventUseCase } from './create-event.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
@@ -49,6 +50,7 @@ describe('CreateEventUseCase', () => {
       eventBus,
       rateLimiter,
       rateLimitConfig,
+      new InviteeEmails(userRepository),
     );
   });
 
@@ -152,6 +154,26 @@ describe('CreateEventUseCase', () => {
     expect(eventRepository.save).toHaveBeenCalledWith(event);
     expect(eventBus.publish).toHaveBeenCalledTimes(1);
     expect(eventBus.publish.mock.calls[0]?.[0]).toBeInstanceOf(AttendeeAddedEvent);
+  });
+
+  it('should invite once someone picked in the circle whose email is typed too', async () => {
+    const friend = new UserBuilder().withEmail('friend@test.fr').build();
+    userRepository.findInCircle.mockResolvedValueOnce([friend]);
+    userRepository.findVerifiedByEmails.mockResolvedValueOnce([friend]);
+
+    const { event } = await useCase.execute({
+      currentUser: toCurrentUser(creator),
+      newEvent: {
+        title: 'Anniversaire',
+        eventDate: new Date(Date.now() + 86_400_000),
+        attendees: [{ userId: friend.id, role: AttendeeRole.ADMIN }, { email: friend.email }],
+      },
+    });
+
+    expect(event.attendees.map(({ user, role }) => [user?.id, role])).toEqual([
+      [creator.id, AttendeeRole.CREATOR],
+      [friend.id, AttendeeRole.ADMIN],
+    ]);
   });
 
   it('should add a pending attendee when the email is unknown', async () => {

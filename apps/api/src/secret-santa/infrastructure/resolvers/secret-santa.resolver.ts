@@ -87,7 +87,7 @@ export class SecretSantaResolver {
     if (!attendee) return null;
     return {
       __typename: 'MySecretSantaDraw',
-      attendee: eventMapper.toGqlEventAttendee(attendee),
+      attendee: eventMapper.toGqlDrawnAttendee(attendee),
       revealed,
     };
   }

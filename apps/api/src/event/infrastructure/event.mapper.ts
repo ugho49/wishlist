@@ -57,7 +57,6 @@ function toGqlEventAttendee(eventAttendee: EventAttendee): GqlEventAttendee {
     id: eventAttendee.id,
     user: eventAttendee.user ? userMapper.toGqlUser(eventAttendee.user) : undefined,
     status: toGqlAttendeeStatus(eventAttendee),
-    pendingEmail: eventAttendee.pendingEmail,
     pendingName: eventAttendee.hasLeft() ? LEFT_ATTENDEE_NAME : eventAttendee.pendingName,
     role: toGqlAttendeeRole(eventAttendee.role),
     lastRemindedAt: eventAttendee.lastRemindedAt?.toISOString(),
@@ -65,8 +64,20 @@ function toGqlEventAttendee(eventAttendee: EventAttendee): GqlEventAttendee {
   };
 }
 
+/**
+ * For whoever drew them: nothing else tells who a guest without a name is, so their address stands for it.
+ * Everywhere else only the organizers see it (`EventAttendee.pendingEmail`).
+ */
+function toGqlDrawnAttendee(attendee: EventAttendee): GqlEventAttendee {
+  return {
+    ...toGqlEventAttendee(attendee),
+    pendingName: attendee.isLinkedToUser() ? undefined : attendee.getFullNameOrPendingEmail(),
+  };
+}
+
 export const eventMapper = {
   toGqlEvent,
   toGqlEventAttendee,
+  toGqlDrawnAttendee,
   toGqlAttendeeRole,
 };

@@ -12,6 +12,7 @@ import { NotificationType } from '../../notification/domain/notification-type.en
 import { User } from '../../user/domain/model/user.model';
 import { type UserRepository } from '../../user/domain/repository/user.repository';
 import { notificationEnabled } from './notification-enabled.condition';
+import { organizedEventIds } from './organized-event-ids';
 
 @Injectable()
 export class PostgresUserRepository implements UserRepository {
@@ -66,7 +67,8 @@ export class PostgresUserRepository implements UserRepository {
         or(
           like(sql`lower(${schema.user.firstName})`, pattern),
           like(sql`lower(${schema.user.lastName})`, pattern),
-          like(sql`lower(${schema.user.email})`, pattern),
+          // Otherwise the search would spell out, letter by letter, an email that is not shown
+          and(like(sql`lower(${schema.user.email})`, pattern), this.hasEmailVisibleTo(userId)),
         ),
       ),
       limit,
@@ -74,6 +76,31 @@ export class PostgresUserRepository implements UserRepository {
     });
 
     return users.map(user => PostgresUserRepository.toModel(user));
+  }
+
+  async findInCircle(params: { userId: UserId; ids: UserId[] }, tx?: DrizzleTransaction): Promise<User[]> {
+    if (params.ids.length === 0) return [];
+
+    const users = await (tx ?? this.db).query.user.findMany({
+      where: and(
+        inArray(schema.user.id, params.ids),
+        eq(schema.user.isEnabled, true),
+        inArray(schema.user.id, this.circleUserIds(params.userId)),
+      ),
+    });
+
+    return users.map(user => PostgresUserRepository.toModel(user));
+  }
+
+  async findEmailsVisibleTo(viewerId: UserId, userIds: UserId[]): Promise<Map<UserId, string>> {
+    if (userIds.length === 0) return new Map();
+
+    const users = await this.db.query.user.findMany({
+      columns: { id: true, email: true },
+      where: and(inArray(schema.user.id, userIds), this.hasEmailVisibleTo(viewerId)),
+    });
+
+    return new Map(users.map(({ id, email }) => [id, email]));
   }
 
   async findAllPaginated(params: {
@@ -247,6 +274,21 @@ export class PostgresUserRepository implements UserRepository {
       .where(
         and(isNotNull(schema.eventAttendee.userId), inArray(schema.eventAttendee.eventId, this.eventIdsOf(userId))),
       );
+  }
+
+  /** Same rule as {@link PostgresEventAttendeeRepository.findPendingEmailsVisibleTo}, for the people with an account. */
+  private hasEmailVisibleTo(viewerId: UserId) {
+    const attendingOrganizedEvents = this.db
+      .select({ userId: schema.eventAttendee.userId })
+      .from(schema.eventAttendee)
+      .where(
+        and(
+          isNotNull(schema.eventAttendee.userId),
+          inArray(schema.eventAttendee.eventId, organizedEventIds(this.db, viewerId)),
+        ),
+      );
+
+    return or(eq(schema.user.id, viewerId), inArray(schema.user.id, attendingOrganizedEvents));
   }
 
   static toModel(row: typeof schema.user.$inferSelect): User {

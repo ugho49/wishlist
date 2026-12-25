@@ -17,7 +17,7 @@ import { Card } from '../common/Card';
 import { Subtitle } from '../common/Subtitle';
 import { Title } from '../common/Title';
 import { Button } from '../ui/button';
-import { SearchUserSelect } from '../user/SearchUserSelect';
+import { type OptionType, SearchUserSelect, toInvitee } from '../user/SearchUserSelect';
 import { AttendeeRolesHint } from './AttendeeRolesHint';
 import { EventFields } from './EventFields';
 import { INVITATIONS_RATE_LIMITED_MESSAGE } from './event.messages';
@@ -26,22 +26,16 @@ import { AttendeeListItem, ListItemAttendee } from './ListItemAttendee';
 
 const steps = ['Informations', 'Participants'];
 
-type SelectedUser = {
-  id: string;
-  email: string;
-  firstName: string;
-  lastName: string;
-  pictureUrl?: string | null;
-};
-
 type Attendee = {
-  user: string | SelectedUser;
+  picked: OptionType;
   role: AttendeeRole;
 };
 
 const mapState = (state: RootState) => state.auth.user?.email;
 
-const userEmail = (user: Attendee['user']) => (typeof user === 'string' ? user : user.email);
+const pickedKey = (picked: OptionType) => (typeof picked === 'string' ? picked : picked.id);
+const pickedName = (picked: OptionType) =>
+  typeof picked === 'string' ? picked : `${picked.firstName} ${picked.lastName}`;
 
 type StepProgressProps = {
   current: number;
@@ -91,7 +85,16 @@ export const CreateEventPage = () => {
     defaultValues: emptyEventForm(),
   });
 
-  const attendeeEmails = useMemo(() => attendees.map(attendee => userEmail(attendee.user)), [attendees]);
+  const excluded = useMemo(
+    () => ({
+      userIds: attendees.flatMap(({ picked }) => (typeof picked === 'string' ? [] : [picked.id])),
+      emails: [
+        ...attendees.map(({ picked }) => (typeof picked === 'string' ? picked : picked.email)),
+        currentUserEmail,
+      ],
+    }),
+    [attendees, currentUserEmail],
+  );
 
   const { mutateAsync: createEventMutation, isPending: loading } = useCreateEventMutation();
 
@@ -100,10 +103,7 @@ export const CreateEventPage = () => {
       createEventMutation({
         input: {
           ...toEventInput(values),
-          attendees: attendees.map(attendee => ({
-            email: userEmail(attendee.user),
-            role: attendee.role,
-          })),
+          attendees: attendees.map(({ picked, role }) => ({ ...toInvitee(picked), role })),
         },
       }),
       {
@@ -159,8 +159,8 @@ export const CreateEventPage = () => {
             <SearchUserSelect
               label="Rechercher un participant"
               disabled={loading || maxAttendeesReached}
-              onChange={val => setAttendees(prev => [{ user: val, role: AttendeeRole.Participant }, ...prev])}
-              excludedEmails={[...attendeeEmails, currentUserEmail || '']}
+              onChange={picked => setAttendees(prev => [{ picked, role: AttendeeRole.Participant }, ...prev])}
+              excluded={excluded}
             />
             {maxAttendeesReached && (
               <p className="-mt-3 text-muted-foreground text-xs">
@@ -171,22 +171,22 @@ export const CreateEventPage = () => {
 
             {attendees.length > 0 && (
               <ul className="divide-y border-t">
-                {attendees.map(({ user, role }) => {
-                  const email = userEmail(user);
-                  const isPending = typeof user === 'string';
+                {attendees.map(({ picked, role }) => {
+                  const key = pickedKey(picked);
+                  const user = typeof picked === 'string' ? undefined : picked;
 
                   return (
                     <AttendeeListItem
-                      key={email}
+                      key={key}
                       className="animated fadeIn fast"
                       secondaryAction={
                         <Button
                           variant="ghost"
                           size="icon"
-                          aria-label={`Retirer ${email}`}
+                          aria-label={`Retirer ${pickedName(picked)}`}
                           disabled={loading}
                           className="text-muted-foreground"
-                          onClick={() => setAttendees(prev => prev.filter(value => userEmail(value.user) !== email))}
+                          onClick={() => setAttendees(prev => prev.filter(value => pickedKey(value.picked) !== key))}
                         >
                           <X aria-hidden />
                         </Button>
@@ -194,15 +194,15 @@ export const CreateEventPage = () => {
                     >
                       <ListItemAttendee
                         role={role}
-                        userName={isPending ? '' : `${user.firstName} ${user.lastName}`}
-                        isPending={isPending}
-                        email={email}
-                        pictureUrl={isPending ? undefined : (user.pictureUrl ?? undefined)}
+                        userName={pickedName(picked)}
+                        isPending={!user}
+                        email={user?.email}
+                        pictureUrl={user?.pictureUrl ?? undefined}
                         roleEditable
                         roleDisabled={loading}
                         onRoleChange={nextRole =>
                           setAttendees(prev =>
-                            prev.map(value => (userEmail(value.user) === email ? { ...value, role: nextRole } : value)),
+                            prev.map(value => (pickedKey(value.picked) === key ? { ...value, role: nextRole } : value)),
                           )
                         }
                       />

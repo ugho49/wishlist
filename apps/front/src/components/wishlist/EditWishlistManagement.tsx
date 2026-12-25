@@ -60,7 +60,6 @@ export const EditWishlistManagement = ({ wishlist }: EditWishlistManagementProps
             <p className="truncate font-medium">
               {wishlist.coOwner.firstName} {wishlist.coOwner.lastName}
             </p>
-            <p className="truncate text-muted-foreground text-sm">{wishlist.coOwner.email}</p>
           </div>
           <ConfirmButton
             confirmTitle="Retirer le co-gestionnaire ?"
@@ -87,7 +86,7 @@ export const EditWishlistManagement = ({ wishlist }: EditWishlistManagementProps
           onChange={value => {
             if (typeof value !== 'string') void addCoOwner(value.id);
           }}
-          excludedEmails={[wishlist.owner.email]}
+          excluded={{ userIds: [wishlist.owner.id], emails: [] }}
           acceptNewUsers={false}
         />
       )}

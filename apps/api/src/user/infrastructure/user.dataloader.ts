@@ -1,8 +1,10 @@
 import type { BatchLoad } from '@znight/graphql';
+import type { HttpContext } from '@znight/http';
 
 import { type UserAccountId, type UserId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
 
+import { findCurrentUser } from '../../auth/infrastructure/auth.context';
 import {
   type CurrentUser,
   type User,
@@ -14,6 +16,7 @@ import { GetUserAccountsByIdsUseCase } from '../application/query/get-user-accou
 import { GetUserAccountsByUserIdsUseCase } from '../application/query/get-user-accounts-by-user-ids.use-case';
 import { GetUserSessionsByUserIdsUseCase } from '../application/query/get-user-sessions-by-user-ids.use-case';
 import { GetUsersByIdsUseCase } from '../application/query/get-users-by-ids.use-case';
+import { GetVisibleEmailsUseCase } from '../application/query/get-visible-emails.use-case';
 import { userMapper } from './user.mapper';
 
 @Injectable()
@@ -24,6 +27,23 @@ export class UsersById implements BatchLoad<UserId, User | null> {
     const users = await this.getUsersByIdsUseCase.execute({ userIds: [...userIds] });
     const userMap = new Map(users.map(user => [user.id, userMapper.toGqlUser(user)]));
     return userIds.map(id => userMap.get(id) ?? null);
+  }
+}
+
+/** The email of each user, `null` when the current user may not see it. */
+@Injectable({ scope: 'request' })
+export class VisibleEmailsByUserId implements BatchLoad<UserId, string | null> {
+  constructor(
+    private readonly getVisibleEmailsUseCase: GetVisibleEmailsUseCase,
+    private readonly http: HttpContext,
+  ) {}
+
+  async load(userIds: readonly UserId[]): Promise<readonly (string | null)[]> {
+    const currentUser = findCurrentUser(this.http);
+    if (!currentUser) return userIds.map(() => null);
+
+    const emails = await this.getVisibleEmailsUseCase.execute({ currentUser, userIds: [...userIds] });
+    return userIds.map(id => emails.get(id) ?? null);
   }
 }
 

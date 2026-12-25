@@ -26,7 +26,8 @@ type EventAttendee {
   id: AttendeeId!
   status: EventAttendeeStatus!
   user: User
-  pendingEmail: String
+  "The address of an invitee without an account yet. Null for someone who does not organize the event: see `status`."
+  pendingEmail: String @resolved
   "How the organizer named an invitee without an account yet."
   pendingName: String
   role: AttendeeRole!
@@ -112,8 +113,10 @@ union GetMyEventsResult = GetEventsPagedResponse | UnauthorizedRejection | Forbi
 ###############   Input Types   ########################
 ########################################################
 
+"Either an email, or the id of someone the current user already attends an event with."
 input CreateEventAttendeeInput {
-  email: String!
+  email: String
+  userId: UserId
   role: AttendeeRole
 }
 
@@ -132,8 +135,10 @@ input UpdateEventInput {
   eventDate: String!
 }
 
+"Either an email, or the id of someone the current user already attends an event with."
 input AddEventAttendeeInput {
-  email: String!
+  email: String
+  userId: UserId
   role: AttendeeRole
 }
 

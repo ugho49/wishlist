@@ -10,9 +10,13 @@ schema {
 
 directive @resolved on FIELD_DEFINITION
 
+"""
+Either an email, or the id of someone the current user already attends an event with.
+"""
 input AddEventAttendeeInput {
-  email: String!
+  email: String
   role: AttendeeRole
+  userId: UserId
 }
 
 union AddEventAttendeeResult = BusinessRuleRejection | EventAttendee | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection
@@ -279,9 +283,13 @@ input ConfirmEmailChangeInput {
 
 union ConfirmEmailChangeResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
+"""
+Either an email, or the id of someone the current user already attends an event with.
+"""
 input CreateEventAttendeeInput {
-  email: String!
+  email: String
   role: AttendeeRole
+  userId: UserId
 }
 
 input CreateEventInput {
@@ -416,7 +424,10 @@ type EventAttendee {
   When an admin of the event last reminded the attendee to fill their wishlist.
   """
   lastRemindedAt: String
-  pendingEmail: String
+  """
+  The address of an invitee without an account yet. Null for someone who does not organize the event: see `status`.
+  """
+  pendingEmail: String @resolved
   """How the organizer named an invitee without an account yet."""
   pendingName: String
   role: AttendeeRole!
@@ -1352,7 +1363,10 @@ What any other user may know about a user: never add private data here, it is se
 attendee, wishlist owner or picker that shows this user. Put it on CurrentUser instead.
 """
 type User {
-  email: String!
+  """
+  Null, except for that user, the organizers of an event they attend and the admins of the site
+  """
+  email: String @resolved
   firstName: String!
   id: UserId!
   lastName: String!

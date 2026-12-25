@@ -7,7 +7,7 @@ import type { EventAttendeeRepository } from '../../domain/repository/event-atte
 
 import { uuid } from '@wishlist/common';
 import { EventPublisher } from '@znight/events';
-import { BadRequestException, ForbiddenException } from '@znight/http';
+import { BadRequestException, ForbiddenException, NotFoundException } from '@znight/http';
 
 import { EventBuilder } from '../../../../test-utils/builders/event.builder';
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
@@ -18,6 +18,7 @@ import { User } from '../../../user/domain/model/user.model';
 import { AttendeeRole } from '../../domain/attendee-role.enum';
 import { AttendeeAddedEvent } from '../../domain/event/attendee-added.event';
 import { Event } from '../../domain/model/event.model';
+import { InviteeEmails } from '../invitee-emails';
 import { AddAttendeeUseCase } from './add-attendee.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
@@ -57,6 +58,7 @@ describe('AddAttendeeUseCase', () => {
       eventBus,
       rateLimiter,
       rateLimitConfig,
+      new InviteeEmails(userRepository),
     );
   });
 
@@ -130,6 +132,35 @@ describe('AddAttendeeUseCase', () => {
     expect(attendeeRepository.save).toHaveBeenCalledWith(attendee, expect.anything());
     expect(eventBus.publish).toHaveBeenCalledTimes(1);
     expect(eventBus.publish.mock.calls[0]?.[0]).toBeInstanceOf(AttendeeAddedEvent);
+  });
+
+  it('should add someone of the circle by their id, without needing their email', async () => {
+    const friend = new UserBuilder().withEmail('friend@test.fr').build();
+    userRepository.findInCircle.mockResolvedValueOnce([friend]);
+    userRepository.findVerifiedByEmails.mockResolvedValueOnce([friend]);
+
+    const { attendee } = await useCase.execute({
+      currentUser: toCurrentUser(creator),
+      eventId: event.id,
+      newAttendee: { userId: friend.id },
+    });
+
+    expect(attendee.user?.id).toBe(friend.id);
+    expect(userRepository.findVerifiedByEmails).toHaveBeenCalledWith([friend.email], expect.anything());
+  });
+
+  it('should refuse the id of someone outside of the circle', async () => {
+    userRepository.findInCircle.mockResolvedValueOnce([]);
+
+    await expect(
+      useCase.execute({
+        currentUser: toCurrentUser(creator),
+        eventId: event.id,
+        newAttendee: { userId: new UserBuilder().build().id },
+      }),
+    ).rejects.toThrow(NotFoundException);
+    expect(attendeeRepository.save).not.toHaveBeenCalled();
+    expect(eventBus.publish).not.toHaveBeenCalled();
   });
 
   it('should add a pending attendee when the email is unknown', async () => {

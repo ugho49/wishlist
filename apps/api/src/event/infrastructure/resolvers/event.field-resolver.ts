@@ -1,9 +1,16 @@
 import { Loader, Parent, ResolveField, Resolver } from '@znight/graphql';
 
-import { type Event, type EventAttendee, type SecretSanta, type Wishlist } from '../../../gql/generated-types';
+import {
+  type Event,
+  type EventAttendee,
+  EventAttendeeStatus,
+  type SecretSanta,
+  type Wishlist,
+} from '../../../gql/generated-types';
 import { SecretSantasByEventId } from '../../../secret-santa/infrastructure/secret-santa.dataloader';
 import { WishlistsById } from '../../../wishlist/infrastructure/wishlist.dataloader';
 import { AttendeesWithoutWishlistByEventId } from '../event.dataloader';
+import { VisiblePendingEmailsByAttendeeId } from '../event-attendee.dataloader';
 
 @Resolver('Event')
 export class EventFieldResolver {
@@ -28,5 +35,17 @@ export class EventFieldResolver {
     @Loader() attendeesWithoutWishlistLoader: Loader<AttendeesWithoutWishlistByEventId>,
   ): Promise<EventAttendee[]> {
     return attendeesWithoutWishlistLoader.load(event.id);
+  }
+}
+
+@Resolver('EventAttendee')
+export class EventAttendeeFieldResolver {
+  @ResolveField()
+  async pendingEmail(
+    @Parent() attendee: EventAttendee,
+    @Loader() pendingEmailsLoader: Loader<VisiblePendingEmailsByAttendeeId>,
+  ): Promise<string | null> {
+    if (attendee.status !== EventAttendeeStatus.Invited) return null;
+    return await pendingEmailsLoader.load(attendee.id);
   }
 }

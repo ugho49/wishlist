@@ -8,7 +8,8 @@ import { AttendeeRoleChip } from './AttendeeRoleChip';
 type ListItemAttendeeProps = {
   userName: string;
   role: AttendeeRole;
-  email: string;
+  /** Left out for someone who may not see it. */
+  email?: string | null;
   pictureUrl?: string;
   isPending: boolean;
   roleEditable?: boolean;
@@ -48,10 +49,9 @@ export const ListItemAttendee = ({
       )}
     >
       <div className={cn('min-w-0 flex-1', roleEditable !== undefined && 'max-sm:w-full max-sm:flex-none')}>
-        <p className="truncate font-medium text-sm">{isPending ? email : userName}</p>
-        <p className={cn('text-muted-foreground text-xs', !isPending && 'truncate')}>
-          {isPending ? 'Invitation en attente de validation' : email}
-        </p>
+        <p className="truncate font-medium text-sm">{userName}</p>
+        {isPending ? <p className="text-muted-foreground text-xs">Invitation en attente de validation</p> : null}
+        {!isPending && email ? <p className="truncate text-muted-foreground text-xs">{email}</p> : null}
       </div>
       <AttendeeRoleChip role={role} editable={roleEditable} disabled={roleDisabled} onRoleChange={onRoleChange} />
     </div>

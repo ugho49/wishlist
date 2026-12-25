@@ -60,7 +60,10 @@ type User {
   id: UserId!
   firstName: String!
   lastName: String!
-  email: String!
+  """
+  Null, except for that user, the organizers of an event they attend and the admins of the site
+  """
+  email: String @resolved
   pictureUrl: String
 }
 
