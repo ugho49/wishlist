@@ -37,6 +37,7 @@ import {
 } from '../../../gql';
 import { useToast } from '../../../hooks';
 import { cn } from '../../../utils/cn';
+import { UserFacingError } from '../../../utils/user-facing-error';
 import { AdminPageHeader } from '../../admin/AdminPageHeader';
 import { AdminSection } from '../../admin/AdminSection';
 import { AdminTabs } from '../../admin/AdminTabs';
@@ -95,7 +96,9 @@ export const AdminUserPage = ({ userId }: AdminUserPageProps) => {
   const [enabled, setEnabled] = useState(true);
   const [birthday, setBirthday] = useState<DateTime | null>(null);
   const [updatePasswordModalOpen, setUpdatePasswordModalOpen] = useState(false);
-  const { eventPage, eventSearch, tab } = useSearch({ from: '/_authenticated/_with-layout/admin/users/$userId' });
+  const { eventPage, eventSearch, wishlistPage, tab } = useSearch({
+    from: '/_authenticated/_with-layout/admin/users/$userId',
+  });
   const navigate = useNavigate({ from: '/admin/users/$userId' });
 
   const changeEventPage = (page: number) => {
@@ -261,7 +264,7 @@ export const AdminUserPage = ({ userId }: AdminUserPageProps) => {
                 match(res.adminRemoveUserPicture)
                   .with({ __typename: 'VoidOutput' }, () => undefined)
                   .with(rejectionPattern, rejection => {
-                    throw new Error(rejectionMessage(rejection));
+                    throw new UserFacingError(rejectionMessage(rejection));
                   })
                   .exhaustive();
               }}
@@ -456,7 +459,15 @@ export const AdminUserPage = ({ userId }: AdminUserPageProps) => {
           />
         )}
 
-        {tab === AdminUserTab.wishlists && <AdminListWishlistsForUser userId={userId} />}
+        {tab === AdminUserTab.wishlists && (
+          <AdminListWishlistsForUser
+            userId={userId}
+            currentPage={wishlistPage}
+            changeCurrentPage={page =>
+              void navigate({ search: prev => ({ ...prev, wishlistPage: page }), replace: true })
+            }
+          />
+        )}
       </AdminTabs>
     </Loader>
   );

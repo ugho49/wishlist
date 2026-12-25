@@ -3,8 +3,7 @@ import { z } from 'zod';
 
 import { DraftService } from '../../../core/services/draft.service';
 import { zodRequiredString } from '../../../utils/validation';
-
-export const MAX_BUDGET = 100_000;
+import { budgetSchema, toBudget } from '../budget';
 
 /** Same limit as the invitations to an event, checked by the API. */
 export const MAX_PARTICIPANTS = 100;
@@ -25,17 +24,13 @@ const participantSchema = z
 export const secretSantaFormSchema = z.object({
   title: zodRequiredString().max(100, '100 caractères maximum'),
   eventDate: z.string().refine(date => date >= today(), 'Choisissez une date à venir'),
-  budget: z.string().refine(value => value === '' || isBudget(value), 'Un montant entier, sans centimes'),
+  budget: budgetSchema,
   description: z.string().trim().max(2000, '2000 caractères maximum'),
   organizerParticipates: z.boolean(),
   participants: z.array(participantSchema).max(MAX_PARTICIPANTS),
 });
 
 export type SecretSantaForm = z.infer<typeof secretSantaFormSchema>;
-
-function isBudget(value: string) {
-  return /^\d+$/.test(value) && Number(value) > 0 && Number(value) <= MAX_BUDGET;
-}
 
 export function today() {
   return DateTime.now().toISODate();
@@ -66,7 +61,7 @@ export const toSecretSantaInput = (form: SecretSantaForm) => ({
   title: form.title,
   eventDate: form.eventDate,
   description: form.description || undefined,
-  budget: form.budget ? Number(form.budget) : undefined,
+  budget: toBudget(form.budget),
   organizerParticipates: form.organizerParticipates,
   participants: toParticipants(form.participants),
 });
@@ -74,4 +69,14 @@ export const toSecretSantaInput = (form: SecretSantaForm) => ({
 export const toParticipants = (rows: SecretSantaForm['participants']) =>
   rows.filter(({ email }) => email).map(({ name, email }) => ({ email, name: name || undefined }));
 
-export const secretSantaDrafts = new DraftService('secret-santa', secretSantaFormSchema);
+/** Being typed: nothing is mandatory yet. */
+const draftSchema = z.object({
+  title: z.string(),
+  eventDate: z.string(),
+  budget: z.string(),
+  description: z.string(),
+  organizerParticipates: z.boolean(),
+  participants: z.array(z.object({ name: z.string(), email: z.string() })),
+});
+
+export const secretSantaDrafts = new DraftService<SecretSantaForm>('secret-santa', draftSchema);

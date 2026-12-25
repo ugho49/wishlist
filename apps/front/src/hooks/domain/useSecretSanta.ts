@@ -5,16 +5,11 @@ import { useEffect } from 'react';
 import { isRejection, rejectionMessage, useGetSecretSantaForEventQuery } from '../../gql';
 import { useToast } from '../useToast';
 
-type Options = {
-  enabled: boolean;
-};
-
-export const useSecretSanta = (eventId: EventId | undefined, options: Options = { enabled: true }) => {
+export const useSecretSanta = (eventId: EventId) => {
   const { addToast } = useToast();
   const { data, isLoading } = useGetSecretSantaForEventQuery(
-    { eventId: eventId as EventId },
+    { eventId },
     {
-      enabled: options.enabled && !!eventId,
       // The `secretSanta` field is nullable: it resolves to null when no secret
       // santa exists for the event, a normal state exposed as `undefined`.
       select: d => d.secretSanta ?? undefined,

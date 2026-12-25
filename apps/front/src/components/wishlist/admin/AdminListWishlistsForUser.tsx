@@ -5,7 +5,7 @@ import type { AdminUserWishlistRow } from '../wishlist.types';
 import { keepPreviousData } from '@tanstack/react-query';
 import { List } from 'lucide-react';
 import { DateTime } from 'luxon';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
 import { isRejection, rejectionMessage, useAdminListWishlistsForUserQuery, WishlistMode } from '../../../gql';
 import { AdminBoolean } from '../../admin/AdminBoolean';
@@ -83,12 +83,15 @@ const getColumns = (userId: UserId): DataTableColumn<AdminUserWishlistRow>[] => 
 
 type AdminListWishlistsForUserProps = {
   userId: UserId;
+  currentPage: number;
+  changeCurrentPage: (page: number) => void;
 };
 
-export const AdminListWishlistsForUser = ({ userId }: AdminListWishlistsForUserProps) => {
-  const [currentPage, setCurrentPage] = useState(1);
-  const [totalElements, setTotalElements] = useState(0);
-  const [pageSize, setPageSize] = useState(10);
+export const AdminListWishlistsForUser = ({
+  userId,
+  currentPage,
+  changeCurrentPage,
+}: AdminListWishlistsForUserProps) => {
   const columns = useMemo(() => getColumns(userId), [userId]);
 
   const { data, isLoading: loading } = useAdminListWishlistsForUserQuery(
@@ -97,13 +100,6 @@ export const AdminListWishlistsForUser = ({ userId }: AdminListWishlistsForUserP
   );
   const wishlists = data?.__typename === 'AdminGetWishlists' ? data : undefined;
   const queryRejection = data && isRejection(data) ? data : undefined;
-
-  useEffect(() => {
-    if (wishlists) {
-      setTotalElements(wishlists.pagination.totalElements);
-      setPageSize(wishlists.pagination.pageSize);
-    }
-  }, [wishlists]);
 
   return (
     <>
@@ -118,7 +114,7 @@ export const AdminListWishlistsForUser = ({ userId }: AdminListWishlistsForUserP
         getRowKey={wishlist => wishlist.id}
         loading={loading}
         emptyText="Aucune liste"
-        pagination={{ page: currentPage, pageSize, totalElements, onPageChange: setCurrentPage }}
+        pagination={wishlists && { ...wishlists.pagination, page: currentPage, onPageChange: changeCurrentPage }}
       />
     </>
   );

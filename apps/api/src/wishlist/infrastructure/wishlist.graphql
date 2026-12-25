@@ -106,7 +106,9 @@ extend type Query {
 ########################################################
 
 input UpdateWishlistInput {
-  title: String!
+  "Left out it does not change."
+  title: String
+  "Null removes it, left out it does not change."
   description: String
   "Null removes it, left out it does not change."
   occasion: WishlistOccasion

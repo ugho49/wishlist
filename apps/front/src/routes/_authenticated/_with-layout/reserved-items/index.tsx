@@ -3,10 +3,11 @@ import { SEO } from '@wishlist/front-components/SEO';
 import z from 'zod';
 
 import { ReservedItemsListPage } from '../../../../components/item/ReservedItemsListPage';
+import { pageSearchParam } from '../../../../utils/validation';
 
 export const Route = createFileRoute('/_authenticated/_with-layout/reserved-items/')({
   validateSearch: z.object({
-    page: z.number().optional().default(1),
+    page: pageSearchParam(),
     period: z.enum(['all', 'reserved', 'past']).optional().default('reserved'),
   }),
   component: () => (

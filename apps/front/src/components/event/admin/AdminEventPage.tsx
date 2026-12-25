@@ -224,12 +224,16 @@ export const AdminEventPage = ({ eventId }: AdminEventPageProps) => {
 
   const updateSecretSanta = async (input: { budget?: number; description?: string }) => {
     const res = await updateSecretSantaMutation({ id: secretSanta!.id, input });
-    match(res.updateSecretSanta)
+    return match(res.updateSecretSanta)
       .with({ __typename: 'VoidOutput' }, () => {
         addToast({ message: 'Secret santa modifié avec succès', variant: 'success' });
         void invalidateSecretSanta();
+        return true;
       })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
+      .with(rejectionPattern, rejection => {
+        addToast({ message: rejectionMessage(rejection), variant: 'error' });
+        return false;
+      })
       .exhaustive();
   };
 

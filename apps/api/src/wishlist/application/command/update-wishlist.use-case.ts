@@ -11,9 +11,9 @@ export type UpdateWishlistInput = {
   currentUser: ICurrentUser;
   wishlistId: WishlistId;
   updateWishlist: {
-    title: string;
-    description?: string;
-    /** Null removes it, undefined leaves it as it is. */
+    title?: string;
+    /** Null removes the fields below, undefined leaves them as they are. */
+    description?: string | null;
     occasion?: WishlistOccasion | null;
     occasionDate?: string | null;
   };

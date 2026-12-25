@@ -3,10 +3,11 @@ import { SEO } from '@wishlist/front-components/SEO';
 import z from 'zod';
 
 import { SecretSantaListPage } from '../../../../components/secret-santa/SecretSantaListPage';
+import { pageSearchParam } from '../../../../utils/validation';
 
 export const Route = createFileRoute('/_authenticated/_with-layout/secret-santas/')({
   validateSearch: z.object({
-    page: z.number().optional().default(1),
+    page: pageSearchParam(),
   }),
   component: () => (
     <>

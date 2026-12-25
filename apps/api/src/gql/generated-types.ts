@@ -1717,12 +1717,14 @@ export type UpdateUserProfileInput = {
 export type UpdateUserProfileResult = CurrentUser | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection;
 
 export type UpdateWishlistInput = {
+  /** Null removes it, left out it does not change. */
   description?: InputMaybe<Scalars['String']['input']>;
   /** Null removes it, left out it does not change. */
   occasion?: InputMaybe<WishlistOccasion>;
   /** YYYY-MM-DD. Null removes it, left out it does not change. */
   occasionDate?: InputMaybe<Scalars['String']['input']>;
-  title: Scalars['String']['input'];
+  /** Left out it does not change. */
+  title?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type UpdateWishlistResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;

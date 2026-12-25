@@ -1,27 +1,17 @@
-import { createFileRoute, useNavigate, useSearch } from '@tanstack/react-router';
-import { useEffect } from 'react';
+import { createFileRoute, redirect } from '@tanstack/react-router';
+import z from 'zod';
 
 import { AnonymousContainerOutlet } from '../components/common/router/outlet/AnonymousContainerOutlet';
-import { useIsSignedIn } from '../hooks/useIsSignedIn';
+import { AuthService } from '../core/services/auth.service';
 import { safeRedirectUrl } from '../utils/auth-redirect';
 
 export const Route = createFileRoute('/_anonymous-with-layout')({
-  component: () => {
-    const isSignedIn = useIsSignedIn();
-    const navigate = useNavigate();
-    const { redirectUrl } = useSearch({ strict: false });
-
-    useEffect(() => {
-      if (!isSignedIn) return;
-
-      // We need to wait for the page to be rendered before redirecting to avoid a flash of the login page
-      const timeout = setTimeout(() => {
-        void navigate({ href: safeRedirectUrl(redirectUrl), replace: true });
-      }, 100);
-
-      return () => clearTimeout(timeout);
-    }, [isSignedIn, redirectUrl, navigate]);
-
-    return <AnonymousContainerOutlet />;
+  validateSearch: z.object({ redirectUrl: z.string().optional().catch(undefined) }),
+  // Only for people already signed in as they arrive: the pages choose where to go after a login or a sign-up
+  beforeLoad: ({ search }) => {
+    if (new AuthService().isAuthenticated()) {
+      throw redirect({ href: safeRedirectUrl(search.redirectUrl), replace: true });
+    }
   },
+  component: AnonymousContainerOutlet,
 });

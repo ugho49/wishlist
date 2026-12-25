@@ -44,6 +44,9 @@ describe('useSecretSantaSuggestion', () => {
       'Summer holidays in July',
       'Autumn festival',
       'Winter wonderland', // not explicitly Christmas
+      'Repas à la maison', // "a" starts "advent", "la" and "s" nothing
+      'Fête de fin d’année',
+      'Les 30 ans de Léa',
     ])('should not match unrelated or false positive titles: "%s"', title => {
       expect(containsChristmasKeyword(title)).toBe(false);
     });

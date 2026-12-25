@@ -44,10 +44,10 @@ export const PublicLinkSettings = ({ wishlist }: { wishlist: DetailedWishlist })
       .exhaustive();
   };
 
-  const update = async (changes: Pick<UpdateWishlistInput, 'occasion' | 'occasionDate'>) => {
+  const update = async (changes: UpdateWishlistInput) => {
     const res = await updateMutation({
       id: wishlist.id,
-      input: { title: wishlist.title, description: wishlist.description ?? undefined, ...changes },
+      input: changes,
     });
     match(res.updateWishlist)
       .with({ __typename: 'VoidOutput' }, () => void refresh())

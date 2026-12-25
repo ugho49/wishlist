@@ -3,8 +3,6 @@ import type { EventId } from '@wishlist/common';
 import { DateTime } from 'luxon';
 import { useCallback, useMemo, useState } from 'react';
 
-import { useSecretSanta } from './useSecretSanta';
-
 const LS_PREFIX = 'wl_secret_santa_suggestion_dismissed_';
 
 function getDismissedKey(eventId: EventId): string {
@@ -131,11 +129,8 @@ export function containsChristmasKeyword(title: string): boolean {
     // Collapsed inclusion: catches "x mas", "x-mas", "SantaClaus", etc.
     if (kwCollapsed && collapsed.includes(kwCollapsed)) return true;
 
-    // Word-level heuristics: startsWith / include (to accept "noellish")
-    for (const w of words) {
-      if (w === kw) return true;
-      if (w.startsWith(kw) || kw.startsWith(w)) return true;
-    }
+    // Word-level heuristics: startsWith (to accept "noellish")
+    if (words.some(word => word.startsWith(kw))) return true;
 
     // Fuzzy match (only if nothing above matched) with dynamic threshold:
     // shorter keywords allow slightly lower threshold
@@ -152,6 +147,7 @@ interface UseSecretSantaSuggestionProps {
   eventId: EventId;
   eventDate?: string;
   eventTitle?: string;
+  hasSecretSanta: boolean;
   currentUserCanEdit: boolean;
 }
 
@@ -169,15 +165,13 @@ export function useSecretSantaSuggestion({
   eventId,
   eventDate,
   eventTitle,
+  hasSecretSanta,
   currentUserCanEdit,
 }: UseSecretSantaSuggestionProps): {
   shouldShowSuggestion: boolean;
   dismissSuggestion: () => void;
 } {
   const [isDismissedState, setIsDismissedState] = useState(isDismissed(eventId));
-  const { secretSanta, loading: secretSantaLoading } = useSecretSanta(eventId, {
-    enabled: currentUserCanEdit && !isDismissedState,
-  });
 
   const dismissSuggestion = useCallback(() => {
     setIsDismissedState(true);
@@ -191,11 +185,8 @@ export function useSecretSantaSuggestion({
     // Check if user has dismissed the suggestion
     if (isDismissedState) return false;
 
-    // Wait for secret santa to load
-    if (secretSantaLoading) return false;
-
     // Secret Santa must not exist
-    if (secretSanta) return false;
+    if (hasSecretSanta) return false;
 
     // Must have event data
     if (!eventDate || !eventTitle) return false;
@@ -210,7 +201,7 @@ export function useSecretSantaSuggestion({
     const hasChristmasKeyword = containsChristmasKeyword(eventTitle);
 
     return isInChristmasPeriod && hasChristmasKeyword;
-  }, [eventDate, eventTitle, secretSanta, currentUserCanEdit, isDismissedState, secretSantaLoading]);
+  }, [eventDate, eventTitle, hasSecretSanta, currentUserCanEdit, isDismissedState]);
 
   return { shouldShowSuggestion, dismissSuggestion };
 }

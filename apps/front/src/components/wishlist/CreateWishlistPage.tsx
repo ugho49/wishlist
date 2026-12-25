@@ -6,13 +6,14 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { MAX_EVENTS_BY_LIST } from '@wishlist/common';
 import uniq from 'lodash/uniq';
 import { ChevronLeft, ChevronRight, Save, Trash2 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useInterval } from 'usehooks-ts';
 
 import { createWishlistMultipart } from '../../api/upload';
 import { EventKind, isRejection, rejectionMessage, useEventSelectAvailableEventsQuery, WishlistMode } from '../../gql';
 import { useObjectUrl, useToast } from '../../hooks';
+import { errorMessage } from '../../utils/user-facing-error';
 import { getRandomPlaceholderName } from '../../utils/wishlist.utils';
 import { Card } from '../common/Card';
 import { Loader } from '../common/Loader';
@@ -36,6 +37,7 @@ const mapState = (state: RootState) => state.userProfile;
 export const CreateWishlistPage = () => {
   const { addToast } = useToast();
   const navigate = useNavigate();
+  const { fromEvent } = useSearch({ from: '/_authenticated/_with-layout/wishlists/new' });
   const { firstName: userFirstName, pictureUrl: userPictureUrl } = useSelector(mapState);
   const [step, setStep] = useState(1);
   const [mode, setMode] = useState<WishlistMode | undefined>();
@@ -52,7 +54,7 @@ export const CreateWishlistPage = () => {
 
   const { data: availableEventsData, isLoading: availableEventsLoading } = useEventSelectAvailableEventsQuery(
     { filters: { limit: 100, onlyFuture: true, kind: EventKind.Event } },
-    { select: d => d.events },
+    { select: d => d.events, enabled: !fromEvent },
   );
   const availableEvents = useMemo(
     () => (availableEventsData?.__typename === 'GetEventsPagedResponse' ? availableEventsData.data : []),
@@ -60,20 +62,9 @@ export const CreateWishlistPage = () => {
   );
   const availableEventsRejection =
     availableEventsData && isRejection(availableEventsData) ? availableEventsData : undefined;
-  const { fromEvent } = useSearch({ from: '/_authenticated/_with-layout/wishlists/new' });
-  const eventFromUrl = fromEvent ? availableEvents.find(e => e.id === fromEvent) : undefined;
 
   const nextStepEnabled = ownerName?.trim() !== '';
-  const createEnabled = events.length > 0;
-
-  useEffect(() => {
-    if (eventFromUrl !== undefined) {
-      setEvents(prev => {
-        if (prev.some(e => e.id === eventFromUrl.id)) return prev;
-        return [...prev, eventFromUrl];
-      });
-    }
-  }, [eventFromUrl]);
+  const eventIds = fromEvent ? [fromEvent] : uniq(events.map(event => event.id));
 
   // Coming back to step 1 and picking the same mode keeps what was already typed
   const chooseMode = (newMode: WishlistMode) => {
@@ -92,11 +83,11 @@ export const CreateWishlistPage = () => {
           title: `Liste de ${ownerName.trim()}`,
           description: description === '' ? undefined : description,
           mode,
-          event_ids: uniq(events.map(e => e.id)),
+          event_ids: eventIds,
         },
         logo,
       ),
-    onError: () => addToast({ message: "Une erreur s'est produite", variant: 'error' }),
+    onError: error => addToast({ message: errorMessage(error), variant: 'error' }),
     onSuccess: wishlist => {
       addToast({ message: 'Liste créé avec succès', variant: 'success' });
       void navigate({
@@ -233,7 +224,7 @@ export const CreateWishlistPage = () => {
                 <Button
                   className="max-sm:flex-1"
                   loading={loading}
-                  disabled={!createEnabled || loading}
+                  disabled={eventIds.length === 0 || !nextStepEnabled || loading}
                   onClick={() => createWishlist()}
                 >
                   <Save /> Créer

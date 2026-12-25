@@ -14,7 +14,7 @@ export type DataTableColumn<R> = {
   header: ReactNode;
   cell: (row: R) => ReactNode;
   align?: 'left' | 'center' | 'right';
-  /** Makes the header sort the rows on the page. */
+  /** Makes the header sort the rows, when they are all on one page. */
   sortValue?: (row: R) => SortValue;
   /** Width or visibility classes, on the header and the cells: `w-32`, `max-md:hidden`. */
   className?: string;
@@ -67,13 +67,15 @@ export const DataTable = <R,>({
   className,
 }: DataTableProps<R>) => {
   const [sort, setSort] = useState<{ id: string; descending: boolean }>();
+  // Sorting one page out of several would look like sorting the whole list
+  const canSort = !pagination || pagination.totalElements <= pagination.pageSize;
 
   const sortedRows = useMemo(() => {
     const sortValue = columns.find(column => column.id === sort?.id)?.sortValue;
-    if (!sort || !sortValue) return rows;
+    if (!canSort || !sort || !sortValue) return rows;
     const direction = sort.descending ? -1 : 1;
     return [...rows].sort((a, b) => direction * compare(sortValue(a), sortValue(b)));
-  }, [rows, columns, sort]);
+  }, [rows, columns, sort, canSort]);
 
   // Ascending, descending, then back to the order of the API
   const toggleSort = (id: string) =>
@@ -113,7 +115,7 @@ export const DataTable = <R,>({
                       column.className,
                     )}
                   >
-                    {column.sortValue ? (
+                    {column.sortValue && canSort ? (
                       <button
                         type="button"
                         onClick={() => toggleSort(column.id)}

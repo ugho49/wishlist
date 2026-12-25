@@ -89,11 +89,12 @@ export class Wishlist {
     });
   }
 
-  update(params: { title: string; description?: string }) {
+  /** Null removes the description, undefined leaves the title or the description as it is. */
+  update(params: { title?: string; description?: string | null }) {
     return new Wishlist({
       ...this,
-      title: params.title,
-      description: params.description,
+      title: params.title ?? this.title,
+      description: params.description === undefined ? this.description : (params.description ?? undefined),
       updatedAt: new Date(),
     });
   }

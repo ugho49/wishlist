@@ -20,7 +20,7 @@ type ToolbarMenuProps<T extends string> = {
   /** The value is not the default one. */
   active: boolean;
   value: T;
-  options: { value: T; label: ReactNode; icon?: ReactNode }[];
+  options: { value: T; label: string; icon?: ReactNode }[];
   onChange: (value: T) => void;
 };
 
@@ -35,6 +35,15 @@ const ToolbarMenu = <T extends string>({ label, icon, active, value, options, on
         )}
       >
         {icon} {label}
+        {active ? (
+          <>
+            <span
+              aria-hidden
+              className="absolute -top-1 -right-1 size-3 rounded-full border-2 border-card bg-primary"
+            />
+            <span className="sr-only">: {options.find(option => option.value === value)?.label}</span>
+          </>
+        ) : null}
       </Button>
     </DropdownMenuTrigger>
     <DropdownMenuContent>

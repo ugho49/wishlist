@@ -31,4 +31,13 @@ export const toCreatePublicWishlistInput = (form: PublicWishlistForm) => ({
   mode: form.surprise ? WishlistMode.Surprise : WishlistMode.Shared,
 });
 
-export const publicWishlistDrafts = new DraftService('public-wishlist', publicWishlistFormSchema);
+/** Being typed: nothing is mandatory yet. */
+const draftSchema = z.object({
+  occasion: z.enum(WishlistOccasion),
+  title: z.string(),
+  occasionDate: z.string(),
+  description: z.string(),
+  surprise: z.boolean(),
+});
+
+export const publicWishlistDrafts = new DraftService<PublicWishlistForm>('public-wishlist', draftSchema);

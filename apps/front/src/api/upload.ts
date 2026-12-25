@@ -14,12 +14,23 @@ import type {
   WishlistId,
 } from '@wishlist/common';
 
+import { PICTURE_REFUSALS } from '@wishlist/common';
+
 import { getValidAccessToken } from '../core/services/session-refresh';
 import { environment } from '../environment';
+import { UserFacingError } from '../utils/user-facing-error';
 
 async function authHeaders(): Promise<Record<string, string>> {
   const token = await getValidAccessToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+/** A refused picture says why, in words for the user. The other messages of the API are technical. */
+async function toUploadError(path: string, response: Response): Promise<Error> {
+  const body = (await response.json().catch(() => undefined)) as { message?: unknown } | undefined;
+  const refusal = Object.values(PICTURE_REFUSALS).find(message => message === body?.message);
+
+  return refusal ? new UserFacingError(refusal) : new Error(`Request to ${path} failed with status ${response.status}`);
 }
 
 async function postForm<T>(path: string, form: FormData, method: 'POST' | 'PUT' = 'POST'): Promise<T> {
@@ -31,7 +42,7 @@ async function postForm<T>(path: string, form: FormData, method: 'POST' | 'PUT' 
   });
 
   if (!response.ok) {
-    throw new Error(`Request to ${path} failed with status ${response.status}`);
+    throw await toUploadError(path, response);
   }
 
   const text = await response.text();

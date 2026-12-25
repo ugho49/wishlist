@@ -50,8 +50,13 @@ export const FlagSchema = z.boolean();
 export const PublicTokenSchema = z.string().max(40);
 
 export const UpdateWishlistInputSchema = z.object({
-  title: z.string().nonempty().max(100),
-  description: z.string().max(2000).optional(),
+  title: z
+    .string()
+    .nonempty()
+    .max(100)
+    .nullish()
+    .transform(title => title ?? undefined),
+  description: z.string().max(2000).nullish(),
   occasion: WishlistOccasionSchema.nullish(),
   occasionDate: OccasionDateSchema.nullish(),
 });

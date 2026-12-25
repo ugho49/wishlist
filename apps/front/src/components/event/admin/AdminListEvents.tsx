@@ -6,7 +6,7 @@ import type { AdminEventListItem } from './admin.types';
 import { keepPreviousData } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { DateTime } from 'luxon';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import {
   AttendeeRole,
@@ -115,8 +115,6 @@ export const AdminListEvents = ({
   fill = false,
 }: AdminListEventsProps) => {
   const navigate = useNavigate();
-  const [totalElements, setTotalElements] = useState(0);
-  const [pageSize, setPageSize] = useState(10);
   const [inputSearch, setInputSearch] = useState(search);
   const { data, isLoading: loading } = useAdminEventListEventsQuery(
     { filters: { page: currentPage, userId, criteria: search || undefined } },
@@ -124,15 +122,6 @@ export const AdminListEvents = ({
   );
   const pagedEvents = data?.__typename === 'GetEventsPagedResponse' ? data : undefined;
   const queryRejection = data && isRejection(data) ? data : undefined;
-
-  const events = pagedEvents?.data ?? [];
-
-  useEffect(() => {
-    if (pagedEvents) {
-      setTotalElements(pagedEvents.pagination.totalElements);
-      setPageSize(pagedEvents.pagination.pageSize);
-    }
-  }, [pagedEvents]);
 
   const applySearch = (e: FormEvent) => {
     e.preventDefault();
@@ -155,12 +144,12 @@ export const AdminListEvents = ({
         <DataTable
           fill={fill}
           columns={columns}
-          rows={events}
+          rows={pagedEvents?.data ?? []}
           getRowKey={event => event.id}
           onRowClick={event => navigate({ to: '/admin/events/$eventId', params: { eventId: event.id } })}
           loading={loading}
           emptyText="Aucun évènement"
-          pagination={{ page: currentPage, pageSize, totalElements, onPageChange: changeCurrentPage }}
+          pagination={pagedEvents && { ...pagedEvents.pagination, page: currentPage, onPageChange: changeCurrentPage }}
         />
       )}
     </>

@@ -4,6 +4,8 @@ import { Check, ExternalLink, Gift } from 'lucide-react';
 
 import { cn } from '../../../utils/cn';
 import { isValidUrl } from '../../../utils/router.utils';
+import { Rating } from '../../common/Rating';
+import { ItemPicture } from '../../item/ItemPicture';
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
 import { shopName } from './public-wishlist-items';
@@ -29,17 +31,8 @@ export const PublicItemCard = ({ item, canReserve, loading, onReserve, onGiveBac
         item.isReservedByMe && 'border-primary ring-1 ring-primary',
       )}
     >
-      <div
-        className={cn(
-          'relative flex w-28 shrink-0 items-center justify-center bg-secondary text-primary sm:aspect-4/3 sm:w-full',
-          takenByOther && 'opacity-50 grayscale',
-        )}
-      >
-        {item.pictureUrl ? (
-          <img src={item.pictureUrl} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
-        ) : (
-          <Gift className="size-9 opacity-60" />
-        )}
+      <div className={cn('relative w-28 shrink-0 sm:aspect-4/3 sm:w-full', takenByOther && 'opacity-50 grayscale')}>
+        <ItemPicture src={item.pictureUrl} className="absolute inset-0" />
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-3.5">
@@ -51,6 +44,7 @@ export const PublicItemCard = ({ item, canReserve, loading, onReserve, onGiveBac
         >
           {item.name}
         </h3>
+        {item.score ? <Rating value={item.score} size="small" readOnly /> : null}
         {item.description ? (
           <p className="line-clamp-3 text-muted-foreground text-sm leading-snug">{item.description}</p>
         ) : null}

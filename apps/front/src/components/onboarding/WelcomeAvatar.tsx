@@ -15,7 +15,7 @@ import {
   useUpdateUserPictureFromAccountMutation,
   useUserProfileCurrentUserQuery,
 } from '../../gql';
-import { useToast } from '../../hooks/useToast';
+import { UserFacingError } from '../../utils/user-facing-error';
 import { AvatarUpdateButton } from '../user/AvatarUpdateButton';
 
 const mapState = (state: RootState) => ({
@@ -25,7 +25,6 @@ const mapState = (state: RootState) => ({
 
 export const WelcomeAvatar = () => {
   const { pictureUrl, userId } = useSelector(mapState);
-  const { addToast } = useToast();
   const dispatch = useDispatch();
   const queryClient = useQueryClient();
   const { data } = useUserProfileCurrentUserQuery(undefined, { select: d => d.currentUser });
@@ -38,10 +37,8 @@ export const WelcomeAvatar = () => {
     if (userId) new OnboardingService(userId).markSetProfilePictureAsShown();
   }, [userId]);
 
-  // AvatarUpdateButton applies the change unless the handler throws
   const fail = (rejection: Parameters<typeof rejectionMessage>[0]) => {
-    addToast({ message: rejectionMessage(rejection), variant: 'error' });
-    throw new Error(rejectionMessage(rejection));
+    throw new UserFacingError(rejectionMessage(rejection));
   };
 
   return (

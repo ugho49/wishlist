@@ -4,7 +4,7 @@ import { Link } from '@tanstack/react-router';
 import { Gift, Hourglass } from 'lucide-react';
 import { useState } from 'react';
 
-import { useMySecretSantaDraw, useSecretSantaDrawReveal } from '../../../hooks';
+import { useMarkDrawRevealed, useMySecretSantaDraw } from '../../../hooks';
 import { Avatar } from '../../ui/avatar';
 import { Button } from '../../ui/button';
 import { DrawReveal } from '../reveal/DrawReveal';
@@ -21,8 +21,8 @@ type MyDrawCardProps = {
 
 /** Who the current user gives to: hidden in the bauble until they open it. */
 export const MyDrawCard = ({ eventId, eventTitle, started, wishlists }: MyDrawCardProps) => {
-  const { mySecretSantaDraw: draw, revealed } = useMySecretSantaDraw(eventId);
-  const { isRevealed, markRevealed } = useSecretSantaDrawReveal(eventId, revealed);
+  const { mySecretSantaDraw: draw, revealed } = useMySecretSantaDraw(eventId, { drawn: started });
+  const markRevealed = useMarkDrawRevealed(eventId);
   const [revealing, setRevealing] = useState(false);
 
   if (!started) {
@@ -44,7 +44,7 @@ export const MyDrawCard = ({ eventId, eventTitle, started, wishlists }: MyDrawCa
 
   return (
     <section className="flex items-center gap-4 rounded-2xl bg-brand p-4 text-brand-foreground shadow-lifted sm:p-5">
-      {isRevealed ? (
+      {revealed ? (
         <>
           <Avatar src={draw.user?.pictureUrl} className="size-14 text-lg">
             {participantInitials(draw)}
@@ -76,7 +76,7 @@ export const MyDrawCard = ({ eventId, eventTitle, started, wishlists }: MyDrawCa
           </div>
         </>
       )}
-      {revealing && !isRevealed ? (
+      {revealing && !revealed ? (
         <DrawReveal
           displayName={name}
           eventTitle={eventTitle}

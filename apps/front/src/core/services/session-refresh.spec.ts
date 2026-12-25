@@ -53,6 +53,26 @@ describe('refreshSessionTokens', () => {
     expect(localStorage.getItem(LS_KEYS.REFRESH_TOKEN)).toBe('rotated-refresh');
   });
 
+  it.each(['UnauthorizedRejection', 'ValidationRejection'])('should end the session on a %s', async __typename => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ data: { refreshSession: { __typename } } })));
+
+    await expect(refreshSessionTokens()).resolves.toBeUndefined();
+  });
+
+  it.each([
+    [
+      'an error of the API',
+      () => new Response(JSON.stringify({ data: { refreshSession: { __typename: 'InternalErrorRejection' } } })),
+    ],
+    ['an answer without data', () => new Response(JSON.stringify({ errors: [{ message: 'oops' }] }))],
+    ['a page of the proxy', () => new Response('<html>502</html>', { status: 502 })],
+  ])('should not take %s for the end of the session', async (_, response) => {
+    fetchMock.mockResolvedValue(response());
+
+    await expect(refreshSessionTokens()).rejects.toThrow();
+    expect(localStorage.getItem(LS_KEYS.REFRESH_TOKEN)).toBe('refresh-token');
+  });
+
   it('should not bring back a session logged out while refreshing', async () => {
     const refreshRequest = Promise.withResolvers<Response>();
     fetchMock.mockReturnValueOnce(refreshRequest.promise);

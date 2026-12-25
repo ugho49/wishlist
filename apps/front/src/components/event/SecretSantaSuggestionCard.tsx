@@ -58,11 +58,11 @@ export function SecretSantaSuggestionCard({ eventId, onDismiss }: SecretSantaSug
         input={{}}
         handleClose={() => setOpenDialog(false)}
         handleSubmit={async input => {
-          setOpenDialog(false);
           const created = await createSecretSanta(input);
           if (created) {
             void navigate({ to: '/events/$eventId/edit', params: { eventId }, search: { tab: TabValues.secretSanta } });
           }
+          return created;
         }}
       />
     </>

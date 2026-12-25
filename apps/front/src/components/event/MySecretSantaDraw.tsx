@@ -5,7 +5,7 @@ import { Euro, Hourglass, MessageSquareText, UsersRound } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 
 import { SecretSantaStatus } from '../../gql';
-import { useMySecretSantaDraw, useSecretSantaDrawReveal } from '../../hooks';
+import { useMarkDrawRevealed, useMySecretSantaDraw } from '../../hooks';
 import { useBreakpoint } from '../../hooks/useBreakpoint';
 import { wholeEurosFormatter } from '../../utils/currency.utils';
 import { isPastDay } from '../../utils/date.utils';
@@ -51,8 +51,10 @@ export const MySecretSantaDraw = ({
   secretSanta,
   currentAttendeeId,
 }: MySecretSantaDrawProps) => {
-  const { mySecretSantaDraw: draw, revealed } = useMySecretSantaDraw(eventId);
-  const { isRevealed, markRevealed } = useSecretSantaDrawReveal(eventId, revealed);
+  const { mySecretSantaDraw: draw, revealed } = useMySecretSantaDraw(eventId, {
+    drawn: secretSanta?.status === SecretSantaStatus.Started,
+  });
+  const markRevealed = useMarkDrawRevealed(eventId);
   const isUpSm = useBreakpoint('sm');
   const [replaying, setReplaying] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
@@ -131,7 +133,7 @@ export const MySecretSantaDraw = ({
   const pictureUrl = draw.user?.pictureUrl ?? undefined;
   const initials = draw.user ? `${draw.user.firstName[0] ?? ''}${draw.user.lastName[0] ?? ''}`.toUpperCase() : '?';
   const eventIsPast = isPastDay(eventDate);
-  const firstVisit = !isRevealed && !eventIsPast;
+  const firstVisit = !revealed && !eventIsPast;
 
   if (firstVisit) {
     return (

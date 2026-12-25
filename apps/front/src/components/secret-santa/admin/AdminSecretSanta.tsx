@@ -28,7 +28,7 @@ type AdminSecretSantaProps = {
   deleteSecretSanta: () => void;
   startSecretSanta: () => void;
   cancelSecretSanta: () => void;
-  updateSecretSanta: (input: SecretSantaFormInput) => void;
+  updateSecretSanta: (input: SecretSantaFormInput) => Promise<boolean>;
   removeSecretSantaUser: (secretSantaUserId: SecretSantaUserId) => void;
 };
 
@@ -115,10 +115,7 @@ export const AdminSecretSanta = ({
         title="Modifier le secret santa"
         open={openEditModal}
         saveButtonText="Modifier"
-        handleSubmit={input => {
-          setOpenEditModal(false);
-          void updateSecretSanta(input);
-        }}
+        handleSubmit={updateSecretSanta}
         handleClose={() => setOpenEditModal(false)}
         input={{ budget: secretSanta.budget, description: secretSanta.description }}
       />
