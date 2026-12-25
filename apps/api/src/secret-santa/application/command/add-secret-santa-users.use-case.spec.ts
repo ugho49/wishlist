@@ -59,7 +59,7 @@ describe('AddSecretSantaUsersUseCase', () => {
         attendeeIds: event.attendees.map(a => a.id),
       }),
     ).rejects.toThrow(ForbiddenException);
-    expect(secretSantaUserRepository.saveAll).not.toHaveBeenCalled();
+    expect(secretSantaRepository.save).not.toHaveBeenCalled();
   });
 
   it('should reject when the secret santa is already started', async () => {
@@ -74,7 +74,7 @@ describe('AddSecretSantaUsersUseCase', () => {
         attendeeIds: event.attendees.map(a => a.id),
       }),
     ).rejects.toMatchObject({ code: 'SECRET_SANTA_ALREADY_STARTED' });
-    expect(secretSantaUserRepository.saveAll).not.toHaveBeenCalled();
+    expect(secretSantaRepository.save).not.toHaveBeenCalled();
   });
 
   it('should reject when an attendee is already in the secret santa', async () => {
@@ -90,7 +90,7 @@ describe('AddSecretSantaUsersUseCase', () => {
         attendeeIds: [event.attendees[0]!.id],
       }),
     ).rejects.toThrow(BadRequestException);
-    expect(secretSantaUserRepository.saveAll).not.toHaveBeenCalled();
+    expect(secretSantaRepository.save).not.toHaveBeenCalled();
   });
 
   it('should reject when an attendee is not found for the event', async () => {
@@ -103,7 +103,7 @@ describe('AddSecretSantaUsersUseCase', () => {
         attendeeIds: [unknownAttendeeId],
       }),
     ).rejects.toThrow(BadRequestException);
-    expect(secretSantaUserRepository.saveAll).not.toHaveBeenCalled();
+    expect(secretSantaRepository.save).not.toHaveBeenCalled();
   });
 
   it('should add secret santa users and save them', async () => {
@@ -118,6 +118,6 @@ describe('AddSecretSantaUsersUseCase', () => {
     expect(users).toHaveLength(attendeeIds.length);
     expect(users.map(user => user.attendeeId).toSorted()).toEqual([...attendeeIds].toSorted());
     expect(users.every(user => user.secretSantaId === santa.id)).toBe(true);
-    expect(secretSantaUserRepository.saveAll).toHaveBeenCalledWith(users, expect.anything());
+    expect(secretSantaRepository.save.mock.calls[0]![0].users).toEqual([...santa.users, ...users]);
   });
 });

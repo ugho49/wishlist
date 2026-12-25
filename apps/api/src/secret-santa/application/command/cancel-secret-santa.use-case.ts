@@ -1,6 +1,5 @@
 import type { ICurrentUser, SecretSantaId } from '@wishlist/common';
 import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
-import type { SecretSantaUserRepository } from '../../domain/repository/secret-santa-user.repository';
 
 import { Injectable } from '@znight/core';
 import { EventPublisher } from '@znight/events';
@@ -23,7 +22,6 @@ export class CancelSecretSantaUseCase {
 
   constructor(
     private readonly secretSantaRepository: SecretSantaRepository,
-    private readonly secretSantaUserRepository: SecretSantaUserRepository,
     private readonly eventRepository: EventRepository,
     private readonly attendeeRepository: EventAttendeeRepository,
     private readonly transactionManager: TransactionManager,
@@ -43,17 +41,18 @@ export class CancelSecretSantaUseCase {
       // Two clicks at once: the draw is already cancelled, and everyone knows
       if (current.isCreated()) return;
 
-      const secretSanta = current.cancel();
+      // Their place was only kept for the draw that ends here: the next one is made without them
+      const leaverIds = event.attendees.filter(attendee => attendee.hasLeft()).map(({ id }) => id);
+      const cancelledSanta = current.cancel();
+      const secretSanta = cancelledSanta.users
+        .filter(user => leaverIds.includes(user.attendeeId))
+        .reduce((santa, user) => santa.removeUser(user.id), cancelledSanta);
 
       this.logger.info('Saving secret santa...', { secretSantaId: secretSanta.id });
       await this.secretSantaRepository.save(secretSanta, tx);
-      await this.secretSantaUserRepository.saveAll(secretSanta.users, tx);
 
-      // Their place was only kept for the draw that ends here: the next one is made without them
-      for (const leaver of event.attendees.filter(attendee => attendee.hasLeft())) {
-        const participation = secretSanta.users.find(user => user.attendeeId === leaver.id);
-        if (participation) await this.secretSantaUserRepository.delete(participation, tx);
-        await this.attendeeRepository.delete(leaver.id, tx);
+      for (const leaverId of leaverIds) {
+        await this.attendeeRepository.delete(leaverId, tx);
       }
 
       return { event, secretSanta };

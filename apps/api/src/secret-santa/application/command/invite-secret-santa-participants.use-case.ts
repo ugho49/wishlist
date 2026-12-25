@@ -6,7 +6,6 @@ import { Injectable } from '@znight/core';
 import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
-import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { AttendeeInviter, type Invitation, uniqueInvitations } from '../../../event/application/attendee-inviter';
 import { type EventRepository } from '../../../event/domain/repository/event.repository';
@@ -59,9 +58,7 @@ export class InviteSecretSantaParticipantsUseCase {
         );
       }
 
-      if (!secretSanta.canBeModified()) {
-        throw new BusinessRuleException('SECRET_SANTA_ALREADY_STARTED', 'Secret santa already started');
-      }
+      secretSanta.assertCanBeModified();
 
       // The organizer may invite themselves here after having chosen not to take part
       const attendeesByEmail = new Map(event.presentAttendees().map(attendee => [attendee.getEmail(), attendee]));
@@ -88,7 +85,7 @@ export class InviteSecretSantaParticipantsUseCase {
       for (const attendee of newAttendees) {
         await this.attendeeRepository.save(attendee, tx);
       }
-      await this.secretSantaUserRepository.saveAll(participants, tx);
+      await this.secretSantaRepository.save(secretSanta.addUsers(participants), tx);
 
       return participants;
     });

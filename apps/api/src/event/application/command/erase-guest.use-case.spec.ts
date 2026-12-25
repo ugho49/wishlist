@@ -2,7 +2,6 @@ import type { BucketService } from '../../../core/bucket/bucket.service';
 import type { TransactionManager } from '../../../core/database/transaction-manager';
 import type { WishlistItemRepository } from '../../../item/domain/wishlist-item.repository';
 import type { SecretSantaRepository } from '../../../secret-santa/domain/repository/secret-santa.repository';
-import type { SecretSantaUserRepository } from '../../../secret-santa/domain/repository/secret-santa-user.repository';
 import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
 import type { EventRepository } from '../../domain/repository/event.repository';
 import type { EventAttendeeRepository } from '../../domain/repository/event-attendee.repository';
@@ -25,7 +24,6 @@ describe('EraseGuestUseCase', () => {
   const eventRepository = createMock<EventRepository>();
   const attendeeRepository = createMock<EventAttendeeRepository>();
   const secretSantaRepository = createMock<SecretSantaRepository>();
-  const secretSantaUserRepository = createMock<SecretSantaUserRepository>();
   const transactionManager = createMock<TransactionManager>();
   const tx = {} as never;
 
@@ -36,7 +34,6 @@ describe('EraseGuestUseCase', () => {
       eventRepository,
       attendeeRepository,
       secretSantaRepository,
-      secretSantaUserRepository,
       createMock<WishlistRepository>(),
       createMock<WishlistItemRepository>(),
       createMock<BucketService>(),
@@ -86,8 +83,8 @@ describe('EraseGuestUseCase', () => {
 
     await useCase.execute({ token: 'token' });
 
-    const participation = secretSanta.users.find(({ attendeeId }) => attendeeId === guestOf(event).id);
-    expect(secretSantaUserRepository.delete.mock.calls).toEqual([[participation!, tx]]);
+    expect(secretSantaRepository.save).toHaveBeenCalledTimes(1);
+    expect(secretSantaRepository.save.mock.calls[0]?.[0].hasUser(guestOf(event).id)).toBe(false);
     expect(attendeeRepository.delete).toHaveBeenCalledWith(guestOf(event).id, tx);
   });
 
@@ -100,7 +97,10 @@ describe('EraseGuestUseCase', () => {
     const saved = attendeeRepository.save.mock.calls[0]?.[0];
     expect(saved).toMatchObject({ id: guestOf(event).id, pendingEmail: undefined, leftAt: expect.any(Date) });
     expect(attendeeRepository.delete).not.toHaveBeenCalled();
-    expect(secretSantaUserRepository.saveAll.mock.calls[0]?.[0][0]?.revealToken).toBeUndefined();
+    const place = secretSantaRepository.save.mock.calls[0]?.[0].users.find(
+      ({ attendeeId }) => attendeeId === guestOf(event).id,
+    );
+    expect(place).toMatchObject({ revealToken: undefined });
   });
 
   it('should delete an event that was only kept for their draw', async () => {

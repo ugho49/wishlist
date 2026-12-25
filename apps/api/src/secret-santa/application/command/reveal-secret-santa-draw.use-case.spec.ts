@@ -51,7 +51,7 @@ describe('RevealSecretSantaDrawUseCase', () => {
     secretSantaUserRepository.findParticipantForEvent.mockResolvedValueOnce(undefined);
 
     await expect(useCase.execute({ currentUser: toCurrentUser(creator), eventId })).rejects.toThrow(NotFoundException);
-    expect(secretSantaUserRepository.saveAll).not.toHaveBeenCalled();
+    expect(secretSantaRepository.save).not.toHaveBeenCalled();
   });
 
   it('should reject when the draw is not made, or was cancelled meanwhile', async () => {
@@ -60,7 +60,7 @@ describe('RevealSecretSantaDrawUseCase', () => {
     );
 
     await expect(useCase.execute({ currentUser: toCurrentUser(creator), eventId })).rejects.toThrow(NotFoundException);
-    expect(secretSantaUserRepository.saveAll).not.toHaveBeenCalled();
+    expect(secretSantaRepository.save).not.toHaveBeenCalled();
   });
 
   it('should persist the reveal of the current user draw', async () => {
@@ -70,8 +70,8 @@ describe('RevealSecretSantaDrawUseCase', () => {
       eventId,
       userId: creator.id,
     });
-    expect(secretSantaUserRepository.saveAll).toHaveBeenCalledTimes(1);
-    const [saved] = secretSantaUserRepository.saveAll.mock.calls[0]![0];
+    expect(secretSantaRepository.save).toHaveBeenCalledTimes(1);
+    const saved = secretSantaRepository.save.mock.calls[0]![0].users.find(user => user.id === participant.id);
     expect(saved?.id).toBe(participant.id);
     expect(saved?.hasRevealedDraw()).toBe(true);
     expect(saved?.drawUserId).toBe(participant.drawUserId);
@@ -84,6 +84,6 @@ describe('RevealSecretSantaDrawUseCase', () => {
 
     await useCase.execute({ currentUser: toCurrentUser(creator), eventId });
 
-    expect(secretSantaUserRepository.saveAll).not.toHaveBeenCalled();
+    expect(secretSantaRepository.save).not.toHaveBeenCalled();
   });
 });

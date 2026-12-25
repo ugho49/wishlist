@@ -5,7 +5,6 @@ import { Injectable } from '@znight/core';
 import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
-import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { type EventRepository } from '../../../event/domain/repository/event.repository';
 
@@ -42,9 +41,7 @@ export class SetSecretSantaJoinLinkUseCase {
         );
       }
 
-      if (!secretSanta.canBeModified()) {
-        throw new BusinessRuleException('SECRET_SANTA_ALREADY_STARTED', 'Secret santa already started');
-      }
+      secretSanta.assertCanBeModified();
 
       // Asked twice, an open link stays the same: it may have been sent in between
       if (Boolean(secretSanta.shareToken) === command.isOpen) return;

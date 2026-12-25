@@ -2,7 +2,6 @@ import type { BucketService } from '../../../core/bucket/bucket.service';
 import type { TransactionManager } from '../../../core/database/transaction-manager';
 import type { WishlistItemRepository } from '../../../item/domain/wishlist-item.repository';
 import type { SecretSantaRepository } from '../../../secret-santa/domain/repository/secret-santa.repository';
-import type { SecretSantaUserRepository } from '../../../secret-santa/domain/repository/secret-santa-user.repository';
 import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
 import type { EventRepository } from '../../domain/repository/event.repository';
 import type { EventAttendeeRepository } from '../../domain/repository/event-attendee.repository';
@@ -33,7 +32,6 @@ describe('DeleteEventUseCase', () => {
       eventRepository,
       createMock<EventAttendeeRepository>(),
       secretSantaRepository,
-      createMock<SecretSantaUserRepository>(),
       wishlistRepository,
       createMock<WishlistItemRepository>(),
       createMock<BucketService>(),

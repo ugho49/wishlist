@@ -101,7 +101,7 @@ describe('JoinSecretSantaUseCase', () => {
     await expect(join()).resolves.toEqual({ eventId: event.id });
 
     const attendee = attendeeRepository.save.mock.calls[0]![0];
-    const [participant] = secretSantaUserRepository.saveAll.mock.calls[0]![0];
+    const participant = secretSantaRepository.save.mock.calls[0]![0].users.at(-1);
     expect(attendee.user?.id).toBe(visitor.id);
     expect(participant?.attendeeId).toBe(attendee.id);
   });
@@ -112,7 +112,7 @@ describe('JoinSecretSantaUseCase', () => {
 
     await expect(join()).resolves.toEqual({ eventId: container.id });
     expect(attendeeRepository.save).not.toHaveBeenCalled();
-    expect(secretSantaUserRepository.saveAll).not.toHaveBeenCalled();
+    expect(secretSantaRepository.save).not.toHaveBeenCalled();
   });
 
   it('should change nothing when another request added them meanwhile', async () => {
@@ -123,7 +123,7 @@ describe('JoinSecretSantaUseCase', () => {
     await join();
 
     expect(attendeeRepository.save).not.toHaveBeenCalled();
-    expect(secretSantaUserRepository.saveAll).not.toHaveBeenCalled();
+    expect(secretSantaRepository.save).not.toHaveBeenCalled();
   });
 
   it('should link the account to the invitation sent to its email', async () => {
@@ -139,7 +139,7 @@ describe('JoinSecretSantaUseCase', () => {
     const attendee = attendeeRepository.save.mock.calls[0]![0];
     expect(attendee.id).toBe(container.attendees.find(a => a.pendingEmail === visitor.email)!.id);
     expect(attendee.user?.id).toBe(visitor.id);
-    expect(secretSantaUserRepository.saveAll).not.toHaveBeenCalled();
+    expect(secretSantaRepository.save).not.toHaveBeenCalled();
   });
 
   it('should keep the place of someone invited by email until the account proves the address', async () => {
@@ -170,7 +170,7 @@ describe('JoinSecretSantaUseCase', () => {
 
     await join(organizer);
 
-    const [participant] = secretSantaUserRepository.saveAll.mock.calls[0]![0];
+    const participant = secretSantaRepository.save.mock.calls[0]![0].users.at(-1);
     expect(participant?.attendeeId).toBe(event.attendees[0]!.id);
   });
 });

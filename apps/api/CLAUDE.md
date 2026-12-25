@@ -369,6 +369,7 @@ Nothing to register: `@Injectable()` classes, resolvers, controllers and `@OnEve
 - Pass `tx` to every read made under a lock: another connection could wait for one that waits for the lock.
 - Publish events and send emails after the transaction, never inside it.
 - `itemRepository.save` leaves the reservations alone; `saveReservation` writes the row of one person only.
+- `secretSantaRepository.save` writes the participants too, and deletes those the model no longer has: change them through `addUsers`, `removeUser` or `updateUserExclusions`, on what the lock returned.
 
 ### Logging
 

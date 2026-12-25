@@ -83,7 +83,6 @@ describe('CreateStandaloneSecretSantaUseCase', () => {
     expect(secretSanta.users.map(user => user.attendeeId).toSorted()).toEqual(
       event.attendees.map(attendee => attendee.id).toSorted(),
     );
-    expect(secretSantaUserRepository.saveAll).toHaveBeenCalledWith(secretSanta.users, expect.anything());
   });
 
   it('should leave the organizer out of the draw when they only run it', async () => {

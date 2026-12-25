@@ -3,7 +3,6 @@ import type { DrizzleTransaction } from '../../core/database/transaction-manager
 import type { WishlistItemRepository } from '../../item/domain/wishlist-item.repository';
 import type { SecretSanta } from '../../secret-santa/domain/model/secret-santa.model';
 import type { SecretSantaRepository } from '../../secret-santa/domain/repository/secret-santa.repository';
-import type { SecretSantaUserRepository } from '../../secret-santa/domain/repository/secret-santa-user.repository';
 import type { WishlistRepository } from '../../wishlist/domain/wishlist.repository';
 import type { Event } from '../domain/model/event.model';
 import type { EventAttendee } from '../domain/model/event-attendee.model';
@@ -27,7 +26,6 @@ export class EventDeparture {
     private readonly eventRepository: EventRepository,
     private readonly attendeeRepository: EventAttendeeRepository,
     private readonly secretSantaRepository: SecretSantaRepository,
-    private readonly secretSantaUserRepository: SecretSantaUserRepository,
     private readonly wishlistRepository: WishlistRepository,
     private readonly itemRepository: WishlistItemRepository,
     private readonly bucketService: BucketService,
@@ -65,12 +63,14 @@ export class EventDeparture {
         attendeeId: attendee.id,
         secretSantaId: secretSanta.id,
       });
-      await this.secretSantaUserRepository.saveAll([participation.closeRevealLink()], tx);
+      await this.secretSantaRepository.save(secretSanta.closeRevealLinkOf(participation.id), tx);
       await this.attendeeRepository.save(attendee.leave(new Date()), tx);
       return;
     }
 
-    if (participation) await this.secretSantaUserRepository.delete(participation, tx);
+    // First: their participation references the attendee
+    if (participation && secretSanta)
+      await this.secretSantaRepository.save(secretSanta.removeUser(participation.id), tx);
     await this.attendeeRepository.delete(attendee.id, tx);
   }
 

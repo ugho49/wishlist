@@ -79,14 +79,14 @@ describe('InviteSecretSantaParticipantsUseCase', () => {
 
   it('should reject when the current user does not organize the secret santa', async () => {
     await expect(invite(participant, 'lea@test.fr')).rejects.toThrow(ForbiddenException);
-    expect(secretSantaUserRepository.saveAll).not.toHaveBeenCalled();
+    expect(secretSantaRepository.save).not.toHaveBeenCalled();
   });
 
   it('should reject when the secret santa belongs to a regular event', async () => {
     eventRepository.findByIdOrFail.mockResolvedValueOnce(new EventBuilder().withCreator(organizer).build());
 
     await expect(invite(organizer, 'lea@test.fr')).rejects.toThrow(ForbiddenException);
-    expect(secretSantaUserRepository.saveAll).not.toHaveBeenCalled();
+    expect(secretSantaRepository.save).not.toHaveBeenCalled();
   });
 
   it('should reject once the draw is done', async () => {
@@ -95,7 +95,7 @@ describe('InviteSecretSantaParticipantsUseCase', () => {
     );
 
     await expect(invite(organizer, 'lea@test.fr')).rejects.toThrow(BusinessRuleException);
-    expect(secretSantaUserRepository.saveAll).not.toHaveBeenCalled();
+    expect(secretSantaRepository.save).not.toHaveBeenCalled();
   });
 
   it('should add the new participants', async () => {
@@ -103,7 +103,7 @@ describe('InviteSecretSantaParticipantsUseCase', () => {
 
     expect(users).toHaveLength(2);
     expect(attendeeRepository.save).toHaveBeenCalledTimes(2);
-    expect(secretSantaUserRepository.saveAll).toHaveBeenCalledWith(users, expect.anything());
+    expect(secretSantaRepository.save.mock.calls[0]![0].users).toEqual([...santa.users, ...users]);
   });
 
   it('should skip who already takes part', async () => {

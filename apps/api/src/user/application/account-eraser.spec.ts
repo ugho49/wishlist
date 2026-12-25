@@ -3,7 +3,6 @@ import type { EventRepository } from '../../event/domain/repository/event.reposi
 import type { EventAttendeeRepository } from '../../event/domain/repository/event-attendee.repository';
 import type { WishlistItemRepository } from '../../item/domain/wishlist-item.repository';
 import type { SecretSantaRepository } from '../../secret-santa/domain/repository/secret-santa.repository';
-import type { SecretSantaUserRepository } from '../../secret-santa/domain/repository/secret-santa-user.repository';
 import type { WishlistRepository } from '../../wishlist/domain/wishlist.repository';
 import type { UserRepository } from '../domain/repository/user.repository';
 
@@ -28,7 +27,6 @@ describe('AccountEraser', () => {
   const eventRepository = createMock<EventRepository>();
   const attendeeRepository = createMock<EventAttendeeRepository>();
   const secretSantaRepository = createMock<SecretSantaRepository>();
-  const secretSantaUserRepository = createMock<SecretSantaUserRepository>();
   const wishlistRepository = createMock<WishlistRepository>();
   const bucketService = createMock<BucketService>();
   const transactionManager = createMock<TransactionManager>();
@@ -71,7 +69,6 @@ describe('AccountEraser', () => {
         eventRepository,
         attendeeRepository,
         secretSantaRepository,
-        secretSantaUserRepository,
         wishlistRepository,
         createMock<WishlistItemRepository>(),
         bucketService,
@@ -187,9 +184,9 @@ describe('AccountEraser', () => {
 
       await eraser.erase(user.id);
 
-      expect(secretSantaUserRepository.delete).toHaveBeenCalledWith(
-        secretSanta.users.find(({ attendeeId }) => attendeeId === attendee.id)!,
-        tx,
+      expect(secretSantaRepository.save).toHaveBeenCalledTimes(1);
+      expect(secretSantaRepository.save.mock.calls[0]![0].users.map(({ attendeeId }) => attendeeId)).toEqual(
+        event.attendees.map(({ id }) => id).filter(id => id !== attendee.id),
       );
       expect(attendeeRepository.delete).toHaveBeenCalledWith(attendee.id, tx);
     });
@@ -203,9 +200,10 @@ describe('AccountEraser', () => {
 
       await eraser.erase(user.id);
 
-      expect(secretSantaUserRepository.delete).not.toHaveBeenCalled();
       expect(attendeeRepository.delete).not.toHaveBeenCalled();
-      const [place] = secretSantaUserRepository.saveAll.mock.calls[0]![0];
+      const { users: places } = secretSantaRepository.save.mock.calls[0]![0];
+      const place = places.find(({ attendeeId }) => attendeeId === attendee.id);
+      expect(places).toHaveLength(2);
       const drawnBefore = drawn.find(({ attendeeId }) => attendeeId === attendee.id)!;
       expect(place).toMatchObject({ id: drawnBefore.id, drawUserId: drawnBefore.drawUserId, revealToken: undefined });
       const [left, successor] = attendeeRepository.save.mock.calls.map(([saved]) => saved);

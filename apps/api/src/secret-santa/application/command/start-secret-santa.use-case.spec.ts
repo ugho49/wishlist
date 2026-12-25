@@ -2,7 +2,6 @@ import type { TransactionManager } from '../../../core/database/transaction-mana
 import type { RateLimiter } from '../../../core/rate-limit/rate-limiter';
 import type { EventRepository } from '../../../event/domain/repository/event.repository';
 import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
-import type { SecretSantaUserRepository } from '../../domain/repository/secret-santa-user.repository';
 
 import { EventPublisher } from '@znight/events';
 import { ForbiddenException } from '@znight/http';
@@ -23,7 +22,6 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
 describe('StartSecretSantaUseCase', () => {
   const secretSantaRepository = createMock<SecretSantaRepository>();
-  const secretSantaUserRepository = createMock<SecretSantaUserRepository>();
   const eventRepository = createMock<EventRepository>();
   const eventBus = createMock<EventPublisher>();
   const transactionManager = createMock<TransactionManager>();
@@ -50,7 +48,6 @@ describe('StartSecretSantaUseCase', () => {
 
     useCase = new StartSecretSantaUseCase(
       secretSantaRepository,
-      secretSantaUserRepository,
       eventRepository,
       eventBus,
       transactionManager,
@@ -139,7 +136,6 @@ describe('StartSecretSantaUseCase', () => {
     await useCase.execute({ currentUser: toCurrentUser(creator), secretSantaId: santa.id });
 
     expect(transactionManager.runInTransaction).toHaveBeenCalledTimes(1);
-    expect(secretSantaUserRepository.saveAll).toHaveBeenCalledTimes(1);
     expect(secretSantaRepository.save).toHaveBeenCalledTimes(1);
 
     const savedSanta = secretSantaRepository.save.mock.calls[0]?.[0];

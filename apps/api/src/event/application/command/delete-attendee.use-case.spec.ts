@@ -3,7 +3,6 @@ import type { BucketService } from '../../../core/bucket/bucket.service';
 import type { TransactionManager } from '../../../core/database/transaction-manager';
 import type { WishlistItemRepository } from '../../../item/domain/wishlist-item.repository';
 import type { SecretSantaRepository } from '../../../secret-santa/domain/repository/secret-santa.repository';
-import type { SecretSantaUserRepository } from '../../../secret-santa/domain/repository/secret-santa-user.repository';
 import type { User } from '../../../user/domain/model/user.model';
 import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
 import type { Event } from '../../domain/model/event.model';
@@ -58,7 +57,6 @@ describe('DeleteAttendeeUseCase', () => {
   const itemRepository = createMock<WishlistItemRepository>();
   const bucketService = createMock<BucketService>();
   const secretSantaRepository = createMock<SecretSantaRepository>();
-  const secretSantaUserRepository = createMock<SecretSantaUserRepository>();
   const transactionManager = createMock<TransactionManager>();
   const tx = {} as never;
 
@@ -86,7 +84,6 @@ describe('DeleteAttendeeUseCase', () => {
         eventRepository,
         attendeeRepository,
         secretSantaRepository,
-        secretSantaUserRepository,
         wishlistRepository,
         itemRepository,
         bucketService,
@@ -181,10 +178,10 @@ describe('DeleteAttendeeUseCase', () => {
         attendeeId: participantAttendee.id,
       });
 
-      expect(secretSantaUserRepository.delete).toHaveBeenCalledTimes(1);
-      expect(secretSantaUserRepository.delete).toHaveBeenCalledWith(participation, tx);
+      expect(secretSantaRepository.save).toHaveBeenCalledTimes(1);
+      expect(secretSantaRepository.save.mock.calls[0]![0].users).toEqual([otherParticipation]);
       expect(attendeeRepository.delete).toHaveBeenCalledWith(participantAttendee.id, tx);
-      const [participationDeletion] = secretSantaUserRepository.delete.mock.invocationCallOrder;
+      const [participationDeletion] = secretSantaRepository.save.mock.invocationCallOrder;
       const [attendeeDeletion] = attendeeRepository.delete.mock.invocationCallOrder;
       expect(participationDeletion).toBeLessThan(attendeeDeletion as number);
     });
@@ -201,7 +198,7 @@ describe('DeleteAttendeeUseCase', () => {
         attendeeId: participantAttendee.id,
       });
 
-      expect(secretSantaUserRepository.delete).not.toHaveBeenCalled();
+      expect(secretSantaRepository.save).not.toHaveBeenCalled();
       expect(attendeeRepository.delete).toHaveBeenCalledWith(participantAttendee.id, tx);
     });
 
@@ -221,7 +218,7 @@ describe('DeleteAttendeeUseCase', () => {
         attendeeId: participantAttendee.id,
       });
 
-      expect(secretSantaUserRepository.delete).not.toHaveBeenCalled();
+      expect(secretSantaRepository.save).not.toHaveBeenCalled();
       expect(attendeeRepository.delete).toHaveBeenCalledWith(participantAttendee.id, tx);
     });
 
@@ -239,7 +236,7 @@ describe('DeleteAttendeeUseCase', () => {
 
       await expect(execution).rejects.toThrow(BusinessRuleException);
       await expect(execution).rejects.toMatchObject({ code: 'USER_IN_STARTED_SECRET_SANTA' });
-      expect(secretSantaUserRepository.delete).not.toHaveBeenCalled();
+      expect(secretSantaRepository.save).not.toHaveBeenCalled();
       expect(attendeeRepository.delete).not.toHaveBeenCalled();
     });
   });
