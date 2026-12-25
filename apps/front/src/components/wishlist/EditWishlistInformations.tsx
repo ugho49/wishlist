@@ -3,6 +3,7 @@ import type { DetailedWishlist } from './wishlist.types';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
+import { INPUT_LIMITS } from '@wishlist/common';
 import { Save, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -19,7 +20,7 @@ import {
 import { useSettle } from '../../hooks/useSettle';
 import { useToast } from '../../hooks/useToast';
 import { errorMessage } from '../../utils/user-facing-error';
-import { zodRequiredString } from '../../utils/validation';
+import { zodRequiredString, zodText } from '../../utils/validation';
 import { Card } from '../common/Card';
 import { ConfirmButton } from '../common/ConfirmButton';
 import { Subtitle } from '../common/Subtitle';
@@ -37,8 +38,8 @@ export type EditWishlistInformationsProps = {
 };
 
 const schema = z.object({
-  title: zodRequiredString().max(100, '100 caractères maximum'),
-  description: z.string().max(2000, '2000 caractères maximum').optional(),
+  title: zodRequiredString(INPUT_LIMITS.title),
+  description: zodText(INPUT_LIMITS.description).optional(),
 });
 
 type FormFields = z.infer<typeof schema>;
@@ -157,7 +158,7 @@ export const EditWishlistInformations = ({ wishlist }: EditWishlistInformationsP
               <TextareaMarkdown
                 label="Description"
                 autoComplete="off"
-                maxLength={2000}
+                maxLength={INPUT_LIMITS.description}
                 placeholder="Une petite description (supporte le markdown) ..."
                 error={!!formErrors.description}
                 helperText={formErrors.description?.message}

@@ -1,4 +1,4 @@
-import { type AttendeeId, type EventId, type UserId } from '@wishlist/common';
+import { type AttendeeId, type EventId, INPUT_LIMITS, type UserId } from '@wishlist/common';
 import { match } from 'ts-pattern';
 import z from 'zod';
 
@@ -42,36 +42,33 @@ const iconSchema = z
     message: 'icon must be a valid emoji',
   });
 
-/** Every invitation sends an email: an event cannot be created with more invitations than that. */
-export const MAX_INVITED_ATTENDEES = 100;
-
 export const CreateEventInputSchema = z.object({
-  title: z.string().nonempty().max(100),
-  description: z.string().max(2000).optional(),
+  title: z.string().nonempty().max(INPUT_LIMITS.title),
+  description: z.string().max(INPUT_LIMITS.description).optional(),
   icon: iconSchema.optional(),
   eventDate: z.iso.date({ message: 'eventDate must be in format YYYY-MM-DD' }),
   attendees: z
     .array(
       z.object({
-        email: z.email().max(200).toLowerCase(),
+        email: z.email().max(INPUT_LIMITS.email).toLowerCase(),
         role: GqlAttendeeRoleSchema.optional(),
       }),
     )
-    .max(MAX_INVITED_ATTENDEES)
+    .max(INPUT_LIMITS.invitedAttendees)
     .optional(),
 }) satisfies z.ZodType<CreateEventInput>;
 
 export const UpdateEventInputSchema = z.object({
-  title: z.string().nonempty().max(100),
-  description: z.string().max(2000).optional(),
+  title: z.string().nonempty().max(INPUT_LIMITS.title),
+  description: z.string().max(INPUT_LIMITS.description).optional(),
   icon: iconSchema.optional(),
   eventDate: z.iso.date({ message: 'eventDate must be in format YYYY-MM-DD' }),
 }) satisfies z.ZodType<UpdateEventInput>;
 
-export const RemindEventAttendeeIdsSchema = z.array(AttendeeIdSchema).min(1).max(MAX_INVITED_ATTENDEES);
+export const RemindEventAttendeeIdsSchema = z.array(AttendeeIdSchema).min(1).max(INPUT_LIMITS.invitedAttendees);
 
 export const AddEventAttendeeInputSchema = z.object({
-  email: z.email().max(200).toLowerCase(),
+  email: z.email().max(INPUT_LIMITS.email).toLowerCase(),
   role: GqlAttendeeRoleSchema.optional(),
 }) satisfies z.ZodType<AddEventAttendeeInput>;
 

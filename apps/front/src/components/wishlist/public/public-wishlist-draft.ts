@@ -1,15 +1,16 @@
+import { INPUT_LIMITS } from '@wishlist/common';
 import { z } from 'zod';
 
 import { DraftService } from '../../../core/services/draft.service';
 import { WishlistMode, WishlistOccasion } from '../../../gql';
-import { zodRequiredString } from '../../../utils/validation';
+import { zodRequiredString, zodText } from '../../../utils/validation';
 import { OCCASIONS } from './wishlist-occasion';
 
 export const publicWishlistFormSchema = z.object({
   occasion: z.enum(WishlistOccasion),
-  title: zodRequiredString().max(100, '100 caractères maximum'),
+  title: zodRequiredString(INPUT_LIMITS.title),
   occasionDate: z.string(),
-  description: z.string().trim().max(2000, '2000 caractères maximum'),
+  description: zodText(INPUT_LIMITS.description),
   surprise: z.boolean(),
 });
 

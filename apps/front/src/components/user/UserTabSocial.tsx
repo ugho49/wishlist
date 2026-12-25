@@ -14,11 +14,11 @@ import { useCurrentUser, usePatchCurrentUser } from '../../hooks/useCurrentUser'
 import { Card } from '../common/Card';
 import { ConfirmButton } from '../common/ConfirmButton';
 import { CustomIcon } from '../common/CustomIcon';
+import { IconBadge } from '../common/IconBadge';
 import { Loader } from '../common/Loader';
 import { Subtitle } from '../common/Subtitle';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
-import { IconBadge } from './IconBadge';
 
 export const UserTabSocial = () => {
   const user = useCurrentUser();

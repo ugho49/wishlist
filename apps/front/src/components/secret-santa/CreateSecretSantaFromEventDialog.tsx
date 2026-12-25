@@ -5,8 +5,8 @@ import { useMemo } from 'react';
 import { OPTIONAL_QUERY } from '../../core/query-client';
 import { AttendeeRole, EventKind, isRejection, rejectionMessage, useEventSelectAvailableEventsQuery } from '../../gql';
 import { useCurrentUserId } from '../../hooks/useCurrentUserId';
-import { TabValues } from '../../routes/_authenticated/_with-layout/events/$eventId/edit';
 import { QueryErrorAlert } from '../common/QueryErrorAlert';
+import { EditEventTab } from '../event/edit-event-tab';
 import { Alert } from '../ui/alert';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
@@ -64,7 +64,7 @@ export const CreateSecretSantaFromEventDialog = ({ open, onClose }: CreateSecret
             <Link
               to="/events/$eventId/edit"
               params={{ eventId: event.id }}
-              search={{ tab: TabValues.secretSanta }}
+              search={{ tab: EditEventTab.secretSanta }}
               onClick={onClose}
               className="flex min-h-14 items-center gap-3 rounded-xl px-2 py-2 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
             >

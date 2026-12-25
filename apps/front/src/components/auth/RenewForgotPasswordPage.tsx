@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import { useAuthResetPasswordMutation } from '../../gql';
 import { useSettle } from '../../hooks/useSettle';
+import { zodNewPassword } from '../../utils/validation';
 import { RouterLink } from '../common/RouterLink';
 import { Button } from '../ui/button';
 import { TextField } from '../ui/field';
@@ -13,7 +14,7 @@ import { AuthLinkRow, AuthLinks, AuthTitle } from './AuthLayout';
 
 const schema = z
   .object({
-    password: z.string().min(8, '8 caractères minimum').max(50, '50 caractères maximum'),
+    password: zodNewPassword(),
     confirmPassword: z.string().min(1, 'Veuillez confirmer votre mot de passe'),
   })
   .refine(data => data.password === data.confirmPassword, {

@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { BusinessRuleCode, rejectionMessage, rejectionPattern, useChangeUserPasswordMutation } from '../../gql';
 import { useToast } from '../../hooks/useToast';
 import { errorMessage } from '../../utils/user-facing-error';
+import { zodNewPassword } from '../../utils/validation';
 import { Card } from '../common/Card';
 import { Subtitle } from '../common/Subtitle';
 import { Alert } from '../ui/alert';
@@ -15,7 +16,7 @@ import { TextField } from '../ui/field';
 
 const schema = z.object({
   oldPassword: z.string().min(1, 'Ce champ ne peut pas être vide'),
-  newPassword: z.string().min(8, '8 caractères minimum').max(50, '50 caractères maximum'),
+  newPassword: zodNewPassword(),
 });
 
 type FormFields = z.infer<typeof schema>;

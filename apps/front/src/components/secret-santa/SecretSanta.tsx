@@ -1,254 +1,102 @@
 import type { SecretSantaUserId } from '@wishlist/common';
-import type { SecretSantaFormInput } from './EditSecretSantaFormDialog';
 import type { SecretSantaStep } from './SecretSantaStatusCard';
 import type { SecretSantaEvent, SecretSantaItem } from './secret-santa.types';
 
-import { useQueryClient } from '@tanstack/react-query';
-import { SecretSantaDrawService } from '@wishlist/common';
 import { Trash2 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { match } from 'ts-pattern';
+import { useMemo, useState } from 'react';
 
-import {
-  rejectionMessage,
-  rejectionPattern,
-  SecretSantaStatus,
-  useCancelSecretSantaMutation,
-  useDeleteSecretSantaMutation,
-  useDeleteSecretSantaUserMutation,
-  useEventPageGetEventQuery,
-  useGetMySecretSantaDrawQuery,
-  useGetSecretSantaForEventQuery,
-  useStartSecretSantaMutation,
-  useUpdateSecretSantaMutation,
-} from '../../gql';
-import { useToast } from '../../hooks';
+import { SecretSantaStatus } from '../../gql';
 import { wholeEurosFormatter } from '../../utils/currency.utils';
 import { isPastDay } from '../../utils/date.utils';
 import { ConfirmButton } from '../common/ConfirmButton';
 import { AddSecretSantaUsersFormDialog } from './AddSecretSantaUsersFormDialog';
+import { drawBlockedReason, MIN_PARTICIPANTS } from './draw-blocked-reason';
 import { EditSecretSantaFormDialog } from './EditSecretSantaFormDialog';
-import { ManageUserExclusionsDialog } from './ManageUserExclusionsDialog';
+import { ExclusionsDialog } from './ExclusionsDialog';
 import { ManageStack } from './SecretSantaManageCard';
 import { SecretSantaParticipantsCard } from './SecretSantaParticipantsCard';
 import { SecretSantaSettingsCard } from './SecretSantaSettingsCard';
 import { SecretSantaStatusCard } from './SecretSantaStatusCard';
+import { useSecretSantaActions } from './useSecretSantaActions';
 
 type SecretSantaProps = {
   secretSanta: SecretSantaItem;
   event: SecretSantaEvent;
 };
 
-// Validation rejections carry the server's business-rule messages (e.g. draw
-// constraints), the other rejection members don't select `message`
-const validationMessage = (rejection: { __typename: 'ValidationRejection'; errors: { message: string }[] }) =>
-  rejection.errors.length > 0 ? rejection.errors.map(error => error.message).join(', ') : rejectionMessage(rejection);
-
-const MIN_PARTICIPANTS = 2;
-
 const getDrawStepState = (started: boolean, participantsReady: boolean): SecretSantaStep['state'] => {
   if (started) return 'done';
   return participantsReady ? 'current' : 'todo';
 };
 
+/** The Secret Santa of an event, for its organizers. */
 export const SecretSanta = ({ secretSanta, event }: SecretSantaProps) => {
-  const queryClient = useQueryClient();
-  const { addToast } = useToast();
-  const [openEditModal, setOpenEditModal] = useState(false);
-  const [openSecretSantaUsersModal, setOpenSecretSantaUsersModal] = useState(false);
-  const [status, setStatus] = useState(secretSanta.status);
-  const [description, setDescription] = useState(secretSanta.description);
-  const [budget, setBudget] = useState(secretSanta.budget);
-  const [currentUserIdModalExclusion, setCurrentUserIdModalExclusion] = useState<string | undefined>();
-  const [secretSantaUsers, setSecretSantaUsers] = useState(secretSanta.users || []);
-  const eventAttendees = useMemo(() => event.attendees || [], [event]);
-  const eventId = event.id;
+  const actions = useSecretSantaActions(event.id, secretSanta.id);
+  const [editing, setEditing] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [excludingId, setExcludingId] = useState<SecretSantaUserId>();
+
+  const { users, budget, description } = secretSanta;
+  const started = secretSanta.status === SecretSantaStatus.Started;
   const eventInPast = isPastDay(event.eventDate);
-  const started = status === SecretSantaStatus.Started;
+  const excluding = users.find(({ id }) => id === excludingId);
+  const candidates = event.attendees.filter(({ id }) => !users.some(({ attendee }) => attendee.id === id));
 
-  useEffect(() => {
-    setStatus(secretSanta.status);
-    setDescription(secretSanta.description);
-    setBudget(secretSanta.budget);
-    setSecretSantaUsers(secretSanta.users || []);
-  }, [secretSanta]);
-
-  const invalidate = useCallback(
-    () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: useGetSecretSantaForEventQuery.getKey({ eventId }) }),
-        queryClient.invalidateQueries({ queryKey: useEventPageGetEventQuery.getKey({ eventId }) }),
-        queryClient.invalidateQueries({ queryKey: useGetMySecretSantaDrawQuery.getKey({ eventId }) }),
-      ]),
-    [queryClient, eventId],
+  // The status card has its own words for a past event
+  const blockedReason = useMemo(
+    () => (started ? undefined : drawBlockedReason(users, { isPast: false })),
+    [started, users],
   );
 
-  const onNetworkError = useCallback(
-    () => addToast({ message: "Une erreur s'est produite", variant: 'error' }),
-    [addToast],
-  );
-
-  const { mutateAsync: startMutation, isPending: loadingStart } = useStartSecretSantaMutation({
-    onError: onNetworkError,
-  });
-  const { mutateAsync: updateMutation, isPending: loadingUpdate } = useUpdateSecretSantaMutation({
-    onError: onNetworkError,
-  });
-  const { mutateAsync: cancelMutation, isPending: loadingCancel } = useCancelSecretSantaMutation({
-    onError: onNetworkError,
-  });
-  const { mutateAsync: deleteMutation, isPending: loadingDelete } = useDeleteSecretSantaMutation({
-    onError: onNetworkError,
-  });
-  const { mutateAsync: removeUserMutation, isPending: loadingRemoveUser } = useDeleteSecretSantaUserMutation({
-    onError: onNetworkError,
-  });
-
-  const updateSecretSanta = useCallback(
-    async (input: SecretSantaFormInput) => {
-      const res = await updateMutation({ id: secretSanta.id, input });
-      return match(res.updateSecretSanta)
-        .with({ __typename: 'VoidOutput' }, async () => {
-          setBudget(input.budget ?? null);
-          setDescription(input.description ?? null);
-          addToast({ message: 'Le secret santa a été modifié', variant: 'success' });
-          await invalidate();
-          return true;
-        })
-        .with({ __typename: 'ValidationRejection' }, rejection => {
-          addToast({ message: validationMessage(rejection), variant: 'error' });
-          return false;
-        })
-        .with(rejectionPattern, rejection => {
-          addToast({ message: rejectionMessage(rejection), variant: 'error' });
-          return false;
-        })
-        .exhaustive();
+  const participantsReady = users.length >= MIN_PARTICIPANTS && !blockedReason;
+  const steps: SecretSantaStep[] = [
+    {
+      label: 'Réglages',
+      hint: budget ? `${wholeEurosFormatter.format(budget)} max` : 'Budget libre',
+      state: 'done',
     },
-    [updateMutation, secretSanta.id, addToast, invalidate],
-  );
-
-  const cancelSecretSanta = useCallback(async () => {
-    const res = await cancelMutation({ id: secretSanta.id });
-    await match(res.cancelSecretSanta)
-      .with({ __typename: 'VoidOutput' }, async () => {
-        addToast({ message: 'Le tirage a été annulé', variant: 'success' });
-        setStatus(SecretSantaStatus.Created);
-        await invalidate();
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
-  }, [cancelMutation, secretSanta.id, addToast, invalidate]);
-
-  const deleteSecretSanta = useCallback(async () => {
-    const res = await deleteMutation({ id: secretSanta.id });
-    await match(res.deleteSecretSanta)
-      .with({ __typename: 'VoidOutput' }, async () => {
-        addToast({ message: 'Secret santa supprimé avec succès', variant: 'success' });
-        await invalidate();
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
-  }, [deleteMutation, secretSanta.id, addToast, invalidate]);
-
-  const removeSecretSantaUser = useCallback(
-    async (secretSantaUserId: SecretSantaUserId) => {
-      const res = await removeUserMutation({ id: secretSanta.id, secretSantaUserId });
-      await match(res.deleteSecretSantaUser)
-        .with({ __typename: 'VoidOutput' }, async () => {
-          setSecretSantaUsers(prev => prev.filter(u => u.id !== secretSantaUserId));
-          await invalidate();
-        })
-        .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-        .exhaustive();
+    {
+      label: 'Participants',
+      hint: participantsReady
+        ? `${users.length} participant${users.length > 1 ? 's' : ''}`
+        : `${MIN_PARTICIPANTS} minimum`,
+      state: participantsReady || started ? 'done' : 'current',
     },
-    [removeUserMutation, secretSanta.id, invalidate, addToast],
-  );
-
-  const drawBlockedReason = useMemo(() => {
-    if (started) return;
-    if (secretSantaUsers.length < MIN_PARTICIPANTS) {
-      return `Ajoutez au moins ${MIN_PARTICIPANTS} participants pour pouvoir lancer le tirage.`;
-    }
-    const { isPossible, reason } = new SecretSantaDrawService(secretSantaUsers).isDrawPossible();
-    return isPossible ? undefined : reason;
-  }, [started, secretSantaUsers]);
-
-  const startSecretSanta = useCallback(async () => {
-    if (drawBlockedReason) {
-      addToast({ message: drawBlockedReason, variant: 'warning' });
-      return;
-    }
-
-    const res = await startMutation({ id: secretSanta.id });
-    await match(res.startSecretSanta)
-      .with({ __typename: 'VoidOutput' }, async () => {
-        setStatus(SecretSantaStatus.Started);
-        addToast({ message: 'Tirage effectué, les participants ont reçu un email', variant: 'success' });
-        await invalidate();
-      })
-      .with({ __typename: 'ValidationRejection' }, rejection =>
-        addToast({ message: validationMessage(rejection), variant: 'error' }),
-      )
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
-  }, [drawBlockedReason, startMutation, secretSanta.id, addToast, invalidate]);
-
-  const loading = loadingStart || loadingCancel || loadingDelete || loadingUpdate || loadingRemoveUser;
-  const availableAttendeesCount = eventAttendees.filter(
-    attendee => !secretSantaUsers.some(user => user.attendee.id === attendee.id),
-  ).length;
-
-  const steps = useMemo<SecretSantaStep[]>(() => {
-    const participantsReady = secretSantaUsers.length >= MIN_PARTICIPANTS && !drawBlockedReason;
-    const participantsCount = `${secretSantaUsers.length} participant${secretSantaUsers.length > 1 ? 's' : ''}`;
-    return [
-      {
-        label: 'Réglages',
-        hint: budget ? `${wholeEurosFormatter.format(budget)} max` : 'Budget libre',
-        state: 'done',
-      },
-      {
-        label: 'Participants',
-        hint: participantsReady ? participantsCount : `${MIN_PARTICIPANTS} minimum`,
-        state: participantsReady || started ? 'done' : 'current',
-      },
-      {
-        label: 'Tirage',
-        hint: started ? 'Effectué' : 'À lancer',
-        state: getDrawStepState(started, participantsReady),
-      },
-    ];
-  }, [budget, secretSantaUsers.length, drawBlockedReason, started]);
+    {
+      label: 'Tirage',
+      hint: started ? 'Effectué' : 'À lancer',
+      state: getDrawStepState(started, participantsReady),
+    },
+  ];
 
   return (
     <ManageStack>
       <SecretSantaStatusCard
         started={started}
         eventInPast={eventInPast}
-        drawBlockedReason={drawBlockedReason}
+        drawBlockedReason={blockedReason}
         steps={steps}
-        loading={loading}
-        onStart={() => void startSecretSanta()}
-        onCancel={() => void cancelSecretSanta()}
+        loading={actions.isPending}
+        onStart={() => void actions.start()}
+        onCancel={() => void actions.cancel()}
       />
 
       <SecretSantaSettingsCard
         budget={budget}
         description={description}
         editable={!started}
-        loading={loading}
-        onEdit={() => setOpenEditModal(true)}
+        loading={actions.isPending}
+        onEdit={() => setEditing(true)}
       />
 
       <SecretSantaParticipantsCard
-        users={secretSantaUsers}
+        users={users}
         editable={!started}
-        canAdd={availableAttendeesCount > 0}
-        loading={loading}
-        onAdd={() => setOpenSecretSantaUsersModal(true)}
-        onManageExclusions={setCurrentUserIdModalExclusion}
-        onRemove={id => void removeSecretSantaUser(id)}
+        canAdd={candidates.length > 0}
+        loading={actions.isPending}
+        onAdd={() => setAdding(true)}
+        onManageExclusions={setExcludingId}
+        onRemove={id => void actions.removeParticipant(id)}
       />
 
       {!started && (
@@ -259,9 +107,8 @@ export const SecretSanta = ({ secretSanta, event }: SecretSantaProps) => {
           destructive
           variant="destructive-ghost"
           className="self-center"
-          loading={loadingDelete}
-          disabled={loading}
-          onClick={() => void deleteSecretSanta()}
+          disabled={actions.isPending}
+          onClick={() => void actions.remove()}
         >
           <Trash2 />
           Supprimer le Secret Santa
@@ -269,35 +116,21 @@ export const SecretSanta = ({ secretSanta, event }: SecretSantaProps) => {
       )}
 
       <EditSecretSantaFormDialog
-        title="Modifier le secret santa"
-        open={openEditModal}
+        title="Modifier le Secret Santa"
+        open={editing}
         saveButtonText="Modifier"
-        handleSubmit={updateSecretSanta}
-        handleClose={() => setOpenEditModal(false)}
+        handleSubmit={actions.update}
+        handleClose={() => setEditing(false)}
         input={{ budget, description }}
       />
 
-      <AddSecretSantaUsersFormDialog
-        open={openSecretSantaUsersModal}
-        handleSubmit={newSecretSantaUsers => {
-          setSecretSantaUsers(prev => [...prev, ...newSecretSantaUsers]);
-          setOpenSecretSantaUsersModal(false);
-        }}
-        handleClose={() => setOpenSecretSantaUsersModal(false)}
-        secretSantaId={secretSanta.id}
-        eventId={eventId}
-        eventAttendees={eventAttendees}
-        secretSantaAttendees={secretSantaUsers.map(u => u.attendee)}
-      />
+      {adding ? (
+        <AddSecretSantaUsersFormDialog candidates={candidates} onClose={() => setAdding(false)} actions={actions} />
+      ) : null}
 
-      <ManageUserExclusionsDialog
-        open={currentUserIdModalExclusion !== undefined}
-        eventId={eventId}
-        secretSantaId={secretSanta.id}
-        secretSantaUser={secretSantaUsers.find(u => u.id === currentUserIdModalExclusion)!}
-        handleClose={() => setCurrentUserIdModalExclusion(undefined)}
-        otherSecretSantaUser={secretSantaUsers.filter(u => u.id !== currentUserIdModalExclusion)}
-      />
+      {excluding ? (
+        <ExclusionsDialog user={excluding} users={users} onClose={() => setExcludingId(undefined)} actions={actions} />
+      ) : null}
     </ManageStack>
   );
 };

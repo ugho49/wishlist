@@ -18,20 +18,13 @@ import { Button } from '../ui/button';
 import { Checkbox, ChoiceLabel } from '../ui/choice';
 import { Dialog } from '../ui/dialog';
 import { Spinner } from '../ui/feedback';
+import { attendeeInitials, attendeeName } from './attendee-name';
 import { REMINDERS_RATE_LIMITED_MESSAGE } from './event.messages';
 
 type AttendeeWithoutWishlist = Extract<
   EventAttendeesWithoutWishlistQuery['event'],
   { __typename: 'Event' }
 >['attendeesWithoutWishlist'][number];
-
-const attendeeName = (attendee: AttendeeWithoutWishlist) =>
-  attendee.user ? `${attendee.user.firstName} ${attendee.user.lastName}` : (attendee.pendingEmail ?? '');
-
-const attendeeInitials = (attendee: AttendeeWithoutWishlist) =>
-  attendee.user
-    ? `${attendee.user.firstName[0] ?? ''}${attendee.user.lastName[0] ?? ''}`.toUpperCase()
-    : (attendee.pendingEmail?.[0]?.toUpperCase() ?? '?');
 
 const attendeeStatus = (attendee: AttendeeWithoutWishlist): string => {
   const lastReminder = attendee.lastRemindedAt ? DateTime.fromISO(attendee.lastRemindedAt).toRelative() : undefined;

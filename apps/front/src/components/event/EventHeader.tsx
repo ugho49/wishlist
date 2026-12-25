@@ -6,7 +6,6 @@ import { useNavigate } from '@tanstack/react-router';
 import { CalendarDays, EllipsisVertical, Gift, Hourglass, MailPlus, Pencil, UsersRound } from 'lucide-react';
 import { DateTime } from 'luxon';
 
-import { TabValues } from '../../routes/_authenticated/_with-layout/events/$eventId/edit';
 import { getCountdown } from '../../utils/countdown.utils';
 import { Description } from '../common/Description';
 import { PageBreadcrumbs } from '../common/PageBreadcrumbs';
@@ -23,12 +22,9 @@ import {
 import { Avatar, AvatarGroup } from '../ui/avatar';
 import { Button } from '../ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
+import { attendeeInitials } from './attendee-name';
 import { EventIcon } from './EventIcon';
-
-const attendeeInitials = (attendee: EventAttendee) =>
-  attendee.user
-    ? `${attendee.user.firstName[0] ?? ''}${attendee.user.lastName[0] ?? ''}`.toUpperCase()
-    : (attendee.pendingEmail?.[0]?.toUpperCase() ?? '?');
+import { EditEventTab } from './edit-event-tab';
 
 export type EventHeaderProps = {
   icon?: string;
@@ -60,7 +56,7 @@ export const EventHeader = ({
   const countdown = getCountdown(eventDate);
   const date = DateTime.fromISO(eventDate);
 
-  const goToEdit = (tab?: TabValues) =>
+  const goToEdit = (tab?: EditEventTab) =>
     void navigate({ to: '/events/$eventId/edit', params: { eventId }, search: tab ? { tab } : {} });
 
   return (
@@ -117,7 +113,7 @@ export const EventHeader = ({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent>
-                <DropdownMenuItem onSelect={() => goToEdit(TabValues.attendees)}>
+                <DropdownMenuItem onSelect={() => goToEdit(EditEventTab.attendees)}>
                   <UsersRound aria-hidden />
                   Gérer les participants
                 </DropdownMenuItem>
@@ -127,7 +123,7 @@ export const EventHeader = ({
                     Relancer les participants
                   </DropdownMenuItem>
                 ) : null}
-                <DropdownMenuItem onSelect={() => goToEdit(TabValues.secretSanta)}>
+                <DropdownMenuItem onSelect={() => goToEdit(EditEventTab.secretSanta)}>
                   <Gift aria-hidden />
                   Gérer le Secret Santa
                 </DropdownMenuItem>

@@ -8,8 +8,8 @@ import { useState } from 'react';
 import { useNotificationSettingsQuery, useRemovePushDeviceMutation } from '../../gql';
 import { useSettle } from '../../hooks/useSettle';
 import { ConfirmButton } from '../common/ConfirmButton';
+import { IconBadge } from '../common/IconBadge';
 import { Badge } from '../ui/badge';
-import { IconBadge } from '../user/IconBadge';
 import { SessionDeviceIcon } from '../user/SessionDeviceIcon';
 import { pushDeviceDetails, pushDeviceName, sortPushDevices } from './push-device';
 

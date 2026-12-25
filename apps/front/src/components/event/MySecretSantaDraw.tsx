@@ -14,6 +14,7 @@ import { MetaChip, MetaChipButton } from '../common/PageHero';
 import { DrawReveal } from '../secret-santa/reveal/DrawReveal';
 import { Avatar } from '../ui/avatar';
 import { Dialog } from '../ui/dialog';
+import { attendeeInitials, attendeeName } from './attendee-name';
 import { SecretSantaRow, SecretSantaRowActions, SecretSantaRowLead } from './SecretSantaHeroRow';
 
 const EASTER_EGG_CLICKS = 4;
@@ -127,11 +128,9 @@ export const MySecretSantaDraw = ({
     );
   }
 
-  const displayName = draw.pendingEmail
-    ? (draw.pendingName ?? draw.pendingEmail)
-    : `${draw.user?.firstName} ${draw.user?.lastName}`;
+  const displayName = attendeeName(draw);
   const pictureUrl = draw.user?.pictureUrl ?? undefined;
-  const initials = draw.user ? `${draw.user.firstName[0] ?? ''}${draw.user.lastName[0] ?? ''}`.toUpperCase() : '?';
+  const initials = attendeeInitials(draw);
   const eventIsPast = isPastDay(eventDate);
   const firstVisit = !revealed && !eventIsPast;
 

@@ -3,7 +3,7 @@ import type { EventId } from '@wishlist/common';
 import { useNavigate } from '@tanstack/react-router';
 import { Settings, TreePine } from 'lucide-react';
 
-import { TabValues } from '../../routes/_authenticated/_with-layout/events/$eventId/edit';
+import { EditEventTab } from './edit-event-tab';
 import { SecretSantaRow, SecretSantaRowActions, SecretSantaRowButton, SecretSantaRowLead } from './SecretSantaHeroRow';
 
 const participantsLabel = (count: number) => {
@@ -31,7 +31,7 @@ export const SecretSantaLaunchSuggestion = ({ eventId, participantsCount }: Secr
       <SecretSantaRowActions className="max-sm:w-full">
         <SecretSantaRowButton
           onClick={() =>
-            navigate({ to: '/events/$eventId/edit', params: { eventId }, search: { tab: TabValues.secretSanta } })
+            navigate({ to: '/events/$eventId/edit', params: { eventId }, search: { tab: EditEventTab.secretSanta } })
           }
         >
           <Settings />

@@ -1,7 +1,6 @@
-import type { SecretSantaUserId } from '@wishlist/common';
+import type { EventId } from '@wishlist/common';
 import type { ReactNode } from 'react';
 import type { DataTableColumn } from '../../ui/data-table';
-import type { SecretSantaFormInput } from '../EditSecretSantaFormDialog';
 import type { SecretSantaItem } from '../secret-santa.types';
 
 import { ArrowRight, CircleX, SlidersHorizontal, Trash2 } from 'lucide-react';
@@ -21,15 +20,11 @@ import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
 import { DataTable } from '../../ui/data-table';
 import { EditSecretSantaFormDialog } from '../EditSecretSantaFormDialog';
+import { useSecretSantaActions } from '../useSecretSantaActions';
 
 type AdminSecretSantaProps = {
+  eventId: EventId;
   secretSanta: SecretSantaItem;
-  loading?: boolean;
-  deleteSecretSanta: () => void;
-  startSecretSanta: () => void;
-  cancelSecretSanta: () => void;
-  updateSecretSanta: (input: SecretSantaFormInput) => Promise<boolean>;
-  removeSecretSantaUser: (secretSantaUserId: SecretSantaUserId) => void;
 };
 
 const secretSantaStatusLabel = (status: SecretSantaStatus) =>
@@ -49,15 +44,9 @@ const Detail = ({ label, children }: { label: string; children: ReactNode }) => 
   </div>
 );
 
-export const AdminSecretSanta = ({
-  secretSanta,
-  loading = false,
-  deleteSecretSanta,
-  startSecretSanta,
-  cancelSecretSanta,
-  updateSecretSanta,
-  removeSecretSantaUser,
-}: AdminSecretSantaProps) => {
+export const AdminSecretSanta = ({ eventId, secretSanta }: AdminSecretSantaProps) => {
+  const actions = useSecretSantaActions(eventId, secretSanta.id);
+  const loading = actions.isPending;
   const [openEditModal, setOpenEditModal] = useState(false);
   const started = secretSanta.status === SecretSantaStatus.Started;
 
@@ -97,7 +86,7 @@ export const AdminSecretSanta = ({
         <ConfirmIconButton
           confirmTitle="Supprimer le participant"
           confirmText="Êtes-vous sûr de vouloir supprimer ce participant ?"
-          onClick={() => removeSecretSantaUser(user.id)}
+          onClick={() => void actions.removeParticipant(user.id)}
           disabled={started || loading}
           size="icon-sm"
           variant="destructive-ghost"
@@ -115,7 +104,7 @@ export const AdminSecretSanta = ({
         title="Modifier le secret santa"
         open={openEditModal}
         saveButtonText="Modifier"
-        handleSubmit={updateSecretSanta}
+        handleSubmit={actions.update}
         handleClose={() => setOpenEditModal(false)}
         input={{ budget: secretSanta.budget, description: secretSanta.description }}
       />
@@ -150,7 +139,7 @@ export const AdminSecretSanta = ({
               destructive
               loading={loading}
               disabled={loading}
-              onClick={() => cancelSecretSanta()}
+              onClick={() => void actions.cancel()}
             >
               <CircleX /> Annuler le tirage
             </ConfirmButton>
@@ -163,7 +152,7 @@ export const AdminSecretSanta = ({
                 destructive
                 loading={loading}
                 disabled={loading}
-                onClick={() => deleteSecretSanta()}
+                onClick={() => void actions.remove()}
               >
                 <Trash2 /> Supprimer
               </ConfirmButton>
@@ -175,7 +164,7 @@ export const AdminSecretSanta = ({
                 confirmText="Êtes-vous sûr de vouloir lancer le tirage ?"
                 loading={loading}
                 disabled={loading}
-                onClick={() => startSecretSanta()}
+                onClick={() => void actions.start()}
               >
                 Lancer le tirage <ArrowRight />
               </ConfirmButton>

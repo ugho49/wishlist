@@ -1,4 +1,4 @@
-import { type UserAccountId, type UserId, type UserSessionId } from '@wishlist/common';
+import { INPUT_LIMITS, type UserAccountId, type UserId, type UserSessionId } from '@wishlist/common';
 import { match } from 'ts-pattern';
 import z from 'zod';
 
@@ -22,15 +22,17 @@ export const UserIdSchema = z.string().transform(val => val as UserId);
 
 export const UserSessionIdSchema = z.string().transform(val => val as UserSessionId);
 
+export const PasswordSchema = z.string().min(INPUT_LIMITS.passwordMin).max(INPUT_LIMITS.passwordMax);
+
 export const SearchUsersKeywordSchema = z.string().trim().min(2).max(100);
 
-export const UserByEmailSchema = z.email().max(200).toLowerCase();
+export const UserByEmailSchema = z.email().max(INPUT_LIMITS.email).toLowerCase();
 
 export const ClosestFriendsLimitSchema = z.number().int().min(1).max(50).optional();
 
 export const UpdateUserProfileInputSchema = z.object({
-  firstname: z.string().nonempty().max(50),
-  lastname: z.string().nonempty().max(50),
+  firstname: z.string().nonempty().max(INPUT_LIMITS.personName),
+  lastname: z.string().nonempty().max(INPUT_LIMITS.personName),
   birthday: z.iso.date({ message: 'must be in format YYYY-MM-DD' }).optional(),
 }) satisfies z.ZodType<UpdateUserProfileInput>;
 
@@ -73,10 +75,10 @@ export function toDomainSignupSource(source: GqlSignupSource): SignupSource {
 }
 
 export const RegisterUserInputSchema = z.object({
-  firstname: z.string().nonempty().max(50),
-  lastname: z.string().nonempty().max(50),
+  firstname: z.string().nonempty().max(INPUT_LIMITS.personName),
+  lastname: z.string().nonempty().max(INPUT_LIMITS.personName),
   email: z.email().toLowerCase(),
-  password: z.string().min(8).max(50),
+  password: PasswordSchema,
   birthday: z.iso.date({ message: 'must be in format YYYY-MM-DD' }).optional(),
 }) satisfies z.ZodType<RegisterUserInput>;
 
@@ -85,8 +87,8 @@ export const LinkUserToGoogleInputSchema = z.object({
 }) satisfies z.ZodType<LinkUserToGoogleInput>;
 
 export const ChangeUserPasswordInputSchema = z.object({
-  oldPassword: z.string().min(8).max(50),
-  newPassword: z.string().min(8).max(50),
+  oldPassword: PasswordSchema,
+  newPassword: PasswordSchema,
 }) satisfies z.ZodType<ChangeUserPasswordInput>;
 
 export const UpdateUserPictureFromAccountInputSchema = z.object({
@@ -94,7 +96,7 @@ export const UpdateUserPictureFromAccountInputSchema = z.object({
 }) satisfies z.ZodType<UpdateUserPictureFromAccountInput>;
 
 export const RequestEmailChangeInputSchema = z.object({
-  newEmail: z.email().max(200).toLowerCase(),
+  newEmail: z.email().max(INPUT_LIMITS.email).toLowerCase(),
 }) satisfies z.ZodType<RequestEmailChangeInput>;
 
 export const ConfirmEmailChangeInputSchema = z.object({
@@ -109,7 +111,7 @@ export const SendResetPasswordEmailInputSchema = z.object({
 export const ResetPasswordInputSchema = z.object({
   email: z.email().toLowerCase(),
   token: z.string().nonempty(),
-  newPassword: z.string().min(8).max(50),
+  newPassword: PasswordSchema,
 }) satisfies z.ZodType<ResetPasswordInput>;
 
 export const RevokeSessionInputSchema = z.object({

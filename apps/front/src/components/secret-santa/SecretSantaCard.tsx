@@ -5,10 +5,10 @@ import { DateTime } from 'luxon';
 import { match, P } from 'ts-pattern';
 
 import { EventKind, SecretSantaStatus } from '../../gql';
-import { TabValues } from '../../routes/_authenticated/_with-layout/events/$eventId/edit';
 import { cn } from '../../utils/cn';
 import { wholeEurosFormatter } from '../../utils/currency.utils';
 import { isPastDay } from '../../utils/date.utils';
+import { EditEventTab } from '../event/edit-event-tab';
 import { Badge } from '../ui/badge';
 
 type SecretSantaListItem = Extract<
@@ -65,7 +65,7 @@ export const SecretSantaCard = ({ secretSanta }: { secretSanta: SecretSantaListI
       <Link
         to="/events/$eventId/edit"
         params={{ eventId }}
-        search={{ tab: TabValues.secretSanta }}
+        search={{ tab: EditEventTab.secretSanta }}
         className={className}
       >
         {content}

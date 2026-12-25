@@ -22,10 +22,15 @@ React app (Vite, Tailwind CSS, TanStack Router). Server data comes from GraphQL;
 
 Updating query params on the current route (page, search, sort, filter, tab) passes `replace: true`, so back leaves the page. A new history entry per change makes back step through each update and feels broken. Navigating to a different route still pushes an entry.
 
+The enum of the tabs, filters or sorts of a page lives in its own small file next to the page (`edit-event-tab.ts`), never in the page: a route that imports a value from its page puts the whole page in the first bundle, without a warning.
+
 ## Forms
 
 - React Hook Form + Zod. Never copy server data into the form with an effect: pass it as `values`, with `resetOptions: { keepDirtyValues: true }` in a dialog, so that a refetch never erases what is being typed
 - A dialog closes once the save worked, not before: its submit handler answers `Promise<boolean>`
+- `values` holding a `DateTime` go through `useMemo`: two dates of the same day are not always equal to React Hook Form, which would reset the form at every render
+- The limits of a field are those of the API: `INPUT_LIMITS` (`@wishlist/common`), with `zodRequiredString`, `zodText`, `zodEmail` and `zodNewPassword` (`src/utils/validation.ts`). Never write a number in a form
+- The same form in several places has one schema and one fields component, read from a `FormProvider`: `event-form.ts` and `EventFields`, `secret-santa-settings.ts` and `SecretSantaSettingsFields`
 
 ## Session
 
@@ -81,6 +86,8 @@ Frontend uses GraphQL-generated enums, not API domain enums.
 ## Dates
 
 An event has a day, not a time: `isPastDay(event.eventDate)` (`src/utils/date.utils.ts`) says whether it is over. The day itself is not past yet, as on the API.
+
+The mutations of a screen live in the tab or dialog that uses them, not in the page above it. When several screens share them, they go in a hook (`useSecretSantaActions`, for the Secret Santa of an event, the one made on its own and the admin).
 
 ## REST uploads
 

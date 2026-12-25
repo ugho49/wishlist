@@ -1,6 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { INPUT_LIMITS } from '@wishlist/common';
 import { Save } from 'lucide-react';
 import { DateTime } from 'luxon';
+import { useMemo } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -18,8 +20,8 @@ import { ThemePicker } from '../ui/theme-toggle';
 import { EmailChangeSection } from './EmailChangeSection';
 
 const schema = z.object({
-  firstname: zodRequiredString().max(50, '50 caractères maximum'),
-  lastname: zodRequiredString().max(50, '50 caractères maximum'),
+  firstname: zodRequiredString(INPUT_LIMITS.personName),
+  lastname: zodRequiredString(INPUT_LIMITS.personName),
   birthday: z.custom<DateTime>().nullable(),
 });
 
@@ -30,6 +32,15 @@ export const UserTabInformations = () => {
   const patchCurrentUser = usePatchCurrentUser();
   const settle = useSettle();
 
+  const values = useMemo(
+    () => ({
+      firstname: user?.firstName ?? '',
+      lastname: user?.lastName ?? '',
+      birthday: user?.birthday ? DateTime.fromISO(user.birthday) : null,
+    }),
+    [user],
+  );
+
   const {
     register,
     control,
@@ -38,11 +49,7 @@ export const UserTabInformations = () => {
     formState: { isSubmitting, errors: formErrors },
   } = useForm<FormFields>({
     resolver: zodResolver(schema),
-    values: {
-      firstname: user?.firstName ?? '',
-      lastname: user?.lastName ?? '',
-      birthday: user?.birthday ? DateTime.fromISO(user.birthday) : null,
-    },
+    values,
     // The profile is loaded again on its own: never over what is being typed
     resetOptions: { keepDirtyValues: true },
   });

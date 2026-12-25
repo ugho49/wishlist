@@ -6,7 +6,7 @@ Shared TypeScript used by both the API and the frontend. Keep it small.
 
 - **Branded IDs** (`src/ids.ts`) — `EventId`, `UserId`, `WishlistId`, … plus `gqlScalarIds` for GraphQL codegen
 - **Auth interface** — `ICurrentUser` and related types
-- **Constants / feature flags / utils**
+- **Constants / feature flags / utils** — `INPUT_LIMITS` holds what the API accepts (lengths, number of invitations), for its Zod schemas and the forms of the front
 - **Secret Santa draw** service (pure logic, unit-tested here)
 - **Remaining HTTP types** for the few REST multipart routes (`src/api/*.api.ts`), e.g. `CreateWishlistHttpRequest`
 

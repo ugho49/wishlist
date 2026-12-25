@@ -1,29 +1,26 @@
-import type { DateTime } from 'luxon';
 import type { RootState } from '../../core/store';
+import type { EventForm, EventFormInput } from './event-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate } from '@tanstack/react-router';
+import { INPUT_LIMITS } from '@wishlist/common';
 import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { FormProvider, useForm } from 'react-hook-form';
 import { useSelector } from 'react-redux';
-import { z } from 'zod';
 
 import { AttendeeRole, BusinessRuleCode, useCreateEventMutation } from '../../gql';
 import { useSettle } from '../../hooks/useSettle';
 import { cn } from '../../utils/cn';
 import { Card } from '../common/Card';
-import { CharsRemaining } from '../common/CharsRemaining';
-import { WishlistDatePicker } from '../common/DatePicker';
-import { EmojiSelector } from '../common/EmojiSelector';
 import { Subtitle } from '../common/Subtitle';
-import { TextareaMarkdown } from '../common/TextareaMarkdown';
 import { Title } from '../common/Title';
 import { Button } from '../ui/button';
-import { TextField } from '../ui/field';
 import { SearchUserSelect } from '../user/SearchUserSelect';
 import { AttendeeRolesHint } from './AttendeeRolesHint';
+import { EventFields } from './EventFields';
 import { INVITATIONS_RATE_LIMITED_MESSAGE } from './event.messages';
+import { emptyEventForm, eventFormSchema, toEventInput } from './event-form';
 import { AttendeeListItem, ListItemAttendee } from './ListItemAttendee';
 
 const steps = ['Informations', 'Participants'];
@@ -41,23 +38,7 @@ type Attendee = {
   role: AttendeeRole;
 };
 
-const schema = z.object({
-  icon: z.string().optional(),
-  title: z.string().min(1, 'Le titre est requis').max(100, '100 caractères maximum'),
-  description: z.string().max(2000, '2000 caractères maximum').optional(),
-  eventDate: z
-    .custom<DateTime>()
-    .nullable()
-    .refine(date => date !== null, "La date de l'événement est requise"),
-});
-
-type FormInput = z.input<typeof schema>;
-type FormFields = z.output<typeof schema>;
-
 const mapState = (state: RootState) => state.auth.user?.email;
-
-/** Same limit as the API (CreateEventInputSchema): every invitation sends an email. */
-const MAX_INVITED_ATTENDEES = 100;
 
 const userEmail = (user: Attendee['user']) => (typeof user === 'string' ? user : user.email);
 
@@ -103,37 +84,20 @@ export const CreateEventPage = () => {
   const [step, setStep] = useState(1);
   const [attendees, setAttendees] = useState<Attendee[]>([]);
 
-  const {
-    register,
-    control,
-    handleSubmit,
-    watch,
-    formState: { errors },
-  } = useForm<FormInput, unknown, FormFields>({
-    resolver: zodResolver(schema),
-    defaultValues: {
-      title: '',
-      description: '',
-      eventDate: null,
-      icon: undefined,
-    },
+  const form = useForm<EventFormInput, unknown, EventForm>({
+    resolver: zodResolver(eventFormSchema),
+    defaultValues: emptyEventForm(),
   });
-
-  const formValues = watch();
 
   const attendeeEmails = useMemo(() => attendees.map(attendee => userEmail(attendee.user)), [attendees]);
 
   const { mutateAsync: createEventMutation, isPending: loading } = useCreateEventMutation();
 
-  const createEvent = async () => {
-    const isoDate = formValues.eventDate!.toISODate()!;
+  const createEvent = async (values: EventForm) => {
     const created = await settle(
       createEventMutation({
         input: {
-          title: formValues.title,
-          description: formValues.description === '' ? undefined : formValues.description,
-          icon: formValues.icon,
-          eventDate: isoDate,
+          ...toEventInput(values),
           attendees: attendees.map(attendee => ({
             email: userEmail(attendee.user),
             role: attendee.role,
@@ -150,7 +114,7 @@ export const CreateEventPage = () => {
     void navigate({ to: '/events/$eventId', params: { eventId: created.id } });
   };
 
-  const maxAttendeesReached = attendees.length >= MAX_INVITED_ATTENDEES;
+  const maxAttendeesReached = attendees.length >= INPUT_LIMITS.invitedAttendees;
 
   return (
     <>
@@ -162,61 +126,12 @@ export const CreateEventPage = () => {
 
       <Card className="mx-auto max-w-2xl">
         {step === 1 && (
-          <form noValidate onSubmit={handleSubmit(() => setStep(2))} className="flex flex-col gap-5">
+          <form noValidate onSubmit={form.handleSubmit(() => setStep(2))} className="flex flex-col gap-5">
             <Subtitle className="mb-0">Informations</Subtitle>
 
-            <div className="flex items-start gap-3 [&>:first-child]:mt-6.5">
-              <Controller
-                control={control}
-                name="icon"
-                render={({ field }) => <EmojiSelector value={field.value} onChange={value => field.onChange(value)} />}
-              />
-              <TextField
-                {...register('title')}
-                label="Titre"
-                autoComplete="off"
-                placeholder="Le titre de votre évènement"
-                error={!!errors.title}
-                helperText={errors.title?.message || <CharsRemaining max={100} value={formValues.title || ''} />}
-              />
-            </div>
-
-            <Controller
-              control={control}
-              name="eventDate"
-              render={({ field }) => (
-                <WishlistDatePicker
-                  label="Date de l'évènement"
-                  format="DDDD"
-                  value={field.value}
-                  inputRef={field.ref}
-                  onChange={date => field.onChange(date)}
-                  disablePast
-                  error={!!errors.eventDate}
-                  helperText={errors.eventDate?.message}
-                />
-              )}
-            />
-
-            <Controller
-              control={control}
-              name="description"
-              render={({ field }) => (
-                <TextareaMarkdown
-                  label="Description"
-                  autoComplete="off"
-                  maxLength={2000}
-                  placeholder="Une petite description (supporte le markdown) ..."
-                  error={!!errors.description}
-                  helperText={errors.description?.message}
-                  value={field.value}
-                  onChange={field.onChange}
-                  onBlur={field.onBlur}
-                  ref={field.ref}
-                  disabled={loading}
-                />
-              )}
-            />
+            <FormProvider {...form}>
+              <EventFields />
+            </FormProvider>
 
             <Button type="submit" size="lg" className="max-sm:w-full sm:self-end">
               Suivant
@@ -243,7 +158,8 @@ export const CreateEventPage = () => {
             />
             {maxAttendeesReached && (
               <p className="-mt-3 text-muted-foreground text-xs">
-                {MAX_INVITED_ATTENDEES} participants maximum à la création, vous pourrez en ajouter d'autres ensuite.
+                {INPUT_LIMITS.invitedAttendees} participants maximum à la création, vous pourrez en ajouter d'autres
+                ensuite.
               </p>
             )}
 
@@ -295,7 +211,7 @@ export const CreateEventPage = () => {
                 <ArrowLeft aria-hidden />
                 Précédent
               </Button>
-              <Button size="lg" loading={loading} onClick={() => createEvent()}>
+              <Button size="lg" loading={loading} onClick={form.handleSubmit(createEvent)}>
                 <Check aria-hidden />
                 Créer
               </Button>

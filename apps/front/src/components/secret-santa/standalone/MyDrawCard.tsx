@@ -5,10 +5,10 @@ import { Gift, Hourglass } from 'lucide-react';
 import { useState } from 'react';
 
 import { useMarkDrawRevealed, useMySecretSantaDraw } from '../../../hooks';
+import { attendeeInitials, attendeeName } from '../../event/attendee-name';
 import { Avatar } from '../../ui/avatar';
 import { Button } from '../../ui/button';
 import { DrawReveal } from '../reveal/DrawReveal';
-import { participantInitials, participantName } from './secret-santa-participant';
 import { findFilledWishlist, type SecretSantaWishlist } from './secret-santa-wishlist';
 
 type MyDrawCardProps = {
@@ -39,7 +39,7 @@ export const MyDrawCard = ({ eventId, eventTitle, started, wishlists }: MyDrawCa
 
   if (!draw) return null;
 
-  const name = participantName(draw);
+  const name = attendeeName(draw);
   const drawnWishlist = findFilledWishlist(wishlists, draw.user?.id);
 
   return (
@@ -47,7 +47,7 @@ export const MyDrawCard = ({ eventId, eventTitle, started, wishlists }: MyDrawCa
       {revealed ? (
         <>
           <Avatar src={draw.user?.pictureUrl} className="size-14 text-lg">
-            {participantInitials(draw)}
+            {attendeeInitials(draw)}
           </Avatar>
           <div className="min-w-0 flex-1">
             <p className="text-brand-mist text-sm">Vous offrez à</p>

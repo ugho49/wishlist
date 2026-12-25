@@ -1,24 +1,12 @@
-import type { UserId, UserSessionId } from '@wishlist/common';
-import type { FormEvent } from 'react';
+import type { UserId } from '@wishlist/common';
 import type { RootState } from '../../../core/store';
+import type { AdminUserDetail } from './admin-user.types';
 
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { AdminListEvents } from '@wishlist/front-components/event/admin/AdminListEvents';
-import {
-  Bell,
-  BellRing,
-  CalendarDays,
-  CircleUserRound,
-  Link2,
-  List,
-  Merge,
-  MonitorSmartphone,
-  Save,
-  ShieldCheck,
-} from 'lucide-react';
+import { Bell, BellRing, CalendarDays, CircleUserRound, Link2, List, Merge, MonitorSmartphone } from 'lucide-react';
 import { DateTime } from 'luxon';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { match } from 'ts-pattern';
 
@@ -29,48 +17,32 @@ import {
   rejectionPattern,
   UserAuthorities,
   useAdminRemoveUserPictureMutation,
-  useAdminRevokeAllUserSessionsMutation,
-  useAdminRevokeUserSessionMutation,
-  useAdminSetUserAdminMutation,
   useAdminUpdateUserProfileMutation,
   useAdminUserDetailQuery,
-  useAdminUsersStatsQuery,
 } from '../../../gql';
-import { useSettle, useToast } from '../../../hooks';
-import { cn } from '../../../utils/cn';
+import { useSettle } from '../../../hooks';
 import { UserFacingError } from '../../../utils/user-facing-error';
 import { AdminPageHeader } from '../../admin/AdminPageHeader';
 import { AdminSection } from '../../admin/AdminSection';
 import { AdminTabs } from '../../admin/AdminTabs';
-import { CharsRemaining } from '../../common/CharsRemaining';
 import { ConfirmButton } from '../../common/ConfirmButton';
-import { WishlistDatePicker } from '../../common/DatePicker';
 import { Loader } from '../../common/Loader';
+import { AdminListEvents } from '../../event/admin/AdminListEvents';
 import { AdminUserNotifications } from '../../notifications/admin/AdminUserNotifications';
-import { formatSignupSource } from '../../onboarding/signup-source';
 import { Alert } from '../../ui/alert';
 import { Avatar } from '../../ui/avatar';
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
-import { Switch } from '../../ui/choice';
-import { ConfirmDialog } from '../../ui/confirm-dialog';
-import { TextField } from '../../ui/field';
 import { AdminListWishlistsForUser } from '../../wishlist/admin/AdminListWishlistsForUser';
 import { AvatarUpdateButton } from '../AvatarUpdateButton';
+import { AdminAccessToggle } from './AdminAccessToggle';
 import { AdminListUserAccounts } from './AdminListUserAccounts';
 import { AdminListUserSessions } from './AdminListUserSessions';
+import { AdminUserInformations } from './AdminUserInformations';
+import { AdminUserTab } from './admin-user-tab';
 import { UpdatePasswordModal } from './UpdatePasswordModal';
 
 const mapState = (state: RootState) => state.auth;
-
-export enum AdminUserTab {
-  profile = 'profile',
-  accounts = 'accounts',
-  sessions = 'sessions',
-  notifications = 'notifications',
-  events = 'events',
-  wishlists = 'wishlists',
-}
 
 const userTabs = [
   { value: AdminUserTab.profile, label: 'Profil', icon: <CircleUserRound /> },
@@ -81,22 +53,26 @@ const userTabs = [
   { value: AdminUserTab.wishlists, label: 'Listes', icon: <List /> },
 ];
 
-interface AdminUserPageProps {
+type AdminUserPageProps = {
   userId: UserId;
-}
+};
 
 export const AdminUserPage = ({ userId }: AdminUserPageProps) => {
-  const { addToast } = useToast();
+  const { data, isLoading } = useAdminUserDetailQuery({ userId }, { select: d => d.adminUser });
+
+  return (
+    <Loader loading={isLoading}>
+      {data && isRejection(data) && <Alert severity="error">{rejectionMessage(data)}</Alert>}
+      {data?.__typename === 'UserFull' && <AdminUser user={data} />}
+    </Loader>
+  );
+};
+
+const AdminUser = ({ user }: { user: AdminUserDetail }) => {
+  const userId = user.id;
   const settle = useSettle();
   const { user: currentUser } = useSelector(mapState);
   const queryClient = useQueryClient();
-  const [loading, setLoading] = useState(false);
-  const [email, setEmail] = useState('');
-  const [firstname, setFirstname] = useState('');
-  const [lastname, setLastname] = useState('');
-  const [pictureUrl, setPictureUrl] = useState('');
-  const [enabled, setEnabled] = useState(true);
-  const [birthday, setBirthday] = useState<DateTime | null>(null);
   const [updatePasswordModalOpen, setUpdatePasswordModalOpen] = useState(false);
   const { eventPage, eventSearch, wishlistPage, tab } = useSearch({
     from: '/_authenticated/_with-layout/admin/users/$userId',
@@ -111,41 +87,17 @@ export const AdminUserPage = ({ userId }: AdminUserPageProps) => {
     void navigate({ search: prev => ({ ...prev, eventPage: 1, eventSearch: search }), replace: true });
   };
 
-  const { data, isLoading: loadingUser } = useAdminUserDetailQuery({ userId }, { select: d => d.adminUser });
-  const value = data?.__typename === 'UserFull' ? data : undefined;
-  const queryRejection = data && isRejection(data) ? data : undefined;
-
-  const { mutateAsync: updateUser } = useAdminUpdateUserProfileMutation({
-    onError: () => addToast({ message: "Une erreur s'est produite", variant: 'error' }),
-    onSettled: () => setLoading(false),
-  });
-  const { mutateAsync: removeUserPicture } = useAdminRemoveUserPictureMutation();
-  const { mutateAsync: revokeSession, isPending: revokingSession } = useAdminRevokeUserSessionMutation();
-  const { mutateAsync: revokeAllSessions, isPending: revokingAllSessions } = useAdminRevokeAllUserSessionsMutation();
-  const { mutateAsync: setUserAdminStatus, isPending: settingAdmin } = useAdminSetUserAdminMutation({
-    onError: () => addToast({ message: "Une erreur s'est produite", variant: 'error' }),
-    onSettled: () => setLoading(false),
-  });
-
   const invalidateUser = () => queryClient.invalidateQueries({ queryKey: useAdminUserDetailQuery.getKey({ userId }) });
 
-  const revokeUserSession = async (sessionId: UserSessionId) => {
-    const revoked = await settle(revokeSession({ userId, sessionId }), { success: 'Session révoquée' });
-    if (!revoked) return;
-
-    void invalidateUser();
-  };
-
-  const revokeAllUserSessions = async () => {
-    const revoked = await settle(revokeAllSessions({ userId }), { success: 'Toutes les sessions ont été révoquées' });
-    if (!revoked) return;
-
-    void invalidateUser();
-  };
+  // Stays pending until the page shows the change
+  const { mutateAsync: updateUser, isPending: togglingUser } = useAdminUpdateUserProfileMutation({
+    onSuccess: invalidateUser,
+  });
+  const { mutateAsync: removeUserPicture } = useAdminRemoveUserPictureMutation();
 
   const isCurrentUser = currentUser?.id === userId;
-  const isSuperAdmin = value?.authorities.includes(UserAuthorities.RoleSuperadmin) ?? false;
-  const isAdmin = value?.authorities.includes(UserAuthorities.RoleAdmin) ?? false;
+  const isSuperAdmin = user.authorities.includes(UserAuthorities.RoleSuperadmin);
+  const isAdmin = user.authorities.includes(UserAuthorities.RoleAdmin);
   const canManageTarget = !isSuperAdmin && (Boolean(currentUser?.isSuperAdmin) || !isAdmin);
   const canEditUser = !isCurrentUser && canManageTarget;
   const canToggleAdmin = Boolean(currentUser?.isSuperAdmin) && !isCurrentUser && !isSuperAdmin;
@@ -154,71 +106,19 @@ export const AdminUserPage = ({ userId }: AdminUserPageProps) => {
     .with({ isCurrentUser: true }, () => undefined)
     .with({ isSuperAdmin: true }, () => 'Un super-admin ne peut pas être modifié.')
     .otherwise(() => 'Vous ne pouvez pas modifier un autre admin.');
-  const displayName = [firstname, lastname].filter(Boolean).join(' ') || 'Utilisateur';
-  const pushDeviceCount = value?.pushDevices.length ?? 0;
+  const displayName = [user.firstName, user.lastName].filter(Boolean).join(' ') || 'Utilisateur';
   const roleChip = match({ isSuperAdmin, isAdmin })
     .with({ isSuperAdmin: true }, () => <Badge variant="warning">Super-admin</Badge>)
     .with({ isAdmin: true }, () => <Badge variant="primary">Admin</Badge>)
     .otherwise(() => null);
 
-  useEffect(() => {
-    if (value) {
-      setEmail(value.email);
-      setFirstname(value.firstName);
-      setLastname(value.lastName);
-      setBirthday(value?.birthday ? DateTime.fromISO(value.birthday) : null);
-      setEnabled(value.isEnabled);
-      setPictureUrl(value.pictureUrl || '');
-    }
-  }, [value]);
-
-  const setUserEnabled = async (isEnabled: boolean) => {
-    setLoading(true);
-    setEnabled(isEnabled);
-    const updated = await settle(updateUser({ userId, input: { isEnabled } }), {
+  const setUserEnabled = (isEnabled: boolean) =>
+    settle(updateUser({ userId, input: { isEnabled } }), {
       success: isEnabled ? 'Utilisateur activé' : 'Utilisateur désactivé',
     });
-    if (!updated) return;
-
-    void invalidateUser();
-  };
-
-  const disableUser = () => setUserEnabled(false);
-  const enableUser = () => setUserEnabled(true);
-
-  const setUserAdmin = async (nextIsAdmin: boolean) => {
-    setLoading(true);
-    const saved = await settle(setUserAdminStatus({ userId, isAdmin: nextIsAdmin }), {
-      success: nextIsAdmin ? 'Utilisateur nommé admin' : 'Accès admin retiré',
-    });
-    if (!saved) return;
-
-    void invalidateUser();
-    void queryClient.invalidateQueries({ queryKey: [useAdminUsersStatsQuery.rootKey] });
-  };
-
-  const updateProfile = async (e: FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    const updated = await settle(
-      updateUser({
-        userId,
-        input: {
-          firstname,
-          lastname,
-          birthday: birthday === null ? undefined : birthday.toISODate() || undefined,
-          email,
-        },
-      }),
-      { success: 'Profil mis à jour' },
-    );
-    if (!updated) return;
-
-    void invalidateUser();
-  };
 
   return (
-    <Loader loading={loadingUser}>
+    <>
       <UpdatePasswordModal
         userId={userId}
         open={updatePasswordModalOpen}
@@ -237,12 +137,9 @@ export const AdminUserPage = ({ userId }: AdminUserPageProps) => {
             <AvatarUpdateButton
               compact
               size="88px"
-              pictureUrl={pictureUrl}
+              pictureUrl={user.pictureUrl ?? undefined}
               accounts={[]}
-              onPictureUpdated={url => {
-                setPictureUrl(url || '');
-                void invalidateUser();
-              }}
+              onPictureUpdated={() => void invalidateUser()}
               uploadPictureHandler={file => uploadAdminUserPicture(userId, file)}
               updatePictureFromAccountHandler={() => Promise.resolve()}
               deletePictureHandler={async () => {
@@ -256,16 +153,16 @@ export const AdminUserPage = ({ userId }: AdminUserPageProps) => {
               }}
             />
           ) : (
-            <Avatar src={pictureUrl} className="size-22 text-3xl">
-              {(firstname || displayName).substring(0, 1).toUpperCase()}
+            <Avatar src={user.pictureUrl} className="size-22 text-3xl">
+              {displayName.substring(0, 1).toUpperCase()}
             </Avatar>
           )
         }
         chips={
           <>
-            <Badge variant={enabled ? 'success' : 'neutral'}>{enabled ? 'Actif' : 'Désactivé'}</Badge>
+            <Badge variant={user.isEnabled ? 'success' : 'neutral'}>{user.isEnabled ? 'Actif' : 'Désactivé'}</Badge>
             {roleChip}
-            {pushDeviceCount > 0 ? (
+            {user.pushDevices.length > 0 ? (
               <Badge variant="outline">
                 <BellRing /> Push activé
               </Badge>
@@ -274,40 +171,37 @@ export const AdminUserPage = ({ userId }: AdminUserPageProps) => {
         }
         meta={
           <>
-            {email}
-            {value?.createdAt
-              ? ` · Inscrit le ${DateTime.fromISO(value.createdAt).toLocaleString(DateTime.DATETIME_MED)}`
-              : ''}
+            {user.email} · Inscrit le {DateTime.fromISO(user.createdAt).toLocaleString(DateTime.DATETIME_MED)}
           </>
         }
         actions={
           isCurrentUser ? undefined : (
             <>
               <ConfirmButton
-                confirmTitle={enabled ? "Désactiver l'utilisateur" : "Activer l'utilisateur"}
+                confirmTitle={user.isEnabled ? "Désactiver l'utilisateur" : "Activer l'utilisateur"}
                 confirmText={
-                  enabled
+                  user.isEnabled
                     ? 'Êtes-vous sûr de vouloir désactiver cet utilisateur ?'
                     : 'Êtes-vous sûr de vouloir activer cet utilisateur ?'
                 }
-                onClick={() => (enabled ? disableUser() : enableUser())}
-                disabled={loading || !canEditUser}
+                onClick={() => void setUserEnabled(!user.isEnabled)}
+                disabled={togglingUser || !canEditUser}
                 size="sm"
-                variant={enabled ? 'destructive-outline' : 'outline'}
-                destructive={enabled}
+                variant={user.isEnabled ? 'destructive-outline' : 'outline'}
+                destructive={user.isEnabled}
               >
-                {enabled ? 'Désactiver' : 'Activer'}
+                {user.isEnabled ? 'Désactiver' : 'Activer'}
               </ConfirmButton>
               <Button
                 variant="outline"
                 size="sm"
-                disabled={loading || !canEditUser}
+                disabled={togglingUser || !canEditUser}
                 onClick={() => setUpdatePasswordModalOpen(true)}
               >
                 Changer le mot de passe
               </Button>
-              <Button asChild variant="outline" size="sm" disabled={loading || !canEditUser}>
-                <Link to="/admin/users/merge" search={{ targetId: userId }} disabled={loading || !canEditUser}>
+              <Button asChild variant="outline" size="sm" disabled={togglingUser || !canEditUser}>
+                <Link to="/admin/users/merge" search={{ targetId: userId }} disabled={togglingUser || !canEditUser}>
                   <Merge /> Fusionner
                 </Link>
               </Button>
@@ -316,11 +210,6 @@ export const AdminUserPage = ({ userId }: AdminUserPageProps) => {
         }
       />
 
-      {queryRejection && (
-        <Alert severity="error" className="mb-4">
-          {rejectionMessage(queryRejection)}
-        </Alert>
-      )}
       {readOnlyMessage ? (
         <Alert severity="info" className="mb-4">
           {readOnlyMessage}
@@ -333,106 +222,19 @@ export const AdminUserPage = ({ userId }: AdminUserPageProps) => {
         onChange={newTab => void navigate({ search: prev => ({ ...prev, tab: newTab }), replace: true })}
       >
         {tab === AdminUserTab.profile && (
-          <AdminSection
-            footer={
-              canToggleAdmin ? (
-                <AdminAccessToggle
-                  isAdmin={isAdmin}
-                  disabled={loading || settingAdmin}
-                  onConfirm={nextIsAdmin => void setUserAdmin(nextIsAdmin)}
-                />
-              ) : undefined
-            }
-          >
-            <form onSubmit={updateProfile} className="grid gap-5 md:grid-cols-2 md:gap-6">
-              <TextField
-                autoComplete="off"
-                label="Prénom"
-                disabled={loading || !canEditUser}
-                value={firstname}
-                maxLength={50}
-                placeholder="John"
-                required
-                helperText={<CharsRemaining max={50} value={firstname} />}
-                onChange={e => setFirstname(e.target.value)}
-              />
-              <TextField
-                autoComplete="off"
-                label="Nom"
-                disabled={loading || !canEditUser}
-                value={lastname}
-                maxLength={50}
-                placeholder="Doe"
-                required
-                helperText={<CharsRemaining max={50} value={lastname} />}
-                onChange={e => setLastname(e.target.value)}
-              />
-              <TextField
-                label="Email"
-                type="email"
-                autoComplete="off"
-                disabled={loading || !canEditUser}
-                value={email}
-                placeholder="john@doe.fr"
-                required
-                onChange={e => setEmail(e.target.value)}
-              />
-              <WishlistDatePicker
-                label="Date de naissance"
-                value={birthday}
-                disabled={loading || !canEditUser}
-                onChange={date => setBirthday(date)}
-                disableFuture
-              />
-              <TextField
-                label="Comment le site a été connu"
-                value={formatSignupSource(value?.signupSource, value?.signupSourceDetail)}
-                className="md:col-span-2"
-                disabled
-              />
-
-              {canEditUser && (
-                <Button type="submit" loading={loading} className="md:col-span-2 md:justify-self-start">
-                  <Save /> Mettre à jour
-                </Button>
-              )}
-            </form>
+          <AdminSection footer={canToggleAdmin ? <AdminAccessToggle userId={userId} isAdmin={isAdmin} /> : undefined}>
+            <AdminUserInformations user={user} readOnly={!canEditUser} />
           </AdminSection>
         )}
 
-        {tab === AdminUserTab.accounts && <AdminListUserAccounts accounts={value?.accounts ?? []} />}
+        {tab === AdminUserTab.accounts && <AdminListUserAccounts accounts={user.accounts} />}
 
         {tab === AdminUserTab.sessions && (
-          <div className="flex flex-col gap-4">
-            {(value?.sessions.length ?? 0) > 0 && canEditUser && (
-              <div className="flex justify-end">
-                <ConfirmButton
-                  confirmTitle="Révoquer toutes les sessions"
-                  confirmText="L'utilisateur devra se reconnecter sur tous ses appareils."
-                  onClick={() => void revokeAllUserSessions()}
-                  loading={revokingAllSessions}
-                  disabled={loading || revokingSession || revokingAllSessions}
-                  size="sm"
-                  variant="destructive-outline"
-                  destructive
-                >
-                  Révoquer toutes
-                </ConfirmButton>
-              </div>
-            )}
-            <AdminListUserSessions
-              sessions={value?.sessions ?? []}
-              disabled={!canEditUser || loading || revokingSession || revokingAllSessions}
-              onRevoke={sessionId => void revokeUserSession(sessionId)}
-            />
-          </div>
+          <AdminListUserSessions userId={userId} sessions={user.sessions} readOnly={!canEditUser} />
         )}
 
         {tab === AdminUserTab.notifications && (
-          <AdminUserNotifications
-            pushDevices={value?.pushDevices ?? []}
-            preferences={value?.notificationPreferences ?? []}
-          />
+          <AdminUserNotifications pushDevices={user.pushDevices} preferences={user.notificationPreferences} />
         )}
 
         {tab === AdminUserTab.events && (
@@ -455,62 +257,6 @@ export const AdminUserPage = ({ userId }: AdminUserPageProps) => {
           />
         )}
       </AdminTabs>
-    </Loader>
-  );
-};
-
-type AdminAccessToggleProps = {
-  isAdmin: boolean;
-  disabled: boolean;
-  onConfirm: (nextIsAdmin: boolean) => void;
-};
-
-const AdminAccessToggle = ({ isAdmin, disabled, onConfirm }: AdminAccessToggleProps) => {
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const nextIsAdmin = !isAdmin;
-
-  return (
-    <>
-      <div className="flex items-center gap-3 bg-muted/60 p-4 md:gap-4 md:px-6">
-        <span
-          className={cn(
-            'flex size-10 shrink-0 items-center justify-center rounded-xl [&_svg]:size-5',
-            isAdmin ? 'bg-primary/10 text-primary' : 'bg-secondary text-muted-foreground',
-          )}
-        >
-          <ShieldCheck />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="font-medium text-sm">Accès administration</p>
-          <p className="mt-0.5 text-muted-foreground text-xs">
-            {isAdmin
-              ? 'Peut gérer les utilisateurs, les évènements et les listes.'
-              : "Donne accès à l'espace d'administration."}
-          </p>
-        </div>
-        <Switch
-          checked={isAdmin}
-          disabled={disabled}
-          aria-label="Accès administration"
-          onCheckedChange={() => setConfirmOpen(true)}
-        />
-      </div>
-      <ConfirmDialog
-        open={confirmOpen}
-        title={nextIsAdmin ? 'Nommer admin' : "Retirer l'accès admin"}
-        text={
-          nextIsAdmin
-            ? "Cet utilisateur pourra accéder à l'espace d'administration."
-            : "Cet utilisateur n'aura plus accès à l'espace d'administration. Ses sessions seront révoquées."
-        }
-        confirmLabel={nextIsAdmin ? 'Nommer admin' : 'Retirer'}
-        destructive={!nextIsAdmin}
-        onCancel={() => setConfirmOpen(false)}
-        onConfirm={() => {
-          setConfirmOpen(false);
-          onConfirm(nextIsAdmin);
-        }}
-      />
     </>
   );
 };

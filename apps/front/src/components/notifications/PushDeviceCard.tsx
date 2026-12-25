@@ -11,12 +11,12 @@ import { useToast } from '../../hooks/useToast';
 import { isIosSafariUserAgent } from '../../pwa/pwa-install';
 import { cn } from '../../utils/cn';
 import { Card } from '../common/Card';
+import { IconBadge } from '../common/IconBadge';
 import { InstallAppDialog } from '../pwa/InstallAppDialog';
 import { Alert } from '../ui/alert';
 import { Button } from '../ui/button';
 import { Switch } from '../ui/choice';
 import { Skeleton } from '../ui/feedback';
-import { IconBadge } from '../user/IconBadge';
 import { PushDeviceList } from './PushDeviceList';
 
 type Tone = 'active' | 'neutral' | 'warning';

@@ -24,6 +24,7 @@ import { ConfirmIconButton } from '../common/ConfirmIconButton';
 import { Subtitle } from '../common/Subtitle';
 import { SearchUserSelect } from '../user/SearchUserSelect';
 import { AttendeeRolesHint } from './AttendeeRolesHint';
+import { attendeeName } from './attendee-name';
 import { INVITATIONS_RATE_LIMITED_MESSAGE } from './event.messages';
 import { AttendeeListItem, ListItemAttendee } from './ListItemAttendee';
 
@@ -132,13 +133,7 @@ export const EditEventAttendees = ({ eventId, attendees }: EditEventAttendeesPro
                   confirmTitle="Enlever ce participant ?"
                   confirmText={
                     <>
-                      Êtes-vous sur de retirer le participant{' '}
-                      <b>
-                        {attendee.pendingEmail
-                          ? attendee.pendingEmail
-                          : `${attendee.user?.firstName} ${attendee.user?.lastName}`}
-                      </b>{' '}
-                      de l'évènement ?
+                      Êtes-vous sur de retirer le participant <b>{attendeeName(attendee)}</b> de l'évènement ?
                     </>
                   }
                   onClick={() => deleteAttendee(attendee.id)}
@@ -149,7 +144,7 @@ export const EditEventAttendees = ({ eventId, attendees }: EditEventAttendeesPro
             >
               <ListItemAttendee
                 role={attendee.role}
-                userName={`${attendee.user?.firstName} ${attendee.user?.lastName}`}
+                userName={attendeeName(attendee)}
                 isPending={!!attendee.pendingEmail}
                 email={attendee.pendingEmail ?? attendee.user?.email ?? ''}
                 pictureUrl={attendee.user?.pictureUrl ?? undefined}

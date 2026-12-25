@@ -1,33 +1,30 @@
+import { INPUT_LIMITS } from '@wishlist/common';
 import { DateTime } from 'luxon';
 import { z } from 'zod';
 
 import { DraftService } from '../../../core/services/draft.service';
-import { zodRequiredString } from '../../../utils/validation';
-import { budgetSchema, toBudget } from '../budget';
-
-/** Same limit as the invitations to an event, checked by the API. */
-export const MAX_PARTICIPANTS = 100;
+import { zodRequiredString, zodText } from '../../../utils/validation';
+import { secretSantaSettingsSchema, toSettings } from '../secret-santa-settings';
 
 const participantSchema = z
   .object({
-    name: z.string().trim().max(100, '100 caractères maximum'),
+    name: zodText(INPUT_LIMITS.title),
     email: z.string().trim().toLowerCase(),
   })
   .superRefine(({ name, email }, context) => {
     // An empty row is only a row not filled yet
     if (!name && !email) return;
-    if (!z.email().max(200).safeParse(email).success) {
+    if (!z.email().max(INPUT_LIMITS.email).safeParse(email).success) {
       context.addIssue({ code: 'custom', path: ['email'], message: email ? 'Email invalide' : 'Email manquant' });
     }
   });
 
 export const secretSantaFormSchema = z.object({
-  title: zodRequiredString().max(100, '100 caractères maximum'),
+  title: zodRequiredString(INPUT_LIMITS.title),
   eventDate: z.string().refine(date => date >= today(), 'Choisissez une date à venir'),
-  budget: budgetSchema,
-  description: z.string().trim().max(2000, '2000 caractères maximum'),
+  ...secretSantaSettingsSchema.shape,
   organizerParticipates: z.boolean(),
-  participants: z.array(participantSchema).max(MAX_PARTICIPANTS),
+  participants: z.array(participantSchema).max(INPUT_LIMITS.invitedAttendees),
 });
 
 export type SecretSantaForm = z.infer<typeof secretSantaFormSchema>;
@@ -60,8 +57,7 @@ export const emptySecretSantaForm = (): SecretSantaForm => {
 export const toSecretSantaInput = (form: SecretSantaForm) => ({
   title: form.title,
   eventDate: form.eventDate,
-  description: form.description || undefined,
-  budget: toBudget(form.budget),
+  ...toSettings(form),
   organizerParticipates: form.organizerParticipates,
   participants: toParticipants(form.participants),
 });

@@ -11,10 +11,10 @@ import { useLogout } from '../../hooks/useLogout';
 import { useSettle } from '../../hooks/useSettle';
 import { Card } from '../common/Card';
 import { ConfirmButton } from '../common/ConfirmButton';
+import { IconBadge } from '../common/IconBadge';
 import { Loader } from '../common/Loader';
 import { Subtitle } from '../common/Subtitle';
 import { Badge } from '../ui/badge';
-import { IconBadge } from './IconBadge';
 import { SessionDeviceIcon } from './SessionDeviceIcon';
 
 type UserSessionItem = NonNullable<

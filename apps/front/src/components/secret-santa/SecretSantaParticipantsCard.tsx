@@ -5,12 +5,10 @@ import { Trash2, UserRoundPlus, UserRoundX } from 'lucide-react';
 
 import { cn } from '../../utils/cn';
 import { ConfirmIconButton } from '../common/ConfirmIconButton';
+import { attendeeName } from '../event/attendee-name';
 import { Avatar } from '../ui/avatar';
 import { Button } from '../ui/button';
 import { ManageCard, ManageCardHeader, ManageCardSubtitle, ManageCardTitle } from './SecretSantaManageCard';
-
-const getName = (user: SecretSantaUserItem) =>
-  user.attendee.user ? `${user.attendee.user.firstName} ${user.attendee.user.lastName}` : user.attendee.pendingEmail;
 
 const getExclusionLabel = (count: number) => {
   if (count === 0) return 'Exclure';
@@ -61,7 +59,7 @@ export const SecretSantaParticipantsCard = ({
     ) : (
       <ul className="divide-y">
         {users.map(user => {
-          const name = getName(user);
+          const name = attendeeName(user.attendee);
           const isPending = !user.attendee.user;
           const exclusionsCount = user.exclusions.length;
 

@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate, useSearch } from '@tanstack/react-router';
+import { INPUT_LIMITS } from '@wishlist/common';
 import { UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -19,7 +20,7 @@ import { useStartSession } from '../../hooks/useStartSession';
 import { useToast } from '../../hooks/useToast';
 import { safeRedirectUrl } from '../../utils/auth-redirect';
 import { errorMessage } from '../../utils/user-facing-error';
-import { zodRequiredString } from '../../utils/validation';
+import { zodEmail, zodNewPassword, zodRequiredString } from '../../utils/validation';
 import { RouterLink } from '../common/RouterLink';
 import { Alert } from '../ui/alert';
 import { Button } from '../ui/button';
@@ -29,10 +30,10 @@ import { SIGN_UP_RATE_LIMITED_MESSAGE } from './auth.messages';
 import { GoogleButton } from './GoogleButton';
 
 const schema = z.object({
-  email: z.email({ message: 'Email invalide' }).max(200, '200 caractères maximum'),
-  password: z.string().min(8, '8 caractères minimum').max(50, '50 caractères maximum'),
-  firstname: zodRequiredString().max(50, '50 caractères maximum'),
-  lastname: zodRequiredString().max(50, '50 caractères maximum'),
+  email: zodEmail(),
+  password: zodNewPassword(),
+  firstname: zodRequiredString(INPUT_LIMITS.personName),
+  lastname: zodRequiredString(INPUT_LIMITS.personName),
 });
 
 type FormFields = z.infer<typeof schema>;

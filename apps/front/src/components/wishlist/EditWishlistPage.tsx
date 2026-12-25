@@ -13,31 +13,27 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { EditWishlistEvent } from './EditWishlistEvents';
 import { EditWishlistInformations } from './EditWishlistInformations';
 import { EditWishlistManagement } from './EditWishlistManagement';
+import { EditWishlistTab } from './edit-wishlist-tab';
 import { findListSecretSanta } from './secret-santa-list';
 import { WishlistNotFound } from './WishlistNotFound';
 import { wishlistBreadcrumbs } from './wishlist-breadcrumbs';
-
-export enum TabValues {
-  informations = 'informations',
-  events = 'events',
-  management = 'management',
-}
+import { canEditWishlist } from './wishlist-permissions';
 
 const BASE_TABS = [
   {
-    value: TabValues.informations,
+    value: EditWishlistTab.informations,
     label: 'Informations',
     icon: <Info />,
   },
   {
-    value: TabValues.events,
+    value: EditWishlistTab.events,
     label: 'Evènements',
     icon: <CalendarDays />,
   },
 ];
 
 const MANAGEMENT_TAB = {
-  value: TabValues.management,
+  value: EditWishlistTab.management,
   label: 'Gestion',
   icon: <UserCog />,
 };
@@ -53,8 +49,7 @@ export const EditWishlistPage = ({ wishlistId }: EditWishlistPageProps) => {
   const queryRejection = data && isRejection(data) && data.__typename !== 'NotFoundRejection' ? data : undefined;
   const currentUserId = useCurrentUserId();
   const navigate = useNavigate({ from: '/wishlists/$wishlistId/edit' });
-  const currentUserCanEdit =
-    !!wishlist && (wishlist.owner.id === currentUserId || wishlist.coOwner?.id === currentUserId);
+  const currentUserCanEdit = canEditWishlist(wishlist, currentUserId);
   const isOwner = wishlist?.owner.id === currentUserId;
   const isShared = wishlist?.mode === WishlistMode.Shared;
 
@@ -85,7 +80,7 @@ export const EditWishlistPage = ({ wishlistId }: EditWishlistPageProps) => {
           <Tabs
             value={tab}
             onValueChange={newValue =>
-              navigate({ search: prev => ({ ...prev, tab: newValue as TabValues }), replace: true })
+              navigate({ search: prev => ({ ...prev, tab: newValue as EditWishlistTab }), replace: true })
             }
             className="mx-auto max-w-2xl"
           >
@@ -100,13 +95,13 @@ export const EditWishlistPage = ({ wishlistId }: EditWishlistPageProps) => {
                 </TabsTrigger>
               ))}
             </TabsList>
-            <TabsContent value={TabValues.informations}>
+            <TabsContent value={EditWishlistTab.informations}>
               <EditWishlistInformations wishlist={wishlist} />
             </TabsContent>
-            <TabsContent value={TabValues.events}>
+            <TabsContent value={EditWishlistTab.events}>
               <EditWishlistEvent wishlistId={wishlist.id} events={wishlist.events} isPublic={wishlist.isPublic} />
             </TabsContent>
-            <TabsContent value={TabValues.management}>
+            <TabsContent value={EditWishlistTab.management}>
               <EditWishlistManagement wishlist={wishlist} />
             </TabsContent>
           </Tabs>

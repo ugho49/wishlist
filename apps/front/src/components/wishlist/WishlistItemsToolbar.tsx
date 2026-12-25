@@ -12,7 +12,8 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '../ui/dropdown-menu';
-import { FilterType, filterOptions, SortType, sortOptions } from './WishlistFilterAndSortItems';
+import { filterOptions, sortOptions } from './WishlistFilterAndSortItems';
+import { FilterType, SortType } from './wishlist-items-view';
 
 type ToolbarMenuProps<T extends string> = {
   label: string;
