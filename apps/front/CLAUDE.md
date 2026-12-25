@@ -29,6 +29,7 @@ The enum of the tabs, filters or sorts of a page lives in its own small file nex
 Everybody downloads the entry of the build before seeing anything, often on a phone from a link. `initial-load-budget.ts` fails the build when its JavaScript goes over the limit of `vite.config.ts`, and lists the heaviest modules.
 
 - What one page or one dialog needs comes with it. A big library behind a click is loaded on that click, as `EmojiSelector` does with `EmojiPicker`
+- A window that every item of a list has is mounted at its first opening (`useHasOpened`): a list has up to a hundred cards
 - Import lodash by function (`lodash/uniqBy`), never from `lodash`
 - A screen is prepared as soon as its link is hovered or touched (`defaultPreload` in `src/router.ts`): a `beforeLoad` or a `loader` must have no side effect
 - `firebase.json` keeps the files of `/assets` for a year, since their name changes with their content, and asks for the page again at each visit. A missing file answers 404, never the page
@@ -174,6 +175,10 @@ Nested containers are fine when they differ by semantics (`<section><ul>`), anim
 
 - New users land on `/welcome` (`components/onboarding`), unless `redirectUrl` takes them back to what they were doing: what they came for, then one optional screen (photo, birthday, signup source), then straight to that flow
 - `START_INTENTS` (`start-intents.ts`) lists the ways to start; `StartIntentList` shows them there and on the events page while it is empty
+
+## Without a network
+
+`public/sw.js` opens every page from the network and shows `public/offline.html` when there is none. That page stands alone: no script (the security policy refuses it), its styles and its picture inside. After changing it, give `OFFLINE_CACHE` a new name in `sw.js`, or the installed apps keep the old one. The answers of the API are private: never put them in a cache of the service worker.
 
 ## Push notifications
 

@@ -10,6 +10,7 @@ import { useMemo, useState } from 'react';
 import { useDeleteItemMutation, useToggleItemMutation, useWishlistPageQuery, WishlistMode } from '../../gql';
 import { useSettle, useToast } from '../../hooks';
 import { useCurrentUserId } from '../../hooks/useCurrentUserId';
+import { useHasOpened } from '../../hooks/useHasOpened';
 import { cn } from '../../utils/cn';
 import { ConfirmMenuItem } from '../common/ConfirmMenuItem';
 import { Rating } from '../common/Rating';
@@ -64,6 +65,8 @@ export const ItemCard = ({ item, wishlist, onImageClick }: ItemCardProps) => {
   const queryClient = useQueryClient();
   const [takersDialogOpen, setTakersDialogOpen] = useState(false);
   const [isDialogOpen, setDialogOpen] = useState(false);
+  const mountTakersDialog = useHasOpened(takersDialogOpen);
+  const mountFormDialog = useHasOpened(isDialogOpen);
   const wishlistQueryKey = useWishlistPageQuery.getKey({ wishlistId: wishlist.id });
   const takers = toTakers(item.takers);
   // The avatar group stacks the first avatar on top: a letter behind the Santa genie can't be read, the genie can
@@ -297,21 +300,25 @@ export const ItemCard = ({ item, wishlist, onImageClick }: ItemCardProps) => {
         </ItemContent>
       </ItemCardStyled>
 
-      <ItemFormDialog
-        mode="edit"
-        title="Modifier le souhait"
-        item={item}
-        wishlistId={wishlist.id}
-        open={isDialogOpen}
-        handleClose={() => setDialogOpen(false)}
-      />
+      {mountFormDialog && (
+        <ItemFormDialog
+          mode="edit"
+          title="Modifier le souhait"
+          item={item}
+          wishlistId={wishlist.id}
+          open={isDialogOpen}
+          handleClose={() => setDialogOpen(false)}
+        />
+      )}
 
-      <ItemTakersDialog
-        open={takersDialogOpen}
-        handleClose={() => setTakersDialogOpen(false)}
-        itemName={item.name}
-        takers={takers}
-      />
+      {mountTakersDialog && (
+        <ItemTakersDialog
+          open={takersDialogOpen}
+          handleClose={() => setTakersDialogOpen(false)}
+          itemName={item.name}
+          takers={takers}
+        />
+      )}
     </>
   );
 };
