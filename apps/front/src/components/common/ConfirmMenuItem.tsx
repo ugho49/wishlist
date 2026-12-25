@@ -1,21 +1,24 @@
-import type { SxProps, Theme } from '@mui/material/styles';
-import type React from 'react';
-import type { PropsWithChildren } from 'react';
+import type { ReactNode } from 'react';
 
-import { Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, MenuItem } from '@mui/material';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
+
+import { ConfirmDialog } from '../ui/confirm-dialog';
+import { DropdownMenuItem } from '../ui/dropdown-menu';
 
 export type ConfirmMenuItemProps = {
-  confirmTitle: string | React.ReactNode;
-  confirmText: string | React.ReactNode;
+  confirmTitle: ReactNode;
+  confirmText: ReactNode;
   confirmButton?: string;
   cancelButton?: string;
   onClick: () => void;
   onCancel?: () => void;
   disabled?: boolean;
-  sx?: SxProps<Theme>;
+  destructive?: boolean;
+  className?: string;
+  children: ReactNode;
 };
 
+/** Item of a `DropdownMenu`: the menu stays open behind the confirmation. */
 export const ConfirmMenuItem = ({
   confirmTitle,
   confirmText,
@@ -23,40 +26,39 @@ export const ConfirmMenuItem = ({
   cancelButton,
   children,
   disabled,
+  destructive,
+  className,
   onClick,
   onCancel,
-  sx,
-}: PropsWithChildren<ConfirmMenuItemProps>) => {
-  const [openDialog, setOpenDialog] = useState(false);
-
-  const closeDialog = useCallback(() => {
-    setOpenDialog(false);
-    onCancel?.();
-  }, []);
+}: ConfirmMenuItemProps) => {
+  const [open, setOpen] = useState(false);
 
   return (
     <>
-      <MenuItem onClick={() => setOpenDialog(true)} sx={sx} disabled={disabled}>
+      <DropdownMenuItem
+        disabled={disabled}
+        destructive={destructive}
+        className={className}
+        onSelect={event => {
+          event.preventDefault();
+          setOpen(true);
+        }}
+      >
         {children}
-      </MenuItem>
-      <Dialog open={openDialog} onClose={() => closeDialog()}>
-        <DialogTitle>{confirmTitle}</DialogTitle>
-        <DialogContent>
-          <DialogContentText>{confirmText}</DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => closeDialog()}>{cancelButton || 'Annuler'}</Button>
-          <Button
-            onClick={() => {
-              closeDialog();
-              onClick();
-            }}
-            autoFocus
-          >
-            {confirmButton || 'Oui'}
-          </Button>
-        </DialogActions>
-      </Dialog>
+      </DropdownMenuItem>
+      <ConfirmDialog
+        open={open}
+        onCancel={() => {
+          setOpen(false);
+          onCancel?.();
+        }}
+        onConfirm={onClick}
+        title={confirmTitle}
+        text={confirmText}
+        confirmLabel={confirmButton}
+        cancelLabel={cancelButton}
+        destructive={destructive}
+      />
     </>
   );
 };

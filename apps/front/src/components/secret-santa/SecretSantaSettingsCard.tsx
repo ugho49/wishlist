@@ -1,79 +1,24 @@
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
-import EuroIcon from '@mui/icons-material/Euro';
-import RateReviewOutlinedIcon from '@mui/icons-material/RateReviewOutlined';
-import { alpha, Button, styled, Tooltip } from '@mui/material';
+import type { LucideIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
+
+import { Euro, MessageSquareText, Pencil } from 'lucide-react';
 
 import { wholeEurosFormatter } from '../../utils/currency.utils';
 import { Description } from '../common/Description';
+import { Button } from '../ui/button';
 import { ManageCard, ManageCardHeader, ManageCardSubtitle, ManageCardTitle } from './SecretSantaManageCard';
 
-const Settings = styled('dl')(({ theme }) => ({
-  margin: 0,
-  display: 'grid',
-  gap: theme.spacing(1.5),
-  [theme.breakpoints.up('sm')]: {
-    gridTemplateColumns: 'minmax(180px, 220px) minmax(0, 1fr)',
-  },
-}));
+const EMPTY_VALUE = 'text-muted-foreground';
 
-const Setting = styled('div')(({ theme }) => ({
-  display: 'flex',
-  gap: theme.spacing(1.5),
-  minWidth: 0,
-  padding: theme.spacing(1.5),
-  borderRadius: 14,
-  backgroundColor: alpha(theme.palette.primary.main, 0.035),
-  border: `1px solid ${alpha(theme.palette.primary.main, 0.06)}`,
-}));
-
-const SettingIcon = styled('div')(({ theme }) => ({
-  flexShrink: 0,
-  width: 32,
-  height: 32,
-  borderRadius: 10,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  color: theme.palette.success.main,
-  backgroundColor: theme.palette.background.paper,
-  boxShadow: `0 0 0 1px ${alpha(theme.palette.success.main, 0.15)}`,
-  '& > .MuiSvgIcon-root': { fontSize: 18 },
-}));
-
-const SettingBody = styled('div')({
-  minWidth: 0,
-  flex: 1,
-});
-
-const SettingLabel = styled('dt')(({ theme }) => ({
-  fontSize: '0.72rem',
-  fontWeight: 600,
-  color: theme.palette.text.secondary,
-}));
-
-const SettingValue = styled('dd')(({ theme }) => ({
-  margin: 0,
-  fontSize: '0.95rem',
-  fontWeight: 600,
-  color: theme.palette.text.primary,
-  '&.empty': {
-    fontWeight: 400,
-    fontStyle: 'italic',
-    color: theme.palette.text.secondary,
-  },
-  '&.note': {
-    fontWeight: 400,
-    fontSize: '0.875rem',
-  },
-}));
-
-const EditButton = styled(Button)(({ theme }) => ({
-  flexShrink: 0,
-  height: 32,
-  padding: theme.spacing(0, 1.5),
-  borderRadius: 999,
-  fontWeight: 600,
-}));
+const Setting = ({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: ReactNode }) => (
+  <div className="flex min-w-0 gap-3 rounded-xl bg-muted p-3.5">
+    <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-success" />
+    <div className="min-w-0 flex-1">
+      <dt className="text-muted-foreground text-xs">{label}</dt>
+      <dd className="mt-0.5">{children}</dd>
+    </div>
+  </div>
+);
 
 type SecretSantaSettingsCardProps = {
   budget?: number | null;
@@ -94,50 +39,34 @@ export const SecretSantaSettingsCard = ({
     <ManageCardHeader>
       <div>
         <ManageCardTitle id="secret-santa-settings-title">Réglages</ManageCardTitle>
-        <ManageCardSubtitle>Visibles par tous les participants, sur la page de l'évènement.</ManageCardSubtitle>
+        <ManageCardSubtitle>
+          Visibles par tous les participants, sur la page de l'évènement.
+          {editable ? null : ' Annulez le tirage pour modifier les réglages.'}
+        </ManageCardSubtitle>
       </div>
-      <Tooltip title={editable ? '' : 'Annulez le tirage pour modifier les réglages'}>
-        <span>
-          <EditButton
-            variant="outlined"
-            size="small"
-            startIcon={<EditOutlinedIcon />}
-            disabled={!editable || loading}
-            onClick={onEdit}
-          >
-            Modifier
-          </EditButton>
-        </span>
-      </Tooltip>
+      {editable && (
+        <Button variant="secondary" className="h-10 px-4" disabled={loading} onClick={onEdit}>
+          <Pencil />
+          Modifier
+        </Button>
+      )}
     </ManageCardHeader>
 
-    <Settings>
-      <Setting>
-        <SettingIcon>
-          <EuroIcon />
-        </SettingIcon>
-        <SettingBody>
-          <SettingLabel>Budget max par cadeau</SettingLabel>
-          <SettingValue className={budget ? undefined : 'empty'}>
-            {budget ? wholeEurosFormatter.format(budget) : 'Libre'}
-          </SettingValue>
-        </SettingBody>
+    <dl className="grid gap-3 sm:grid-cols-[minmax(180px,220px)_minmax(0,1fr)]">
+      <Setting icon={Euro} label="Budget max par cadeau">
+        {budget ? (
+          <span className="font-semibold">{wholeEurosFormatter.format(budget)}</span>
+        ) : (
+          <span className={EMPTY_VALUE}>Libre</span>
+        )}
       </Setting>
-      <Setting>
-        <SettingIcon>
-          <RateReviewOutlinedIcon />
-        </SettingIcon>
-        <SettingBody>
-          <SettingLabel>Le mot de l'organisateur</SettingLabel>
-          {description ? (
-            <SettingValue className="note">
-              <Description text={description} variant="plain" collapsedHeight={72} />
-            </SettingValue>
-          ) : (
-            <SettingValue className="empty">Aucun message pour l'instant</SettingValue>
-          )}
-        </SettingBody>
+      <Setting icon={MessageSquareText} label="Le mot de l'organisateur">
+        {description ? (
+          <Description text={description} variant="plain" collapsedHeight={72} />
+        ) : (
+          <span className={EMPTY_VALUE}>Aucun message pour l'instant</span>
+        )}
       </Setting>
-    </Settings>
+    </dl>
   </ManageCard>
 );

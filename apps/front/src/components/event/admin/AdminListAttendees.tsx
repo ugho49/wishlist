@@ -1,14 +1,16 @@
 import type { AttendeeId } from '@wishlist/common';
+import type { DataTableColumn } from '../../ui/data-table';
 import type { AdminEventAttendee } from './admin.types';
 
-import DeleteIcon from '@mui/icons-material/Delete';
-import PersonIcon from '@mui/icons-material/Person';
-import { Avatar, styled } from '@mui/material';
+import { Trash2 } from 'lucide-react';
 
 import { AttendeeRole } from '../../../gql';
-import { AdminDataGrid } from '../../admin/AdminDataGrid';
+import { AdminBoolean } from '../../admin/AdminBoolean';
+import { ADMIN_MAIN_COLUMN, AdminMainCell } from '../../admin/AdminMainCell';
 import { ConfirmIconButton } from '../../common/ConfirmIconButton';
 import { RouterLink } from '../../common/RouterLink';
+import { Avatar } from '../../ui/avatar';
+import { DataTable } from '../../ui/data-table';
 import { AttendeeRoleChip } from '../AttendeeRoleChip';
 import { getAttendeeRoleLabel } from '../attendee-role';
 
@@ -19,111 +21,89 @@ type AdminListAttendeesProps = {
   loading?: boolean;
 };
 
-const AttendeeAvatar = styled(Avatar)({
-  width: 28,
-  height: 28,
-});
+const attendeeName = ({ user }: AdminEventAttendee) => (user ? `${user.firstName} ${user.lastName}` : '-');
+const attendeeEmail = ({ user, pendingEmail }: AdminEventAttendee) => (user ? user.email : pendingEmail);
 
 export const AdminListAttendees = ({
   attendees,
   deleteAttendee,
   updateAttendeeRole,
   loading = false,
-}: AdminListAttendeesProps) => (
-  <AdminDataGrid
-    isRowSelectable={() => false}
-    localeText={{
-      noRowsLabel: 'Aucun participant',
-    }}
-    rows={attendees}
-    columns={[
-      {
-        field: 'picture_url',
-        headerName: '',
-        width: 52,
-        sortable: false,
-        filterable: false,
-        display: 'flex',
-        renderCell: ({ row: attendee }) => (
-          <AttendeeAvatar src={attendee.user?.pictureUrl ?? undefined}>
-            <PersonIcon />
-          </AttendeeAvatar>
-        ),
-      },
-      {
-        field: 'name',
-        headerName: 'Nom',
-        flex: 1,
-        minWidth: 200,
-        valueGetter: (_, row) => {
-          if (!row.user) return '-';
-          return `${row.user?.firstName} ${row.user?.lastName}`;
-        },
-        renderCell: ({ row }) => {
-          if (!row.user) return '-';
-          return (
-            <RouterLink key={row.user.id} to="/admin/users/$userId" params={{ userId: row.user.id }}>
-              {row.user.firstName} {row.user.lastName}
+}: AdminListAttendeesProps) => {
+  const columns: DataTableColumn<AdminEventAttendee>[] = [
+    {
+      id: 'picture_url',
+      header: '',
+      className: 'w-12 pr-0 max-sm:hidden',
+      cell: attendee => <Avatar src={attendee.user?.pictureUrl} className="size-8 align-middle" />,
+    },
+    {
+      id: 'name',
+      header: 'Nom',
+      className: ADMIN_MAIN_COLUMN,
+      sortValue: attendeeName,
+      cell: attendee => (
+        <AdminMainCell details={attendeeEmail(attendee)}>
+          {attendee.user ? (
+            <RouterLink to="/admin/users/$userId" params={{ userId: attendee.user.id }}>
+              {attendeeName(attendee)}
             </RouterLink>
-          );
-        },
-      },
-      {
-        field: 'email',
-        headerName: 'Email',
-        width: 350,
-        valueGetter: (_, row) => {
-          if (!row.user) return row.pendingEmail;
-          return row.user.email;
-        },
-      },
-      {
-        field: 'role',
-        headerName: 'Rôle',
-        width: 170,
-        display: 'flex',
-        valueGetter: (_, row) => getAttendeeRoleLabel(row.role),
-        renderCell: ({ row }) => (
-          <AttendeeRoleChip
-            role={row.role}
-            editable={row.role !== AttendeeRole.Creator}
-            disabled={loading}
-            onRoleChange={role => updateAttendeeRole(row.id, role)}
-          />
-        ),
-      },
-      {
-        field: 'pending',
-        headerName: 'Invitation',
-        width: 120,
-        type: 'boolean',
-        valueGetter: (_, row) => !!row.pendingEmail,
-      },
-      {
-        field: 'id',
-        sortable: false,
-        filterable: false,
-        headerName: 'Actions',
-        display: 'flex',
-        headerAlign: 'center',
-        align: 'center',
-        width: 100,
-        renderCell: ({ row }) => (
-          <ConfirmIconButton
-            confirmTitle="Supprimer le participant"
-            confirmText="Êtes-vous sûr de vouloir supprimer ce participant ?"
-            onClick={() => deleteAttendee(row.id)}
-            disabled={row.role === AttendeeRole.Creator || loading}
-            size="small"
-            color="error"
-          >
-            <DeleteIcon />
-          </ConfirmIconButton>
-        ),
-      },
-    ]}
-    paginationMode="client"
-    hideFooter
-    disableColumnMenu
-  />
-);
+          ) : (
+            '-'
+          )}
+        </AdminMainCell>
+      ),
+    },
+    {
+      id: 'email',
+      header: 'Email',
+      className: 'max-md:hidden',
+      sortValue: attendeeEmail,
+      cell: attendeeEmail,
+    },
+    {
+      id: 'role',
+      header: 'Rôle',
+      sortValue: attendee => getAttendeeRoleLabel(attendee.role),
+      cell: attendee => (
+        <AttendeeRoleChip
+          role={attendee.role}
+          editable={attendee.role !== AttendeeRole.Creator}
+          disabled={loading}
+          onRoleChange={role => updateAttendeeRole(attendee.id, role)}
+        />
+      ),
+    },
+    {
+      id: 'pending',
+      header: 'Invitation',
+      align: 'center',
+      className: 'max-md:hidden',
+      sortValue: attendee => Number(Boolean(attendee.pendingEmail)),
+      cell: attendee => <AdminBoolean value={Boolean(attendee.pendingEmail)} />,
+    },
+    {
+      id: 'id',
+      header: <span className="max-md:sr-only">Actions</span>,
+      align: 'center',
+      className: 'w-14 max-md:px-1',
+      cell: attendee => (
+        <ConfirmIconButton
+          confirmTitle="Supprimer le participant"
+          confirmText="Êtes-vous sûr de vouloir supprimer ce participant ?"
+          onClick={() => deleteAttendee(attendee.id)}
+          disabled={attendee.role === AttendeeRole.Creator || loading}
+          size="icon-sm"
+          variant="destructive-ghost"
+          destructive
+        >
+          <Trash2 />
+        </ConfirmIconButton>
+      ),
+    },
+  ];
+
+  return (
+    <DataTable columns={columns} rows={attendees} getRowKey={attendee => attendee.id} emptyText="Aucun participant" />
+  );
+};

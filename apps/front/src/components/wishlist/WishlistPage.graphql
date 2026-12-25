@@ -9,6 +9,10 @@ query WishlistPage($wishlistId: WishlistId!) {
       ownerId
       coOwnerId
       mode
+      isPublic
+      publicToken
+      occasion
+      occasionDate
       owner {
         id
         firstName
@@ -28,6 +32,7 @@ query WishlistPage($wishlistId: WishlistId!) {
         title
         icon
         eventDate
+        kind
       }
       items {
         id

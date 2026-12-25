@@ -1,11 +1,17 @@
 import type { AttendeeId, SecretSantaId, SecretSantaUserId } from '@wishlist/common';
 
+import { generateRandomToken } from '../../../core/common/random-token';
+
+const REVEAL_TOKEN_LENGTH = 32;
+
 export type SecretSantaUserProps = {
   id: SecretSantaUserId;
   attendeeId: AttendeeId;
   secretSantaId: SecretSantaId;
   drawUserId?: SecretSantaUserId;
   drawRevealedAt?: Date;
+  /** The secret of the personal link that shows the draw without an account. Renewed by every draw. */
+  revealToken?: string;
   exclusions: SecretSantaUserId[];
   createdAt: Date;
   updatedAt: Date;
@@ -17,6 +23,7 @@ export class SecretSantaUser {
   public readonly secretSantaId: SecretSantaId;
   public readonly drawUserId?: SecretSantaUserId;
   public readonly drawRevealedAt?: Date;
+  public readonly revealToken?: string;
   public readonly exclusions: SecretSantaUserId[];
   public readonly createdAt: Date;
   public readonly updatedAt: Date;
@@ -27,6 +34,7 @@ export class SecretSantaUser {
     this.secretSantaId = props.secretSantaId;
     this.drawUserId = props.drawUserId;
     this.drawRevealedAt = props.drawRevealedAt;
+    this.revealToken = props.revealToken;
     this.exclusions = props.exclusions;
     this.createdAt = props.createdAt;
     this.updatedAt = props.updatedAt;
@@ -73,6 +81,7 @@ export class SecretSantaUser {
       ...this,
       drawUserId,
       drawRevealedAt: undefined,
+      revealToken: generateRandomToken(REVEAL_TOKEN_LENGTH),
       updatedAt: new Date(),
     });
   }
@@ -132,6 +141,7 @@ export class SecretSantaUser {
       ...this,
       drawUserId: undefined,
       drawRevealedAt: undefined,
+      revealToken: undefined,
       updatedAt: new Date(),
     });
   }

@@ -1,0 +1,215 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Colors come from the genie logo: the navy of its outline and lettering, the pale blue of its body,
+ * the gold of its bracelets and sparkle. The dark theme is a night version of the same navy (never a
+ * neutral grey), with the genie blue as primary.
+ */
+:root {
+  color-scheme: light;
+
+  --background: #f7fafb;
+  --foreground: #14293a;
+  --card: #ffffff;
+  --card-foreground: #14293a;
+  --popover: #ffffff;
+  --popover-foreground: #14293a;
+  --primary: #255376;
+  --primary-hover: #1c4463;
+  --primary-foreground: #ffffff;
+  --secondary: #e6eff3;
+  --secondary-foreground: #1c4463;
+  --muted: #eef4f6;
+  --muted-foreground: #566b7a;
+  --accent: #e6eff3;
+  --accent-foreground: #1c4463;
+  --gold: #f8b400;
+  --gold-soft: #fff4d6;
+  --gold-foreground: #7a5200;
+  --destructive: #c8323a;
+  --destructive-soft: #fdecec;
+  --destructive-foreground: #ffffff;
+  --success: #1f7a4d;
+  --success-soft: #e4f5ec;
+  --success-foreground: #ffffff;
+  --warning: #a35a00;
+  --warning-soft: #fff1dc;
+  --info: #1f6fa3;
+  --info-soft: #e3f1fa;
+  --border: #dce6eb;
+  --input: #7f95a3;
+  --ring: #3d83b3;
+
+  /* The logo surface (navigation header): navy in both themes, always with white text. */
+  --brand: #255376;
+  --brand-foreground: #ffffff;
+  --brand-mist: #bfd4d7;
+
+  --shadow-color: 205 45% 20%;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --background: #0b1824;
+  --foreground: #e6f0f5;
+  --card: #122433;
+  --card-foreground: #e6f0f5;
+  --popover: #182d3f;
+  --popover-foreground: #e6f0f5;
+  --primary: #a3d8ef;
+  --primary-hover: #bfe5f5;
+  --primary-foreground: #06283f;
+  --secondary: #1d374b;
+  --secondary-foreground: #cfe7f3;
+  --muted: #172b3b;
+  --muted-foreground: #9bb3c2;
+  --accent: #1d374b;
+  --accent-foreground: #cfe7f3;
+  --gold: #fbbf24;
+  --gold-soft: #3a2f12;
+  --gold-foreground: #fcd673;
+  --destructive: #ff8f8f;
+  --destructive-soft: #42202a;
+  --destructive-foreground: #3b0a10;
+  --success: #6fd6a2;
+  --success-soft: #14392f;
+  --success-foreground: #05291a;
+  --warning: #f7b765;
+  --warning-soft: #3d2c16;
+  --info: #7cc4ee;
+  --info-soft: #15364c;
+  --border: #223c50;
+  --input: #6b8799;
+  --ring: #7cc4ee;
+
+  --brand: #10293c;
+  --brand-foreground: #ffffff;
+  --brand-mist: #9fc3d3;
+
+  --shadow-color: 205 80% 3%;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-gold-foreground: var(--gold-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-mist: var(--brand-mist);
+
+  /* Wider than Tailwind's defaults: from md, the 280px side navigation takes room away from the page. */
+  --breakpoint-sm: 37.5rem;
+  --breakpoint-md: 56.25rem;
+  --breakpoint-lg: 75rem;
+  --breakpoint-xl: 96rem;
+
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-heading: "Fredoka", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --shadow-soft: 0 1px 2px hsl(var(--shadow-color) / 0.06), 0 4px 16px -6px hsl(var(--shadow-color) / 0.12);
+  --shadow-lifted: 0 4px 10px -4px hsl(var(--shadow-color) / 0.14), 0 14px 32px -10px hsl(var(--shadow-color) / 0.22);
+
+  --animate-genie-float: genie-float 6s ease-in-out infinite;
+  --animate-genie-ground: genie-ground 6s ease-in-out infinite;
+  --animate-fade-in-up: fade-in-up 0.5s ease-out both;
+}
+
+@keyframes genie-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-6%) rotate(1.5deg);
+  }
+}
+
+@keyframes genie-ground {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scaleX(0.75);
+    opacity: 0.55;
+  }
+}
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/60;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-heading font-semibold;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-delay: 0s !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}

@@ -17,6 +17,7 @@ const payloads: MailPayload[] = [
       eventUrl: 'https://x/e',
       budget: '30 €',
       description: 'X',
+      isStandalone: true,
     },
   },
   { ...base, template: MailTemplate.SECRET_SANTA_CANCEL, context: { eventTitle: 'Noël', eventUrl: 'https://x/e' } },

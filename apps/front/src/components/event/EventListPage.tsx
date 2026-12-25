@@ -1,22 +1,24 @@
-import AddIcon from '@mui/icons-material/Add';
-import { Alert, Box, Grid } from '@mui/material';
 import { useNavigate, useSearch } from '@tanstack/react-router';
+import { Plus } from 'lucide-react';
 
-import { isRejection, rejectionMessage, useEventListPageGetEventsQuery } from '../../gql';
+import { EventKind, isRejection, rejectionMessage, useEventListPageGetEventsQuery } from '../../gql';
 import { FabAutoGrow } from '../common/FabAutoGrow';
 import { Pagination } from '../common/Pagination';
 import { Title } from '../common/Title';
+import { Alert } from '../ui/alert';
 import { EmptyEventsState } from './EmptyEventsState';
 import { EventCard } from './EventCard';
 import { EventCardSkeleton } from './EventCardSkeleton';
 
 const SKELETON_KEYS = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 's10'] as const;
 
+const GRID_CLASSES = 'grid grid-cols-1 gap-3 md:gap-5 lg:grid-cols-2';
+
 export const EventListPage = () => {
   const { page: currentPage } = useSearch({ from: '/_authenticated/_with-layout/events/' });
   const navigate = useNavigate();
   const { data, isLoading: loading } = useEventListPageGetEventsQuery(
-    { filters: { page: currentPage } },
+    { filters: { page: currentPage, kind: EventKind.Event } },
     { select: d => d.events },
   );
   const pagedEvents = data?.__typename === 'GetEventsPagedResponse' ? data : undefined;
@@ -29,29 +31,25 @@ export const EventListPage = () => {
   const handleAddEventClick = () => navigate({ to: '/events/new' });
 
   return (
-    <Box>
+    <>
       {(loading || totalElements > 0) && <Title>Évènements</Title>}
 
       {queryRejection && <Alert severity="error">{rejectionMessage(queryRejection)}</Alert>}
 
       {loading && (
-        <Grid container spacing={3} aria-busy>
+        <div className={GRID_CLASSES} aria-busy>
           {SKELETON_KEYS.map(key => (
-            <Grid key={key} size={{ xs: 12, lg: 6 }}>
-              <EventCardSkeleton />
-            </Grid>
+            <EventCardSkeleton key={key} />
           ))}
-        </Grid>
+        </div>
       )}
 
-      {!loading && (
-        <Grid container spacing={3}>
+      {!loading && events.length > 0 && (
+        <div className={GRID_CLASSES}>
           {events.map(event => (
-            <Grid key={event.id} size={{ xs: 12, lg: 6 }}>
-              <EventCard event={event} />
-            </Grid>
+            <EventCard key={event.id} event={event} />
           ))}
-        </Grid>
+        </div>
       )}
 
       {totalElements > 0 && (
@@ -66,18 +64,11 @@ export const EventListPage = () => {
             }
           />
 
-          <FabAutoGrow
-            label="Créer un évènement"
-            icon={<AddIcon />}
-            color="primary"
-            onClick={() => handleAddEventClick()}
-          />
+          <FabAutoGrow label="Créer un évènement" icon={<Plus />} onClick={() => handleAddEventClick()} />
         </>
       )}
 
-      {totalElements === 0 && !loading && !queryRejection && (
-        <EmptyEventsState sx={{ marginTop: '100px' }} onAddEventClick={() => handleAddEventClick()} />
-      )}
-    </Box>
+      {totalElements === 0 && !loading && !queryRejection && <EmptyEventsState />}
+    </>
   );
 };

@@ -1,6 +1,5 @@
-import LogoutIcon from '@mui/icons-material/Logout';
-import { Chip, Stack, styled, Typography } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
+import { LogOut } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { match } from 'ts-pattern';
 
@@ -17,59 +16,13 @@ import { Card } from '../common/Card';
 import { ConfirmButton } from '../common/ConfirmButton';
 import { Loader } from '../common/Loader';
 import { Subtitle } from '../common/Subtitle';
+import { Badge } from '../ui/badge';
+import { IconBadge } from './IconBadge';
 import { SessionDeviceIcon } from './SessionDeviceIcon';
 
 type UserSessionItem = NonNullable<
   Extract<UserProfileCurrentUserQuery['currentUser'], { __typename: 'CurrentUser' }>['sessions']
 >[number];
-
-const SessionsList = styled(Stack)(({ theme }) => ({
-  gap: theme.spacing(2),
-}));
-
-const SessionRow = styled('div')(({ theme }) => ({
-  display: 'flex',
-  flexDirection: 'row',
-  alignItems: 'center',
-  backgroundColor: theme.palette.grey[50],
-  borderRadius: theme.spacing(1.5),
-  border: `1px solid ${theme.palette.grey[200]}`,
-  padding: theme.spacing(2),
-  gap: theme.spacing(2),
-  [theme.breakpoints.down('sm')]: {
-    flexDirection: 'column',
-    alignItems: 'stretch',
-  },
-}));
-
-const SessionIcon = styled('div')(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  color: theme.palette.primary.main,
-  minWidth: 40,
-}));
-
-const SessionDetails = styled('div')(() => ({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 4,
-  flex: 1,
-  minWidth: 0,
-}));
-
-const SessionMeta = styled(Typography)(({ theme }) => ({
-  fontSize: '0.85rem',
-  color: theme.palette.text.secondary,
-}));
-
-const SessionActions = styled('div')(({ theme }) => ({
-  display: 'flex',
-  marginLeft: 'auto',
-  [theme.breakpoints.down('sm')]: {
-    marginLeft: 0,
-  },
-}));
 
 const formatDate = (value: string) => DateTime.fromISO(value).toLocaleString(DateTime.DATETIME_MED);
 
@@ -107,53 +60,55 @@ export const UserTabSessions = () => {
 
       <Loader loading={isLoading}>
         {sessions.length === 0 ? (
-          <Typography color="text.secondary">Aucune session active.</Typography>
+          <p className="text-muted-foreground text-sm">Aucune session active.</p>
         ) : (
-          <SessionsList>
+          <ul className="divide-y">
             {sessions.map(session => {
               const browserLabel = [session.device.browser, session.device.browserVersion].filter(Boolean).join(' ');
               const osLabel = [session.device.os, session.device.osVersion].filter(Boolean).join(' ');
               return (
-                <SessionRow key={session.id}>
-                  <SessionIcon>
+                <li
+                  key={session.id}
+                  className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3.5 gap-y-1 py-4 first:pt-0 last:pb-0 sm:grid-cols-[auto_minmax(0,1fr)_auto]"
+                >
+                  <IconBadge>
                     <SessionDeviceIcon type={session.device.type} />
-                  </SessionIcon>
-                  <SessionDetails>
-                    <Stack direction="row" sx={{ alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                      <Typography sx={{ fontWeight: 500 }}>{browserLabel}</Typography>
-                      {session.current && <Chip size="small" color="primary" label="Cet appareil" />}
-                    </Stack>
-                    <SessionMeta>
+                  </IconBadge>
+                  <div className="min-w-0 text-muted-foreground text-sm leading-snug">
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium text-base text-foreground">
+                      {browserLabel}
+                      {session.current ? <Badge variant="success">Cet appareil</Badge> : null}
+                    </p>
+                    <p className="mt-0.5 break-words">
                       {[session.device.label, osLabel].filter(Boolean).join(' · ')}
                       {session.ip ? ` · ${session.ip}` : ''}
-                    </SessionMeta>
-                    <SessionMeta>
+                    </p>
+                    <p className="mt-0.5">
                       Connecté le {formatDate(session.createdAt)} · Dernière activité {formatDate(session.lastUsedAt)}
-                    </SessionMeta>
-                  </SessionDetails>
-                  <SessionActions>
-                    <ConfirmButton
-                      confirmTitle={session.current ? 'Se déconnecter' : 'Déconnecter cet appareil'}
-                      confirmText={
-                        session.current
-                          ? 'Vous allez être déconnecté de cet appareil.'
-                          : 'Cet appareil devra se reconnecter.'
-                      }
-                      onClick={() => void disconnectSession(session)}
-                      loading={revokingOne}
-                      disabled={revokingOne}
-                      size="small"
-                      variant="text"
-                      color="error"
-                      startIcon={<LogoutIcon fontSize="small" />}
-                    >
-                      Déconnecter
-                    </ConfirmButton>
-                  </SessionActions>
-                </SessionRow>
+                    </p>
+                  </div>
+                  <ConfirmButton
+                    confirmTitle={session.current ? 'Se déconnecter' : 'Déconnecter cet appareil'}
+                    confirmText={
+                      session.current
+                        ? 'Vous allez être déconnecté de cet appareil.'
+                        : 'Cet appareil devra se reconnecter.'
+                    }
+                    onClick={() => void disconnectSession(session)}
+                    loading={revokingOne}
+                    disabled={revokingOne}
+                    destructive
+                    size="sm"
+                    variant="destructive-ghost"
+                    className="col-start-2 -ml-3 h-10 justify-self-start sm:col-start-3 sm:ml-0"
+                  >
+                    <LogOut />
+                    Déconnecter
+                  </ConfirmButton>
+                </li>
               );
             })}
-          </SessionsList>
+          </ul>
         )}
       </Loader>
     </Card>

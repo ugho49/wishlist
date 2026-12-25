@@ -3,7 +3,10 @@ import type { SecretSantaUser } from './secret-santa-user.model';
 
 import { SecretSantaDrawService } from '@wishlist/common';
 
+import { generateRandomToken } from '../../../core/common/random-token';
 import { SecretSantaStatus } from '../secret-santa-status.enum';
+
+const SHARE_TOKEN_LENGTH = 20;
 
 export type SecretSantaProps = {
   id: SecretSantaId;
@@ -11,6 +14,8 @@ export type SecretSantaProps = {
   budget?: number;
   status: SecretSantaStatus;
   eventId: EventId;
+  /** The secret of the link that lets anyone holding it join. Only a standalone Secret Santa has one. */
+  shareToken?: string;
   users: SecretSantaUser[];
   createdAt: Date;
   updatedAt: Date;
@@ -22,6 +27,7 @@ export class SecretSanta {
   public readonly budget?: number;
   public readonly status: SecretSantaStatus;
   public readonly eventId: EventId;
+  public readonly shareToken?: string;
   public readonly users: SecretSantaUser[];
   public readonly createdAt: Date;
   public readonly updatedAt: Date;
@@ -32,12 +38,19 @@ export class SecretSanta {
     this.budget = props.budget;
     this.status = props.status;
     this.eventId = props.eventId;
+    this.shareToken = props.shareToken;
     this.users = props.users;
     this.createdAt = props.createdAt;
     this.updatedAt = props.updatedAt;
   }
 
-  static create(props: { id: SecretSantaId; description?: string; budget?: number; eventId: EventId }): SecretSanta {
+  static create(props: {
+    id: SecretSantaId;
+    description?: string;
+    budget?: number;
+    eventId: EventId;
+    joinableByLink?: boolean;
+  }): SecretSanta {
     const now = new Date();
     return new SecretSanta({
       id: props.id,
@@ -45,6 +58,7 @@ export class SecretSanta {
       budget: props.budget,
       status: SecretSantaStatus.CREATED,
       eventId: props.eventId,
+      shareToken: props.joinableByLink ? generateRandomToken(SHARE_TOKEN_LENGTH) : undefined,
       users: [],
       createdAt: now,
       updatedAt: now,

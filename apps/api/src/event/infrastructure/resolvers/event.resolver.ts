@@ -13,7 +13,7 @@ import {
 import { GetEventsByUserUseCase } from '../../application/query/get-events-by-user.use-case';
 import { EventsById } from '../event.dataloader';
 import { eventMapper } from '../event.mapper';
-import { EventPaginationFiltersSchema } from '../event.schema';
+import { EventPaginationFiltersSchema, toDomainEventKind } from '../event.schema';
 
 @Resolver()
 @Authenticated()
@@ -42,6 +42,7 @@ export class EventResolver {
       pageNumber,
       pageSize,
       ignorePastEvents: filters.onlyFuture ?? false,
+      kind: toDomainEventKind(filters.kind ?? undefined),
     });
 
     const pagedResponse = createPagedResponse({

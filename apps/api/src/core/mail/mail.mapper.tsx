@@ -36,6 +36,7 @@ export const mapPayloadToTemplate = (payload: MailPayload): ReactElement =>
         description={context.description}
         eventTitle={context.eventTitle}
         eventUrl={context.eventUrl}
+        isStandalone={context.isStandalone}
       />
     ))
     .with({ template: MailTemplate.SECRET_SANTA_CANCEL }, ({ context }) => (

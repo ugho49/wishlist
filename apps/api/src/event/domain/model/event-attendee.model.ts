@@ -14,6 +14,8 @@ export type EventAttendeeProps = {
   eventId: EventId;
   user?: User;
   pendingEmail?: string;
+  /** How the organizer named an invitee without an account. Dropped once they have one. */
+  pendingName?: string;
   role: AttendeeRole;
   /** When an admin of the event last reminded the attendee to fill their wishlist. */
   lastRemindedAt?: Date;
@@ -24,6 +26,7 @@ export class EventAttendee {
   public readonly eventId: EventId;
   public readonly user?: User;
   public readonly pendingEmail?: string;
+  public readonly pendingName?: string;
   public readonly role: AttendeeRole;
   public readonly lastRemindedAt?: Date;
 
@@ -36,6 +39,7 @@ export class EventAttendee {
     this.eventId = props.eventId;
     this.user = props.user;
     this.pendingEmail = props.pendingEmail;
+    this.pendingName = props.pendingName;
     this.role = props.role;
     this.lastRemindedAt = props.lastRemindedAt;
   }
@@ -59,6 +63,7 @@ export class EventAttendee {
     id: AttendeeId;
     eventId: EventId;
     pendingEmail: string;
+    pendingName?: string;
     role: AttendeeRole;
   }): EventAttendee {
     return new EventAttendee({
@@ -66,6 +71,7 @@ export class EventAttendee {
       eventId: param.eventId,
       user: undefined,
       pendingEmail: param.pendingEmail,
+      pendingName: param.pendingName,
       role: param.role,
     });
   }
@@ -77,7 +83,7 @@ export class EventAttendee {
   getFullNameOrPendingEmail(): string {
     return this.user?.firstName && this.user?.lastName
       ? `${this.user.firstName} ${this.user.lastName}`
-      : (this.pendingEmail ?? '');
+      : (this.pendingName ?? this.pendingEmail ?? '');
   }
 
   isLinkedToUser(): boolean {
@@ -97,6 +103,7 @@ export class EventAttendee {
       ...this,
       user,
       pendingEmail: undefined,
+      pendingName: undefined,
     });
   }
 

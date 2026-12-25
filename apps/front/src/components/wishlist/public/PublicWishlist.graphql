@@ -1,0 +1,67 @@
+fragment PublicItem on PublicWishlistItem {
+  id
+  name
+  description
+  url
+  pictureUrl
+  score
+  isReserved
+  isReservedByMe
+}
+
+query PublicWishlist($token: String!) {
+  publicWishlist(token: $token) {
+    __typename
+    ... on PublicWishlist {
+      title
+      description
+      logoUrl
+      occasion
+      occasionDate
+      mode
+      ownerNames
+      managedWishlistId
+      reservationsHidden
+      items {
+        ...PublicItem
+      }
+    }
+  }
+}
+
+mutation CreatePublicWishlist($input: CreatePublicWishlistInput!) {
+  createPublicWishlist(input: $input) {
+    __typename
+    ... on Wishlist {
+      id
+    }
+    ... on ValidationRejection {
+      errors {
+        field
+        message
+      }
+    }
+  }
+}
+
+mutation SetWishlistPublic($id: WishlistId!, $isPublic: Boolean!) {
+  setWishlistPublic(id: $id, isPublic: $isPublic) {
+    __typename
+    ... on Wishlist {
+      id
+      isPublic
+    }
+  }
+}
+
+mutation SetPublicItemReservation($token: String!, $itemId: ItemId!, $reserved: Boolean!) {
+  setPublicItemReservation(token: $token, itemId: $itemId, reserved: $reserved) {
+    __typename
+    ... on PublicWishlistItem {
+      ...PublicItem
+    }
+    ... on BusinessRuleRejection {
+      code
+    }
+  }
+}

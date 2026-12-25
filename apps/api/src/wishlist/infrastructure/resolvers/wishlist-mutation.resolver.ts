@@ -13,7 +13,6 @@ import {
   type RemoveWishlistCoOwnerResult,
   type RemoveWishlistLogoResult,
   type UnlinkWishlistFromEventResult,
-  type UpdateWishlistInput,
   type UpdateWishlistResult,
 } from '../../../gql/generated-types';
 import { AddCoOwnerUseCase } from '../../application/command/add-co-owner.use-case';
@@ -27,6 +26,7 @@ import {
   AddWishlistCoOwnerInputSchema,
   EventIdSchema,
   UpdateWishlistInputSchema,
+  type UpdateWishlistParsedInput,
   WishlistIdSchema,
 } from '../wishlist.schema';
 
@@ -46,13 +46,13 @@ export class WishlistMutationResolver {
   @Mutation()
   async updateWishlist(
     @Args('id', WishlistIdSchema) wishlistId: WishlistId,
-    @Args('input', UpdateWishlistInputSchema) input: UpdateWishlistInput,
+    @Args('input', UpdateWishlistInputSchema) input: UpdateWishlistParsedInput,
     @CurrentUser() currentUser: ICurrentUser,
   ): Promise<UpdateWishlistResult> {
     await this.updateWishlistUseCase.execute({
       wishlistId,
       currentUser,
-      updateWishlist: { title: input.title, description: input.description ?? undefined },
+      updateWishlist: input,
     });
 
     return { __typename: 'VoidOutput', success: true };

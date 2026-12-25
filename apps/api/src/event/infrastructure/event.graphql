@@ -7,10 +7,18 @@ enum AttendeeRole {
   PARTICIPANT
 }
 
+enum EventKind {
+  EVENT
+  "The container of a Secret Santa organized on its own: shown as a Secret Santa, never as an event."
+  SECRET_SANTA
+}
+
 type EventAttendee {
   id: AttendeeId!
   user: User
   pendingEmail: String
+  "How the organizer named an invitee without an account yet."
+  pendingName: String
   role: AttendeeRole!
   "When an admin of the event last reminded the attendee to fill their wishlist."
   lastRemindedAt: String
@@ -24,6 +32,7 @@ type Event {
   description: String
   icon: String
   eventDate: String!
+  kind: EventKind!
   wishlistIds: [WishlistId!]!
   wishlists: [Wishlist!]! @resolved
   attendees: [EventAttendee!]!
@@ -55,6 +64,8 @@ input EventPaginationFilters {
   page: Int
   limit: Int
   onlyFuture: Boolean
+  "Every kind when left out."
+  kind: EventKind
 }
 
 union GetEventByIdResult =

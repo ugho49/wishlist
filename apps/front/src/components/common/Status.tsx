@@ -1,34 +1,22 @@
-import type { PropsWithChildren } from 'react';
+import { cn } from '../../utils/cn';
 
-import { Box, Stack, styled, useTheme } from '@mui/material';
+const COLORS = {
+  primary: 'bg-primary',
+  secondary: 'bg-muted-foreground',
+  success: 'bg-success',
+  error: 'bg-destructive',
+  info: 'bg-info',
+  warning: 'bg-warning',
+} as const;
 
 export type StatusProps = {
-  color?: 'primary' | 'secondary' | 'success' | 'error' | 'info' | 'warning';
-  colorGradient?: 'light' | 'main' | 'dark';
+  color?: keyof typeof COLORS;
   text?: string;
 };
 
-const Bullet = styled('div')({
-  display: 'inline-block',
-  width: '10px',
-  height: '10px',
-  borderRadius: '50%',
-  margin: 'auto',
-});
-
-export const Status = ({ color = 'primary', colorGradient = 'light', text }: PropsWithChildren<StatusProps>) => {
-  const theme = useTheme();
-
-  return (
-    <Stack
-      sx={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 1,
-      }}
-    >
-      <Bullet sx={{ backgroundColor: theme.palette[color][colorGradient] }} />
-      {text && <Box>{text}</Box>}
-    </Stack>
-  );
-};
+export const Status = ({ color = 'primary', text }: StatusProps) => (
+  <span className="inline-flex items-center gap-2">
+    <span className={cn('size-2.5 shrink-0 rounded-full', COLORS[color])} />
+    {text}
+  </span>
+);

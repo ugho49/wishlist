@@ -1,76 +1,41 @@
 import type { RootState } from '../../core/store';
 
-import MenuIcon from '@mui/icons-material/Menu';
-import { BottomNavigation, BottomNavigationAction, bottomNavigationActionClasses, Paper, styled } from '@mui/material';
-import { useLocation, useNavigate } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
+import { Menu } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 
-import { closeDrawer, toggleDrawer } from '../../core/store/features/drawerSlice';
+import { openDrawer } from '../../core/store/features/drawerSlice';
+import { cn } from '../../utils/cn';
+import { NAVIGATION_ITEMS } from './navigation-items';
 
-const PaperStyled = styled(Paper)<{ isDrawerOpen: boolean }>(({ theme, isDrawerOpen }) => ({
-  position: 'fixed',
-  bottom: 0,
-  left: 0,
-  right: 0,
-  display: 'block',
-  '-webkit-backface-visibility': 'hidden',
-  zIndex: theme.zIndex.drawer + 1,
-  borderTop: `1px solid ${theme.palette.grey[200]}`,
-  backdropFilter: 'blur(16px)',
-  boxShadow: isDrawerOpen ? 'none' : '0 -1px 4px rgba(0, 0, 0, 0.04), 0 -2px 8px rgba(0, 0, 0, 0.02)',
-  borderRadius: 0,
-}));
+const TAB_CLASSES =
+  'flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[0.6875rem] text-muted-foreground transition-colors focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring [&>svg]:size-5.5';
 
-const BottomNavigationStyled = styled(BottomNavigation)(({ theme }) => ({
-  position: 'relative',
-  '&:hover': {
-    color: theme.palette.primary.light,
-    backgroundColor: theme.palette.background.default,
-  },
-  '&:after': {
-    content: "''",
-    position: 'absolute',
-    width: '100%',
-    bottom: 0,
-    borderBottom: `3px solid ${theme.palette.primary.main}`,
-    transform: 'scaleX(0)',
-    transition: 'transform 250ms ease-in-out',
-  },
-  [`&.${bottomNavigationActionClasses.selected}:after`]: {
-    transform: 'scaleX(1)',
-  },
-}));
-
+/** The four main screens under the thumb; profile, theme and logout are in the menu. */
 export const MobileBottomNavigation = () => {
   const dispatch = useDispatch();
-  const navigate = useNavigate();
-  const location = useLocation();
   const isDrawerOpen = useSelector((state: RootState) => state.drawer.isOpen);
 
-  const getSelectedValue = () => {
-    if (isDrawerOpen) return 'menu';
-    if (location.pathname.startsWith('/events')) return 'events';
-    return '';
-  };
-
-  const handleChange = (_: React.SyntheticEvent, newValue: string) => {
-    if (newValue === 'menu') {
-      dispatch(toggleDrawer()); // Toggle drawer via Redux
-    } else if (newValue === 'events') {
-      // Close drawer if open and navigate to events
-      if (isDrawerOpen) {
-        dispatch(closeDrawer());
-      }
-      void navigate({ to: '/events' });
-    }
-  };
-
   return (
-    <PaperStyled elevation={0} isDrawerOpen={isDrawerOpen}>
-      <BottomNavigationStyled value={getSelectedValue()} onChange={handleChange} showLabels>
-        <BottomNavigationAction label="Menu" value="menu" icon={<MenuIcon />} />
-        {/* <BottomNavigationAction label="Événements" value="events" icon={<CalendarMonthIcon />} /> */}
-      </BottomNavigationStyled>
-    </PaperStyled>
+    <nav
+      aria-label="Navigation mobile"
+      className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(4rem+env(safe-area-inset-bottom))] border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg md:hidden"
+    >
+      {NAVIGATION_ITEMS.map(({ to, shortLabel, icon: Icon }) => (
+        <Link
+          key={to}
+          to={to}
+          className={TAB_CLASSES}
+          activeProps={{ className: cn(TAB_CLASSES, 'font-semibold text-primary') }}
+        >
+          <Icon aria-hidden />
+          {shortLabel}
+        </Link>
+      ))}
+      <button type="button" aria-expanded={isDrawerOpen} className={TAB_CLASSES} onClick={() => dispatch(openDrawer())}>
+        <Menu aria-hidden />
+        Menu
+      </button>
+    </nav>
   );
 };

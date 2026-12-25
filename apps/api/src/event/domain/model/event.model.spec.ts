@@ -6,6 +6,7 @@ import { EventBuilder } from '../../../../test-utils/builders/event.builder';
 import { EventAttendeeBuilder } from '../../../../test-utils/builders/event-attendee.builder';
 import { UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builder';
+import { EventKind } from '../event-kind.enum';
 import { Event } from './event.model';
 import { describe, expect, it } from 'bun:test';
 
@@ -31,6 +32,7 @@ describe('Event', () => {
     const event = new Event({
       id: eventId,
       title: 'Anniversaire',
+      kind: EventKind.EVENT,
       eventDate: new Date(),
       attendees: [beta, creator, alpha],
       wishlistIds: [] as WishlistId[],

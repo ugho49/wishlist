@@ -1,48 +1,7 @@
 import type { ReactNode } from 'react';
 
-import { Box, styled, Typography, useMediaQuery, useTheme } from '@mui/material';
-
-import { brandColors } from '../../theme';
+import { hasContent } from '../../utils/cn';
 import { Genie, type GenieVariant } from './Genie';
-
-const ScreenRoot = styled('main')(({ theme }) => ({
-  minHeight: '100vh',
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: theme.spacing(3),
-  padding: theme.spacing(4, 3),
-  textAlign: 'center',
-  color: theme.palette.primary.main,
-}));
-
-const Eyebrow = styled(Typography)(({ theme }) => ({
-  fontFamily: theme.typography.h1.fontFamily,
-  fontSize: '3.5rem',
-  fontWeight: 700,
-  lineHeight: 1,
-  color: brandColors.mist,
-  WebkitTextStroke: `1.5px ${theme.palette.primary.main}`,
-}));
-
-const ScreenTitle = styled('h1')(({ theme }) => ({
-  margin: 0,
-  fontFamily: theme.typography.h1.fontFamily,
-  fontSize: '2rem',
-  fontWeight: 600,
-  lineHeight: 1.2,
-  [theme.breakpoints.down('sm')]: {
-    fontSize: '1.6rem',
-  },
-}));
-
-const ScreenSubtitle = styled(Typography)(({ theme }) => ({
-  maxWidth: 440,
-  marginTop: theme.spacing(1),
-  fontSize: '1.05rem',
-  color: theme.palette.text.secondary,
-}));
 
 export type GenieScreenProps = {
   /** Big line above the title, e.g. "404". */
@@ -54,19 +13,14 @@ export type GenieScreenProps = {
 };
 
 /** Full-page screen with the genie, for situations outside the normal layouts (404, maintenance). */
-export const GenieScreen = ({ eyebrow, title, subtitle, action, genieVariant }: GenieScreenProps) => {
-  const theme = useTheme();
-  const isSmallScreen = useMediaQuery(theme.breakpoints.down('sm'), { noSsr: true });
-
-  return (
-    <ScreenRoot>
-      <Genie variant={genieVariant} size={isSmallScreen ? 180 : 240} floating grounded />
-      <Box>
-        {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
-        <ScreenTitle>{title}</ScreenTitle>
-        {subtitle ? <ScreenSubtitle>{subtitle}</ScreenSubtitle> : null}
-      </Box>
-      {action}
-    </ScreenRoot>
-  );
-};
+export const GenieScreen = ({ eyebrow, title, subtitle, action, genieVariant }: GenieScreenProps) => (
+  <main className="flex min-h-dvh flex-col items-center justify-center gap-6 px-6 py-8 text-center">
+    <Genie variant={genieVariant} size={200} floating grounded />
+    <div>
+      {eyebrow ? <p className="font-bold font-heading text-6xl text-primary/35 leading-none">{eyebrow}</p> : null}
+      <h1 className="mt-2 text-2xl leading-tight md:text-3xl">{title}</h1>
+      {hasContent(subtitle) ? <p className="mx-auto mt-2 max-w-110 text-muted-foreground">{subtitle}</p> : null}
+    </div>
+    {action}
+  </main>
+);

@@ -2,28 +2,8 @@ import type { AttendeeId, EventId } from '@wishlist/common';
 import type { RootState } from '../../core/store';
 import type { EventAttendeesWithoutWishlistQuery } from '../../gql';
 
-import CloseIcon from '@mui/icons-material/Close';
-import ForwardToInboxIcon from '@mui/icons-material/ForwardToInbox';
-import {
-  Avatar,
-  Button,
-  Checkbox,
-  CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  IconButton,
-  List,
-  ListItemAvatar,
-  ListItemButton,
-  ListItemIcon,
-  ListItemText,
-  Stack,
-  styled,
-  Typography,
-} from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
+import { MailPlus } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
@@ -37,7 +17,13 @@ import {
   useRemindEventAttendeesMutation,
 } from '../../gql';
 import { useToast } from '../../hooks';
+import { cn } from '../../utils/cn';
 import { EmptyState } from '../common/EmptyState';
+import { Avatar } from '../ui/avatar';
+import { Button } from '../ui/button';
+import { Checkbox, ChoiceLabel } from '../ui/choice';
+import { Dialog } from '../ui/dialog';
+import { Spinner } from '../ui/feedback';
 import { REMINDERS_RATE_LIMITED_MESSAGE } from './event.messages';
 
 type AttendeeWithoutWishlist = Extract<
@@ -46,19 +32,6 @@ type AttendeeWithoutWishlist = Extract<
 >['attendeesWithoutWishlist'][number];
 
 const mapState = (state: RootState) => state.auth.user?.id;
-
-const LoadingBox = styled('div')(({ theme }) => ({
-  display: 'flex',
-  justifyContent: 'center',
-  padding: theme.spacing(4, 0),
-}));
-
-const AttendeeName = styled('span')({
-  display: 'block',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-});
 
 const attendeeName = (attendee: AttendeeWithoutWishlist) =>
   attendee.user ? `${attendee.user.firstName} ${attendee.user.lastName}` : (attendee.pendingEmail ?? '');
@@ -150,91 +123,72 @@ export const RemindAttendeesDialog = ({ open, onClose, eventId }: RemindAttendee
   };
 
   return (
-    <Dialog onClose={close} open={open} fullWidth maxWidth="xs">
-      <DialogTitle>
-        <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-          <span>Relancer les participants</span>
-          <IconButton onClick={close} aria-label="Fermer">
-            <CloseIcon />
-          </IconButton>
-        </Stack>
-      </DialogTitle>
-
-      <DialogContent sx={{ pb: 0 }}>
-        {isLoading && (
-          <LoadingBox>
-            <CircularProgress size={32} />
-          </LoadingBox>
-        )}
-
-        {!isLoading && attendees.length === 0 && (
-          <EmptyState
-            genieVariant="wishlist"
-            title="Tout le monde a rempli sa liste 🎉"
-            subtitle="Aucun participant à relancer pour le moment."
-            sx={{ py: 2 }}
-          />
-        )}
-
-        {!isLoading && attendees.length > 0 && (
-          <>
-            <Typography variant="body2" color="text.secondary">
-              Ces participants n'ont pas encore ajouté d'idées de cadeaux pour cet évènement. Ils recevront un email
-              pour les inviter à remplir leur liste.
-            </Typography>
-            <List dense>
-              {attendees.map(attendee => {
-                const checked = attendee.canBeReminded && !unselectedIds.has(attendee.id);
-                const labelId = `remind-attendee-${attendee.id}`;
-
-                return (
-                  <ListItemButton
-                    key={attendee.id}
-                    disabled={!attendee.canBeReminded || isPending}
-                    onClick={() => toggle(attendee.id)}
-                    disableGutters
-                  >
-                    <ListItemIcon sx={{ minWidth: 40 }}>
-                      <Checkbox
-                        edge="start"
-                        checked={checked}
-                        tabIndex={-1}
-                        disableRipple
-                        slotProps={{ input: { 'aria-labelledby': labelId } }}
-                      />
-                    </ListItemIcon>
-                    <ListItemAvatar>
-                      <Avatar src={attendee.user?.pictureUrl ?? undefined}>{attendeeInitials(attendee)}</Avatar>
-                    </ListItemAvatar>
-                    <ListItemText
-                      id={labelId}
-                      primary={<AttendeeName>{attendeeName(attendee)}</AttendeeName>}
-                      secondary={attendeeStatus(attendee)}
-                    />
-                  </ListItemButton>
-                );
-              })}
-            </List>
-          </>
-        )}
-      </DialogContent>
-
-      <DialogActions>
-        <Button variant="text" onClick={close} disabled={isPending}>
-          {attendees.length === 0 ? 'Fermer' : 'Annuler'}
-        </Button>
-        {attendees.length > 0 && (
-          <Button
-            variant="contained"
-            startIcon={<ForwardToInboxIcon />}
-            onClick={sendReminder}
-            disabled={selectedIds.length === 0}
-            loading={isPending}
-          >
-            Relancer ({selectedIds.length})
+    <Dialog
+      open={open}
+      onClose={close}
+      title="Relancer les participants"
+      size="sm"
+      footer={
+        <>
+          <Button variant="ghost" onClick={close} disabled={isPending}>
+            {attendees.length === 0 ? 'Fermer' : 'Annuler'}
           </Button>
-        )}
-      </DialogActions>
+          {attendees.length > 0 && (
+            <Button onClick={sendReminder} disabled={selectedIds.length === 0} loading={isPending}>
+              <MailPlus aria-hidden />
+              Relancer ({selectedIds.length})
+            </Button>
+          )}
+        </>
+      }
+    >
+      {isLoading && <Spinner className="mx-auto my-8 size-8" />}
+
+      {!isLoading && attendees.length === 0 && (
+        <EmptyState
+          genieVariant="wishlist"
+          title="Tout le monde a rempli sa liste 🎉"
+          subtitle="Aucun participant à relancer pour le moment."
+          className="py-4"
+        />
+      )}
+
+      {!isLoading && attendees.length > 0 && (
+        <>
+          <p className="text-muted-foreground text-sm">
+            Ces participants n'ont pas encore ajouté d'idées de cadeaux pour cet évènement. Ils recevront un email pour
+            les inviter à remplir leur liste.
+          </p>
+          <ul className="mt-3 divide-y">
+            {attendees.map(attendee => {
+              const disabled = !attendee.canBeReminded || isPending;
+
+              return (
+                <li key={attendee.id}>
+                  <ChoiceLabel
+                    className={cn('py-3', disabled && 'cursor-not-allowed opacity-60')}
+                    control={
+                      <Checkbox
+                        checked={attendee.canBeReminded && !unselectedIds.has(attendee.id)}
+                        disabled={disabled}
+                        onCheckedChange={() => toggle(attendee.id)}
+                      />
+                    }
+                  >
+                    <span className="flex items-center gap-3">
+                      <Avatar src={attendee.user?.pictureUrl ?? undefined}>{attendeeInitials(attendee)}</Avatar>
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium">{attendeeName(attendee)}</span>
+                        <span className="block text-muted-foreground text-xs">{attendeeStatus(attendee)}</span>
+                      </span>
+                    </span>
+                  </ChoiceLabel>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
     </Dialog>
   );
 };

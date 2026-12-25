@@ -54,6 +54,7 @@ export class CancelSecretSantaUseCase {
       new SecretSantaCancelledEvent({
         eventTitle: event.title,
         eventId: cancelledSecretSanta.eventId,
+        isStandalone: event.isStandaloneSecretSanta(),
         attendees,
       }),
     );

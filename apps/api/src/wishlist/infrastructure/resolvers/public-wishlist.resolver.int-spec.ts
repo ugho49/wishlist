@@ -1,0 +1,195 @@
+import type { RequestApp } from '@wishlist/api-test-utils';
+
+import { Fixtures, useTestApp } from '@wishlist/api-test-utils';
+
+type Result = { __typename: string; publicToken?: string };
+
+describe('PublicWishlistResolver (GraphQL)', () => {
+  const { getRequest, getFixtures, expectTable } = useTestApp();
+  const token = 'a-public-token';
+  let fixtures: Fixtures;
+  let visitor: RequestApp;
+  let owner: RequestApp;
+  let guest: RequestApp;
+  let ownerId: string;
+  let guestId: string;
+
+  const send = async (client: RequestApp, query: string, variables: Record<string, unknown>) => {
+    const res = await client.post('/graphql').send({ query, variables }).expect(200);
+    return res.body as { data: Record<string, Result> };
+  };
+
+  const publicWishlistQuery = /* GraphQL */ `
+    query PublicWishlist($token: String!) {
+      publicWishlist(token: $token) {
+        __typename
+        ... on PublicWishlist {
+          title
+          occasion
+          occasionDate
+          ownerNames
+          managedWishlistId
+          reservationsHidden
+          items { id name isReserved isReservedByMe }
+        }
+      }
+    }
+  `;
+
+  const reserveMutation = /* GraphQL */ `
+    mutation Reserve($token: String!, $itemId: ItemId!, $reserved: Boolean!) {
+      setPublicItemReservation(token: $token, itemId: $itemId, reserved: $reserved) {
+        __typename
+        ... on PublicWishlistItem { id isReserved isReservedByMe }
+        ... on BusinessRuleRejection { code }
+      }
+    }
+  `;
+
+  const createMutation = /* GraphQL */ `
+    mutation Create($input: CreatePublicWishlistInput!) {
+      createPublicWishlist(input: $input) {
+        __typename
+        ... on Wishlist { id title isPublic publicToken occasion occasionDate mode }
+        ... on ValidationRejection { errors { field } }
+      }
+    }
+  `;
+
+  const setPublicMutation = /* GraphQL */ `
+    mutation SetPublic($id: WishlistId!, $isPublic: Boolean!) {
+      setWishlistPublic(id: $id, isPublic: $isPublic) {
+        __typename
+        ... on Wishlist { isPublic publicToken }
+      }
+    }
+  `;
+
+  const givenPublicList = async () => {
+    const wishlistId = await fixtures.insertWishlist({
+      eventIds: [],
+      userId: ownerId,
+      title: 'Léa & Tom',
+      publicToken: token,
+    });
+    const itemId = await fixtures.insertItem({ wishlistId, name: 'Une cocotte' });
+    return { wishlistId, itemId };
+  };
+
+  beforeEach(async () => {
+    fixtures = getFixtures();
+    visitor = await getRequest();
+    owner = await getRequest({ signedAs: 'BASE_USER' });
+    guest = await getRequest({ signedAs: 'ADMIN_USER' });
+    ownerId = await fixtures.getSignedUserId('BASE_USER');
+    guestId = await fixtures.getSignedUserId('ADMIN_USER');
+  });
+
+  describe('Query publicWishlist', () => {
+    it('should show the list to a visitor without an account', async () => {
+      const { itemId } = await givenPublicList();
+
+      const { data } = await send(visitor, publicWishlistQuery, { token });
+
+      expect(data['publicWishlist']).toMatchObject({
+        __typename: 'PublicWishlist',
+        title: 'Léa & Tom',
+        managedWishlistId: null,
+        items: [{ id: itemId, name: 'Une cocotte', isReserved: false }],
+      });
+    });
+
+    it('should not find a list which went back to private', async () => {
+      const { wishlistId } = await givenPublicList();
+      await send(owner, setPublicMutation, { id: wishlistId, isPublic: false });
+
+      const { data } = await send(visitor, publicWishlistQuery, { token });
+
+      expect(data['publicWishlist']?.__typename).toBe('NotFoundRejection');
+    });
+
+    it('should recognize the owner', async () => {
+      const { wishlistId } = await givenPublicList();
+
+      const { data } = await send(owner, publicWishlistQuery, { token });
+
+      expect(data['publicWishlist']).toMatchObject({ managedWishlistId: wishlistId, reservationsHidden: true });
+    });
+  });
+
+  describe('Mutation createPublicWishlist', () => {
+    it('should create a list without an event, readable at once by its link', async () => {
+      const { data } = await send(owner, createMutation, {
+        input: { title: 'Bienvenue bébé', occasion: 'BIRTH', occasionDate: '2027-03-01', mode: 'SHARED' },
+      });
+
+      const created = data['createPublicWishlist'];
+      expect(created).toMatchObject({ isPublic: true, occasion: 'BIRTH', occasionDate: '2027-03-01' });
+      await expectTable(Fixtures.EVENT_WISHLIST_TABLE).hasNumberOfRows(0);
+
+      const read = await send(visitor, publicWishlistQuery, { token: created?.publicToken });
+      expect(read.data['publicWishlist']).toMatchObject({ title: 'Bienvenue bébé', occasionDate: '2027-03-01' });
+    });
+
+    it('should reject a wrong date', async () => {
+      const { data } = await send(owner, createMutation, {
+        input: { title: 'Bébé', occasion: 'BIRTH', occasionDate: '01/03/2027', mode: 'SHARED' },
+      });
+
+      expect(data['createPublicWishlist']?.__typename).toBe('ValidationRejection');
+    });
+
+    it('should need an account', async () => {
+      const { data } = await send(visitor, createMutation, {
+        input: { title: 'Bébé', occasion: 'BIRTH', mode: 'SHARED' },
+      });
+
+      expect(data['createPublicWishlist']?.__typename).toBe('UnauthorizedRejection');
+    });
+  });
+
+  describe('Mutation setWishlistPublic', () => {
+    it('should give the same link again when the list reopens', async () => {
+      const { wishlistId } = await givenPublicList();
+
+      const closed = await send(owner, setPublicMutation, { id: wishlistId, isPublic: false });
+      const reopened = await send(owner, setPublicMutation, { id: wishlistId, isPublic: true });
+
+      expect(closed.data['setWishlistPublic']).toMatchObject({ isPublic: false, publicToken: null });
+      expect(reopened.data['setWishlistPublic']).toMatchObject({ isPublic: true, publicToken: token });
+    });
+  });
+
+  describe('Mutation setPublicItemReservation', () => {
+    it('should reserve once, and give the item back', async () => {
+      const { itemId } = await givenPublicList();
+
+      for (const reserved of [true, true]) {
+        const { data } = await send(guest, reserveMutation, { token, itemId, reserved });
+        expect(data['setPublicItemReservation']).toMatchObject({ isReserved: true, isReservedByMe: true });
+      }
+      await expectTable(Fixtures.ITEM_TAKER_TABLE).hasNumberOfRows(1).row(0).toMatchObject({ user_id: guestId });
+
+      await send(guest, reserveMutation, { token, itemId, reserved: false });
+      await expectTable(Fixtures.ITEM_TAKER_TABLE).hasNumberOfRows(0);
+    });
+
+    it('should reject an item reserved by someone else', async () => {
+      const { itemId } = await givenPublicList();
+      const otherId = await fixtures.insertUser({ email: 'other@test.fr', firstname: 'Other', lastname: 'GUEST' });
+      await fixtures.insertItemTaker({ itemId, userId: otherId });
+
+      const { data } = await send(guest, reserveMutation, { token, itemId, reserved: true });
+
+      expect(data['setPublicItemReservation']).toMatchObject({ code: 'ITEM_ALREADY_RESERVED' });
+    });
+
+    it('should need an account', async () => {
+      const { itemId } = await givenPublicList();
+
+      const { data } = await send(visitor, reserveMutation, { token, itemId, reserved: true });
+
+      expect(data['setPublicItemReservation']?.__typename).toBe('UnauthorizedRejection');
+    });
+  });
+});

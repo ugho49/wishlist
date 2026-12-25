@@ -1,8 +1,7 @@
 import type { EventId } from '@wishlist/common';
 
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
-import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import { useNavigate } from '@tanstack/react-router';
+import { Settings, TreePine } from 'lucide-react';
 
 import { TabValues } from '../../routes/_authenticated/_with-layout/events/$eventId/edit';
 import { SecretSantaRow, SecretSantaRowActions, SecretSantaRowButton, SecretSantaRowLead } from './SecretSantaHeroRow';
@@ -21,22 +20,21 @@ export const SecretSantaLaunchSuggestion = ({ eventId, participantsCount }: Secr
   const navigate = useNavigate();
 
   return (
-    <SecretSantaRow as="section" aria-label="Lancer le Secret Santa">
+    <SecretSantaRow aria-label="Lancer le Secret Santa">
       <SecretSantaRowLead
-        visual={<InfoOutlinedIcon />}
+        visual={<TreePine />}
         withGiftBadge={false}
         eyebrow="Secret Santa · à lancer"
         title="Lancez le tirage au sort !"
         subtitle={participantsLabel(participantsCount)}
       />
-      <SecretSantaRowActions className="cta">
+      <SecretSantaRowActions className="max-sm:w-full">
         <SecretSantaRowButton
-          type="button"
           onClick={() =>
             navigate({ to: '/events/$eventId/edit', params: { eventId }, search: { tab: TabValues.secretSanta } })
           }
         >
-          <SettingsOutlinedIcon />
+          <Settings />
           Gérer mon Secret Santa
         </SecretSantaRowButton>
       </SecretSantaRowActions>

@@ -1,122 +1,99 @@
-import type { GridColDef } from '@mui/x-data-grid';
+import type { DataTableColumn } from '../../ui/data-table';
 import type { AdminWishlistItem } from '../wishlist.types';
 
-import CardGiftcardIcon from '@mui/icons-material/CardGiftcard';
-import OpenInNewIcon from '@mui/icons-material/OpenInNew';
-import { Avatar, Link, Rating, styled } from '@mui/material';
+import { ExternalLink, Gift } from 'lucide-react';
 import { DateTime } from 'luxon';
 
-import { AdminDataGrid } from '../../admin/AdminDataGrid';
+import { AdminBoolean } from '../../admin/AdminBoolean';
+import { ADMIN_MAIN_COLUMN, AdminMainCell } from '../../admin/AdminMainCell';
+import { Rating } from '../../common/Rating';
 import { RouterLink } from '../../common/RouterLink';
-
-const ItemPicture = styled(Avatar)({
-  width: 28,
-  height: 28,
-});
-
-const ItemName = styled('span')({
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-});
-
-const ItemLink = styled(Link)(({ theme }) => ({
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: theme.spacing(0.5),
-  minWidth: 0,
-}));
-
-const TakersCell = styled('span')({
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-});
+import { Avatar } from '../../ui/avatar';
+import { DataTable } from '../../ui/data-table';
 
 // The admin screens get every reserver from the API: the fallback only satisfies the nullable type
 const takerName = (taker: AdminWishlistItem['takers'][number]) =>
   taker.user ? `${taker.user.firstName} ${taker.user.lastName}` : 'Anonyme';
 
-const columns: GridColDef<AdminWishlistItem>[] = [
+const takerNames = (item: AdminWishlistItem) => item.takers.map(takerName).join(', ');
+
+const columns: DataTableColumn<AdminWishlistItem>[] = [
   {
-    field: 'pictureUrl',
-    headerName: '',
-    width: 44,
-    sortable: false,
-    filterable: false,
-    display: 'flex',
-    renderCell: ({ row }) => (
-      <ItemPicture variant="rounded" src={row.pictureUrl ?? undefined}>
-        <CardGiftcardIcon fontSize="small" />
-      </ItemPicture>
+    id: 'pictureUrl',
+    header: '',
+    className: 'w-12 pr-0',
+    cell: item => (
+      <Avatar square src={item.pictureUrl} className="size-9 align-middle">
+        <Gift />
+      </Avatar>
     ),
   },
   {
-    field: 'name',
-    headerName: 'Nom',
-    flex: 1,
-    minWidth: 220,
-    display: 'flex',
-    renderCell: ({ row }) =>
-      row.url ? (
-        <ItemLink href={row.url} target="_blank" rel="noopener noreferrer">
-          <ItemName>{row.name}</ItemName>
-          <OpenInNewIcon fontSize="inherit" />
-        </ItemLink>
-      ) : (
-        <ItemName>{row.name}</ItemName>
-      ),
+    id: 'name',
+    header: 'Nom',
+    className: ADMIN_MAIN_COLUMN,
+    sortValue: item => item.name,
+    cell: item => (
+      <AdminMainCell details={item.takers.length > 0 ? `Réservé par ${takerNames(item)}` : undefined}>
+        {item.url ? (
+          <a
+            href={item.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex max-w-full items-center gap-1.5 align-bottom text-primary underline-offset-4 hover:underline"
+          >
+            <span className="truncate">{item.name}</span>
+            <ExternalLink aria-hidden className="size-3.5 shrink-0" />
+          </a>
+        ) : (
+          item.name
+        )}
+      </AdminMainCell>
+    ),
   },
   {
-    field: 'score',
-    headerName: 'Envie',
-    type: 'number',
-    headerAlign: 'center',
+    id: 'score',
+    header: 'Envie',
     align: 'center',
-    width: 130,
-    display: 'flex',
-    valueGetter: (_, row) => row.score ?? 0,
-    renderCell: ({ row }) => (row.score ? <Rating value={row.score} size="small" readOnly /> : '—'),
+    sortValue: item => item.score ?? 0,
+    cell: item => (item.score ? <Rating value={item.score} size="small" readOnly /> : '—'),
   },
   {
-    field: 'isSuggested',
-    headerName: 'Suggéré',
-    type: 'boolean',
-    width: 100,
-    valueGetter: (_, row) => Boolean(row.isSuggested),
+    id: 'isSuggested',
+    header: 'Suggéré',
+    align: 'center',
+    className: 'max-md:hidden',
+    sortValue: item => Number(Boolean(item.isSuggested)),
+    cell: item => <AdminBoolean value={Boolean(item.isSuggested)} />,
   },
   {
-    field: 'takers',
-    headerName: 'Réservé par',
-    width: 240,
-    display: 'flex',
-    valueGetter: (_, row) => row.takers.map(takerName).join(', '),
-    renderCell: ({ row }) => {
-      if (row.takers.length === 0) return '—';
+    id: 'takers',
+    header: 'Réservé par',
+    className: 'max-md:hidden',
+    sortValue: takerNames,
+    cell: item => {
+      if (item.takers.length === 0) return '—';
       return (
-        <TakersCell title={row.takers.map(takerName).join(', ')}>
-          {row.takers.map((taker, index) => (
-            <span key={taker.userId ?? `anonymous-${index}`}>
-              {index > 0 ? ', ' : null}
-              {taker.userId ? (
-                <RouterLink to="/admin/users/$userId" params={{ userId: taker.userId }}>
-                  {takerName(taker)}
-                </RouterLink>
-              ) : (
-                takerName(taker)
-              )}
-            </span>
-          ))}
-        </TakersCell>
+        <span className="flex flex-wrap gap-x-3 gap-y-1 py-1">
+          {item.takers.map((taker, index) =>
+            taker.userId ? (
+              <RouterLink key={taker.userId} to="/admin/users/$userId" params={{ userId: taker.userId }}>
+                {takerName(taker)}
+              </RouterLink>
+            ) : (
+              <span key={`anonymous-${index}`}>{takerName(taker)}</span>
+            ),
+          )}
+        </span>
       );
     },
   },
   {
-    field: 'createdAt',
-    headerName: 'Ajouté le',
-    type: 'dateTime',
-    width: 180,
-    valueGetter: (_, row) => new Date(row.createdAt),
-    renderCell: ({ value }) => DateTime.fromJSDate(value).toLocaleString(DateTime.DATETIME_MED),
+    id: 'createdAt',
+    header: 'Ajouté le',
+    className: 'whitespace-nowrap max-md:hidden',
+    sortValue: item => new Date(item.createdAt),
+    cell: item => DateTime.fromISO(item.createdAt).toLocaleString(DateTime.DATETIME_MED),
   },
 ];
 
@@ -125,15 +102,5 @@ type AdminListItemsForWishlistProps = {
 };
 
 export const AdminListItemsForWishlist = ({ items }: AdminListItemsForWishlistProps) => (
-  <AdminDataGrid
-    isRowSelectable={() => false}
-    rows={items}
-    columns={columns}
-    paginationMode="client"
-    localeText={{
-      noRowsLabel: 'Aucun souhait',
-    }}
-    hideFooter
-    disableColumnMenu
-  />
+  <DataTable columns={columns} rows={items} getRowKey={item => item.id} emptyText="Aucun souhait" />
 );

@@ -1,17 +1,19 @@
-import type { GridColDef } from '@mui/x-data-grid';
 import type { UserId, WishlistId } from '@wishlist/common';
+import type { DataTableColumn } from '../../ui/data-table';
 
-import ListIcon from '@mui/icons-material/List';
-import { Avatar, styled } from '@mui/material';
+import { List } from 'lucide-react';
 import { DateTime } from 'luxon';
 
 import { WishlistMode } from '../../../gql';
-import { AdminDataGrid } from '../../admin/AdminDataGrid';
+import { AdminBoolean } from '../../admin/AdminBoolean';
+import { ADMIN_MAIN_COLUMN, AdminMainCell } from '../../admin/AdminMainCell';
 import { RouterLink } from '../../common/RouterLink';
+import { Avatar } from '../../ui/avatar';
+import { DataTable } from '../../ui/data-table';
 
 /**
  * The admin event page supplies these wishlists from its own GraphQL query
- * (the event feature's `Wishlist` type). We describe only the fields the grid
+ * (the event feature's `Wishlist` type). We describe only the fields the table
  * reads here, in the camelCase GraphQL shape.
  */
 export type AdminEventWishlist = {
@@ -24,77 +26,66 @@ export type AdminEventWishlist = {
   coOwner?: { id: UserId; firstName: string; lastName: string } | null;
 };
 
-const WishlistAvatar = styled(Avatar)({
-  width: 28,
-  height: 28,
-});
+const fullName = (user: AdminEventWishlist['owner']) => `${user.firstName} ${user.lastName}`;
 
-const columns: GridColDef<AdminEventWishlist>[] = [
+const UserLink = ({ user }: { user: AdminEventWishlist['owner'] }) => (
+  <RouterLink to="/admin/users/$userId" params={{ userId: user.id }}>
+    {fullName(user)}
+  </RouterLink>
+);
+
+const columns: DataTableColumn<AdminEventWishlist>[] = [
   {
-    field: 'logoUrl',
-    headerName: '',
-    width: 44,
-    sortable: false,
-    filterable: false,
-    display: 'flex',
-    renderCell: ({ row: wishlist }) => (
-      <WishlistAvatar src={wishlist.logoUrl ?? undefined}>
-        <ListIcon />
-      </WishlistAvatar>
+    id: 'logoUrl',
+    header: '',
+    className: 'w-12 pr-0',
+    cell: wishlist => (
+      <Avatar src={wishlist.logoUrl} className="size-8 align-middle">
+        <List />
+      </Avatar>
     ),
   },
   {
-    field: 'title',
-    headerName: 'Titre',
-    flex: 1,
-    minWidth: 250,
-    renderCell: ({ row }) => (
-      <RouterLink to="/admin/wishlists/$wishlistId" params={{ wishlistId: row.id }}>
-        {row.title}
-      </RouterLink>
-    ),
-  },
-  {
-    field: 'owner',
-    headerName: 'Propriétaire',
-    width: 220,
-    valueGetter: (_, row) => `${row.owner.firstName} ${row.owner.lastName}`,
-    renderCell: ({ row }) => (
-      <RouterLink key={row.owner.id} to="/admin/users/$userId" params={{ userId: row.owner.id }}>
-        {row.owner.firstName} {row.owner.lastName}
-      </RouterLink>
-    ),
-  },
-  {
-    field: 'coOwner',
-    headerName: 'Co-propriétaire',
-    width: 220,
-    valueGetter: (_, row) => `${row.coOwner?.firstName} ${row.coOwner?.lastName}`,
-    renderCell: ({ row }) => {
-      if (!row.coOwner) return '-';
-      return (
-        <RouterLink key={row.coOwner.id} to="/admin/users/$userId" params={{ userId: row.coOwner.id }}>
-          {row.coOwner.firstName} {row.coOwner.lastName}
+    id: 'title',
+    header: 'Titre',
+    className: ADMIN_MAIN_COLUMN,
+    sortValue: wishlist => wishlist.title,
+    cell: wishlist => (
+      <AdminMainCell
+        details={[wishlist.owner, wishlist.coOwner].flatMap(user => (user ? fullName(user) : [])).join(', ')}
+      >
+        <RouterLink to="/admin/wishlists/$wishlistId" params={{ wishlistId: wishlist.id }}>
+          {wishlist.title}
         </RouterLink>
-      );
-    },
+      </AdminMainCell>
+    ),
   },
   {
-    field: 'mode',
-    headerName: 'Partagée',
-    width: 90,
-    sortable: false,
-    filterable: false,
-    type: 'boolean',
-    valueGetter: (_, row) => row.mode === WishlistMode.Shared,
+    id: 'owner',
+    header: 'Propriétaire',
+    className: 'max-md:hidden',
+    sortValue: wishlist => fullName(wishlist.owner),
+    cell: wishlist => <UserLink user={wishlist.owner} />,
   },
   {
-    field: 'createdAt',
-    headerName: 'Créé le',
-    type: 'dateTime',
-    width: 180,
-    valueGetter: (_, row) => new Date(row.createdAt),
-    renderCell: ({ value }) => DateTime.fromJSDate(value).toLocaleString(DateTime.DATETIME_MED),
+    id: 'coOwner',
+    header: 'Co-propriétaire',
+    className: 'max-md:hidden',
+    sortValue: wishlist => (wishlist.coOwner ? fullName(wishlist.coOwner) : undefined),
+    cell: wishlist => (wishlist.coOwner ? <UserLink user={wishlist.coOwner} /> : '-'),
+  },
+  {
+    id: 'mode',
+    header: 'Partagée',
+    align: 'center',
+    cell: wishlist => <AdminBoolean value={wishlist.mode === WishlistMode.Shared} />,
+  },
+  {
+    id: 'createdAt',
+    header: 'Créé le',
+    className: 'whitespace-nowrap max-md:hidden',
+    sortValue: wishlist => new Date(wishlist.createdAt),
+    cell: wishlist => DateTime.fromISO(wishlist.createdAt).toLocaleString(DateTime.DATETIME_MED),
   },
 ];
 
@@ -103,15 +94,5 @@ type AdminListWishlistsForEventProps = {
 };
 
 export const AdminListWishlistsForEvent = ({ wishlists }: AdminListWishlistsForEventProps) => (
-  <AdminDataGrid
-    isRowSelectable={() => false}
-    rows={wishlists}
-    columns={columns}
-    paginationMode="client"
-    localeText={{
-      noRowsLabel: 'Aucune liste',
-    }}
-    hideFooter
-    disableColumnMenu
-  />
+  <DataTable columns={columns} rows={wishlists} getRowKey={wishlist => wishlist.id} emptyText="Aucune liste" />
 );

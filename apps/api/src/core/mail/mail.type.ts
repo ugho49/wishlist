@@ -32,6 +32,7 @@ export type SecretSantaDrawContext = {
   eventUrl: string;
   budget: string;
   description: string;
+  isStandalone: boolean;
 };
 
 export type SecretSantaCancelContext = {

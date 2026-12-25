@@ -11,6 +11,13 @@ export const frontendRoutesBuilder = (baseUrl: string) => ({
     byId: (eventId: EventId) => `${baseUrl}/events/${eventId}`,
     create: () => `${baseUrl}/events/new`,
   },
+  secretSanta: {
+    /** A Secret Santa organized on its own has its own page, identified by its event. */
+    byEventId: (eventId: EventId) => `${baseUrl}/secret-santas/${eventId}`,
+    join: (token: string) => `${baseUrl}/secret-santas/join/${token}`,
+    /** Shows the draw of one participant, without an account. */
+    draw: (token: string) => `${baseUrl}/secret-santas/draw/${token}`,
+  },
   user: {
     register: () => `${baseUrl}/register`,
     notificationSettings: () => `${baseUrl}/user/profile?tab=notifications`,

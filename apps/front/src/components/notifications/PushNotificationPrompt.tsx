@@ -1,20 +1,17 @@
-import type { ReactNode } from 'react';
+import type { PropsWithChildren, ReactNode } from 'react';
 import type { RootState } from '../../core/store';
 
-import AddBoxOutlinedIcon from '@mui/icons-material/AddBoxOutlined';
-import CardGiftcardIcon from '@mui/icons-material/CardGiftcard';
-import CelebrationIcon from '@mui/icons-material/Celebration';
-import ForestIcon from '@mui/icons-material/Forest';
-import IosShareIcon from '@mui/icons-material/IosShare';
-import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
-import { alpha, Box, Button, Drawer, styled, Typography } from '@mui/material';
+import { BellRing, Gift, PartyPopper, Share, SquarePlus, TreePine } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { PushPromptService } from '../../core/services/push-prompt.service';
 import { usePushNotifications } from '../../hooks/usePushNotifications';
 import { useToast } from '../../hooks/useToast';
-import { brandColors } from '../../theme';
+import { cn } from '../../utils/cn';
+import { Button } from '../ui/button';
+import { Dialog } from '../ui/dialog';
+import { IconBadge } from '../user/IconBadge';
 import { NotificationPreview } from './NotificationPreview';
 
 /** Lets the page settle (and the profile picture prompt go first) before asking. */
@@ -23,120 +20,24 @@ const PROMPT_DELAY_IN_MS = 1500;
 // At most once per page load, whatever happens to the layout
 let promptedThisLoad = false;
 
-const Sheet = styled(Drawer)(({ theme }) => ({
-  // Above the mobile bottom navigation (drawer + 1)
-  zIndex: theme.zIndex.modal,
-  '& .MuiDrawer-paper': {
-    maxWidth: 520,
-    margin: '0 auto',
-    padding: theme.spacing(1.25, 2.5, 0),
-    paddingBottom: `calc(${theme.spacing(2.5)} + env(safe-area-inset-bottom))`,
-    borderRadius: '28px 28px 0 0',
-    backgroundColor: theme.palette.common.white,
-  },
-}));
+const Point = ({
+  badge,
+  badgeClassName,
+  children,
+}: PropsWithChildren<{ badge: ReactNode; badgeClassName?: string }>) => (
+  <li className="flex items-center gap-3 text-sm leading-snug">
+    <IconBadge className={cn('size-9', badgeClassName)}>{badge}</IconBadge>
+    <span>{children}</span>
+  </li>
+);
 
-const Handle = styled('div')(({ theme }) => ({
-  width: 40,
-  height: 4,
-  margin: theme.spacing(0, 'auto', 1.5),
-  borderRadius: 999,
-  backgroundColor: theme.palette.grey[300],
-}));
-
-const Title = styled(Typography)(({ theme }) => ({
-  marginTop: theme.spacing(2),
-  fontFamily: theme.typography.h1.fontFamily,
-  fontSize: '1.35rem',
-  fontWeight: 600,
-  lineHeight: 1.25,
-  textAlign: 'center',
-  color: theme.palette.text.primary,
-}));
-
-const Description = styled(Typography)(({ theme }) => ({
-  marginTop: theme.spacing(1),
-  textAlign: 'center',
-  lineHeight: 1.5,
-  color: theme.palette.text.secondary,
-}));
-
-const Points = styled('ul')(({ theme }) => ({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: theme.spacing(1),
-  margin: theme.spacing(2, 0, 0),
-  padding: 0,
-  listStyle: 'none',
-}));
-
-const Point = styled('li')(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(1.5),
-  fontSize: '0.92rem',
-  lineHeight: 1.35,
-  color: theme.palette.text.primary,
-}));
-
-const PointIcon = styled('span')(({ theme }) => ({
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  flexShrink: 0,
-  width: 32,
-  height: 32,
-  borderRadius: 10,
-  color: theme.palette.primary.main,
-  backgroundColor: brandColors.mistLight,
-  '& svg': {
-    fontSize: 19,
-  },
-}));
-
-const StepNumber = styled(PointIcon)(({ theme }) => ({
-  fontWeight: 700,
-  fontSize: '0.9rem',
-  color: theme.palette.common.white,
-  backgroundColor: theme.palette.primary.main,
-}));
-
-const InlineIcon = styled('span')(({ theme }) => ({
-  display: 'inline-flex',
-  verticalAlign: 'text-bottom',
-  margin: theme.spacing(0, 0.25),
-  color: theme.palette.primary.main,
-  '& svg': {
-    fontSize: 18,
-  },
-}));
-
-const Actions = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: theme.spacing(0.25),
-  marginTop: theme.spacing(2.5),
-}));
-
-const PrimaryButton = styled(Button)(({ theme }) => ({
-  padding: theme.spacing(1.375, 3),
-  borderRadius: 999,
-  fontSize: '1rem',
-  fontWeight: 600,
-  boxShadow: `0 8px 20px ${alpha(theme.palette.primary.main, 0.28)}`,
-}));
-
-const Footnote = styled(Typography)(({ theme }) => ({
-  display: 'block',
-  marginTop: theme.spacing(0.5),
-  textAlign: 'center',
-  color: theme.palette.text.secondary,
-}));
+const STEP_CLASSES = 'rounded-full bg-primary font-semibold text-primary-foreground text-sm';
+const INLINE_ICON_CLASSES = 'mx-1 inline size-4.5 align-text-bottom text-primary';
 
 const POINTS: { icon: ReactNode; text: string }[] = [
-  { icon: <CelebrationIcon />, text: 'Quand on vous invite à un événement' },
-  { icon: <CardGiftcardIcon />, text: 'Quand vos proches ajoutent des souhaits' },
-  { icon: <ForestIcon />, text: 'Quand le tirage du Secret Santa est fait' },
+  { icon: <PartyPopper />, text: 'Quand on vous invite à un événement' },
+  { icon: <Gift />, text: 'Quand vos proches ajoutent des souhaits' },
+  { icon: <TreePine />, text: 'Quand le tirage du Secret Santa est fait' },
 ];
 
 const mapState = (state: RootState) => state.auth.user?.id;
@@ -152,7 +53,7 @@ export const PushNotificationPrompt = ({ blocked }: PushNotificationPromptProps)
   const { addToast } = useToast();
   const { status, busy, enable } = usePushNotifications();
   const [open, setOpen] = useState(false);
-  const variant = status === 'install' ? 'install' : 'enable';
+  const install = status === 'install';
   const eligible = status === 'off' || status === 'install';
 
   useEffect(() => {
@@ -196,84 +97,69 @@ export const PushNotificationPrompt = ({ blocked }: PushNotificationPromptProps)
   };
 
   return (
-    <Sheet anchor="bottom" open={open} onClose={snooze} aria-labelledby="push-prompt-title">
-      <Handle />
+    <Dialog
+      open={open}
+      onClose={snooze}
+      size="sm"
+      title={install ? 'Les notifications sur votre iPhone' : 'Ne ratez plus aucune surprise'}
+      description={
+        install
+          ? "Sur iPhone, elles arrivent par l'application ajoutée à l'écran d'accueil. Ça prend 10 secondes :"
+          : 'Activez les notifications pour être prévenu directement sur votre téléphone.'
+      }
+      footer={
+        install ? (
+          <Button size="lg" fullWidth onClick={snooze}>
+            J'ai compris
+          </Button>
+        ) : (
+          <div className="flex w-full flex-col gap-1">
+            <Button size="lg" fullWidth loading={busy} onClick={() => void handleEnable()}>
+              <BellRing />
+              Activer les notifications
+            </Button>
+            <Button variant="ghost" fullWidth onClick={snooze} disabled={busy}>
+              Plus tard
+            </Button>
+          </div>
+        )
+      }
+    >
       <NotificationPreview
         title="🎅 Le tirage Secret Santa est fait !"
         body="Découvrez à qui vous allez faire un cadeau."
       />
 
-      {variant === 'enable' ? (
+      {install ? (
+        <ol className="mt-5 flex flex-col gap-3">
+          <Point badge="1" badgeClassName={STEP_CLASSES}>
+            Touchez
+            <Share aria-hidden className={INLINE_ICON_CLASSES} />
+            <strong>Partager</strong> dans Safari
+          </Point>
+          <Point badge="2" badgeClassName={STEP_CLASSES}>
+            Choisissez
+            <SquarePlus aria-hidden className={INLINE_ICON_CLASSES} />
+            <strong>Sur l'écran d'accueil</strong>
+          </Point>
+          <Point badge="3" badgeClassName={STEP_CLASSES}>
+            Ouvrez Wishlist depuis l'écran d'accueil et activez les notifications
+          </Point>
+        </ol>
+      ) : (
         <>
-          <Title id="push-prompt-title">Ne ratez plus aucune surprise</Title>
-          <Description variant="body2">
-            Activez les notifications pour être prévenu directement sur votre téléphone.
-          </Description>
-          <Points>
+          <ul className="mt-5 flex flex-col gap-3">
             {POINTS.map(point => (
-              <Point key={point.text}>
-                <PointIcon>{point.icon}</PointIcon>
+              <Point key={point.text} badge={point.icon}>
                 {point.text}
               </Point>
             ))}
-          </Points>
-          <Actions>
-            <PrimaryButton
-              variant="contained"
-              size="large"
-              fullWidth
-              startIcon={<NotificationsActiveIcon />}
-              loading={busy}
-              loadingPosition="start"
-              onClick={() => void handleEnable()}
-            >
-              Activer les notifications
-            </PrimaryButton>
-            <Button color="secondary" size="large" fullWidth onClick={snooze} disabled={busy}>
-              Plus tard
-            </Button>
-          </Actions>
-          <Footnote variant="caption">Vous choisissez quoi recevoir, et comment, depuis votre profil.</Footnote>
-        </>
-      ) : (
-        <>
-          <Title id="push-prompt-title">Les notifications sur votre iPhone</Title>
-          <Description variant="body2">
-            Sur iPhone, elles arrivent par l'application ajoutée à l'écran d'accueil. Ça prend 10 secondes :
-          </Description>
-          <Points>
-            <Point>
-              <StepNumber>1</StepNumber>
-              <span>
-                Touchez
-                <InlineIcon>
-                  <IosShareIcon />
-                </InlineIcon>
-                <strong>Partager</strong> dans Safari
-              </span>
-            </Point>
-            <Point>
-              <StepNumber>2</StepNumber>
-              <span>
-                Choisissez
-                <InlineIcon>
-                  <AddBoxOutlinedIcon />
-                </InlineIcon>
-                <strong>Sur l'écran d'accueil</strong>
-              </span>
-            </Point>
-            <Point>
-              <StepNumber>3</StepNumber>
-              <span>Ouvrez Wishlist depuis l'écran d'accueil et activez les notifications</span>
-            </Point>
-          </Points>
-          <Actions>
-            <PrimaryButton variant="contained" size="large" fullWidth onClick={snooze}>
-              J'ai compris
-            </PrimaryButton>
-          </Actions>
+          </ul>
+          <p className="mt-4 text-muted-foreground text-xs">
+            Vous choisissez quoi recevoir, et comment, depuis votre profil.
+          </p>
         </>
       )}
-    </Sheet>
+    </Dialog>
   );
 };

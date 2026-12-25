@@ -2,19 +2,11 @@ import type { WishlistId } from '@wishlist/common';
 import type { RootState } from '../../core/store';
 import type { WishlistItem } from '../wishlist/wishlist.types';
 
-import CardGiftcardIcon from '@mui/icons-material/CardGiftcard';
-import DeleteForeverTwoToneIcon from '@mui/icons-material/DeleteForeverTwoTone';
-import EditTwoToneIcon from '@mui/icons-material/EditTwoTone';
-import MoreVertIcon from '@mui/icons-material/MoreVert';
-import RedeemIcon from '@mui/icons-material/Redeem';
-import RemoveCircleOutlinedIcon from '@mui/icons-material/RemoveCircleOutlined';
-import TipsAndUpdatesTwoToneIcon from '@mui/icons-material/TipsAndUpdatesTwoTone';
-import { Avatar, IconButton, ListItemIcon, ListItemText, Menu, MenuItem, Typography } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
 import { FeatureFlags } from '@wishlist/common';
-import clsx from 'clsx';
+import { EllipsisVertical, Gift, Lightbulb, Pencil, Trash2, Undo2 } from 'lucide-react';
 import { DateTime } from 'luxon';
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { match } from 'ts-pattern';
 
@@ -27,27 +19,25 @@ import {
 } from '../../gql';
 import { useToast } from '../../hooks';
 import { useFeatureFlag } from '../../hooks/useFeatureFlag';
+import { cn } from '../../utils/cn';
 import { ConfirmMenuItem } from '../common/ConfirmMenuItem';
 import { Rating } from '../common/Rating';
+import { Avatar } from '../ui/avatar';
+import { Button } from '../ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
 import { AnonymousReserverAvatar } from './AnonymousReserver';
 import { ItemFormDialog } from './ItemFormDialog';
+import { ItemPicture } from './ItemPicture';
 import { type ItemTakerDetails, ItemTakersDialog } from './ItemTakersDialog';
 import {
   ActionsContainer,
-  ActionsMenuContainer,
-  ClickableTitle,
-  DateContainer,
-  ImageGradientOverlay,
   ItemCardStyled,
   ItemContent,
   ItemDescription,
   ItemFooter,
-  ItemImage,
   ItemImageContainer,
-  ItemImagePlaceholder,
   ItemTitle,
   RatingBubbleStyled,
-  ReleaseButton,
   ReservedAvatarGroup,
   ReservedButton,
   ReservedIndicator,
@@ -87,13 +77,17 @@ const toTakers = (
     isAnonymous: taker.isAnonymous,
   }));
 
+const getReservedBy = (isTaken: boolean, isReservedByCurrentUser: boolean) => {
+  if (isReservedByCurrentUser) return 'me';
+  return isTaken ? 'other' : undefined;
+};
+
 const mapState = (state: RootState) => state.auth.user?.id;
 
 export const ItemCard = ({ item, wishlist, onImageClick }: ItemCardProps) => {
   const currentUserId = useSelector(mapState);
   const { addToast } = useToast();
   const queryClient = useQueryClient();
-  const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const [takers, setTakers] = useState<ItemTakerDetails[]>(() => toTakers(item.takers));
   const [takersDialogOpen, setTakersDialogOpen] = useState(false);
   const [isDialogOpen, setDialogOpen] = useState(false);
@@ -107,9 +101,6 @@ export const ItemCard = ({ item, wishlist, onImageClick }: ItemCardProps) => {
   const canReserve = !isOwnerOrCoOwner || wishlist.mode === WishlistMode.Shared;
   const canEdit = (isOwnerOrCoOwner || item.isSuggested) && !isTaken;
   const isReservedByCurrentUser = takers.some(taker => taker.id === currentUserId);
-
-  const openMenu = (event: React.MouseEvent<HTMLButtonElement>) => setAnchorEl(event.currentTarget);
-  const closeMenu = () => setAnchorEl(null);
 
   const { mutateAsync: deleteItemMutation, isPending: deleteItemPending } = useDeleteItemMutation({
     onError: () => addToast({ message: "Une erreur s'est produite", variant: 'error' }),
@@ -176,63 +167,78 @@ export const ItemCard = ({ item, wishlist, onImageClick }: ItemCardProps) => {
 
   const loading = useMemo(() => deleteItemPending || toggleItemPending, [deleteItemPending, toggleItemPending]);
 
-  const shouldShowReserveButton = canReserve;
+  const picture = (
+    <ItemPicture
+      src={item.pictureUrl}
+      alt={item.name}
+      className="size-full"
+      imageClassName={cn(
+        'transition duration-300 group-hover/item:scale-[1.02]',
+        isTaken && !isReservedByCurrentUser && 'opacity-60 saturate-50',
+      )}
+    />
+  );
 
   return (
     <>
-      <ItemCardStyled className={clsx(isTaken && 'reserved', isReservedByCurrentUser && 'reserved-by-me')}>
-        {/* Suggested badge - hide when item is reserved */}
+      <ItemCardStyled reservedBy={getReservedBy(isTaken, isReservedByCurrentUser)}>
         {item.isSuggested && !isTaken && (
-          <SuggestedBadge icon={<TipsAndUpdatesTwoToneIcon />} label="Suggéré par un utilisateur" size="small" />
+          <SuggestedBadge>
+            <Lightbulb aria-hidden />
+            <span>
+              Suggéré<span className="hidden @3xs:inline"> par un utilisateur</span>
+            </span>
+          </SuggestedBadge>
         )}
 
-        {/* Actions menu - always visible */}
         {canEdit && (
-          <ActionsMenuContainer>
-            <IconButton
-              onClick={openMenu}
-              size="small"
-              sx={{
-                bgcolor: 'background.paper',
-                boxShadow: 2,
-                '&:hover': {
-                  bgcolor: 'grey.100',
-                },
-              }}
-            >
-              <MoreVertIcon fontSize="small" />
-            </IconButton>
-          </ActionsMenuContainer>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                aria-label={`Actions sur ${item.name}`}
+                className="absolute top-2 right-2 z-2 size-10 rounded-full bg-card/90 p-0 text-foreground shadow-soft backdrop-blur-sm"
+              >
+                <EllipsisVertical className="size-5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuItem onSelect={() => setDialogOpen(true)}>
+                <Pencil />
+                Modifier
+              </DropdownMenuItem>
+              <ConfirmMenuItem
+                destructive
+                onClick={() => deleteItem()}
+                confirmTitle="Supprimer le souhait"
+                confirmText={
+                  <span>
+                    Êtes-vous sûr de vouloir supprimer le souhait <b>{item.name}</b> ?
+                  </span>
+                }
+              >
+                <Trash2 />
+                Supprimer
+              </ConfirmMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
 
-        {/* Reserved indicator - elegant and compact */}
         {isTaken && (
           <ReservedIndicator
             isReservedByMe={isReservedByCurrentUser}
-            role="button"
-            tabIndex={0}
             aria-haspopup="dialog"
             aria-label={`Voir les réservations de ${item.name}`}
-            onClick={event => {
-              event.stopPropagation();
-              setTakersDialogOpen(true);
-            }}
-            onKeyDown={event => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                event.stopPropagation();
-                setTakersDialogOpen(true);
-              }
-            }}
+            onClick={() => setTakersDialogOpen(true)}
           >
-            <RedeemIcon sx={{ fontSize: '1rem' }} />
-            <span>Réservé</span>
-            <ReservedAvatarGroup max={3} spacing="small">
+            <Gift aria-hidden />
+            <span className="@max-[9.5rem]:hidden">Réservé</span>
+            <ReservedAvatarGroup max={3}>
               {badgeTakers.map(taker =>
                 isShownAsAnonymous(taker) ? (
                   <AnonymousReserverAvatar key={`anonymous-${taker.takenAt}`} />
                 ) : (
-                  <Avatar key={taker.id ?? `anonymous-${taker.takenAt}`} src={taker.pictureUrl ?? undefined}>
+                  <Avatar key={taker.id ?? `anonymous-${taker.takenAt}`} src={taker.pictureUrl}>
                     {taker.firstName?.toUpperCase()?.charAt(0)}
                   </Avatar>
                 ),
@@ -241,123 +247,68 @@ export const ItemCard = ({ item, wishlist, onImageClick }: ItemCardProps) => {
           </ReservedIndicator>
         )}
 
-        {/* Item image */}
-        <ItemImageContainer className="item-image-container">
+        <ItemImageContainer>
           {item.pictureUrl ? (
-            <ItemImage onClick={() => onImageClick?.()} src={item.pictureUrl} alt={item.name} />
+            <button
+              type="button"
+              aria-label={`Agrandir la photo de ${item.name}`}
+              onClick={() => onImageClick?.()}
+              className="absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring"
+            >
+              {picture}
+            </button>
           ) : (
-            <ItemImagePlaceholder>
-              <CardGiftcardIcon />
-            </ItemImagePlaceholder>
+            picture
           )}
-          <ImageGradientOverlay />
-
-          {/* Rating bubble - bottom-right of image */}
-          {item.score && item.score > 0 && (
-            <RatingBubbleStyled>
+          {item.score ? (
+            <RatingBubbleStyled className="pointer-events-none">
               <Rating value={item.score} size="small" readOnly />
             </RatingBubbleStyled>
-          )}
+          ) : null}
         </ItemImageContainer>
 
-        {/* Item content */}
-        <ItemContent
-          className="item-content"
-          sx={{ cursor: item.url ? 'pointer' : 'default' }}
-          onClick={() => item.url && window.open(item.url, '_blank', 'noopener,noreferrer')}
-        >
-          {/* Title */}
+        <ItemContent>
           <ItemTitle>
             {item.url ? (
-              <ClickableTitle
+              // Its ::after covers the whole content: a tap anywhere there opens the shop
+              <a
                 href={item.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={e => e.stopPropagation()}
+                className="underline decoration-primary/30 underline-offset-4 transition-colors after:absolute after:inset-0 hover:text-primary hover:decoration-primary focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-4 focus-visible:after:outline-ring"
               >
                 {item.name}
-              </ClickableTitle>
+              </a>
             ) : (
               item.name
             )}
           </ItemTitle>
 
-          {/* Description */}
           {item.description && <ItemDescription>{item.description}</ItemDescription>}
+          <ItemFooter>Ajouté {DateTime.fromISO(item.createdAt).toRelative()}</ItemFooter>
 
-          {/* Action buttons - pushed to bottom */}
-          <ActionsContainer>
-            {/* Reserve button - only show Reserve button in content */}
-            {shouldShowReserveButton && !isReservedByCurrentUser && (
-              <ReservedButton
-                onClick={e => {
-                  e.stopPropagation();
-                  void toggleItem();
-                }}
-                disabled={loading}
-                startIcon={<RedeemIcon />}
-              >
-                {isTaken ? 'Participer' : 'Réserver'}
-              </ReservedButton>
-            )}
-          </ActionsContainer>
-        </ItemContent>
-
-        {/* Card footer - at the very bottom */}
-        <ItemFooter
-          className="item-footer"
-          style={{ justifyContent: shouldShowReserveButton && isReservedByCurrentUser ? 'space-between' : 'center' }}
-        >
-          <DateContainer>
-            <Typography variant="caption">Ajouté {DateTime.fromISO(item.createdAt).toRelative()}</Typography>
-          </DateContainer>
-
-          {/* Release button in footer when item is reserved by current user */}
-          {shouldShowReserveButton && isReservedByCurrentUser && (
-            <ReleaseButton
-              variant="contained"
-              size="small"
-              onClick={() => toggleItem()}
-              disabled={loading}
-              startIcon={<RemoveCircleOutlinedIcon />}
-            >
-              Libérer
-            </ReleaseButton>
+          {canReserve && (
+            <ActionsContainer>
+              {isReservedByCurrentUser ? (
+                <ReservedButton variant="outline" onClick={() => void toggleItem()} loading={loading}>
+                  <Undo2 />
+                  Libérer
+                </ReservedButton>
+              ) : (
+                <ReservedButton
+                  variant={isTaken ? 'secondary' : 'primary'}
+                  onClick={() => void toggleItem()}
+                  loading={loading}
+                >
+                  <Gift />
+                  {isTaken ? 'Participer' : 'Réserver'}
+                </ReservedButton>
+              )}
+            </ActionsContainer>
           )}
-        </ItemFooter>
+        </ItemContent>
       </ItemCardStyled>
 
-      {/* Actions menu */}
-      <Menu id="item-menu" anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={closeMenu}>
-        <MenuItem
-          onClick={() => {
-            closeMenu();
-            setDialogOpen(true);
-          }}
-        >
-          <ListItemIcon>
-            <EditTwoToneIcon />
-          </ListItemIcon>
-          <ListItemText>Modifier</ListItemText>
-        </MenuItem>
-        <ConfirmMenuItem
-          onClick={() => deleteItem()}
-          onCancel={() => closeMenu()}
-          confirmTitle="Supprimer le souhait"
-          confirmText={
-            <span>
-              Êtes-vous sûr de vouloir supprimer le souhait <b>{item.name}</b> ?
-            </span>
-          }
-        >
-          <ListItemIcon>
-            <DeleteForeverTwoToneIcon />
-          </ListItemIcon>
-          <ListItemText>Supprimer</ListItemText>
-        </ConfirmMenuItem>
-      </Menu>
-
-      {/* Edit dialog */}
       <ItemFormDialog
         mode="edit"
         title="Modifier le souhait"

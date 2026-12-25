@@ -1,22 +1,17 @@
-import type { SvgIconProps } from '@mui/material';
-
-import DevicesIcon from '@mui/icons-material/Devices';
-import LaptopMacIcon from '@mui/icons-material/LaptopMac';
-import PhoneIphoneIcon from '@mui/icons-material/PhoneIphone';
-import TabletMacIcon from '@mui/icons-material/TabletMac';
+import { Laptop, MonitorSmartphone, Smartphone, Tablet } from 'lucide-react';
 import { match } from 'ts-pattern';
 
 import { UserSessionDeviceType } from '../../gql';
 
 export type SessionDeviceIconProps = {
   type: UserSessionDeviceType;
-  fontSize?: SvgIconProps['fontSize'];
+  className?: string;
 };
 
-export const SessionDeviceIcon = ({ type, fontSize }: SessionDeviceIconProps) =>
+export const SessionDeviceIcon = ({ type, className }: SessionDeviceIconProps) =>
   match(type)
-    .with(UserSessionDeviceType.Mobile, () => <PhoneIphoneIcon fontSize={fontSize} />)
-    .with(UserSessionDeviceType.Tablet, () => <TabletMacIcon fontSize={fontSize} />)
-    .with(UserSessionDeviceType.Desktop, () => <LaptopMacIcon fontSize={fontSize} />)
-    .with(UserSessionDeviceType.Unknown, () => <DevicesIcon fontSize={fontSize} />)
+    .with(UserSessionDeviceType.Mobile, () => <Smartphone className={className} />)
+    .with(UserSessionDeviceType.Tablet, () => <Tablet className={className} />)
+    .with(UserSessionDeviceType.Desktop, () => <Laptop className={className} />)
+    .with(UserSessionDeviceType.Unknown, () => <MonitorSmartphone className={className} />)
     .exhaustive();

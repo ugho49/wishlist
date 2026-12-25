@@ -18,9 +18,10 @@ export class SecretSantaStartedHandler {
 
   @OnEvent({ detached: true })
   async handle(params: SecretSantaStartedEvent) {
-    this.logger.info('Secret santa started event received', { params });
-    const { eventTitle, eventId, drawns, budget, description } = params;
-    const eventUrl = this.frontendRoutes.routes.event.byId(eventId);
+    this.logger.info('Secret santa started event received', { eventId: params.eventId });
+    const { eventTitle, eventId, drawns, isStandalone, budget, description } = params;
+    const { routes } = this.frontendRoutes;
+    const eventUrl = isStandalone ? routes.secretSanta.byEventId(eventId) : routes.event.byId(eventId);
     const eurosFormatter = Intl.NumberFormat('fr-FR', {
       style: 'currency',
       currency: 'EUR',
@@ -30,10 +31,10 @@ export class SecretSantaStartedHandler {
 
     const chunks = createChunks(drawns, 10);
 
-    this.logger.info('Notifying attendees...', { eventTitle, eventId, drawns });
+    this.logger.info('Notifying attendees...', { eventTitle, eventId, count: drawns.length });
     for (const chunk of chunks) {
       await Promise.all(
-        chunk.map(({ email, userId }) =>
+        chunk.map(({ email, userId, revealToken }) =>
           this.notifier.notify({
             type: NotificationType.SECRET_SANTA,
             recipient: { email, userId },
@@ -42,7 +43,9 @@ export class SecretSantaStartedHandler {
               template: MailTemplate.SECRET_SANTA_DRAW,
               context: {
                 eventTitle,
-                eventUrl,
+                // Without an account, a personal link shows the draw
+                eventUrl: !userId && revealToken ? routes.secretSanta.draw(revealToken) : eventUrl,
+                isStandalone,
                 budget: budgetFormatted,
                 description: descriptionFormatted,
               },
@@ -57,6 +60,6 @@ export class SecretSantaStartedHandler {
         ),
       );
     }
-    this.logger.info('Attendees notified', { eventTitle, eventId, drawns });
+    this.logger.info('Attendees notified', { eventTitle, eventId, count: drawns.length });
   }
 }

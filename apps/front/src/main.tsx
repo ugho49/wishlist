@@ -1,6 +1,3 @@
-import { CssBaseline, ThemeProvider } from '@mui/material';
-import { LocalizationProvider } from '@mui/x-date-pickers';
-import { AdapterLuxon } from '@mui/x-date-pickers/AdapterLuxon';
 import { TanStackDevtools } from '@tanstack/react-devtools';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtoolsPanel } from '@tanstack/react-query-devtools';
@@ -16,7 +13,7 @@ import { store } from './core/store';
 import { environment } from './environment';
 import { startPwa } from './pwa/pwa-install';
 import { router } from './router';
-import { theme } from './theme';
+import { AppThemeProvider } from './theme/ThemeProvider';
 
 function main() {
   const needRedirect =
@@ -61,29 +58,33 @@ function main() {
   root.render(
     <HelmetProvider>
       <LDProvider clientSideID={environment.launchdarklyClientSideiD} reactOptions={{ useCamelCaseFlagKeys: false }}>
-        <Toaster position="top-right" toastOptions={{ duration: 3_000 }} />
+        <Toaster
+          position="top-right"
+          toastOptions={{
+            duration: 3_000,
+            className: 'rounded-xl! border bg-popover! text-popover-foreground! shadow-lifted!',
+          }}
+        />
         <QueryClientProvider client={queryClient}>
           <ReduxProvider store={store}>
-            <ThemeProvider theme={theme}>
-              <CssBaseline />
-              <LocalizationProvider dateAdapter={AdapterLuxon} adapterLocale="fr">
-                <RouterProvider router={router} context={{ queryClient }} />
-                <TanStackDevtools
-                  plugins={[
-                    {
-                      name: 'TanStack Query',
-                      render: <ReactQueryDevtoolsPanel client={queryClient} />,
-                      defaultOpen: true,
-                    },
-                    {
-                      name: 'TanStack Router',
-                      render: <TanStackRouterDevtoolsPanel router={router} />,
-                      defaultOpen: false,
-                    },
-                  ]}
-                />
-              </LocalizationProvider>
-            </ThemeProvider>
+            <AppThemeProvider>
+              <RouterProvider router={router} context={{ queryClient }} />
+              <TanStackDevtools
+                config={{ position: 'middle-right' }}
+                plugins={[
+                  {
+                    name: 'TanStack Query',
+                    render: <ReactQueryDevtoolsPanel client={queryClient} />,
+                    defaultOpen: true,
+                  },
+                  {
+                    name: 'TanStack Router',
+                    render: <TanStackRouterDevtoolsPanel router={router} />,
+                    defaultOpen: false,
+                  },
+                ]}
+              />
+            </AppThemeProvider>
           </ReduxProvider>
         </QueryClientProvider>
       </LDProvider>

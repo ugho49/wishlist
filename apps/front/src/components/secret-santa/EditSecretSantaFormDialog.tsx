@@ -1,5 +1,13 @@
-import type { TransitionProps } from '@mui/material/transitions';
-import type React from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Save } from 'lucide-react';
+import { useEffect, useId } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+
+import { Alert } from '../ui/alert';
+import { Button } from '../ui/button';
+import { Dialog } from '../ui/dialog';
+import { TextareaField, TextField } from '../ui/field';
 
 export type SecretSantaFormInput = {
   budget?: number;
@@ -12,41 +20,6 @@ export type SecretSantaFormValues = {
   budget?: number | null;
   description?: string | null;
 };
-
-import { zodResolver } from '@hookform/resolvers/zod';
-import CloseIcon from '@mui/icons-material/Close';
-import SaveIcon from '@mui/icons-material/Save';
-import {
-  Alert,
-  AlertTitle,
-  AppBar,
-  Box,
-  Button,
-  Container,
-  Dialog,
-  IconButton,
-  Slide,
-  Stack,
-  TextField,
-  Toolbar,
-  Typography,
-} from '@mui/material';
-import useMediaQuery from '@mui/material/useMediaQuery';
-import { forwardRef, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
-import { z } from 'zod';
-
-const Transition = forwardRef(function TransitionComponent(
-  props: TransitionProps & { children: React.ReactElement },
-  ref: React.Ref<unknown>,
-) {
-  const { children, ...other } = props;
-  return (
-    <Slide direction="up" ref={ref} {...other}>
-      {children}
-    </Slide>
-  );
-});
 
 const schema = z.object({
   budget: z
@@ -80,7 +53,7 @@ export const EditSecretSantaFormDialog = ({
   handleSubmit,
   handleClose,
 }: EditSecretSantaFormDialogProps) => {
-  const isFullscreen = useMediaQuery(theme => theme.breakpoints.down('md'));
+  const formId = useId();
   const {
     register,
     handleSubmit: handleFormSubmit,
@@ -116,80 +89,47 @@ export const EditSecretSantaFormDialog = ({
 
   return (
     <Dialog
-      fullScreen={isFullscreen}
-      fullWidth={!isFullscreen}
       open={open}
       onClose={onClose}
-      slots={{ transition: Transition }}
+      title={title}
+      description="Toutes les valeurs sont optionnelles"
+      footer={
+        <Button type="submit" form={formId} size="lg" fullWidth>
+          <Save />
+          {saveButtonText}
+        </Button>
+      }
     >
-      <AppBar sx={{ position: 'sticky' }}>
-        <Toolbar sx={{ justifyContent: 'space-between' }}>
-          <Typography sx={{ ml: 2, flex: 1 }} variant="h6" component="div">
-            {title}
-          </Typography>
-          <IconButton edge="start" color="inherit" onClick={onClose} aria-label="close">
-            <CloseIcon />
-          </IconButton>
-        </Toolbar>
-      </AppBar>
-      <Container
-        maxWidth="sm"
-        sx={isFullscreen ? { marginBlock: '40px' } : { marginTop: '20px', marginBottom: '40px' }}
-      >
-        <Stack
-          component="form"
-          onSubmit={handleFormSubmit(onSubmit)}
-          noValidate
-          sx={{
-            gap: 2,
-          }}
-        >
-          <Alert severity="info">
-            <AlertTitle>Toutes les valeurs sont optionnelles</AlertTitle>
-            <Typography variant="body2">
-              Vous pouvez modifier le budget maximum et la description de votre secret santa. Ces informations seront
-              transmises aux participants par mail lors de la révélation des tirages.
-            </Typography>
-          </Alert>
-          <Alert severity="warning">
-            <AlertTitle>Ces valeurs ne pourront plus être modifiées après le tirage</AlertTitle>
-            <Typography variant="body2">
-              Une fois le tirage effectué, les valeurs de budget et de description seront figées et ne pourront plus
-              être modifiées. Vous devrez alors annuler le tirage pour pouvoir les modifier.
-            </Typography>
-          </Alert>
-          <Box>
-            <TextField
-              {...register('budget', { valueAsNumber: true })}
-              label="Budget Max (€)"
-              fullWidth
-              type="number"
-              inputMode="numeric"
-              placeholder="Budget Max"
-              error={!!formErrors.budget}
-              helperText={formErrors.budget?.message}
-            />
-          </Box>
+      <form id={formId} onSubmit={handleFormSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
+        <TextField
+          {...register('budget', { valueAsNumber: true })}
+          label="Budget Max (€)"
+          type="number"
+          inputMode="numeric"
+          placeholder="Budget Max"
+          error={!!formErrors.budget}
+          helperText={formErrors.budget?.message}
+        />
 
-          <Box>
-            <TextField
-              {...register('description')}
-              label="Description"
-              autoComplete="off"
-              fullWidth
-              multiline
-              minRows={4}
-              placeholder="Une petite description à mettre dans le mail lors du tirage..."
-              error={!!formErrors.description}
-              helperText={formErrors.description?.message}
-            />
-          </Box>
+        <TextareaField
+          {...register('description')}
+          label="Description"
+          autoComplete="off"
+          placeholder="Une petite description à mettre dans le mail lors du tirage..."
+          error={!!formErrors.description}
+          helperText={formErrors.description?.message}
+        />
 
-          <Button type="submit" fullWidth variant="contained" size="large" color="primary" startIcon={<SaveIcon />}>
-            {saveButtonText}
-          </Button>
-        </Stack>
-      </Container>
+        <p className="text-muted-foreground text-sm leading-relaxed">
+          Vous pouvez modifier le budget maximum et la description de votre secret santa. Ces informations seront
+          transmises aux participants par mail lors de la révélation des tirages.
+        </p>
+
+        <Alert severity="warning" title="Ces valeurs ne pourront plus être modifiées après le tirage">
+          Une fois le tirage effectué, les valeurs de budget et de description seront figées et ne pourront plus être
+          modifiées. Vous devrez alors annuler le tirage pour pouvoir les modifier.
+        </Alert>
+      </form>
     </Dialog>
   );
 };

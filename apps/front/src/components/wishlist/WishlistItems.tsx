@@ -1,12 +1,9 @@
 import type { RootState } from '../../core/store';
 import type { DetailedWishlist, WishlistItem } from './wishlist.types';
 
-import AddIcon from '@mui/icons-material/Add';
-import CloseIcon from '@mui/icons-material/Close';
-import OpenInNewIcon from '@mui/icons-material/OpenInNew';
-import { Box, Fade, Grid, IconButton, Modal, Stack, useMediaQuery, useTheme } from '@mui/material';
 import { useSearch } from '@tanstack/react-router';
 import { FeatureFlags } from '@wishlist/common';
+import { Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 
@@ -19,7 +16,9 @@ import { ItemFormDialog } from '../item/ItemFormDialog';
 import { EmptyItemsState } from './EmptyItemsState';
 import { SecretSantaReservationsBanner } from './SecretSantaReservationsBanner';
 import { SharedReservationIntro } from './SharedReservationIntro';
+import { findListSecretSanta } from './secret-santa-list';
 import { applyFilter, applySort } from './WishlistFilterAndSortItems';
+import { WishlistImageDialog } from './WishlistImageDialog';
 
 const SKELETON_KEYS = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'] as const;
 
@@ -27,115 +26,18 @@ export type WishlistTabItemsProps =
   | { loading: true }
   | { loading?: false; wishlist: DetailedWishlist; hasImportableItems: boolean; onImportItems: () => void };
 
-// Image modal component
-const ImageModal = ({
-  imageUrl,
-  itemUrl,
-  open,
-  onClose,
-}: {
-  imageUrl?: string;
-  itemUrl?: string;
-  open: boolean;
-  onClose: () => void;
-}) => {
-  const theme = useTheme();
-  const smallScreen = useMediaQuery(theme.breakpoints.only('xs'));
-
-  return (
-    <Modal open={open} onClose={onClose} autoFocus={false} disableAutoFocus>
-      <Fade in={open}>
-        <Stack
-          sx={{
-            alignItems: 'center',
-            gap: 2,
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            transform: 'translate(-50%, -50%)',
-          }}
-        >
-          <Box
-            sx={{
-              bgcolor: 'background.paper',
-              boxShadow: 24,
-              borderRadius: '16px',
-              overflow: 'hidden',
-            }}
-          >
-            <img
-              onClick={onClose}
-              src={imageUrl}
-              alt="item"
-              style={{
-                maxWidth: smallScreen ? '80vw' : '60vw',
-                maxHeight: smallScreen ? '80vh' : '60vh',
-                cursor: 'pointer',
-              }}
-            />
-          </Box>
-
-          <Stack
-            direction="row"
-            sx={{
-              gap: 2,
-            }}
-          >
-            <IconButton
-              aria-label="close"
-              size="large"
-              onClick={onClose}
-              sx={{
-                bgcolor: 'background.paper',
-                boxShadow: 24,
-                borderRadius: '50%',
-                ':hover': {
-                  bgcolor: theme.palette.grey[200],
-                },
-              }}
-            >
-              <CloseIcon />
-            </IconButton>
-            {itemUrl && (
-              <IconButton
-                aria-label="open link"
-                href={itemUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                size="large"
-                sx={{
-                  bgcolor: 'background.paper',
-                  boxShadow: 24,
-                  borderRadius: '50%',
-                  ':hover': {
-                    bgcolor: theme.palette.grey[200],
-                  },
-                }}
-              >
-                <OpenInNewIcon />
-              </IconButton>
-            )}
-          </Stack>
-        </Stack>
-      </Fade>
-    </Modal>
-  );
-};
+const GRID = 'grid grid-cols-2 gap-3 sm:gap-4 md:gap-5 lg:grid-cols-3 xl:grid-cols-4';
 
 const mapState = (state: RootState) => state.auth.user?.id;
 
 export const WishlistItems = (props: WishlistTabItemsProps) => {
   if (props.loading) {
     return (
-      <Box className="items">
-        <Grid container spacing={3} aria-busy>
-          {SKELETON_KEYS.map(key => (
-            <Grid key={key} size={{ xs: 12, sm: 6, lg: 4, xl: 3 }}>
-              <ItemCardSkeleton />
-            </Grid>
-          ))}
-        </Grid>
-      </Box>
+      <div className={GRID} aria-busy>
+        {SKELETON_KEYS.map(key => (
+          <ItemCardSkeleton key={key} />
+        ))}
+      </div>
     );
   }
 
@@ -158,7 +60,8 @@ const WishlistItemsLoaded = ({
   const nbOfItems = useMemo(() => wishlist.items.length, [wishlist.items]);
   const ownerOrCoOwnerOfTheList = currentUserId === wishlist.owner.id || wishlist.coOwner?.id === currentUserId;
   const canReserveItems = !ownerOrCoOwnerOfTheList || wishlist.mode === WishlistMode.Shared;
-  const [currentItem, setCurrentItem] = useState<WishlistItem | null>(null);
+  const [currentItem, setCurrentItem] = useState<WishlistItem>();
+  const [openImageDialog, setOpenImageDialog] = useState(false);
   const [openItemFormDialog, setOpenItemFormDialog] = useState(false);
   const hideReservedByEnabled = useFeatureFlag(FeatureFlags.HIDE_RESERVED_BY_WHEN_SECRET_SANTA_IS_ON);
   const hasAnonymousReservations = useMemo(
@@ -173,32 +76,34 @@ const WishlistItemsLoaded = ({
   );
 
   return (
-    <Box className="items">
+    <>
       {nbOfItems > 0 && (
         <>
-          {canReserveItems && <SharedReservationIntro />}
+          {/* On the public page, a gift is reserved by one person */}
+          {canReserveItems && !wishlist.isPublic && <SharedReservationIntro />}
           {hasAnonymousReservations ? <SecretSantaReservationsBanner /> : null}
-          <Grid container spacing={3}>
+          <div className={GRID}>
             {itemsFilteredAndSorted.map(item => (
-              <Grid key={item.id} size={{ xs: 12, sm: 6, lg: 4, xl: 3 }}>
-                <ItemCard
-                  wishlist={{
-                    id: wishlist.id,
-                    ownerId: wishlist.owner.id,
-                    coOwnerId: wishlist.coOwner?.id,
-                    mode: wishlist.mode,
-                  }}
-                  item={item}
-                  onImageClick={() => setCurrentItem(item)}
-                />
-              </Grid>
+              <ItemCard
+                key={item.id}
+                wishlist={{
+                  id: wishlist.id,
+                  ownerId: wishlist.owner.id,
+                  coOwnerId: wishlist.coOwner?.id,
+                  mode: wishlist.mode,
+                }}
+                item={item}
+                onImageClick={() => {
+                  setCurrentItem(item);
+                  setOpenImageDialog(true);
+                }}
+              />
             ))}
-          </Grid>
+          </div>
 
           <FabAutoGrow
             label={ownerOrCoOwnerOfTheList ? 'Ajouter un souhait' : 'Suggérer un souhait'}
-            icon={<AddIcon />}
-            color="primary"
+            icon={<Plus />}
             onClick={() => setOpenItemFormDialog(true)}
           />
         </>
@@ -208,6 +113,7 @@ const WishlistItemsLoaded = ({
         <EmptyItemsState
           onAddItem={() => setOpenItemFormDialog(true)}
           isOwner={ownerOrCoOwnerOfTheList}
+          forSecretSanta={findListSecretSanta(wishlist.events) !== undefined}
           hasImportableItems={hasImportableItems}
           onImportItems={onImportItems}
         />
@@ -221,13 +127,7 @@ const WishlistItemsLoaded = ({
         handleClose={() => setOpenItemFormDialog(false)}
       />
 
-      {/* Image modal */}
-      <ImageModal
-        imageUrl={currentItem?.pictureUrl ?? undefined}
-        itemUrl={currentItem?.url ?? undefined}
-        open={!!currentItem}
-        onClose={() => setCurrentItem(null)}
-      />
-    </Box>
+      <WishlistImageDialog item={currentItem} open={openImageDialog} onClose={() => setOpenImageDialog(false)} />
+    </>
   );
 };

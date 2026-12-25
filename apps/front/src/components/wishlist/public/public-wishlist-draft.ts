@@ -1,0 +1,34 @@
+import { z } from 'zod';
+
+import { DraftService } from '../../../core/services/draft.service';
+import { WishlistMode, WishlistOccasion } from '../../../gql';
+import { zodRequiredString } from '../../../utils/validation';
+import { OCCASIONS } from './wishlist-occasion';
+
+export const publicWishlistFormSchema = z.object({
+  occasion: z.enum(WishlistOccasion),
+  title: zodRequiredString().max(100, '100 caractères maximum'),
+  occasionDate: z.string(),
+  description: z.string().trim().max(2000, '2000 caractères maximum'),
+  surprise: z.boolean(),
+});
+
+export type PublicWishlistForm = z.infer<typeof publicWishlistFormSchema>;
+
+export const emptyPublicWishlistForm = (occasion = WishlistOccasion.Wedding): PublicWishlistForm => ({
+  occasion,
+  title: '',
+  occasionDate: '',
+  description: '',
+  surprise: OCCASIONS[occasion].surprise,
+});
+
+export const toCreatePublicWishlistInput = (form: PublicWishlistForm) => ({
+  occasion: form.occasion,
+  title: form.title,
+  occasionDate: form.occasionDate || undefined,
+  description: form.description || undefined,
+  mode: form.surprise ? WishlistMode.Surprise : WishlistMode.Shared,
+});
+
+export const publicWishlistDrafts = new DraftService('public-wishlist', publicWishlistFormSchema);

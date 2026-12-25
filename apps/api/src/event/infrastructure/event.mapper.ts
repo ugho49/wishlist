@@ -8,9 +8,11 @@ import {
   AttendeeRole as GqlAttendeeRole,
   type Event as GqlEvent,
   type EventAttendee as GqlEventAttendee,
+  EventKind as GqlEventKind,
 } from '../../gql/generated-types';
 import { userMapper } from '../../user/infrastructure/user.mapper';
 import { AttendeeRole } from '../domain/attendee-role.enum';
+import { EventKind } from '../domain/event-kind.enum';
 
 function toGqlEvent(event: Event): GqlEvent {
   return {
@@ -20,11 +22,19 @@ function toGqlEvent(event: Event): GqlEvent {
     description: event.description,
     icon: event.icon,
     eventDate: DateTime.fromJSDate(event.eventDate).toISODate() || '',
+    kind: toGqlEventKind(event.kind),
     createdAt: event.createdAt.toISOString(),
     updatedAt: event.updatedAt.toISOString(),
     wishlistIds: event.wishlistIds,
     attendees: event.attendees.map(attendee => toGqlEventAttendee(attendee)),
   };
+}
+
+function toGqlEventKind(kind: EventKind): GqlEventKind {
+  return match(kind)
+    .with(EventKind.EVENT, () => GqlEventKind.Event)
+    .with(EventKind.SECRET_SANTA, () => GqlEventKind.SecretSanta)
+    .exhaustive();
 }
 
 function toGqlAttendeeRole(role: AttendeeRole): GqlAttendeeRole {
@@ -41,6 +51,7 @@ function toGqlEventAttendee(eventAttendee: EventAttendee): GqlEventAttendee {
     id: eventAttendee.id,
     user: eventAttendee.user ? userMapper.toGqlUser(eventAttendee.user) : undefined,
     pendingEmail: eventAttendee.pendingEmail,
+    pendingName: eventAttendee.pendingName,
     role: toGqlAttendeeRole(eventAttendee.role),
     lastRemindedAt: eventAttendee.lastRemindedAt?.toISOString(),
     canBeReminded: eventAttendee.canBeRemindedAt(new Date()),

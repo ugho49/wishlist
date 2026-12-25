@@ -1,12 +1,11 @@
 import type { EventId, UserId, WishlistId } from '@wishlist/common';
 import type { AdminUserTab } from '../user/admin/AdminUserPage';
 
-import NavigateNextIcon from '@mui/icons-material/NavigateNext';
-import { Breadcrumbs, styled } from '@mui/material';
+import { ChevronRight } from 'lucide-react';
 
 import { RouterLink } from './RouterLink';
 
-type StaticBreadcrumbTo = '/admin' | '/admin/users' | '/admin/events' | '/events' | '/wishlists';
+type StaticBreadcrumbTo = '/admin' | '/admin/users' | '/admin/events' | '/events' | '/secret-santas' | '/wishlists';
 
 export type PageBreadcrumb =
   | {
@@ -19,7 +18,7 @@ export type PageBreadcrumb =
     }
   | {
       label: string;
-      to: '/events/$eventId';
+      to: '/events/$eventId' | '/secret-santas/$eventId';
       params: { eventId: EventId };
     }
   | {
@@ -39,39 +38,15 @@ type PageBreadcrumbsProps = {
   items: PageBreadcrumb[];
 };
 
-const BreadcrumbsStyled = styled(Breadcrumbs)(({ theme }) => ({
-  marginBottom: theme.spacing(2),
-  '& .MuiBreadcrumbs-separator': {
-    marginLeft: theme.spacing(0.5),
-    marginRight: theme.spacing(0.5),
-  },
-}));
-
-const CrumbText = styled('span')(({ theme }) => ({
-  fontSize: '0.75rem',
-  color: theme.palette.text.secondary,
-}));
-
-const CurrentCrumb = styled('span')(({ theme }) => ({
-  fontSize: '0.75rem',
-  color: theme.palette.text.primary,
-  fontWeight: 500,
-}));
+const CRUMB_LINK_CLASSES = 'text-muted-foreground hover:text-foreground';
 
 const CrumbLink = ({ crumb }: { crumb: Exclude<PageBreadcrumb, { to?: undefined }> }) => {
-  const content = <CrumbText>{crumb.label}</CrumbText>;
-
   switch (crumb.to) {
     case '/events/$eventId':
+    case '/secret-santas/$eventId':
       return (
-        <RouterLink
-          to="/events/$eventId"
-          params={crumb.params}
-          activeOptions={{ exact: true }}
-          underline="hover"
-          color="inherit"
-        >
-          {content}
+        <RouterLink to={crumb.to} params={crumb.params} activeOptions={{ exact: true }} className={CRUMB_LINK_CLASSES}>
+          {crumb.label}
         </RouterLink>
       );
     case '/admin/users/$userId':
@@ -81,10 +56,9 @@ const CrumbLink = ({ crumb }: { crumb: Exclude<PageBreadcrumb, { to?: undefined 
           params={crumb.params}
           search={crumb.search}
           activeOptions={{ exact: true }}
-          underline="hover"
-          color="inherit"
+          className={CRUMB_LINK_CLASSES}
         >
-          {content}
+          {crumb.label}
         </RouterLink>
       );
     case '/wishlists/$wishlistId':
@@ -94,16 +68,15 @@ const CrumbLink = ({ crumb }: { crumb: Exclude<PageBreadcrumb, { to?: undefined 
           params={crumb.params}
           search={crumb.search}
           activeOptions={{ exact: true }}
-          underline="hover"
-          color="inherit"
+          className={CRUMB_LINK_CLASSES}
         >
-          {content}
+          {crumb.label}
         </RouterLink>
       );
     default:
       return (
-        <RouterLink to={crumb.to} activeOptions={{ exact: true }} underline="hover" color="inherit">
-          {content}
+        <RouterLink to={crumb.to} activeOptions={{ exact: true }} className={CRUMB_LINK_CLASSES}>
+          {crumb.label}
         </RouterLink>
       );
   }
@@ -115,15 +88,18 @@ export const PageBreadcrumbs = ({ items }: PageBreadcrumbsProps) => {
   }
 
   return (
-    <BreadcrumbsStyled separator={<NavigateNextIcon fontSize="small" />} aria-label="Fil d'ariane">
-      {items.map((crumb, index) => {
-        const isLast = index === items.length - 1;
-        const key = `${crumb.to ?? 'current'}-${crumb.label}`;
-        if (isLast || !crumb.to) {
-          return <CurrentCrumb key={key}>{crumb.label}</CurrentCrumb>;
-        }
-        return <CrumbLink key={key} crumb={crumb} />;
-      })}
-    </BreadcrumbsStyled>
+    <nav aria-label="Fil d'ariane" className="mb-4 text-xs">
+      <ol className="flex flex-wrap items-center gap-1">
+        {items.map((crumb, index) => {
+          const isLast = index === items.length - 1;
+          return (
+            <li key={`${crumb.to ?? 'current'}-${crumb.label}`} className="flex min-w-0 items-center gap-1">
+              {isLast || !crumb.to ? <span className="font-medium">{crumb.label}</span> : <CrumbLink crumb={crumb} />}
+              {isLast ? null : <ChevronRight aria-hidden className="size-3.5 text-muted-foreground" />}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
   );
 };

@@ -5,7 +5,7 @@ Guidance for Claude Code when working in this repository.
 Nested docs (read the one that matches the files you are changing):
 
 - [`apps/api/CLAUDE.md`](apps/api/CLAUDE.md) — Znight API, GraphQL, use cases, Drizzle, unit and integration tests
-- [`apps/front/CLAUDE.md`](apps/front/CLAUDE.md) — React frontend, MUI, GraphQL documents, uploads
+- [`apps/front/CLAUDE.md`](apps/front/CLAUDE.md) — React frontend, Tailwind, GraphQL documents, uploads
 - [`libs/common/CLAUDE.md`](libs/common/CLAUDE.md) — shared branded IDs and remaining HTTP types
 - [`libs/mail/CLAUDE.md`](libs/mail/CLAUDE.md) — react-email templates
 
@@ -71,7 +71,7 @@ Nx monorepo, **Bun** as runtime and package manager.
 | Path           | Role                                                          |
 | -------------- | ------------------------------------------------------------- |
 | `apps/api/`    | Znight backend (DDD + GraphQL)                                |
-| `apps/front/`  | React frontend (Vite, MUI, Redux Toolkit)                     |
+| `apps/front/`  | React frontend (Vite, Tailwind CSS, Redux Toolkit)            |
 | `libs/common/` | Branded IDs, interfaces, leftover HTTP types for REST uploads |
 | `libs/mail/`   | react-email templates consumed by the API                     |
 
@@ -81,9 +81,9 @@ The public API is **GraphQL** at `POST /graphql`. REST remains only for multipar
 
 - **Events** — central concept for wishlist sharing; event dates are mandatory
 - **Attendees** — CREATOR / ADMIN / PARTICIPANT
-- **Wishlists** — user collections linked to events
+- **Wishlists** — user collections linked to events, or public: readable without an account by anyone holding the link, with or without an event
 - **Items** — entries with scraping metadata and reservation
-- **Secret Santa** — exclusions, budget, automated draw
+- **Secret Santa** — exclusions, budget, automated draw; made from an event, or on its own (its event is then a hidden container, `kind = SECRET_SANTA`)
 - **Notifications** — every user notification goes by email, Web Push or both, as the user chose per type in the profile; push uses VAPID keys (`VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` on the API, nothing on the frontend)
 
 ### Workflow

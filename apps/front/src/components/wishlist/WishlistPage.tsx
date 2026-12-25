@@ -1,7 +1,6 @@
 import type { WishlistId } from '@wishlist/common';
 import type { RootState } from '../../core/store';
 
-import { Alert, Box, Container, Stack, styled } from '@mui/material';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { FeatureFlags } from '@wishlist/common';
 import { useCallback, useMemo, useState } from 'react';
@@ -11,19 +10,14 @@ import { isRejection, rejectionMessage, useImportableItemsQuery, useWishlistPage
 import { useFeatureFlag } from '../../hooks/useFeatureFlag';
 import { ImportItemsDialog } from '../item/ImportItemsDialog';
 import { SEO } from '../SEO';
+import { Alert } from '../ui/alert';
+import { PublicLinkCard } from './public/PublicLinkCard';
 import { WishlistEventsDialog } from './WishlistEventsDialog';
 import { WishlistHeader } from './WishlistHeader';
 import { WishlistHeaderSkeleton } from './WishlistHeaderSkeleton';
 import { WishlistItems } from './WishlistItems';
 import { WishlistItemsToolbar } from './WishlistItemsToolbar';
 import { WishlistNotFound } from './WishlistNotFound';
-
-const PageBody = styled(Stack)(({ theme }) => ({
-  paddingTop: theme.spacing(2),
-  [theme.breakpoints.up('md')]: {
-    paddingTop: theme.spacing(3),
-  },
-}));
 
 interface WishlistPageProps {
   wishlistId: WishlistId;
@@ -88,70 +82,73 @@ export const WishlistPage = ({ wishlistId }: WishlistPageProps) => {
         description={`Découvrez la liste de souhaits ${wishlist?.title || ''}.`}
         canonical={`/wishlists/${wishlistId}`}
       />
-      <Box>
-        {loading && (
-          <>
-            <WishlistHeaderSkeleton />
-            <Container maxWidth="lg">
-              <PageBody>
-                <WishlistItems loading />
-              </PageBody>
-            </Container>
-          </>
-        )}
+      {loading && (
+        <>
+          <WishlistHeaderSkeleton />
+          <div className="pt-5 md:pt-6">
+            <WishlistItems loading />
+          </div>
+        </>
+      )}
 
-        {!loading && queryRejection && <Alert severity="error">{rejectionMessage(queryRejection)}</Alert>}
-        {!loading && !wishlist && !queryRejection && <WishlistNotFound />}
+      {!loading && queryRejection && <Alert severity="error">{rejectionMessage(queryRejection)}</Alert>}
+      {!loading && !wishlist && !queryRejection && <WishlistNotFound />}
 
-        {!loading && wishlist && (
-          <>
-            <WishlistHeader
-              wishlist={wishlist}
-              currentUserCanEdit={currentUserCanEdit}
-              isShared={isShared}
-              hasImportableItems={importableItems.length > 0}
-              onOpenEventDialog={() => setShowEventDialog(true)}
-              onOpenImportDialog={() => setShowImportDialog(true)}
-            />
+      {!loading && wishlist && (
+        <>
+          <WishlistHeader
+            wishlist={wishlist}
+            currentUserCanEdit={currentUserCanEdit}
+            isShared={isShared}
+            hasImportableItems={importableItems.length > 0}
+            onOpenEventDialog={() => setShowEventDialog(true)}
+            onOpenImportDialog={() => setShowImportDialog(true)}
+          />
 
-            <Container maxWidth="lg">
-              <PageBody>
-                <WishlistItemsToolbar
-                  itemsCount={wishlist.items.length}
-                  canFilter={!currentUserCanEdit}
-                  sort={sort}
-                  filter={filter}
-                  onSortChange={setSort}
-                  onFilterChange={setFilter}
-                />
-                <WishlistItems
-                  wishlist={wishlist}
-                  hasImportableItems={importableItems.length > 0}
-                  onImportItems={() => setShowImportDialog(true)}
-                />
-              </PageBody>
-            </Container>
-
-            <WishlistEventsDialog
-              open={showEventDialog}
-              handleClose={() => setShowEventDialog(false)}
-              wishlistId={wishlist.id}
-              events={wishlist.events}
-              currentUserCanEdit={currentUserCanEdit}
-            />
-
-            {currentUserCanEdit && importableItems.length > 0 && (
-              <ImportItemsDialog
-                open={showImportDialog && importItemsEnabled}
-                wishlistId={wishlist.id}
-                importableItems={importableItems}
-                onClose={() => setShowImportDialog(false)}
-                onComplete={() => setShowImportDialog(false)}
+          <div className="flex flex-col gap-5 pt-5 md:pt-6">
+            {currentUserCanEdit && wishlist.publicToken ? (
+              <PublicLinkCard
+                title={wishlist.title}
+                publicToken={wishlist.publicToken}
+                isEmpty={wishlist.items.length === 0}
               />
-            )}
-          </>
-        )}
-      </Box>
+            ) : null}
+            <div>
+              <WishlistItemsToolbar
+                itemsCount={wishlist.items.length}
+                canFilter={!currentUserCanEdit}
+                sort={sort}
+                filter={filter}
+                onSortChange={setSort}
+                onFilterChange={setFilter}
+              />
+              <WishlistItems
+                wishlist={wishlist}
+                hasImportableItems={importableItems.length > 0}
+                onImportItems={() => setShowImportDialog(true)}
+              />
+            </div>
+          </div>
+
+          <WishlistEventsDialog
+            open={showEventDialog}
+            handleClose={() => setShowEventDialog(false)}
+            wishlistId={wishlist.id}
+            events={wishlist.events}
+            currentUserCanEdit={currentUserCanEdit}
+          />
+
+          {currentUserCanEdit && importableItems.length > 0 && (
+            <ImportItemsDialog
+              open={showImportDialog && importItemsEnabled}
+              wishlistId={wishlist.id}
+              importableItems={importableItems}
+              onClose={() => setShowImportDialog(false)}
+              onComplete={() => setShowImportDialog(false)}
+            />
+          )}
+        </>
+      )}
     </>
   );
 };

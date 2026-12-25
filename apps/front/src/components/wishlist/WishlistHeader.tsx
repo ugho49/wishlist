@@ -1,12 +1,7 @@
 import type { DetailedWishlist } from './wishlist.types';
 
-import AutoFixHighIcon from '@mui/icons-material/AutoFixHigh';
-import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
-import EditIcon from '@mui/icons-material/Edit';
-import PersonIcon from '@mui/icons-material/Person';
-import PublicIcon from '@mui/icons-material/Public';
-import { Button, Container, IconButton, styled, Tooltip, useMediaQuery } from '@mui/material';
 import { useNavigate, useSearch } from '@tanstack/react-router';
+import { CalendarDays, EyeOff, Globe, Link2, Pencil, TreePine, UserRound } from 'lucide-react';
 
 import { WishlistMode } from '../../gql';
 import { getAvatarUrl } from '../../utils/wishlist.utils';
@@ -22,31 +17,17 @@ import {
   PageHeroMeta,
   PageHeroTitle,
 } from '../common/PageHero';
+import { Button } from '../ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { Tooltip } from '../ui/tooltip';
 import { ImportItemsButton } from './ImportItemsButton';
+import { findListSecretSanta } from './secret-santa-list';
 import { WishlistAvatar } from './WishlistAvatar';
 import { wishlistBreadcrumbs } from './wishlist-breadcrumbs';
 import { WISHLIST_MODE_LABELS } from './wishlist-mode';
 
-const SquareIconButton = styled(IconButton)(({ theme }) => ({
-  width: 40,
-  height: 40,
-  borderRadius: 12,
-  border: `1px solid ${theme.palette.divider}`,
-  backgroundColor: theme.palette.background.paper,
-}));
-
-const ActionButton = styled(Button)(({ theme }) => ({
-  height: 40,
-  borderRadius: 12,
-  padding: theme.spacing(0, 2),
-  backgroundColor: theme.palette.background.paper,
-}));
-
-const ImportIconButton = styled(SquareIconButton)({
-  border: 'none',
-  color: 'white',
-  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-});
+/** Icon only on phones, where the text stays for screen readers. */
+const COMPACT_ACTION = 'max-sm:size-11 max-sm:px-0';
 
 export type WishlistHeaderProps = {
   wishlist: DetailedWishlist;
@@ -66,9 +47,9 @@ export const WishlistHeader = ({
   onOpenImportDialog,
 }: WishlistHeaderProps) => {
   const navigate = useNavigate();
-  const isUpSm = useMediaQuery(theme => theme.breakpoints.up('sm'));
   const { fromEvent } = useSearch({ from: '/_authenticated/_with-layout/wishlists/$wishlistId/' });
   const eventsCount = wishlist.events.length;
+  const secretSanta = findListSecretSanta(wishlist.events);
   const owners = [wishlist.owner, wishlist.coOwner]
     .filter(owner => !!owner)
     .map(owner => `${owner.firstName} ${owner.lastName}`)
@@ -83,14 +64,14 @@ export const WishlistHeader = ({
   };
 
   return (
-    <Container maxWidth="lg">
+    <>
       <PageBreadcrumbs items={wishlistBreadcrumbs(wishlist, fromEvent, 'wishlist')} />
 
       <PageHero>
-        <PageHeroMedia className="round">
+        <PageHeroMedia round>
           <WishlistAvatar
             src={getAvatarUrl({ wishlist, ownerPictureUrl: wishlist.owner.pictureUrl })}
-            sx={{ width: { xs: 56, md: 76 }, height: { xs: 56, md: 76 } }}
+            className="size-14 md:size-19"
           />
         </PageHeroMedia>
 
@@ -98,20 +79,56 @@ export const WishlistHeader = ({
 
         <PageHeroMeta>
           <MetaChip>
-            <PersonIcon />
+            <UserRound />
             {owners}
           </MetaChip>
-          <MetaChipButton type="button" onClick={onOpenEventDialog}>
-            <CalendarMonthIcon />
-            {eventsCount} {eventsCount > 1 ? 'évènements' : 'évènement'}
-          </MetaChipButton>
+          {secretSanta ? (
+            <MetaChipButton
+              className="min-w-0 max-w-full"
+              onClick={() => navigate({ to: '/secret-santas/$eventId', params: { eventId: secretSanta.id } })}
+            >
+              <TreePine />
+              <span className="truncate">{secretSanta.title}</span>
+            </MetaChipButton>
+          ) : null}
+          {secretSanta && currentUserCanEdit ? (
+            <Popover>
+              <PopoverTrigger asChild>
+                <MetaChipButton>
+                  <EyeOff />
+                  {WISHLIST_MODE_LABELS[WishlistMode.Surprise]}
+                </MetaChipButton>
+              </PopoverTrigger>
+              <PopoverContent className="max-w-72 text-sm leading-relaxed">
+                Les autres participants voient vos souhaits et les réservent. Vous ne verrez pas ce qui est réservé,
+                pour garder la surprise.
+              </PopoverContent>
+            </Popover>
+          ) : null}
+          {eventsCount > 0 && !secretSanta && (
+            <MetaChipButton type="button" onClick={onOpenEventDialog}>
+              <CalendarDays />
+              {eventsCount} {eventsCount > 1 ? 'évènements' : 'évènement'}
+            </MetaChipButton>
+          )}
+          {wishlist.isPublic && (
+            <MetaChip>
+              <Link2 />
+              Lien public
+            </MetaChip>
+          )}
           {isShared && (
-            <Tooltip title="Tout le monde peut ajouter, cocher ou voir les souhaits cochés, même les gestionnaires de la liste">
-              <MetaChip className="success" tabIndex={0}>
-                <PublicIcon />
-                {WISHLIST_MODE_LABELS[WishlistMode.Shared]}
-              </MetaChip>
-            </Tooltip>
+            <Popover>
+              <PopoverTrigger asChild>
+                <MetaChipButton type="button" tone="success">
+                  <Globe />
+                  {WISHLIST_MODE_LABELS[WishlistMode.Shared]}
+                </MetaChipButton>
+              </PopoverTrigger>
+              <PopoverContent className="max-w-72 text-sm leading-relaxed">
+                Tout le monde peut ajouter, cocher ou voir les souhaits cochés, même les gestionnaires de la liste
+              </PopoverContent>
+            </Popover>
           )}
         </PageHeroMeta>
 
@@ -119,28 +136,15 @@ export const WishlistHeader = ({
           <PageHeroActions>
             {hasImportableItems && (
               <Tooltip title="Importer des souhaits d'anciennes listes">
-                {isUpSm ? (
-                  <ImportItemsButton onClick={onOpenImportDialog} sx={{ height: 40, borderRadius: '12px', px: 2 }}>
-                    Importer
-                  </ImportItemsButton>
-                ) : (
-                  <ImportIconButton size="small" onClick={onOpenImportDialog}>
-                    <AutoFixHighIcon fontSize="small" />
-                  </ImportIconButton>
-                )}
+                <ImportItemsButton onClick={onOpenImportDialog} className={COMPACT_ACTION}>
+                  <span className="max-sm:sr-only">Importer</span>
+                </ImportItemsButton>
               </Tooltip>
             )}
-            {isUpSm ? (
-              <ActionButton variant="outlined" startIcon={<EditIcon />} onClick={handleNavigateToEdit}>
-                Modifier
-              </ActionButton>
-            ) : (
-              <Tooltip title="Modifier la liste">
-                <SquareIconButton size="small" color="primary" onClick={handleNavigateToEdit}>
-                  <EditIcon fontSize="small" />
-                </SquareIconButton>
-              </Tooltip>
-            )}
+            <Button variant="outline" onClick={handleNavigateToEdit} className={COMPACT_ACTION}>
+              <Pencil />
+              <span className="max-sm:sr-only">Modifier</span>
+            </Button>
           </PageHeroActions>
         )}
 
@@ -150,6 +154,6 @@ export const WishlistHeader = ({
           </PageHeroAbout>
         )}
       </PageHero>
-    </Container>
+    </>
   );
 };

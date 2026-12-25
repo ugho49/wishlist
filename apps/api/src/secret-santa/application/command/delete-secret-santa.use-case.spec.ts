@@ -1,4 +1,6 @@
+import type { TransactionManager } from '../../../core/database/transaction-manager';
 import type { EventRepository } from '../../../event/domain/repository/event.repository';
+import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
 import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
 
 import { ForbiddenException } from '@znight/http';
@@ -7,6 +9,7 @@ import { EventBuilder } from '../../../../test-utils/builders/event.builder';
 import { SecretSantaBuilder } from '../../../../test-utils/builders/secret-santa.builder';
 import { SecretSantaUserBuilder } from '../../../../test-utils/builders/secret-santa-user.builder';
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
+import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builder';
 import { createMock } from '../../../../test-utils/mocks';
 import { Event } from '../../../event/domain/model/event.model';
 import { User } from '../../../user/domain/model/user.model';
@@ -17,6 +20,8 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test';
 describe('DeleteSecretSantaUseCase', () => {
   const secretSantaRepository = createMock<SecretSantaRepository>();
   const eventRepository = createMock<EventRepository>();
+  const wishlistRepository = createMock<WishlistRepository>();
+  const transactionManager = createMock<TransactionManager>();
 
   let useCase: DeleteSecretSantaUseCase;
   let creator: User;
@@ -36,7 +41,17 @@ describe('DeleteSecretSantaUseCase', () => {
     secretSantaRepository.findByIdOrFail.mockResolvedValue(santa);
     eventRepository.findByIdOrFail.mockResolvedValue(event);
 
-    useCase = new DeleteSecretSantaUseCase(secretSantaRepository, eventRepository);
+    wishlistRepository.findByEvent.mockResolvedValue([]);
+    wishlistRepository.findFilledByEventIds.mockResolvedValue([]);
+
+    transactionManager.runInTransaction.mockImplementation(async fn => fn({} as never));
+
+    useCase = new DeleteSecretSantaUseCase(
+      secretSantaRepository,
+      eventRepository,
+      wishlistRepository,
+      transactionManager,
+    );
   });
 
   it('should reject when the current user cannot edit the event', async () => {
@@ -65,5 +80,38 @@ describe('DeleteSecretSantaUseCase', () => {
     await useCase.execute({ currentUser: toCurrentUser(creator), secretSantaId: santa.id });
 
     expect(secretSantaRepository.delete).toHaveBeenCalledWith(santa.id);
+    expect(eventRepository.delete).not.toHaveBeenCalled();
+  });
+
+  it('should delete the event of a standalone secret santa with it', async () => {
+    const container = new EventBuilder().withCreator(creator).asStandaloneSecretSanta().build();
+    eventRepository.findByIdOrFail.mockResolvedValueOnce(container);
+
+    await useCase.execute({ currentUser: toCurrentUser(creator), secretSantaId: santa.id });
+
+    expect(secretSantaRepository.delete).toHaveBeenCalledWith(santa.id, expect.anything());
+    expect(eventRepository.delete).toHaveBeenCalledWith(container.id, expect.anything());
+  });
+
+  it('should delete the lists never filled of a standalone secret santa, and keep the others', async () => {
+    const container = new EventBuilder()
+      .withCreator(creator)
+      .withAttendee(participant)
+      .asStandaloneSecretSanta()
+      .build();
+    const emptyList = new WishlistBuilder().withOwner(creator).withEventIds([container.id]).build();
+    const filledList = new WishlistBuilder().withOwner(participant).withEventIds([container.id]).build();
+    const publicList = new WishlistBuilder().withOwner(participant).withEventIds([container.id]).asPublic().build();
+    eventRepository.findByIdOrFail.mockResolvedValueOnce(container);
+    wishlistRepository.findByEvent.mockResolvedValueOnce([emptyList, filledList, publicList]);
+    wishlistRepository.findFilledByEventIds.mockResolvedValueOnce([filledList]);
+
+    await useCase.execute({ currentUser: toCurrentUser(creator), secretSantaId: santa.id });
+
+    expect(wishlistRepository.delete.mock.calls.map(([id]) => id)).toEqual([emptyList.id]);
+    expect(wishlistRepository.save.mock.calls.map(([wishlist]) => [wishlist.id, wishlist.eventIds])).toEqual([
+      [filledList.id, []],
+      [publicList.id, []],
+    ]);
   });
 });
