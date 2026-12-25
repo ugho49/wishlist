@@ -36,8 +36,8 @@ export class PostgresEventRepository implements EventRepository {
     return uuid() as EventId;
   }
 
-  async findById(id: EventId): Promise<Event | undefined> {
-    const result = await this.db.query.event.findFirst({
+  async findById(id: EventId, tx?: DrizzleTransaction): Promise<Event | undefined> {
+    const result = await (tx ?? this.db).query.event.findFirst({
       where: eq(schema.event.id, id),
       with: { attendees: { with: { user: true } }, eventWishlists: true },
     });
@@ -56,12 +56,18 @@ export class PostgresEventRepository implements EventRepository {
     return result.map(PostgresEventRepository.toModel);
   }
 
-  async findByIdOrFail(id: EventId): Promise<Event> {
-    const event = await this.findById(id);
+  async findByIdOrFail(id: EventId, tx?: DrizzleTransaction): Promise<Event> {
+    const event = await this.findById(id, tx);
     if (!event) {
       throw new NotFoundException('Event not found');
     }
     return event;
+  }
+
+  async lockByIdOrFail(id: EventId, tx: DrizzleTransaction): Promise<Event> {
+    await tx.select({ id: schema.event.id }).from(schema.event).where(eq(schema.event.id, id)).for('update');
+
+    return this.findByIdOrFail(id, tx);
   }
 
   async findAllPaginated(params: {

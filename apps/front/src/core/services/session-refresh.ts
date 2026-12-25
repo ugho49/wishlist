@@ -25,6 +25,12 @@ const LOGOUT_MUTATION = /* GraphQL */ `
   }
 `;
 
+/** Renewed a little before its end, so that no request leaves with an expired token. */
+export const REFRESH_BEFORE_EXPIRY_MS = 60_000;
+
+const REFRESH_LOCK = 'wl-session-refresh';
+const LOCK_WAIT_MS = 10_000;
+
 const authService = new AuthService();
 let inflight: Promise<string | undefined> | undefined;
 
@@ -60,9 +66,35 @@ function storedUsableAccessToken(): string | undefined {
 /** The API says the session is over. Any other answer than new tokens is a passing failure. */
 const REFUSALS = new Set(['UnauthorizedRejection', 'ValidationRejection']);
 
+/** A refresh token works once: two tabs sending the same one would look like a stolen token to the API. */
+async function oneTabAtATime<T>(task: () => Promise<T>): Promise<T> {
+  if (!navigator.locks) return task();
+
+  let started = false;
+  const start = () => {
+    started = true;
+    return task();
+  };
+
+  try {
+    return await navigator.locks.request(REFRESH_LOCK, { signal: AbortSignal.timeout(LOCK_WAIT_MS) }, start);
+  } catch (error) {
+    // Waited too long for a tab that the browser froze: go without the lock
+    if (!started) return task();
+    throw error;
+  }
+}
+
 async function doRefresh(): Promise<string | undefined> {
   const refreshToken = authService.refreshTokenService.getTokenFromLocalStorage();
   if (!refreshToken) return undefined;
+
+  const accessToken = storedUsableAccessToken();
+  if (accessToken && !authService.accessTokenService.isExpiringWithin(accessToken, REFRESH_BEFORE_EXPIRY_MS)) {
+    // Another tab has just renewed the session
+    store.dispatch(setTokens({ accessToken, refreshToken }));
+    return accessToken;
+  }
 
   const response = await postGraphql(REFRESH_MUTATION, { input: { refreshToken } });
   const json = (await response.json()) as { data?: RefreshSessionData };
@@ -90,7 +122,7 @@ async function doRefresh(): Promise<string | undefined> {
 /** Undefined when the session is over. Throws when the API cannot answer: the session may still be good. */
 export function refreshSessionTokens(): Promise<string | undefined> {
   if (!inflight) {
-    inflight = doRefresh().finally(() => {
+    inflight = oneTabAtATime(doRefresh).finally(() => {
       inflight = undefined;
     });
   }

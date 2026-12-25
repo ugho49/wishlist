@@ -77,16 +77,17 @@ export class PostgresWishlistItemRepository implements WishlistItemRepository {
     return result;
   }
 
-  async findByIdForUpdate(id: ItemId, tx: DrizzleTransaction): Promise<WishlistItem | undefined> {
+  async lockByIdOrFail(id: ItemId, tx: DrizzleTransaction): Promise<WishlistItem> {
     await tx.select({ id: schema.item.id }).from(schema.item).where(eq(schema.item.id, id)).for('update');
 
     const result = await tx.query.item.findFirst({ where: eq(schema.item.id, id), with: { takers: true } });
+    if (!result) throw new NotFoundException('Item not found');
 
-    return result ? PostgresWishlistItemRepository.toModel(result) : undefined;
+    return PostgresWishlistItemRepository.toModel(result);
   }
 
-  async findByWishlist(wishlistId: WishlistId): Promise<WishlistItem[]> {
-    const result = await this.db.query.item.findMany({
+  async findByWishlist(wishlistId: WishlistId, tx?: DrizzleTransaction): Promise<WishlistItem[]> {
+    const result = await (tx ?? this.db).query.item.findMany({
       where: eq(schema.item.wishlistId, wishlistId),
       with: { takers: true },
       orderBy: [desc(schema.item.createdAt), asc(schema.item.id)],
@@ -406,50 +407,58 @@ export class PostgresWishlistItemRepository implements WishlistItemRepository {
   async save(item: WishlistItem, tx?: DrizzleTransaction): Promise<void> {
     const client = tx ?? this.db;
 
-    await client.transaction(async subTx => {
-      await subTx
-        .insert(schema.item)
-        .values({
-          id: item.id,
-          wishlistId: item.wishlistId,
+    await client
+      .insert(schema.item)
+      .values({
+        id: item.id,
+        wishlistId: item.wishlistId,
+        name: item.name,
+        description: item.description,
+        url: item.url,
+        score: item.score,
+        isSuggested: item.isSuggested,
+        pictureUrl: item.imageUrl,
+        importSourceId: item.importSourceId,
+        createdAt: item.createdAt,
+        updatedAt: item.updatedAt,
+      })
+      .onConflictDoUpdate({
+        target: schema.item.id,
+        set: {
           name: item.name,
-          description: item.description,
-          url: item.url,
-          score: item.score,
+          description: item.description ?? null,
+          importSourceId: item.importSourceId ?? null,
+          url: item.url ?? null,
+          pictureUrl: item.imageUrl ?? null,
+          score: item.score ?? null,
           isSuggested: item.isSuggested,
-          pictureUrl: item.imageUrl,
-          importSourceId: item.importSourceId,
-          createdAt: item.createdAt,
           updatedAt: item.updatedAt,
-        })
-        .onConflictDoUpdate({
-          target: schema.item.id,
-          set: {
-            name: item.name,
-            description: item.description ?? null,
-            importSourceId: item.importSourceId ?? null,
-            url: item.url ?? null,
-            pictureUrl: item.imageUrl ?? null,
-            score: item.score ?? null,
-            isSuggested: item.isSuggested,
-            updatedAt: item.updatedAt,
-          },
-        });
+        },
+      });
+  }
 
-      await subTx.delete(schema.itemTaker).where(eq(schema.itemTaker.itemId, item.id));
+  async saveReservation(params: { item: WishlistItem; userId: UserId }, tx: DrizzleTransaction): Promise<void> {
+    const { item, userId } = params;
+    const reservation = item.takers.find(taker => taker.userId === userId);
 
-      if (item.takers.length > 0) {
-        await subTx.insert(schema.itemTaker).values(
-          item.takers.map(taker => ({
-            itemId: item.id,
-            userId: taker.userId,
-            takenAt: taker.takenAt,
-            purchasedAt: taker.purchasedAt ?? null,
-            madeDuringDraw: taker.madeDuringDraw ?? false,
-          })),
-        );
-      }
-    });
+    if (!reservation) {
+      await tx
+        .delete(schema.itemTaker)
+        .where(and(eq(schema.itemTaker.itemId, item.id), eq(schema.itemTaker.userId, userId)));
+      return;
+    }
+
+    const purchasedAt = reservation.purchasedAt ?? null;
+    await tx
+      .insert(schema.itemTaker)
+      .values({
+        itemId: item.id,
+        userId,
+        takenAt: reservation.takenAt,
+        purchasedAt,
+        madeDuringDraw: reservation.madeDuringDraw ?? false,
+      })
+      .onConflictDoUpdate({ target: [schema.itemTaker.itemId, schema.itemTaker.userId], set: { purchasedAt } });
   }
 
   async delete(id: ItemId, tx?: DrizzleTransaction): Promise<void> {

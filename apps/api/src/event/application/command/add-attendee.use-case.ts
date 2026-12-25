@@ -9,6 +9,7 @@ import { BadRequestException, ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
+import { TransactionManager } from '../../../core/database/transaction-manager';
 import { RateLimitConfig } from '../../../core/rate-limit/rate-limit.config';
 import { type UserRepository } from '../../../user/domain/repository/user.repository';
 import { AttendeeRole } from '../../domain/attendee-role.enum';
@@ -37,6 +38,7 @@ export class AddAttendeeUseCase {
     private readonly eventRepository: EventRepository,
     private readonly attendeeRepository: EventAttendeeRepository,
     private readonly userRepository: UserRepository,
+    private readonly transactionManager: TransactionManager,
     private readonly eventBus: EventPublisher,
     private readonly rateLimiter: RateLimiter,
     private readonly rateLimitConfig: RateLimitConfig,
@@ -46,52 +48,44 @@ export class AddAttendeeUseCase {
     const { eventId, currentUser } = input;
     this.logger.info('Add attendee request received', { eventId, currentUser });
 
-    const event = await this.eventRepository.findByIdOrFail(eventId);
+    const added = await this.transactionManager.runInTransaction(async tx => {
+      const event = await this.eventRepository.lockByIdOrFail(eventId, tx);
 
-    if (!event.canEdit(currentUser)) {
-      throw new ForbiddenException('Only creators and admins of the event can add an attendee');
-    }
+      if (!event.canEdit(currentUser)) {
+        throw new ForbiddenException('Only creators and admins of the event can add an attendee');
+      }
 
-    const attendeeAlreadyExists = event.attendees.some(attendee => attendee.getEmail() === input.newAttendee.email);
+      if (event.attendees.some(attendee => attendee.getEmail() === input.newAttendee.email)) {
+        throw new BusinessRuleException('ATTENDEE_ALREADY_INVITED', 'This attendee already exist for this event');
+      }
 
-    if (attendeeAlreadyExists) {
-      throw new BusinessRuleException('ATTENDEE_ALREADY_INVITED', 'This attendee already exist for this event');
-    }
+      const role = input.newAttendee.role ?? AttendeeRole.PARTICIPANT;
 
-    const role = input.newAttendee.role ?? AttendeeRole.PARTICIPANT;
+      if (role === AttendeeRole.CREATOR) {
+        throw new BadRequestException('Cannot assign the creator role to an attendee');
+      }
 
-    if (role === AttendeeRole.CREATOR) {
-      throw new BadRequestException('Cannot assign the creator role to an attendee');
-    }
+      await this.rateLimiter.consume([invitationRateLimitRule(currentUser.id, this.rateLimitConfig)]);
 
-    await this.rateLimiter.consume([invitationRateLimitRule(currentUser.id, this.rateLimitConfig)]);
+      const [user] = await this.userRepository.findByEmails([input.newAttendee.email], tx);
+      const id = this.attendeeRepository.newId();
+      const newAttendee = user
+        ? EventAttendee.createFromExistingUser({ id, eventId, user, role })
+        : EventAttendee.createFromNonExistingUser({ id, eventId, pendingEmail: input.newAttendee.email, role });
 
-    const user = await this.userRepository.findByEmail(input.newAttendee.email);
-    const attendeeId = this.attendeeRepository.newId();
+      this.logger.info('Saving attendee...', { eventId, attendeeId: id });
+      await this.attendeeRepository.save(newAttendee, tx);
 
-    const newAttendee = user
-      ? EventAttendee.createFromExistingUser({
-          id: attendeeId,
-          eventId,
-          user,
-          role,
-        })
-      : EventAttendee.createFromNonExistingUser({
-          id: attendeeId,
-          eventId,
-          pendingEmail: input.newAttendee.email,
-          role,
-        });
+      return { event, newAttendee };
+    });
 
-    this.logger.info('Saving attendee...', { newAttendee });
-    await this.attendeeRepository.save(newAttendee);
-
+    const { event, newAttendee } = added;
     const invitedBy = await this.userRepository.findByIdOrFail(currentUser.id);
 
     await this.eventBus.publish(
       new AttendeeAddedEvent({
         event,
-        newAttendee: newAttendee,
+        newAttendee,
         invitedBy,
       }),
     );

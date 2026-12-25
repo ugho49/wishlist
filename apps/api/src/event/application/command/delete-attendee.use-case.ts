@@ -57,18 +57,7 @@ export class DeleteAttendeeUseCase {
       throw new ForbiddenException('You cannot delete the creator of the event');
     }
 
-    // A secret santa participation references the attendee without cascade: leave a secret santa that
-    // is not drawn yet, refuse when its draw has started (removing someone breaks the chain).
-    const secretSanta = await this.secretSantaRepository.findForEvent({ eventId: attendee.eventId });
-    const secretSantaParticipation = secretSanta?.users.find(user => user.attendeeId === attendeeId);
-
-    if (secretSantaParticipation && secretSanta?.isStarted()) {
-      throw new BusinessRuleException(
-        'USER_IN_STARTED_SECRET_SANTA',
-        'This attendee takes part in the secret santa whose draw has started: cancel the draw before removing them',
-      );
-    }
-
+    const eventSecretSanta = await this.secretSantaRepository.findForEvent({ eventId: attendee.eventId });
     const attendeeUserId = attendee.user?.id;
 
     const attendeeWishlistsForEvent =
@@ -79,6 +68,19 @@ export class DeleteAttendeeUseCase {
           );
 
     await this.transactionManager.runInTransaction(async tx => {
+      // A secret santa participation references the attendee without cascade: leave a secret santa that
+      // is not drawn yet, refuse when its draw has started (removing someone breaks the chain).
+      const secretSanta =
+        eventSecretSanta && (await this.secretSantaRepository.lockByIdOrFail(eventSecretSanta.id, tx));
+      const secretSantaParticipation = secretSanta?.users.find(user => user.attendeeId === attendeeId);
+
+      if (secretSantaParticipation && secretSanta?.isStarted()) {
+        throw new BusinessRuleException(
+          'USER_IN_STARTED_SECRET_SANTA',
+          'This attendee takes part in the secret santa whose draw has started: cancel the draw before removing them',
+        );
+      }
+
       if (secretSantaParticipation) {
         this.logger.info('Removing attendee from secret santa...', {
           attendeeId,
@@ -104,7 +106,7 @@ export class DeleteAttendeeUseCase {
 
         if (wishlist.eventIds.length === 1) {
           this.logger.info('Checking if the wishlist has items...', { wishlistId: wishlist.id });
-          const items = await this.itemRepository.findByWishlist(wishlist.id);
+          const items = await this.itemRepository.findByWishlist(wishlist.id, tx);
 
           if (items.length > 0) {
             this.logger.info('The wishlist has items...', { wishlistId: wishlist.id });

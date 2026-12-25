@@ -36,7 +36,7 @@ describe('SetPublicItemReservationUseCase', () => {
   const itemBuilder = () => new WishlistItemBuilder().withWishlistId(wishlist.id);
 
   const execute = (params: { item: ReturnType<WishlistItemBuilder['build']>; reserved: boolean; user?: User }) => {
-    itemRepository.findByIdForUpdate.mockResolvedValueOnce(params.item);
+    itemRepository.lockByIdOrFail.mockResolvedValueOnce(params.item);
     return useCase.execute({
       currentUser: toCurrentUser(params.user ?? guest),
       token: 'token',
@@ -57,7 +57,7 @@ describe('SetPublicItemReservationUseCase', () => {
     const result = await execute({ item: itemBuilder().build(), reserved: true });
 
     expect(result).toMatchObject({ isReserved: true, isReservedByMe: true });
-    expect(itemRepository.save.mock.calls[0]?.[0].isTakenBy(guest.id)).toBe(true);
+    expect(itemRepository.saveReservation.mock.calls[0]?.[0].item.isTakenBy(guest.id)).toBe(true);
   });
 
   it('should remember a reservation made during a draw they share with the owner', async () => {
@@ -65,42 +65,42 @@ describe('SetPublicItemReservationUseCase', () => {
 
     await execute({ item: itemBuilder().build(), reserved: true });
 
-    expect(itemRepository.save.mock.calls[0]?.[0].takers[0]?.madeDuringDraw).toBe(true);
+    expect(itemRepository.saveReservation.mock.calls[0]?.[0].item.takers[0]?.madeDuringDraw).toBe(true);
   });
 
   it('should change nothing when the same reservation is asked again', async () => {
     const result = await execute({ item: itemBuilder().takenBy(guest).build(), reserved: true });
 
     expect(result.isReservedByMe).toBe(true);
-    expect(itemRepository.save).not.toHaveBeenCalled();
+    expect(itemRepository.saveReservation).not.toHaveBeenCalled();
   });
 
   it('should give the item back', async () => {
     const result = await execute({ item: itemBuilder().takenBy(guest).build(), reserved: false });
 
     expect(result).toMatchObject({ isReserved: false, isReservedByMe: false });
-    expect(itemRepository.save).toHaveBeenCalledTimes(1);
+    expect(itemRepository.saveReservation).toHaveBeenCalledTimes(1);
   });
 
   it('should leave the reservation of someone else alone', async () => {
     const result = await execute({ item: itemBuilder().takenBy(other).build(), reserved: false });
 
     expect(result).toMatchObject({ isReserved: true, isReservedByMe: false });
-    expect(itemRepository.save).not.toHaveBeenCalled();
+    expect(itemRepository.saveReservation).not.toHaveBeenCalled();
   });
 
   it('should reject an item reserved by someone else', async () => {
     await expect(execute({ item: itemBuilder().takenBy(other).build(), reserved: true })).rejects.toThrow(
       BusinessRuleException,
     );
-    expect(itemRepository.save).not.toHaveBeenCalled();
+    expect(itemRepository.saveReservation).not.toHaveBeenCalled();
   });
 
   it('should reject the managers of a list in surprise mode', async () => {
     await expect(execute({ item: itemBuilder().build(), reserved: true, user: owner })).rejects.toThrow(
       ForbiddenException,
     );
-    itemRepository.findByIdForUpdate.mockReset();
+    itemRepository.lockByIdOrFail.mockReset();
   });
 
   it('should not find a suggested item, nor the item of another list', async () => {

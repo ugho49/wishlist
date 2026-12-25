@@ -38,7 +38,7 @@ describe('DeleteSecretSantaUseCase', () => {
     const users = event.attendees.map(a => new SecretSantaUserBuilder().withAttendeeId(a.id).build());
     santa = new SecretSantaBuilder().withEventId(event.id).withUsers(users).build();
 
-    secretSantaRepository.findByIdOrFail.mockResolvedValue(santa);
+    secretSantaRepository.lockByIdOrFail.mockResolvedValue(santa);
     eventRepository.findByIdOrFail.mockResolvedValue(event);
 
     wishlistRepository.findByEvent.mockResolvedValue([]);
@@ -62,7 +62,7 @@ describe('DeleteSecretSantaUseCase', () => {
   });
 
   it('should reject when the secret santa is already started', async () => {
-    secretSantaRepository.findByIdOrFail.mockResolvedValueOnce(
+    secretSantaRepository.lockByIdOrFail.mockResolvedValueOnce(
       new SecretSantaBuilder()
         .withEventId(event.id)
         .withUsers(event.attendees.map(a => new SecretSantaUserBuilder().withAttendeeId(a.id).build()))
@@ -79,7 +79,7 @@ describe('DeleteSecretSantaUseCase', () => {
   it('should delete the secret santa', async () => {
     await useCase.execute({ currentUser: toCurrentUser(creator), secretSantaId: santa.id });
 
-    expect(secretSantaRepository.delete).toHaveBeenCalledWith(santa.id);
+    expect(secretSantaRepository.delete).toHaveBeenCalledWith(santa.id, expect.anything());
     expect(eventRepository.delete).not.toHaveBeenCalled();
   });
 

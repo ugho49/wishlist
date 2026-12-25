@@ -42,8 +42,8 @@ export class PostgresUserRepository implements UserRepository {
     return user ? PostgresUserRepository.toModel(user) : undefined;
   }
 
-  async findByEmails(emails: string[]): Promise<User[]> {
-    const users = await this.db.query.user.findMany({ where: inArray(schema.user.email, emails) });
+  async findByEmails(emails: string[], tx?: DrizzleTransaction): Promise<User[]> {
+    const users = await (tx ?? this.db).query.user.findMany({ where: inArray(schema.user.email, emails) });
     return users.map(user => PostgresUserRepository.toModel(user));
   }
 

@@ -54,9 +54,9 @@ export class SetPublicItemReservationUseCase {
     const duringDraw = await this.runningDrawParticipants.includes({ wishlist, userId: user.id });
 
     const item = await this.transactionManager.runInTransaction(async tx => {
-      const current = await this.itemRepository.findByIdForUpdate(itemId, tx);
+      const current = await this.itemRepository.lockByIdOrFail(itemId, tx);
 
-      if (!current || current.wishlistId !== wishlist.id || current.isSuggested) {
+      if (current.wishlistId !== wishlist.id || current.isSuggested) {
         throw new NotFoundException('Item not found');
       }
 
@@ -65,7 +65,7 @@ export class SetPublicItemReservationUseCase {
       }
 
       const updated = reserved ? current.check(user, { duringDraw }) : current.uncheck(user.id);
-      if (updated !== current) await this.itemRepository.save(updated, tx);
+      if (updated !== current) await this.itemRepository.saveReservation({ item: updated, userId: user.id }, tx);
 
       return updated;
     });

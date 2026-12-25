@@ -21,6 +21,12 @@ describe('SetItemsPurchasedUseCase', () => {
   let book: WishlistItem;
   let scarf: WishlistItem;
 
+  const given = (...items: WishlistItem[]) =>
+    itemRepository.lockByIdOrFail.mockImplementation(id => {
+      const found = items.find(item => item.id === id);
+      return found ? Promise.resolve(found) : Promise.reject(new NotFoundException('Item not found'));
+    });
+
   beforeEach(() => {
     mock.clearAllMocks();
 
@@ -29,7 +35,7 @@ describe('SetItemsPurchasedUseCase', () => {
     book = new WishlistItemBuilder().withName('Un livre').takenBy(taker).build();
     scarf = new WishlistItemBuilder().withName('Une écharpe').takenBy(taker).build();
 
-    itemRepository.findByIds.mockResolvedValue([book, scarf]);
+    given(book, scarf);
     transactionManager.runInTransaction.mockImplementation(async callback => callback(undefined as never));
 
     useCase = new SetItemsPurchasedUseCase(itemRepository, transactionManager);
@@ -37,24 +43,22 @@ describe('SetItemsPurchasedUseCase', () => {
 
   describe('when an item cannot be marked by the user', () => {
     it('should reject when one of the items does not exist', async () => {
-      itemRepository.findByIds.mockResolvedValueOnce([book]);
+      given(book);
 
       await expect(
         useCase.execute({ currentUser: toCurrentUser(taker), itemIds: [book.id, scarf.id], purchased: true }),
       ).rejects.toThrow(NotFoundException);
-      expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
-      expect(itemRepository.save).not.toHaveBeenCalled();
+      expect(itemRepository.saveReservation).not.toHaveBeenCalled();
     });
 
     it('should reject when the user did not reserve one of the items', async () => {
       const notReserved = new WishlistItemBuilder().takenBy(otherTaker).build();
-      itemRepository.findByIds.mockResolvedValueOnce([book, notReserved]);
+      given(book, notReserved);
 
       await expect(
         useCase.execute({ currentUser: toCurrentUser(taker), itemIds: [book.id, notReserved.id], purchased: true }),
       ).rejects.toThrow(NotFoundException);
-      expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
-      expect(itemRepository.save).not.toHaveBeenCalled();
+      expect(itemRepository.saveReservation).not.toHaveBeenCalled();
     });
   });
 
@@ -69,14 +73,15 @@ describe('SetItemsPurchasedUseCase', () => {
       expect(result.items.map(item => item.itemId)).toEqual([book.id, scarf.id]);
       expect(result.items.every(item => item.purchasedAt instanceof Date)).toBe(true);
       expect(transactionManager.runInTransaction).toHaveBeenCalledTimes(1);
-      expect(itemRepository.save).toHaveBeenCalledTimes(2);
-      const savedBook = itemRepository.save.mock.calls[0]?.[0];
-      expect(savedBook?.purchasedAtBy(taker.id)).toBeInstanceOf(Date);
+      expect(itemRepository.saveReservation).toHaveBeenCalledTimes(2);
+      for (const [{ item }] of itemRepository.saveReservation.mock.calls) {
+        expect(item.purchasedAtBy(taker.id)).toBeInstanceOf(Date);
+      }
     });
 
     it('should unmark the purchased items', async () => {
       const purchasedBook = new WishlistItemBuilder().takenBy(taker, { purchasedAt: new Date() }).build();
-      itemRepository.findByIds.mockResolvedValueOnce([purchasedBook]);
+      given(purchasedBook);
 
       const result = await useCase.execute({
         currentUser: toCurrentUser(taker),
@@ -85,14 +90,14 @@ describe('SetItemsPurchasedUseCase', () => {
       });
 
       expect(result.items).toEqual([{ itemId: purchasedBook.id, purchasedAt: undefined }]);
-      expect(itemRepository.save).toHaveBeenCalledTimes(1);
-      expect(itemRepository.save.mock.calls[0]?.[0].purchasedAtBy(taker.id)).toBeUndefined();
+      expect(itemRepository.saveReservation).toHaveBeenCalledTimes(1);
+      expect(itemRepository.saveReservation.mock.calls[0]?.[0].item.purchasedAtBy(taker.id)).toBeUndefined();
     });
 
     it('should keep the first purchase date and save nothing when the items are already purchased', async () => {
       const firstPurchase = new Date('2026-11-20T10:00:00.000Z');
       const purchasedBook = new WishlistItemBuilder().takenBy(taker, { purchasedAt: firstPurchase }).build();
-      itemRepository.findByIds.mockResolvedValueOnce([purchasedBook]);
+      given(purchasedBook);
 
       const result = await useCase.execute({
         currentUser: toCurrentUser(taker),
@@ -101,13 +106,12 @@ describe('SetItemsPurchasedUseCase', () => {
       });
 
       expect(result.items).toEqual([{ itemId: purchasedBook.id, purchasedAt: firstPurchase }]);
-      expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
-      expect(itemRepository.save).not.toHaveBeenCalled();
+      expect(itemRepository.saveReservation).not.toHaveBeenCalled();
     });
 
     it('should only save the items whose purchase changes', async () => {
       const purchasedBook = new WishlistItemBuilder().takenBy(taker, { purchasedAt: new Date() }).build();
-      itemRepository.findByIds.mockResolvedValueOnce([purchasedBook, scarf]);
+      given(purchasedBook, scarf);
 
       await useCase.execute({
         currentUser: toCurrentUser(taker),
@@ -115,12 +119,12 @@ describe('SetItemsPurchasedUseCase', () => {
         purchased: true,
       });
 
-      expect(itemRepository.save).toHaveBeenCalledTimes(1);
-      expect(itemRepository.save.mock.calls[0]?.[0].id).toBe(scarf.id);
+      expect(itemRepository.saveReservation).toHaveBeenCalledTimes(1);
+      expect(itemRepository.saveReservation.mock.calls[0]?.[0].item.id).toBe(scarf.id);
     });
 
     it('should load each item once when an id is repeated', async () => {
-      itemRepository.findByIds.mockResolvedValueOnce([book]);
+      given(book);
 
       const result = await useCase.execute({
         currentUser: toCurrentUser(taker),
@@ -128,7 +132,7 @@ describe('SetItemsPurchasedUseCase', () => {
         purchased: true,
       });
 
-      expect(itemRepository.findByIds).toHaveBeenCalledWith([book.id]);
+      expect(itemRepository.lockByIdOrFail).toHaveBeenCalledTimes(1);
       expect(result.items).toHaveLength(1);
     });
 
@@ -138,11 +142,11 @@ describe('SetItemsPurchasedUseCase', () => {
         .takenBy(taker)
         .takenBy(otherTaker, { purchasedAt: otherPurchase })
         .build();
-      itemRepository.findByIds.mockResolvedValueOnce([groupGift]);
+      given(groupGift);
 
       await useCase.execute({ currentUser: toCurrentUser(taker), itemIds: [groupGift.id], purchased: true });
 
-      const saved = itemRepository.save.mock.calls[0]?.[0];
+      const saved = itemRepository.saveReservation.mock.calls[0]?.[0].item;
       expect(saved?.purchasedAtBy(taker.id)).toBeInstanceOf(Date);
       expect(saved?.purchasedAtBy(otherTaker.id)).toBe(otherPurchase);
     });

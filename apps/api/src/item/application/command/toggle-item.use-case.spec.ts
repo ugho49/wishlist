@@ -1,3 +1,4 @@
+import type { TransactionManager } from '../../../core/database/transaction-manager';
 import type { UserRepository } from '../../../user/domain/repository/user.repository';
 import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
 import type { WishlistItemRepository } from '../../domain/wishlist-item.repository';
@@ -19,6 +20,7 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test';
 describe('ToggleItemUseCase', () => {
   const itemRepository = createMock<WishlistItemRepository>();
   const wishlistRepository = createMock<WishlistRepository>();
+  const transactionManager = createMock<TransactionManager>();
   const userRepository = createMock<UserRepository>();
   const runningDrawParticipants = createMock<RunningDrawParticipants>();
 
@@ -36,13 +38,21 @@ describe('ToggleItemUseCase', () => {
     wishlist = new WishlistBuilder().withOwner(owner).withMode(WishlistMode.SURPRISE).build();
     item = new WishlistItemBuilder().withWishlistId(wishlist.id).build();
 
-    itemRepository.findByIdOrFail.mockResolvedValue(item);
+    itemRepository.findByIdOrFail.mockImplementation(async () => item);
+    itemRepository.lockByIdOrFail.mockImplementation(async () => item);
+    transactionManager.runInTransaction.mockImplementation(async fn => fn({} as never));
     wishlistRepository.hasAccess.mockResolvedValue(true);
     wishlistRepository.findByIdOrFail.mockResolvedValue(wishlist);
     userRepository.findByIdOrFail.mockResolvedValue(participant);
     runningDrawParticipants.includes.mockResolvedValue(false);
 
-    useCase = new ToggleItemUseCase(itemRepository, wishlistRepository, userRepository, runningDrawParticipants);
+    useCase = new ToggleItemUseCase(
+      itemRepository,
+      wishlistRepository,
+      userRepository,
+      runningDrawParticipants,
+      transactionManager,
+    );
   });
 
   it('should reject when the user has no access to the wishlist', async () => {
@@ -51,7 +61,7 @@ describe('ToggleItemUseCase', () => {
     await expect(useCase.execute({ currentUser: toCurrentUser(participant), itemId: item.id })).rejects.toThrow(
       ForbiddenException,
     );
-    expect(itemRepository.save).not.toHaveBeenCalled();
+    expect(itemRepository.saveReservation).not.toHaveBeenCalled();
     expect(wishlistRepository.findByIdOrFail).not.toHaveBeenCalled();
   });
 
@@ -62,7 +72,7 @@ describe('ToggleItemUseCase', () => {
       expect(result.takers).toHaveLength(1);
       expect(result.takers[0]?.userId).toBe(participant.id);
       expect(result.takers[0]?.madeDuringDraw).toBe(false);
-      expect(itemRepository.save).toHaveBeenCalledTimes(1);
+      expect(itemRepository.saveReservation).toHaveBeenCalledTimes(1);
     });
 
     it('should remember a reservation made during a draw they share with the owner', async () => {
@@ -75,27 +85,22 @@ describe('ToggleItemUseCase', () => {
     });
 
     it('should uncheck an item already taken by them', async () => {
-      itemRepository.findByIdOrFail.mockResolvedValueOnce(
-        new WishlistItemBuilder().withWishlistId(wishlist.id).takenBy(participant).build(),
-      );
+      item = new WishlistItemBuilder().withWishlistId(wishlist.id).takenBy(participant).build();
 
       const result = await useCase.execute({ currentUser: toCurrentUser(participant), itemId: item.id });
 
       expect(result.takers).toEqual([]);
-      expect(itemRepository.save).toHaveBeenCalledTimes(1);
-      expect(userRepository.findByIdOrFail).not.toHaveBeenCalled();
+      expect(itemRepository.saveReservation).toHaveBeenCalledTimes(1);
     });
 
     it('should join an item already taken by someone else', async () => {
       const otherTaker = new UserBuilder().withEmail('other@test.fr').build();
-      itemRepository.findByIdOrFail.mockResolvedValueOnce(
-        new WishlistItemBuilder().withWishlistId(wishlist.id).takenBy(otherTaker).build(),
-      );
+      item = new WishlistItemBuilder().withWishlistId(wishlist.id).takenBy(otherTaker).build();
 
       const result = await useCase.execute({ currentUser: toCurrentUser(participant), itemId: item.id });
 
       expect(result.takers.map(taker => taker.userId).toSorted()).toEqual([otherTaker.id, participant.id].toSorted());
-      expect(itemRepository.save).toHaveBeenCalledTimes(1);
+      expect(itemRepository.saveReservation).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -104,40 +109,34 @@ describe('ToggleItemUseCase', () => {
       await expect(useCase.execute({ currentUser: toCurrentUser(owner), itemId: item.id })).rejects.toThrow(
         ForbiddenException,
       );
-      expect(itemRepository.save).not.toHaveBeenCalled();
+      expect(itemRepository.saveReservation).not.toHaveBeenCalled();
     });
 
     it('should reject unchecking their own items', async () => {
-      itemRepository.findByIdOrFail.mockResolvedValueOnce(
-        new WishlistItemBuilder().withWishlistId(wishlist.id).takenBy(owner).build(),
-      );
+      item = new WishlistItemBuilder().withWishlistId(wishlist.id).takenBy(owner).build();
 
       await expect(useCase.execute({ currentUser: toCurrentUser(owner), itemId: item.id })).rejects.toThrow(
         ForbiddenException,
       );
-      expect(itemRepository.save).not.toHaveBeenCalled();
+      expect(itemRepository.saveReservation).not.toHaveBeenCalled();
     });
 
     it('should hide suggested items when checking', async () => {
-      itemRepository.findByIdOrFail.mockResolvedValueOnce(
-        new WishlistItemBuilder().withWishlistId(wishlist.id).asSuggested().build(),
-      );
+      item = new WishlistItemBuilder().withWishlistId(wishlist.id).asSuggested().build();
 
       await expect(useCase.execute({ currentUser: toCurrentUser(owner), itemId: item.id })).rejects.toThrow(
         NotFoundException,
       );
-      expect(itemRepository.save).not.toHaveBeenCalled();
+      expect(itemRepository.saveReservation).not.toHaveBeenCalled();
     });
 
     it('should hide suggested items when unchecking', async () => {
-      itemRepository.findByIdOrFail.mockResolvedValueOnce(
-        new WishlistItemBuilder().withWishlistId(wishlist.id).asSuggested().takenBy(owner).build(),
-      );
+      item = new WishlistItemBuilder().withWishlistId(wishlist.id).asSuggested().takenBy(owner).build();
 
       await expect(useCase.execute({ currentUser: toCurrentUser(owner), itemId: item.id })).rejects.toThrow(
         NotFoundException,
       );
-      expect(itemRepository.save).not.toHaveBeenCalled();
+      expect(itemRepository.saveReservation).not.toHaveBeenCalled();
     });
   });
 
@@ -151,7 +150,7 @@ describe('ToggleItemUseCase', () => {
 
       expect(result.takers).toHaveLength(1);
       expect(result.takers[0]?.userId).toBe(owner.id);
-      expect(itemRepository.save).toHaveBeenCalledTimes(1);
+      expect(itemRepository.saveReservation).toHaveBeenCalledTimes(1);
     });
   });
 });

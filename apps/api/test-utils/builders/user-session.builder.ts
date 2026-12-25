@@ -11,6 +11,7 @@ type UserSessionBuilderData = {
   userAgent?: string;
   ip?: string;
   expiresAt: Date;
+  lastUsedAt?: Date;
   revokedAt?: Date;
 };
 
@@ -47,6 +48,11 @@ export class UserSessionBuilder {
     return this;
   }
 
+  lastUsedAt(lastUsedAt: Date): this {
+    this.data.lastUsedAt = lastUsedAt;
+    return this;
+  }
+
   expired(): this {
     this.data.expiresAt = new Date(Date.now() - 1000);
     return this;
@@ -63,7 +69,7 @@ export class UserSessionBuilder {
       throw new Error('UserSessionBuilder requires a user');
     }
 
-    const session = UserSession.create({
+    const created = UserSession.create({
       id: uuid() as UserSessionId,
       userId: sessionUser.id as UserId,
       tokenHash: this.data.tokenHash,
@@ -71,6 +77,8 @@ export class UserSessionBuilder {
       ip: this.data.ip,
       expiresAt: this.data.expiresAt,
     });
+
+    const session = new UserSession({ ...created, lastUsedAt: this.data.lastUsedAt ?? created.lastUsedAt });
 
     if (!this.data.revokedAt) return session;
 

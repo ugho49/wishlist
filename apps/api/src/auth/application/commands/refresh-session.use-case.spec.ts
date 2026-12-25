@@ -33,6 +33,7 @@ describe('RefreshSessionUseCase', () => {
     session = new UserSessionBuilder().withTokenHash(RefreshTokenManager.hash(rawToken)).build(user);
 
     sessionRepository.findByTokenHash.mockResolvedValue(session);
+    sessionRepository.saveRotation.mockResolvedValue(true);
     userRepository.findById.mockResolvedValue(user);
     tokenService.sign.mockResolvedValue('new-access-token');
 
@@ -43,7 +44,7 @@ describe('RefreshSessionUseCase', () => {
     sessionRepository.findByTokenHash.mockResolvedValueOnce(undefined);
 
     await expect(useCase.execute({ refreshToken: rawToken, ip: '10.0.0.1' })).rejects.toThrow(UnauthorizedException);
-    expect(sessionRepository.save).not.toHaveBeenCalled();
+    expect(sessionRepository.saveRotation).not.toHaveBeenCalled();
   });
 
   it('should reject when the session is revoked', async () => {
@@ -52,7 +53,7 @@ describe('RefreshSessionUseCase', () => {
     );
 
     await expect(useCase.execute({ refreshToken: rawToken, ip: '10.0.0.1' })).rejects.toThrow(UnauthorizedException);
-    expect(sessionRepository.save).not.toHaveBeenCalled();
+    expect(sessionRepository.saveRotation).not.toHaveBeenCalled();
   });
 
   it('should reject when the session is expired', async () => {
@@ -61,21 +62,21 @@ describe('RefreshSessionUseCase', () => {
     );
 
     await expect(useCase.execute({ refreshToken: rawToken, ip: '10.0.0.1' })).rejects.toThrow(UnauthorizedException);
-    expect(sessionRepository.save).not.toHaveBeenCalled();
+    expect(sessionRepository.saveRotation).not.toHaveBeenCalled();
   });
 
   it('should reject when the user is missing or disabled', async () => {
     userRepository.findById.mockResolvedValueOnce(undefined);
 
     await expect(useCase.execute({ refreshToken: rawToken, ip: '10.0.0.1' })).rejects.toThrow(UnauthorizedException);
-    expect(sessionRepository.save).not.toHaveBeenCalled();
+    expect(sessionRepository.saveRotation).not.toHaveBeenCalled();
   });
 
   it('should reject when the user is disabled', async () => {
     userRepository.findById.mockResolvedValueOnce(new UserBuilder().withEmail('jean@test.fr').disabled().build());
 
     await expect(useCase.execute({ refreshToken: rawToken, ip: '10.0.0.1' })).rejects.toThrow(UnauthorizedException);
-    expect(sessionRepository.save).not.toHaveBeenCalled();
+    expect(sessionRepository.saveRotation).not.toHaveBeenCalled();
   });
 
   it('should issue new tokens and rotate the refresh token', async () => {
@@ -89,12 +90,72 @@ describe('RefreshSessionUseCase', () => {
       authorities: user.authorities,
       sid: session.id,
     });
-    expect(sessionRepository.save).toHaveBeenCalledTimes(1);
-    const saved = sessionRepository.save.mock.calls[0]?.[0];
-    expect(saved?.id).toBe(session.id);
-    expect(saved?.tokenHash).toBe(RefreshTokenManager.hash(result.refreshToken));
-    expect(saved?.tokenHash).not.toBe(session.tokenHash);
-    expect(saved?.ip).toBe('10.0.0.2');
-    expect(saved?.userAgent).toBe(session.userAgent);
+    expect(sessionRepository.saveRotation).toHaveBeenCalledTimes(1);
+    const [saved, params] = sessionRepository.saveRotation.mock.calls[0]!;
+    expect(saved.id).toBe(session.id);
+    expect(saved.tokenHash).toBe(RefreshTokenManager.hash(result.refreshToken));
+    expect(saved.tokenHash).not.toBe(session.tokenHash);
+    expect(saved.ip).toBe('10.0.0.2');
+    expect(saved.userAgent).toBe(session.userAgent);
+    expect(params).toEqual({ previousTokenHash: session.tokenHash });
+  });
+
+  it('should keep the family of the token from one renewal to the next', async () => {
+    const { refreshToken } = await useCase.execute({ refreshToken: rawToken });
+
+    const saved = sessionRepository.saveRotation.mock.calls[0]?.[0];
+    expect(saved?.tokenFamilyHash).toBe(RefreshTokenManager.hashFamily(rawToken));
+    expect(RefreshTokenManager.hashFamily(refreshToken)).toBe(RefreshTokenManager.hashFamily(rawToken));
+  });
+
+  it('should give a family to a session opened before they existed', async () => {
+    const { refreshToken } = await useCase.execute({ refreshToken: 'token-without-family' });
+
+    const saved = sessionRepository.saveRotation.mock.calls[0]?.[0];
+    expect(saved?.tokenFamilyHash).toBeString();
+    expect(saved?.tokenFamilyHash).toBe(RefreshTokenManager.hashFamily(refreshToken));
+  });
+
+  it('should reject when another request used the token, or closed the session, meanwhile', async () => {
+    sessionRepository.saveRotation.mockResolvedValueOnce(false);
+
+    await expect(useCase.execute({ refreshToken: rawToken })).rejects.toThrow(UnauthorizedException);
+    expect(tokenService.sign).not.toHaveBeenCalled();
+  });
+
+  describe('when the token was already used', () => {
+    const refreshWithOldTokenOf = (renewed: UserSession) => {
+      sessionRepository.findByTokenHash.mockResolvedValueOnce(undefined);
+      sessionRepository.findByTokenFamilyHash.mockResolvedValueOnce(renewed);
+      return useCase.execute({ refreshToken: rawToken });
+    };
+
+    it('should close the session', async () => {
+      const renewed = new UserSessionBuilder().lastUsedAt(new Date(Date.now() - 60_000)).build(user);
+
+      await expect(refreshWithOldTokenOf(renewed)).rejects.toThrow(UnauthorizedException);
+
+      expect(sessionRepository.findByTokenFamilyHash).toHaveBeenCalledWith(RefreshTokenManager.hashFamily(rawToken));
+      const saved = sessionRepository.save.mock.calls[0]?.[0];
+      expect(saved?.id).toBe(renewed.id);
+      expect(saved?.revokedAt).toBeInstanceOf(Date);
+    });
+
+    it('should leave the session open right after a renewal: two tabs may send the same token at once', async () => {
+      await expect(refreshWithOldTokenOf(new UserSessionBuilder().build(user))).rejects.toThrow(UnauthorizedException);
+
+      expect(sessionRepository.save).not.toHaveBeenCalled();
+    });
+
+    it('should leave a session that is already closed alone', async () => {
+      const closed = new UserSessionBuilder()
+        .lastUsedAt(new Date(Date.now() - 60_000))
+        .revoked()
+        .build(user);
+
+      await expect(refreshWithOldTokenOf(closed)).rejects.toThrow(UnauthorizedException);
+
+      expect(sessionRepository.save).not.toHaveBeenCalled();
+    });
   });
 });

@@ -1,3 +1,4 @@
+import type { TransactionManager } from '../../../core/database/transaction-manager';
 import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
 import type { WishlistItemRepository } from '../../domain/wishlist-item.repository';
 
@@ -17,6 +18,7 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test';
 describe('DeleteItemUseCase', () => {
   const itemRepository = createMock<WishlistItemRepository>();
   const wishlistRepository = createMock<WishlistRepository>();
+  const transactionManager = createMock<TransactionManager>();
 
   let useCase: DeleteItemUseCase;
   let owner: User;
@@ -32,11 +34,13 @@ describe('DeleteItemUseCase', () => {
     wishlist = new WishlistBuilder().withOwner(owner).withMode(WishlistMode.SURPRISE).build();
     item = new WishlistItemBuilder().withWishlistId(wishlist.id).build();
 
-    itemRepository.findByIdOrFail.mockResolvedValue(item);
+    itemRepository.findByIdOrFail.mockImplementation(async () => item);
+    itemRepository.lockByIdOrFail.mockImplementation(async () => item);
+    transactionManager.runInTransaction.mockImplementation(async fn => fn({} as never));
     wishlistRepository.hasAccess.mockResolvedValue(true);
     wishlistRepository.findByIdOrFail.mockResolvedValue(wishlist);
 
-    useCase = new DeleteItemUseCase(itemRepository, wishlistRepository);
+    useCase = new DeleteItemUseCase(itemRepository, wishlistRepository, transactionManager);
   });
 
   it('should reject when the user has no access to the wishlist', async () => {
@@ -50,9 +54,7 @@ describe('DeleteItemUseCase', () => {
   });
 
   it('should not find a suggested item for the owner of a list in surprise mode, like an item already gone', async () => {
-    itemRepository.findByIdOrFail.mockResolvedValueOnce(
-      new WishlistItemBuilder().withWishlistId(wishlist.id).asSuggested().build(),
-    );
+    item = new WishlistItemBuilder().withWishlistId(wishlist.id).asSuggested().build();
 
     await expect(useCase.execute({ currentUser: toCurrentUser(owner), itemId: item.id })).rejects.toThrow(
       NotFoundException,
@@ -61,9 +63,7 @@ describe('DeleteItemUseCase', () => {
   });
 
   it('should reject when a suggested item is already taken by someone else', async () => {
-    itemRepository.findByIdOrFail.mockResolvedValueOnce(
-      new WishlistItemBuilder().withWishlistId(wishlist.id).asSuggested().takenBy(owner).build(),
-    );
+    item = new WishlistItemBuilder().withWishlistId(wishlist.id).asSuggested().takenBy(owner).build();
 
     await expect(useCase.execute({ currentUser: toCurrentUser(participant), itemId: item.id })).rejects.toMatchObject({
       code: 'ITEM_ALREADY_RESERVED',
@@ -79,9 +79,7 @@ describe('DeleteItemUseCase', () => {
   });
 
   it('should convert a taken non-suggested item to suggested instead of deleting it', async () => {
-    itemRepository.findByIdOrFail.mockResolvedValueOnce(
-      new WishlistItemBuilder().withWishlistId(wishlist.id).takenBy(participant).build(),
-    );
+    item = new WishlistItemBuilder().withWishlistId(wishlist.id).takenBy(participant).build();
 
     await useCase.execute({ currentUser: toCurrentUser(owner), itemId: item.id });
 
@@ -94,7 +92,7 @@ describe('DeleteItemUseCase', () => {
   it('should delete a non-suggested item that is not taken when the owner requests it', async () => {
     await useCase.execute({ currentUser: toCurrentUser(owner), itemId: item.id });
 
-    expect(itemRepository.delete).toHaveBeenCalledWith(item.id);
+    expect(itemRepository.delete).toHaveBeenCalledWith(item.id, expect.anything());
     expect(itemRepository.save).not.toHaveBeenCalled();
   });
 
@@ -104,10 +102,10 @@ describe('DeleteItemUseCase', () => {
       .asSuggested()
       .takenBy(participant)
       .build();
-    itemRepository.findByIdOrFail.mockResolvedValueOnce(suggestedItem);
+    item = suggestedItem;
 
     await useCase.execute({ currentUser: toCurrentUser(participant), itemId: suggestedItem.id });
 
-    expect(itemRepository.delete).toHaveBeenCalledWith(suggestedItem.id);
+    expect(itemRepository.delete).toHaveBeenCalledWith(suggestedItem.id, expect.anything());
   });
 });

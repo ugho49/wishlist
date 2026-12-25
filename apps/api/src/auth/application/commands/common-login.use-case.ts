@@ -54,6 +54,7 @@ export abstract class CommonLoginUseCase {
       id: this.sessionRepository.newId(),
       userId: user.id,
       tokenHash: RefreshTokenManager.hash(rawRefreshToken),
+      tokenFamilyHash: RefreshTokenManager.hashFamily(rawRefreshToken),
       ip,
       userAgent,
       expiresAt: RefreshTokenManager.durationToDate(this.refreshTokenDuration),

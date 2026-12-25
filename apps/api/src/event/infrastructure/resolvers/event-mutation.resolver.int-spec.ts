@@ -449,6 +449,21 @@ describe('EventMutationResolver (GraphQL)', () => {
         currentUserId = await fixtures.getSignedUserId('BASE_USER');
       });
 
+      it('should invite someone once when they are added several times at the same time', async () => {
+        const { eventId } = await fixtures.insertEventWithMaintainer({ title: 'Event', maintainerId: currentUserId });
+        const variables = { eventId, input: { email: 'invited@test.com', role: 'PARTICIPANT' } };
+
+        const answers = await Promise.all(
+          [1, 2, 3].map(() => request.post(GRAPHQL_PATH).send({ query: mutation, variables })),
+        );
+
+        const added = answers.filter(res => res.body.data.addEventAttendee.__typename === 'EventAttendee');
+        const refused = answers.filter(res => res.body.data.addEventAttendee.code === 'ATTENDEE_ALREADY_INVITED');
+        expect(added).toHaveLength(1);
+        expect(refused).toHaveLength(2);
+        await expectTable(Fixtures.EVENT_ATTENDEE_TABLE).hasNumberOfRows(2);
+      });
+
       it('should add a pending attendee to an event the user maintains', async () => {
         const { eventId } = await fixtures.insertEventWithMaintainer({
           title: 'Event',

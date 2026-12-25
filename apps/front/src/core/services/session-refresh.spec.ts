@@ -73,6 +73,50 @@ describe('refreshSessionTokens', () => {
     expect(localStorage.getItem(LS_KEYS.REFRESH_TOKEN)).toBe('refresh-token');
   });
 
+  it('should take the tokens that another tab has just renewed', async () => {
+    localStorage.setItem(LS_KEYS.ACCESS_TOKEN, rotatedAccessToken);
+
+    await expect(refreshSessionTokens()).resolves.toBe(rotatedAccessToken);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(store.getState().auth.accessToken).toBe(rotatedAccessToken);
+    expect(localStorage.getItem(LS_KEYS.REFRESH_TOKEN)).toBe('refresh-token');
+  });
+
+  describe('when the browser has locks', () => {
+    const request = vi.fn();
+
+    beforeEach(() => {
+      request.mockReset();
+      vi.stubGlobal('navigator', { ...navigator, locks: { request } });
+    });
+
+    it('should refresh one tab at a time', async () => {
+      request.mockImplementation((_name, _options, task: () => Promise<unknown>) => task());
+      fetchMock.mockResolvedValue(refreshResponse());
+
+      await expect(refreshSessionTokens()).resolves.toBe(rotatedAccessToken);
+
+      expect(request).toHaveBeenCalledTimes(1);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('should refresh anyway when another tab never gives the lock back', async () => {
+      request.mockRejectedValue(new DOMException('Timed out', 'TimeoutError'));
+      fetchMock.mockResolvedValue(refreshResponse());
+
+      await expect(refreshSessionTokens()).resolves.toBe(rotatedAccessToken);
+    });
+
+    it('should not send the token twice when the API cannot be reached', async () => {
+      request.mockImplementation((_name, _options, task: () => Promise<unknown>) => task());
+      fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+
+      await expect(refreshSessionTokens()).rejects.toThrow('Failed to fetch');
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('should not bring back a session logged out while refreshing', async () => {
     const refreshRequest = Promise.withResolvers<Response>();
     fetchMock.mockReturnValueOnce(refreshRequest.promise);

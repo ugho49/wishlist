@@ -352,6 +352,13 @@ Nothing to register: `@Injectable()` classes, resolvers, controllers and `@OnEve
 5. **Errors** — domain / `@znight/http` exceptions (`BusinessRuleException`, `NotFoundException`). Validate GraphQL input with Zod on `@Args` in resolvers, not inside every use case.
 6. **Tests** — every new use case **must** ship with a colocated `*.use-case.spec.ts` covering its branches. Integration tests cover GraphQL wiring, not those branches. See the unit-test section above.
 
+### Simultaneous requests
+
+- A command that reads a Secret Santa, its participants, an event's attendees or an item, then writes what it computed, does both in one transaction, starting with `lockByIdOrFail(id, tx)`. Check the rules on what the lock returns, not on something read before.
+- Pass `tx` to every read made under a lock: another connection could wait for one that waits for the lock.
+- Publish events and send emails after the transaction, never inside it.
+- `itemRepository.save` leaves the reservations alone; `saveReservation` writes the row of one person only.
+
 ### Logging
 
 `private readonly logger = getLogger(MyClass.name)` (`@znight/observability`): `info`, `warn`, `error`, `debug` with a message and an object of fields (`this.logger.error('Fail to send mail', { error })`). Request entries carry `requestId`, `ip` and `currentUser`; `/health` is not logged.

@@ -25,7 +25,9 @@ export const eventAttendee = pgTable(
   table => [
     foreignKey({ columns: [table.eventId], foreignColumns: [event.id] }).onDelete('cascade'),
     foreignKey({ columns: [table.userId], foreignColumns: [user.id] }).onDelete('cascade'),
-    unique('event_attendee_event_id_user_id_temp_user_email_key').on(table.eventId, table.userId, table.tempUserEmail),
+    // Two constraints: an attendee has either a user or an email, and a null equals nothing
+    unique('event_attendee_event_id_user_id_key').on(table.eventId, table.userId),
+    unique('event_attendee_event_id_temp_user_email_key').on(table.eventId, table.tempUserEmail),
     check(
       'chk_user',
       sql`((user_id IS NOT NULL) AND (temp_user_email IS NULL)) OR ((user_id IS NULL) AND (temp_user_email IS NOT NULL))`,

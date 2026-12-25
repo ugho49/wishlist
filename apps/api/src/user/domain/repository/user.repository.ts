@@ -8,7 +8,7 @@ export interface UserRepository {
   findByIds(userIds: UserId[]): Promise<User[]>;
   findByIdOrFail(id: UserId): Promise<User>;
   findByEmail(email: string): Promise<User | undefined>;
-  findByEmails(emails: string[]): Promise<User[]>;
+  findByEmails(emails: string[], tx?: DrizzleTransaction): Promise<User[]>;
   /** Enabled users of the user's circle (who attend an event with them) whose name or email contains the keyword. */
   searchInCircle(params: { userId: UserId; keyword: string; limit: number }): Promise<User[]>;
   findAllPaginated(params: {

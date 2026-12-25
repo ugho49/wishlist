@@ -6,6 +6,7 @@ import { type ICurrentUser, type UserId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
 import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
+import { sortBy } from 'lodash';
 
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
@@ -42,22 +43,22 @@ export class DeleteUserUseCase {
       throw new ForbiddenException('You cannot delete this user');
     }
 
-    // A secret santa participation references the user's attendee without cascade: leave the secret
-    // santas that are not drawn yet, refuse when a draw is running (removing someone breaks the chain).
     const participations = await this.secretSantaUserRepository.findByUserId(userId);
-    const secretSantas = await Promise.all(
-      participations.map(participation => this.secretSantaRepository.findByIdOrFail(participation.secretSantaId)),
-    );
-
-    if (secretSantas.some(secretSanta => secretSanta.isStarted())) {
-      throw new BusinessRuleException(
-        'USER_IN_STARTED_SECRET_SANTA',
-        'This user takes part in a secret santa whose draw has started: cancel the draw before deleting the user',
-      );
-    }
 
     await this.transactionManager.runInTransaction(async tx => {
-      for (const participation of participations) {
+      // A secret santa participation references the user's attendee without cascade: leave the secret
+      // santas that are not drawn yet, refuse when a draw is running (removing someone breaks the chain).
+      // Always locked in the same order, so that two deletions never wait for each other.
+      for (const participation of sortBy(participations, 'secretSantaId')) {
+        const secretSanta = await this.secretSantaRepository.lockByIdOrFail(participation.secretSantaId, tx);
+
+        if (secretSanta.isStarted()) {
+          throw new BusinessRuleException(
+            'USER_IN_STARTED_SECRET_SANTA',
+            'This user takes part in a secret santa whose draw has started: cancel the draw before deleting the user',
+          );
+        }
+
         this.logger.info('Removing user from secret santa...', {
           userId,
           secretSantaId: participation.secretSantaId,

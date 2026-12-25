@@ -40,7 +40,7 @@ describe('CancelSecretSantaUseCase', () => {
     const users = event.attendees.map(a => new SecretSantaUserBuilder().withAttendeeId(a.id).build());
     santa = new SecretSantaBuilder().withEventId(event.id).withUsers(users).started().build();
 
-    secretSantaRepository.findByIdOrFail.mockResolvedValue(santa);
+    secretSantaRepository.lockByIdOrFail.mockResolvedValue(santa);
     eventRepository.findByIdOrFail.mockResolvedValue(event);
     transactionManager.runInTransaction.mockImplementation(async fn => fn({} as never));
 
@@ -57,20 +57,19 @@ describe('CancelSecretSantaUseCase', () => {
     await expect(useCase.execute({ currentUser: toCurrentUser(participant), secretSantaId: santa.id })).rejects.toThrow(
       ForbiddenException,
     );
-    expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
+    expect(secretSantaRepository.save).not.toHaveBeenCalled();
     expect(eventBus.publish).not.toHaveBeenCalled();
   });
 
-  it('should reject when the secret santa has not started yet', async () => {
+  it('should do nothing, without telling anyone again, when the draw is already cancelled', async () => {
     const users = event.attendees.map(a => new SecretSantaUserBuilder().withAttendeeId(a.id).build());
-    secretSantaRepository.findByIdOrFail.mockResolvedValueOnce(
+    secretSantaRepository.lockByIdOrFail.mockResolvedValueOnce(
       new SecretSantaBuilder().withEventId(event.id).withUsers(users).build(),
     );
 
-    await expect(useCase.execute({ currentUser: toCurrentUser(creator), secretSantaId: santa.id })).rejects.toThrow(
-      'Secret Santa not yet started',
-    );
-    expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
+    await useCase.execute({ currentUser: toCurrentUser(creator), secretSantaId: santa.id });
+
+    expect(secretSantaRepository.save).not.toHaveBeenCalled();
     expect(eventBus.publish).not.toHaveBeenCalled();
   });
 
@@ -102,7 +101,7 @@ describe('CancelSecretSantaUseCase', () => {
       .withDraw(giver.id)
       .revealed()
       .build();
-    secretSantaRepository.findByIdOrFail.mockResolvedValueOnce(
+    secretSantaRepository.lockByIdOrFail.mockResolvedValueOnce(
       new SecretSantaBuilder().withEventId(event.id).withUsers([giver, receiver]).started().build(),
     );
 

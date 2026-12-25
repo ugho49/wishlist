@@ -7,6 +7,7 @@ import { BadRequestException, ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
+import { TransactionManager } from '../../../core/database/transaction-manager';
 import { type EventRepository } from '../../../event/domain/repository/event.repository';
 import { SecretSantaUser } from '../../domain/model/secret-santa-user.model';
 
@@ -28,42 +29,45 @@ export class AddSecretSantaUsersUseCase {
     private readonly secretSantaRepository: SecretSantaRepository,
     private readonly secretSantaUserRepository: SecretSantaUserRepository,
     private readonly eventRepository: EventRepository,
+    private readonly transactionManager: TransactionManager,
   ) {}
 
-  async execute(command: AddSecretSantaUsersInput): Promise<AddSecretSantaUsersResult> {
+  execute(command: AddSecretSantaUsersInput): Promise<AddSecretSantaUsersResult> {
     this.logger.info('Add secret santa users request received', { command });
-    const secretSanta = await this.secretSantaRepository.findByIdOrFail(command.secretSantaId);
-    const event = await this.eventRepository.findByIdOrFail(secretSanta.eventId);
+    return this.transactionManager.runInTransaction(async tx => {
+      const secretSanta = await this.secretSantaRepository.lockByIdOrFail(command.secretSantaId, tx);
+      const event = await this.eventRepository.findByIdOrFail(secretSanta.eventId, tx);
 
-    if (!event.canEdit(command.currentUser)) {
-      throw new ForbiddenException('Event cannot be edited by this user');
-    }
-
-    if (!secretSanta.canBeModified()) {
-      throw new BusinessRuleException('SECRET_SANTA_ALREADY_STARTED', 'Secret santa already started');
-    }
-
-    if (!secretSanta.canAddUsers(command.attendeeIds)) {
-      throw new BadRequestException('One attendee is already in the secret santa');
-    }
-
-    for (const attendeeId of command.attendeeIds) {
-      if (!event.attendees.some(a => a.id === attendeeId)) {
-        throw new BadRequestException(`Attendee ${attendeeId} not found for event`);
+      if (!event.canEdit(command.currentUser)) {
+        throw new ForbiddenException('Event cannot be edited by this user');
       }
-    }
 
-    const users = command.attendeeIds.map(attendeeId =>
-      SecretSantaUser.create({
-        id: this.secretSantaUserRepository.newId(),
-        secretSantaId: secretSanta.id,
-        attendeeId,
-      }),
-    );
+      if (!secretSanta.canBeModified()) {
+        throw new BusinessRuleException('SECRET_SANTA_ALREADY_STARTED', 'Secret santa already started');
+      }
 
-    this.logger.info('Creating secret santa users...', { secretSantaId: secretSanta.id, count: users.length });
-    await this.secretSantaUserRepository.saveAll(users);
+      if (!secretSanta.canAddUsers(command.attendeeIds)) {
+        throw new BadRequestException('One attendee is already in the secret santa');
+      }
 
-    return { users };
+      for (const attendeeId of command.attendeeIds) {
+        if (!event.attendees.some(a => a.id === attendeeId)) {
+          throw new BadRequestException(`Attendee ${attendeeId} not found for event`);
+        }
+      }
+
+      const users = command.attendeeIds.map(attendeeId =>
+        SecretSantaUser.create({
+          id: this.secretSantaUserRepository.newId(),
+          secretSantaId: secretSanta.id,
+          attendeeId,
+        }),
+      );
+
+      this.logger.info('Creating secret santa users...', { secretSantaId: secretSanta.id, count: users.length });
+      await this.secretSantaUserRepository.saveAll(users, tx);
+
+      return { users };
+    });
   }
 }

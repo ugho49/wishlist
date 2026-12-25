@@ -7,6 +7,8 @@ export type UserSessionProps = {
   id: UserSessionId;
   userId: UserId;
   tokenHash: string;
+  /** Shared by all the refresh tokens of the session. */
+  tokenFamilyHash?: string;
   userAgent?: string;
   browser: string;
   browserVersion?: string;
@@ -23,10 +25,13 @@ export type UserSessionProps = {
   revokedAt?: Date;
 };
 
+const SIMULTANEOUS_RENEWAL_MS = 30_000;
+
 export class UserSession {
   public readonly id: UserSessionId;
   public readonly userId: UserId;
   public readonly tokenHash: string;
+  public readonly tokenFamilyHash?: string;
   public readonly userAgent?: string;
   public readonly browser: string;
   public readonly browserVersion?: string;
@@ -46,6 +51,7 @@ export class UserSession {
     this.id = props.id;
     this.userId = props.userId;
     this.tokenHash = props.tokenHash;
+    this.tokenFamilyHash = props.tokenFamilyHash;
     this.userAgent = props.userAgent;
     this.browser = props.browser;
     this.browserVersion = props.browserVersion;
@@ -66,6 +72,7 @@ export class UserSession {
     id: UserSessionId;
     userId: UserId;
     tokenHash: string;
+    tokenFamilyHash?: string;
     userAgent?: string;
     ip?: string;
     expiresAt: Date;
@@ -76,6 +83,7 @@ export class UserSession {
       id: params.id,
       userId: params.userId,
       tokenHash: params.tokenHash,
+      tokenFamilyHash: params.tokenFamilyHash,
       userAgent: params.userAgent,
       browser: device.browser,
       browserVersion: device.browserVersion,
@@ -96,6 +104,14 @@ export class UserSession {
     return this.revokedAt === undefined && this.expiresAt > now;
   }
 
+  /**
+   * Whether someone else may hold the session, when a token that was already used comes back. Not right after a renewal:
+   * two tabs may have sent the same token at once.
+   */
+  isExposedByReusedToken(now = new Date()): boolean {
+    return this.isActive(now) && now.getTime() - this.lastUsedAt.getTime() > SIMULTANEOUS_RENEWAL_MS;
+  }
+
   touch(params: { ip?: string }): UserSession {
     return new UserSession({
       ...this,
@@ -104,10 +120,11 @@ export class UserSession {
     });
   }
 
-  rotate(params: { tokenHash: string; expiresAt: Date; ip?: string }): UserSession {
+  rotate(params: { tokenHash: string; tokenFamilyHash?: string; expiresAt: Date; ip?: string }): UserSession {
     return new UserSession({
       ...this,
       tokenHash: params.tokenHash,
+      tokenFamilyHash: params.tokenFamilyHash,
       ip: params.ip ?? this.ip,
       lastUsedAt: new Date(),
       expiresAt: params.expiresAt,

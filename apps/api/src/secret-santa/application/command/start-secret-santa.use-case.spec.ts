@@ -40,7 +40,7 @@ describe('StartSecretSantaUseCase', () => {
     const users = event.attendees.map(a => new SecretSantaUserBuilder().withAttendeeId(a.id).build());
     santa = new SecretSantaBuilder().withEventId(event.id).withUsers(users).withBudget(25).build();
 
-    secretSantaRepository.findByIdOrFail.mockResolvedValue(santa);
+    secretSantaRepository.lockByIdOrFail.mockResolvedValue(santa);
     eventRepository.findByIdOrFail.mockResolvedValue(event);
     transactionManager.runInTransaction.mockImplementation(async fn => fn({} as never));
 
@@ -57,12 +57,12 @@ describe('StartSecretSantaUseCase', () => {
     await expect(useCase.execute({ currentUser: toCurrentUser(participant), secretSantaId: santa.id })).rejects.toThrow(
       ForbiddenException,
     );
-    expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
+    expect(secretSantaRepository.save).not.toHaveBeenCalled();
     expect(eventBus.publish).not.toHaveBeenCalled();
   });
 
   it('should reject when the secret santa is already started', async () => {
-    secretSantaRepository.findByIdOrFail.mockResolvedValueOnce(
+    secretSantaRepository.lockByIdOrFail.mockResolvedValueOnce(
       new SecretSantaBuilder()
         .withEventId(event.id)
         .withUsers(event.attendees.map(a => new SecretSantaUserBuilder().withAttendeeId(a.id).build()))
@@ -73,14 +73,14 @@ describe('StartSecretSantaUseCase', () => {
     await expect(
       useCase.execute({ currentUser: toCurrentUser(creator), secretSantaId: santa.id }),
     ).rejects.toMatchObject({ code: 'SECRET_SANTA_ALREADY_STARTED' });
-    expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
+    expect(secretSantaRepository.save).not.toHaveBeenCalled();
     expect(eventBus.publish).not.toHaveBeenCalled();
   });
 
   it('should reject when the event is already finished', async () => {
     const finishedEvent = new EventBuilder().withCreator(creator).withAttendee(participant).finished().build();
     const users = finishedEvent.attendees.map(a => new SecretSantaUserBuilder().withAttendeeId(a.id).build());
-    secretSantaRepository.findByIdOrFail.mockResolvedValueOnce(
+    secretSantaRepository.lockByIdOrFail.mockResolvedValueOnce(
       new SecretSantaBuilder().withEventId(finishedEvent.id).withUsers(users).build(),
     );
     eventRepository.findByIdOrFail.mockResolvedValueOnce(finishedEvent);
@@ -88,14 +88,14 @@ describe('StartSecretSantaUseCase', () => {
     await expect(
       useCase.execute({ currentUser: toCurrentUser(creator), secretSantaId: santa.id }),
     ).rejects.toMatchObject({ code: 'EVENT_FINISHED' });
-    expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
+    expect(secretSantaRepository.save).not.toHaveBeenCalled();
     expect(eventBus.publish).not.toHaveBeenCalled();
   });
 
   it('should reject when there are not enough users to start', async () => {
     const soloEvent = new EventBuilder().withCreator(creator).build();
     const users = soloEvent.attendees.map(a => new SecretSantaUserBuilder().withAttendeeId(a.id).build());
-    secretSantaRepository.findByIdOrFail.mockResolvedValueOnce(
+    secretSantaRepository.lockByIdOrFail.mockResolvedValueOnce(
       new SecretSantaBuilder().withEventId(soloEvent.id).withUsers(users).build(),
     );
     eventRepository.findByIdOrFail.mockResolvedValueOnce(soloEvent);
@@ -103,7 +103,7 @@ describe('StartSecretSantaUseCase', () => {
     await expect(
       useCase.execute({ currentUser: toCurrentUser(creator), secretSantaId: santa.id }),
     ).rejects.toMatchObject({ code: 'SECRET_SANTA_DRAW_IMPOSSIBLE' });
-    expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
+    expect(secretSantaRepository.save).not.toHaveBeenCalled();
     expect(eventBus.publish).not.toHaveBeenCalled();
   });
 

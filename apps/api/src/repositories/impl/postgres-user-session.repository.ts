@@ -33,6 +33,14 @@ export class PostgresUserSessionRepository implements UserSessionRepository {
     return row ? PostgresUserSessionRepository.toModel(row) : undefined;
   }
 
+  async findByTokenFamilyHash(tokenFamilyHash: string): Promise<UserSession | undefined> {
+    const row = await this.db.query.userSession.findFirst({
+      where: eq(schema.userSession.tokenFamilyHash, tokenFamilyHash),
+    });
+
+    return row ? PostgresUserSessionRepository.toModel(row) : undefined;
+  }
+
   findActiveByUserId(userId: UserId): Promise<UserSession[]> {
     return this.findActiveByUserIds([userId]);
   }
@@ -59,6 +67,7 @@ export class PostgresUserSessionRepository implements UserSessionRepository {
       id: session.id,
       userId: session.userId,
       tokenHash: session.tokenHash,
+      tokenFamilyHash: session.tokenFamilyHash,
       userAgent: session.userAgent,
       browser: session.browser,
       browserVersion: session.browserVersion,
@@ -98,6 +107,28 @@ export class PostgresUserSessionRepository implements UserSessionRepository {
       });
   }
 
+  async saveRotation(session: UserSession, params: { previousTokenHash: string }): Promise<boolean> {
+    const updated = await this.db
+      .update(schema.userSession)
+      .set({
+        tokenHash: session.tokenHash,
+        tokenFamilyHash: session.tokenFamilyHash,
+        lastUsedAt: session.lastUsedAt,
+        expiresAt: session.expiresAt,
+        ip: session.ip,
+      })
+      .where(
+        and(
+          eq(schema.userSession.id, session.id),
+          eq(schema.userSession.tokenHash, params.previousTokenHash),
+          isNull(schema.userSession.revokedAt),
+        ),
+      )
+      .returning({ id: schema.userSession.id });
+
+    return updated.length > 0;
+  }
+
   async revokeAllByUserId(
     userId: UserId,
     params?: { exceptId?: UserSessionId; tx?: DrizzleTransaction },
@@ -130,6 +161,7 @@ export class PostgresUserSessionRepository implements UserSessionRepository {
       id: row.id,
       userId: row.userId,
       tokenHash: row.tokenHash,
+      tokenFamilyHash: row.tokenFamilyHash ?? undefined,
       userAgent: row.userAgent ?? undefined,
       browser: row.browser,
       browserVersion: row.browserVersion ?? undefined,

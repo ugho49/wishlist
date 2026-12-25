@@ -1,3 +1,4 @@
+import type { TransactionManager } from '../../../core/database/transaction-manager';
 import type { EventRepository } from '../../../event/domain/repository/event.repository';
 import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
 
@@ -17,6 +18,7 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test';
 describe('UpdateSecretSantaUseCase', () => {
   const secretSantaRepository = createMock<SecretSantaRepository>();
   const eventRepository = createMock<EventRepository>();
+  const transactionManager = createMock<TransactionManager>();
 
   let useCase: UpdateSecretSantaUseCase;
   let creator: User;
@@ -33,10 +35,11 @@ describe('UpdateSecretSantaUseCase', () => {
     const users = event.attendees.map(a => new SecretSantaUserBuilder().withAttendeeId(a.id).build());
     santa = new SecretSantaBuilder().withEventId(event.id).withUsers(users).withBudget(20).build();
 
-    secretSantaRepository.findByIdOrFail.mockResolvedValue(santa);
+    secretSantaRepository.lockByIdOrFail.mockResolvedValue(santa);
     eventRepository.findByIdOrFail.mockResolvedValue(event);
+    transactionManager.runInTransaction.mockImplementation(async fn => fn({} as never));
 
-    useCase = new UpdateSecretSantaUseCase(secretSantaRepository, eventRepository);
+    useCase = new UpdateSecretSantaUseCase(secretSantaRepository, eventRepository, transactionManager);
   });
 
   it('should reject when the current user cannot edit the event', async () => {
@@ -51,7 +54,7 @@ describe('UpdateSecretSantaUseCase', () => {
   });
 
   it('should reject when the secret santa is already started', async () => {
-    secretSantaRepository.findByIdOrFail.mockResolvedValueOnce(
+    secretSantaRepository.lockByIdOrFail.mockResolvedValueOnce(
       new SecretSantaBuilder()
         .withEventId(event.id)
         .withUsers(event.attendees.map(a => new SecretSantaUserBuilder().withAttendeeId(a.id).build()))

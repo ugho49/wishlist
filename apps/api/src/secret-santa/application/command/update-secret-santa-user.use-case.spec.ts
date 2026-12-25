@@ -1,4 +1,5 @@
 import type { SecretSantaUserId } from '@wishlist/common';
+import type { TransactionManager } from '../../../core/database/transaction-manager';
 import type { EventRepository } from '../../../event/domain/repository/event.repository';
 import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
 import type { SecretSantaUserRepository } from '../../domain/repository/secret-santa-user.repository';
@@ -22,6 +23,7 @@ describe('UpdateSecretSantaUserUseCase', () => {
   const secretSantaRepository = createMock<SecretSantaRepository>();
   const secretSantaUserRepository = createMock<SecretSantaUserRepository>();
   const eventRepository = createMock<EventRepository>();
+  const transactionManager = createMock<TransactionManager>();
 
   let useCase: UpdateSecretSantaUserUseCase;
   let creator: User;
@@ -42,10 +44,16 @@ describe('UpdateSecretSantaUserUseCase', () => {
     otherSantaUser = users[1]!;
     santa = new SecretSantaBuilder().withEventId(event.id).withUsers(users).build();
 
-    secretSantaRepository.findByIdOrFail.mockResolvedValue(santa);
+    secretSantaRepository.lockByIdOrFail.mockResolvedValue(santa);
     eventRepository.findByIdOrFail.mockResolvedValue(event);
+    transactionManager.runInTransaction.mockImplementation(async fn => fn({} as never));
 
-    useCase = new UpdateSecretSantaUserUseCase(secretSantaRepository, secretSantaUserRepository, eventRepository);
+    useCase = new UpdateSecretSantaUserUseCase(
+      secretSantaRepository,
+      secretSantaUserRepository,
+      eventRepository,
+      transactionManager,
+    );
   });
 
   it('should reject when the current user cannot edit the event', async () => {
@@ -61,7 +69,7 @@ describe('UpdateSecretSantaUserUseCase', () => {
   });
 
   it('should reject when the secret santa is already started', async () => {
-    secretSantaRepository.findByIdOrFail.mockResolvedValueOnce(
+    secretSantaRepository.lockByIdOrFail.mockResolvedValueOnce(
       new SecretSantaBuilder()
         .withEventId(event.id)
         .withUsers(event.attendees.map(a => new SecretSantaUserBuilder().withAttendeeId(a.id).build()))

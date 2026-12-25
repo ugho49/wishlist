@@ -40,47 +40,49 @@ export class JoinSecretSantaUseCase {
 
   async execute(input: JoinSecretSantaInput): Promise<JoinSecretSantaOutput> {
     const { currentUser, token } = input;
-    const secretSanta = await this.secretSantaRepository.findByShareToken(token);
-    if (!secretSanta) throw new NotFoundException('Secret santa not found');
+    const found = await this.secretSantaRepository.findByShareToken(token);
+    if (!found) throw new NotFoundException('Secret santa not found');
 
-    const event = await this.eventRepository.findByIdOrFail(secretSanta.eventId);
-
-    this.logger.info('Join secret santa request received', { secretSantaId: secretSanta.id, userId: currentUser.id });
+    this.logger.info('Join secret santa request received', { secretSantaId: found.id, userId: currentUser.id });
 
     const user = await this.userRepository.findByIdOrFail(currentUser.id);
-    const existing = event.attendees.find(
-      ({ user: attendeeUser, pendingEmail }) => attendeeUser?.id === user.id || pendingEmail === user.email,
-    );
 
-    if (existing && secretSanta.hasUser(existing.id)) {
-      // Invited by email, then signed up: the account may not be linked to the invitation yet
-      if (existing.isTemporaryAttendee()) {
-        await this.attendeeRepository.save(existing.convertTemporaryAttendeeToUser(user));
-      }
-      return { eventId: event.id };
-    }
-
-    if (!secretSanta.canBeModified()) {
-      throw new BusinessRuleException('SECRET_SANTA_ALREADY_STARTED', 'Secret santa already started');
-    }
-
-    if (event.isFinished()) {
-      throw new BusinessRuleException('EVENT_FINISHED', 'Event is already finished');
-    }
-
-    const attendee = this.toAttendee({ existing, user, eventId: event.id });
-    const participant = SecretSantaUser.create({
-      id: this.secretSantaUserRepository.newId(),
-      secretSantaId: secretSanta.id,
-      attendeeId: attendee.id,
-    });
-
+    // Joining several times at once makes one participant, and nobody joins while the draw is made
     await this.transactionManager.runInTransaction(async tx => {
+      const secretSanta = await this.secretSantaRepository.lockByIdOrFail(found.id, tx);
+      const event = await this.eventRepository.findByIdOrFail(secretSanta.eventId, tx);
+      const existing = event.attendees.find(
+        ({ user: attendeeUser, pendingEmail }) => attendeeUser?.id === user.id || pendingEmail === user.email,
+      );
+
+      if (existing && secretSanta.hasUser(existing.id)) {
+        // Invited by email, then signed up: the account may not be linked to the invitation yet
+        if (existing.isTemporaryAttendee()) {
+          await this.attendeeRepository.save(existing.convertTemporaryAttendeeToUser(user), tx);
+        }
+        return;
+      }
+
+      if (!secretSanta.canBeModified()) {
+        throw new BusinessRuleException('SECRET_SANTA_ALREADY_STARTED', 'Secret santa already started');
+      }
+
+      if (event.isFinished()) {
+        throw new BusinessRuleException('EVENT_FINISHED', 'Event is already finished');
+      }
+
+      const attendee = this.toAttendee({ existing, user, eventId: event.id });
+      const participant = SecretSantaUser.create({
+        id: this.secretSantaUserRepository.newId(),
+        secretSantaId: secretSanta.id,
+        attendeeId: attendee.id,
+      });
+
       await this.attendeeRepository.save(attendee, tx);
       await this.secretSantaUserRepository.saveAll([participant], tx);
     });
 
-    return { eventId: event.id };
+    return { eventId: found.eventId };
   }
 
   private toAttendee(params: {

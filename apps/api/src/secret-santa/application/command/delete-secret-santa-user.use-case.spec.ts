@@ -45,7 +45,7 @@ describe('DeleteSecretSantaUserUseCase', () => {
     santaUser = users[0]!;
     santa = new SecretSantaBuilder().withEventId(event.id).withUsers(users).build();
 
-    secretSantaRepository.findByIdOrFail.mockResolvedValue(santa);
+    secretSantaRepository.lockByIdOrFail.mockResolvedValue(santa);
     eventRepository.findByIdOrFail.mockResolvedValue(event);
 
     wishlistRepository.findByEvent.mockResolvedValue([]);
@@ -75,7 +75,7 @@ describe('DeleteSecretSantaUserUseCase', () => {
   });
 
   it('should reject when the secret santa is already started', async () => {
-    secretSantaRepository.findByIdOrFail.mockResolvedValueOnce(
+    secretSantaRepository.lockByIdOrFail.mockResolvedValueOnce(
       new SecretSantaBuilder()
         .withEventId(event.id)
         .withUsers(event.attendees.map(a => new SecretSantaUserBuilder().withAttendeeId(a.id).build()))
@@ -128,7 +128,7 @@ describe('DeleteSecretSantaUserUseCase', () => {
         .withEventId(event.id)
         .withUsers(event.attendees.map(a => new SecretSantaUserBuilder().withAttendeeId(a.id).build()))
         .build();
-      secretSantaRepository.findByIdOrFail.mockResolvedValue(santa);
+      secretSantaRepository.lockByIdOrFail.mockResolvedValue(santa);
       eventRepository.findByIdOrFail.mockResolvedValue(event);
     });
 

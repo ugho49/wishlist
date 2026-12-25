@@ -1,4 +1,5 @@
 import type { ICurrentUser, SecretSantaId } from '@wishlist/common';
+import type { SecretSanta } from '../../domain/model/secret-santa.model';
 import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
 import type { SecretSantaUserRepository } from '../../domain/repository/secret-santa-user.repository';
 
@@ -32,38 +33,34 @@ export class StartSecretSantaUseCase {
 
   async execute(command: StartSecretSantaInput): Promise<void> {
     this.logger.info('Start secret santa request received', { command });
-    let secretSanta = await this.secretSantaRepository.findByIdOrFail(command.secretSantaId);
+    // Two clicks at once make one draw, and nobody joins or leaves while it is made
+    const started = await this.transactionManager.runInTransaction(async tx => {
+      const current = await this.secretSantaRepository.lockByIdOrFail(command.secretSantaId, tx);
+      const event = await this.eventRepository.findByIdOrFail(current.eventId, tx);
 
-    const event = await this.eventRepository.findByIdOrFail(secretSanta.eventId);
-
-    if (!event.canEdit(command.currentUser)) {
-      throw new ForbiddenException('Event cannot be edited by this user');
-    }
-
-    if (secretSanta.isStarted()) {
-      throw new BusinessRuleException('SECRET_SANTA_ALREADY_STARTED', 'Secret santa already started');
-    }
-
-    if (event.isFinished()) {
-      throw new BusinessRuleException('EVENT_FINISHED', 'Event is already finished');
-    }
-
-    try {
-      this.logger.info('Starting secret santa and assigning draw...', { secretSantaId: secretSanta.id });
-      secretSanta = secretSanta.startAndAssignDraw();
-    } catch (error) {
-      if (error instanceof SecretSantaDrawError) {
-        throw new BusinessRuleException('SECRET_SANTA_DRAW_IMPOSSIBLE', error.message);
+      if (!event.canEdit(command.currentUser)) {
+        throw new ForbiddenException('Event cannot be edited by this user');
       }
-      throw error;
-    }
 
-    this.logger.info('Saving secret santa...', { secretSantaId: secretSanta.id });
-    await this.transactionManager.runInTransaction(async tx => {
+      if (current.isStarted()) {
+        throw new BusinessRuleException('SECRET_SANTA_ALREADY_STARTED', 'Secret santa already started');
+      }
+
+      if (event.isFinished()) {
+        throw new BusinessRuleException('EVENT_FINISHED', 'Event is already finished');
+      }
+
+      this.logger.info('Starting secret santa and assigning draw...', { secretSantaId: current.id });
+      const secretSanta = this.draw(current);
+
+      this.logger.info('Saving secret santa...', { secretSantaId: secretSanta.id });
       await this.secretSantaUserRepository.saveAll(secretSanta.users, tx);
       await this.secretSantaRepository.save(secretSanta, tx);
+
+      return { event, secretSanta };
     });
 
+    const { event, secretSanta } = started;
     const drawns = secretSanta.users.flatMap(user => {
       const attendee = event.attendees.find(a => a.id === user.attendeeId);
       return attendee ? [{ email: attendee.getEmail(), userId: attendee.user?.id, revealToken: user.revealToken }] : [];
@@ -79,5 +76,16 @@ export class StartSecretSantaUseCase {
         drawns,
       }),
     );
+  }
+
+  private draw(secretSanta: SecretSanta): SecretSanta {
+    try {
+      return secretSanta.startAndAssignDraw();
+    } catch (error) {
+      if (error instanceof SecretSantaDrawError) {
+        throw new BusinessRuleException('SECRET_SANTA_DRAW_IMPOSSIBLE', error.message);
+      }
+      throw error;
+    }
   }
 }

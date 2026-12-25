@@ -15,6 +15,8 @@ export const userSession = pgTable(
     id: userSessionId().primaryKey().notNull(),
     userId: userId('user_id').notNull(),
     tokenHash: varchar('token_hash', { length: 64 }).notNull(),
+    /** The part that all the refresh tokens of the session share. Null until the first renewal of an older session. */
+    tokenFamilyHash: varchar('token_family_hash', { length: 64 }),
     userAgent: varchar('user_agent', { length: 1000 }),
     browser: varchar({ length: 100 }).default(UNKNOWN_SESSION_DEVICE.browser).notNull(),
     browserVersion: varchar('browser_version', { length: 50 }),
@@ -37,6 +39,7 @@ export const userSession = pgTable(
       name: 'user_session_user_id_fkey',
     }).onDelete('cascade'),
     unique('user_session_token_hash_key').on(table.tokenHash),
+    unique('user_session_token_family_hash_key').on(table.tokenFamilyHash),
     index('user_session_user_id_idx').on(table.userId),
     index('user_session_user_id_active_idx').on(table.userId).where(sql`${table.revokedAt} IS NULL`),
     index('user_session_revoked_at_idx').on(table.revokedAt).where(sql`${table.revokedAt} IS NOT NULL`),

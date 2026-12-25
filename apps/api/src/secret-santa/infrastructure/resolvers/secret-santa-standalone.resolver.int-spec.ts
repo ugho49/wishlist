@@ -1,12 +1,13 @@
 import type { RequestApp } from '@wishlist/api-test-utils';
 
 import { Fixtures, useTestApp } from '@wishlist/api-test-utils';
+import { times } from 'lodash';
 import { DateTime } from 'luxon';
 
 const eventDate = DateTime.now().plus({ days: 30 }).toISODate();
 
 describe('SecretSantaStandaloneResolver (GraphQL)', () => {
-  const { getRequest, getFixtures, expectTable, expectMail } = useTestApp();
+  const { getRequest, getFixtures, expectTable, expectMail, clearMails } = useTestApp();
   let fixtures: Fixtures;
   let request: RequestApp;
 
@@ -220,6 +221,19 @@ describe('SecretSantaStandaloneResolver (GraphQL)', () => {
       expect(mine.data?.['mySecretSantas']).toEqual({ data: [{ eventId }] });
     });
 
+    it('should add a visitor only once when they join several times at the same time', async () => {
+      const { shareToken, eventId } = await create();
+      const visitor = await getRequest({ signedAs: 'ADMIN_USER' });
+
+      const answers = await Promise.all(times(4, () => send(visitor, joinMutation, { token: shareToken })));
+
+      for (const { data } of answers) {
+        expect(data?.['joinSecretSanta']).toEqual({ __typename: 'JoinSecretSantaOutput', eventId });
+      }
+      await expectTable(Fixtures.EVENT_ATTENDEE_TABLE).hasNumberOfRows(3).check();
+      await expectTable(Fixtures.SECRET_SANTA_USER_TABLE).hasNumberOfRows(3).check();
+    });
+
     it('should be closed after the draw', async () => {
       const { id, shareToken } = await create();
       await send(request, 'mutation S($id: SecretSantaId!) { startSecretSanta(id: $id) { __typename } }', { id });
@@ -232,6 +246,29 @@ describe('SecretSantaStandaloneResolver (GraphQL)', () => {
         code: 'SECRET_SANTA_ALREADY_STARTED',
       });
       await expectTable(Fixtures.SECRET_SANTA_USER_TABLE).hasNumberOfRows(2).check();
+    });
+  });
+
+  describe('Mutations startSecretSanta and cancelSecretSanta', () => {
+    const run = async (mutation: string, id: string) => {
+      const query = `mutation Run($id: SecretSantaId!) { ${mutation}(id: $id) { __typename } }`;
+      return (await send(request, query, { id })).data?.[mutation]?.['__typename'];
+    };
+
+    it('should make one draw, and cancel it once, when they are asked several times at the same time', async () => {
+      const { id } = await create();
+      await clearMails();
+
+      const starts = await Promise.all(times(3, () => run('startSecretSanta', id)));
+
+      expect(starts.toSorted()).toEqual(['BusinessRuleRejection', 'BusinessRuleRejection', 'VoidOutput']);
+      // The organizer and the other participant: one email each
+      await expectMail().waitFor(500).hasNumberOfEmails(2).check();
+
+      const cancellations = await Promise.all(times(3, () => run('cancelSecretSanta', id)));
+
+      expect(cancellations).toEqual(['VoidOutput', 'VoidOutput', 'VoidOutput']);
+      await expectMail().waitFor(500).hasNumberOfEmails(4).check();
     });
   });
 

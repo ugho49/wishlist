@@ -5,9 +5,11 @@ import type { Event } from '../model/event.model';
 
 export interface EventRepository {
   newId(): EventId;
-  findById(id: EventId): Promise<Event | undefined>;
+  findById(id: EventId, tx?: DrizzleTransaction): Promise<Event | undefined>;
   findByIds(ids: EventId[]): Promise<Event[]>;
-  findByIdOrFail(id: EventId): Promise<Event>;
+  findByIdOrFail(id: EventId, tx?: DrizzleTransaction): Promise<Event>;
+  /** Makes the other transactions that lock this event wait for the end of this one, and returns its state once locked. */
+  lockByIdOrFail(id: EventId, tx: DrizzleTransaction): Promise<Event>;
   findByUserIdPaginated(params: {
     userId: UserId;
     pagination: { take: number; skip: number };

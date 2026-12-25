@@ -11,7 +11,7 @@ export interface WishlistRepository {
   findByPublicToken(token: string): Promise<Wishlist | undefined>;
   findByEvent(eventId: EventId, tx?: DrizzleTransaction): Promise<Wishlist[]>;
   /** The lists linked to one of these events with at least one item added by their managers (not suggested). */
-  findFilledByEventIds(eventIds: EventId[]): Promise<Wishlist[]>;
+  findFilledByEventIds(eventIds: EventId[], tx?: DrizzleTransaction): Promise<Wishlist[]>;
   findByUserPaginated(params: {
     userId: UserId;
     pagination: { take: number; skip: number };
