@@ -4,12 +4,12 @@ This replaces the previous CircleCI setup (`.circleci/`).
 
 ## Workflows
 
-| File               | Trigger                                      | Purpose                                                                                                                                                                                                    |
-| ------------------ | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pr-checks.yml`    | `pull_request` → `main`, and `workflow_call` | Install, biome check, typecheck, unit tests, integration tests, GraphQL codegen check, API Docker build and start, front build. Computes the calendar version and the Nx affected projects.                |
-| `deployments.yml`  | `push` → `main`                              | Runs `pr-checks` (which pushes the API image + builds the front), then deploys whatever is affected: the API first, then the front. **No manual approval** — merge to `main` deploys automatically.        |
-| `deploy-api.yml`   | `workflow_call`                              | Runs Drizzle migrations, **then** deploys the API to the VPS (Dokploy) and waits until `/health` answers with the new version, then tags the image `latest` and creates an `api@<version>` GitHub release. |
-| `deploy-front.yml` | `workflow_call`                              | Deploys the front bundle to Firebase Hosting, then creates a `front@<version>` GitHub release.                                                                                                             |
+| File               | Trigger                                      | Purpose                                                                                                                                                                                                         |
+| ------------------ | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pr-checks.yml`    | `pull_request` → `main`, and `workflow_call` | Install, biome check, typecheck, unit tests, integration tests, GraphQL codegen check, API Docker build and start, front build. Computes the calendar version and the Nx affected projects.                     |
+| `deployments.yml`  | `push` → `main`                              | Runs `pr-checks` (which pushes the API image + builds the front), then deploys whatever is affected: the API first, then the front. **No manual approval** — merge to `main` deploys automatically.             |
+| `deploy-api.yml`   | `workflow_call`                              | Runs Drizzle migrations, **then** deploys the API to the VPS (Dokploy) and waits until `/health` answers with the new version only, then tags the image `latest` and creates an `api@<version>` GitHub release. |
+| `deploy-front.yml` | `workflow_call`                              | Deploys the front bundle to Firebase Hosting, then creates a `front@<version>` GitHub release.                                                                                                                  |
 
 The `claude.yml` / `claude-code-review.yml` workflows are unrelated and left untouched.
 
@@ -27,14 +27,16 @@ it deploys nothing, but it runs every check (`checked_projects` and `nx_run` in 
 - `docker/check-api-image.sh` starts the image in production mode, next to an empty database, before
   it is pushed. A new required environment variable makes it fail: add it to the script, and to
   Dokploy before the merge.
-- After the deployment, the workflow asks for `https://api.wishlistapp.fr/health` for up to 5 minutes.
-  The version comes from the image (`API_VERSION`): do not set this variable in Dokploy.
-- When the new version does not answer, the workflow fails and the front is not deployed. To bring the
-  previous version back without a manual step, the application needs these settings in Dokploy
-  (Settings > Deploy > Swarm):
-  - Health check, Test: `["CMD", "wget", "-qO-", "http://127.0.0.1:3000/health"]` (the image has no
-    `curl`), Interval 10, Timeout 5, Start period 30, Retries 3
-  - Update config: Parallelism 1, Delay 10, Failure action Rollback, Order Start first
+- The API runs in 2 containers, replaced one after the other. After the deployment, the workflow asks
+  for `https://api.wishlistapp.fr/health` until only the new version answers, for up to 5 minutes
+  (`.github/actions/deploy-to-vps/wait-for-version.sh`). The version comes from the image
+  (`API_VERSION`): do not set this variable in Dokploy.
+- When the new version does not take over, the workflow fails and the front is not deployed. These
+  settings of the application in Dokploy (Swarm Settings) bring the previous version back by themselves:
+  - Health check: `["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:3000/health"]`
+    (the image has no `curl`), Interval, Timeout and Start period 5 seconds, Retries 10
+  - Update config: Parallelism 1, Delay 10 seconds, Failure action Rollback, Monitor 30 seconds,
+    Max failure ratio 0, Order Start first
 
 ## Versioning
 
