@@ -84,7 +84,13 @@ export class AccountEraser {
   private async giveUpWishlists(userId: UserId, tx: DrizzleTransaction): Promise<Wishlist[]> {
     const deleted: Wishlist[] = [];
 
-    for (const wishlist of await this.wishlistRepository.findByOwner(userId, tx)) {
+    const owned = await this.wishlistRepository.findByOwner(userId, tx);
+    const wishlists = await this.wishlistRepository.lockByIds(
+      owned.map(({ id }) => id),
+      tx,
+    );
+
+    for (const wishlist of wishlists.filter(({ ownerId }) => ownerId === userId)) {
       if (wishlist.coOwnerId) {
         await this.wishlistRepository.save(wishlist.handToCoOwner(), tx);
       } else {

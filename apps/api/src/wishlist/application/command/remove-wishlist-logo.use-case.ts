@@ -6,6 +6,7 @@ import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { BucketService } from '../../../core/bucket/bucket.service';
+import { TransactionManager } from '../../../core/database/transaction-manager';
 
 export type RemoveWishlistLogoInput = {
   currentUser: ICurrentUser;
@@ -19,6 +20,7 @@ export class RemoveWishlistLogoUseCase {
   constructor(
     private readonly wishlistRepository: WishlistRepository,
     private readonly bucketService: BucketService,
+    private readonly transactionManager: TransactionManager,
   ) {}
 
   async execute(command: RemoveWishlistLogoInput): Promise<void> {
@@ -33,9 +35,10 @@ export class RemoveWishlistLogoUseCase {
     this.logger.info('Removing logo from bucket...', { wishlistId: command.wishlistId, destination });
     await this.bucketService.removeIfExist({ destination });
 
-    const updatedWishlist = wishlist.updateLogoUrl(undefined);
-
-    this.logger.info('Saving wishlist...', { wishlistId: updatedWishlist.id, updatedFields: ['logoUrl'] });
-    await this.wishlistRepository.save(updatedWishlist);
+    this.logger.info('Saving wishlist...', { wishlistId: wishlist.id, updatedFields: ['logoUrl'] });
+    await this.transactionManager.runInTransaction(async tx => {
+      const current = await this.wishlistRepository.lockByIdOrFail(wishlist.id, tx);
+      await this.wishlistRepository.save(current.updateLogoUrl(undefined), tx);
+    });
   }
 }

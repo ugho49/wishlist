@@ -56,6 +56,7 @@ describe('AccountEraser', () => {
     eventRepository.findIdsByUserId.mockResolvedValue([]);
     secretSantaRepository.findByEventIds.mockResolvedValue([]);
     wishlistRepository.findByOwner.mockResolvedValue([]);
+    wishlistRepository.lockByIds.mockResolvedValue([]);
     bucketService.getLogoDestination.mockImplementation(id => `logo-of-${id}`);
     transactionManager.runInTransaction.mockImplementation(async fn => fn(tx));
 
@@ -91,6 +92,7 @@ describe('AccountEraser', () => {
       const shared = new WishlistBuilder().withOwner(user).withCoOwner(other).withMode(WishlistMode.SHARED).build();
       const own = new WishlistBuilder().withOwner(user).build();
       wishlistRepository.findByOwner.mockResolvedValueOnce([shared, own]);
+      wishlistRepository.lockByIds.mockResolvedValueOnce([shared, own]);
 
       await eraser.erase(user.id);
 

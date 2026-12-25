@@ -22,8 +22,8 @@ export class PostgresUserRepository implements UserRepository {
     return uuid() as UserId;
   }
 
-  async findById(id: UserId): Promise<User | undefined> {
-    const user = await this.db.query.user.findFirst({ where: eq(schema.user.id, id) });
+  async findById(id: UserId, tx?: DrizzleTransaction): Promise<User | undefined> {
+    const user = await (tx ?? this.db).query.user.findFirst({ where: eq(schema.user.id, id) });
     return user ? PostgresUserRepository.toModel(user) : undefined;
   }
 
@@ -32,8 +32,8 @@ export class PostgresUserRepository implements UserRepository {
     return users.map(user => PostgresUserRepository.toModel(user));
   }
 
-  async findByIdOrFail(id: UserId): Promise<User> {
-    const user = await this.findById(id);
+  async findByIdOrFail(id: UserId, tx?: DrizzleTransaction): Promise<User> {
+    const user = await this.findById(id, tx);
     if (!user) throw new NotFoundException('User not found');
     return user;
   }

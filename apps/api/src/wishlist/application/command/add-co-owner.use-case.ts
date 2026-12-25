@@ -7,6 +7,7 @@ import { EventPublisher } from '@znight/events';
 import { BadRequestException, ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
+import { TransactionManager } from '../../../core/database/transaction-manager';
 import { RateLimitConfig } from '../../../core/rate-limit/rate-limit.config';
 import { invitationRateLimitRule } from '../../../event/application/invitation-rate-limit';
 import { type UserRepository } from '../../../user/domain/repository/user.repository';
@@ -25,6 +26,7 @@ export class AddCoOwnerUseCase {
   constructor(
     private readonly wishlistRepository: WishlistRepository,
     private readonly userRepository: UserRepository,
+    private readonly transactionManager: TransactionManager,
     private readonly eventBus: EventPublisher,
     private readonly rateLimiter: RateLimiter,
     private readonly rateLimitConfig: RateLimitConfig,
@@ -32,34 +34,38 @@ export class AddCoOwnerUseCase {
 
   async execute(command: AddCoOwnerInput): Promise<void> {
     this.logger.info('Add co-owner request received', { command });
-    const wishlist = await this.wishlistRepository.findByIdOrFail(command.wishlistId);
+    const added = await this.transactionManager.runInTransaction(async tx => {
+      const wishlist = await this.wishlistRepository.lockByIdOrFail(command.wishlistId, tx);
 
-    // Only the owner can add a co-owner
-    if (!wishlist.isOwner(command.currentUser.id)) {
-      throw new ForbiddenException('Only the owner can add a co-owner');
-    }
+      // Only the owner can add a co-owner
+      if (!wishlist.isOwner(command.currentUser.id)) {
+        throw new ForbiddenException('Only the owner can add a co-owner');
+      }
 
-    // A list in surprise mode is for its owner only
-    if (!wishlist.canHaveCoOwner()) {
-      throw new BadRequestException('Cannot add a co-owner to a list in surprise mode');
-    }
+      // A list in surprise mode is for its owner only
+      if (!wishlist.canHaveCoOwner()) {
+        throw new BadRequestException('Cannot add a co-owner to a list in surprise mode');
+      }
 
-    // Cannot add the owner as co-owner
-    if (wishlist.isOwner(command.coOwnerId)) {
-      throw new BadRequestException('Cannot add the owner as co-owner');
-    }
+      // Cannot add the owner as co-owner
+      if (wishlist.isOwner(command.coOwnerId)) {
+        throw new BadRequestException('Cannot add the owner as co-owner');
+      }
 
-    // Fetch the co-owner user
-    const coOwner = await this.userRepository.findByIdOrFail(command.coOwnerId);
+      // Fetch the co-owner user
+      const coOwner = await this.userRepository.findByIdOrFail(command.coOwnerId, tx);
 
-    // They get an email each time, and removing them has no limit
-    await this.rateLimiter.consume([invitationRateLimitRule(command.currentUser.id, this.rateLimitConfig)]);
+      // They get an email each time, and removing them has no limit
+      await this.rateLimiter.consume([invitationRateLimitRule(command.currentUser.id, this.rateLimitConfig)]);
 
-    const updatedWishlist = wishlist.addCoOwner(coOwner);
+      const updatedWishlist = wishlist.addCoOwner(coOwner);
 
-    this.logger.info('Saving wishlist...', { wishlistId: updatedWishlist.id, updatedFields: ['coOwner'] });
-    await this.wishlistRepository.save(updatedWishlist);
+      this.logger.info('Saving wishlist...', { wishlistId: updatedWishlist.id, updatedFields: ['coOwner'] });
+      await this.wishlistRepository.save(updatedWishlist, tx);
 
-    await this.eventBus.publish(new UserAddedAsCoOwnerToWishlistEvent({ wishlist: updatedWishlist, coOwner }));
+      return new UserAddedAsCoOwnerToWishlistEvent({ wishlist: updatedWishlist, coOwner });
+    });
+
+    await this.eventBus.publish(added);
   }
 }

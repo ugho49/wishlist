@@ -1,3 +1,4 @@
+import type { TransactionManager } from '../../../core/database/transaction-manager';
 import type { WishlistRepository } from '../../domain/wishlist.repository';
 
 import { ForbiddenException } from '@znight/http';
@@ -10,14 +11,16 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
 describe('RenewPublicWishlistLinkUseCase', () => {
   const wishlistRepository = createMock<WishlistRepository>();
-  const useCase = new RenewPublicWishlistLinkUseCase(wishlistRepository);
+  const transactionManager = createMock<TransactionManager>();
+  const useCase = new RenewPublicWishlistLinkUseCase(wishlistRepository, transactionManager);
   const owner = new UserBuilder().withEmail('owner@test.fr').build();
   const stranger = new UserBuilder().withEmail('stranger@test.fr').build();
   const wishlist = new WishlistBuilder().withOwner(owner).asPublic().build();
 
   beforeEach(() => {
     mock.clearAllMocks();
-    wishlistRepository.findByIdOrFail.mockResolvedValue(wishlist);
+    transactionManager.runInTransaction.mockImplementation(async fn => fn({} as never));
+    wishlistRepository.lockByIdOrFail.mockResolvedValue(wishlist);
   });
 
   it('should give the list a new link', async () => {
@@ -26,7 +29,7 @@ describe('RenewPublicWishlistLinkUseCase', () => {
     expect(result.isPublic).toBe(true);
     expect(result.publicToken).toHaveLength(24);
     expect(result.publicToken).not.toBe(wishlist.publicToken!);
-    expect(wishlistRepository.save).toHaveBeenCalledWith(result);
+    expect(wishlistRepository.save).toHaveBeenCalledWith(result, expect.anything());
   });
 
   it('should reject someone who does not manage the list', async () => {

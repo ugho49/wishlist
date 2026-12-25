@@ -340,6 +340,43 @@ describe('WishlistMutationResolver (GraphQL)', () => {
         await expectTable(Fixtures.EVENT_WISHLIST_TABLE).hasNumberOfRows(2);
       });
 
+      it('should keep every change made to the wishlist at once', async () => {
+        const eventIds: string[] = [];
+        for (const title of ['First Event', 'Second Event', 'Third Event', 'Fourth Event']) {
+          const { eventId } = await fixtures.insertEventWithMaintainer({ title, maintainerId: currentUserId });
+          eventIds.push(eventId);
+        }
+        const [firstEventId = '', ...otherEventIds] = eventIds;
+        const wishlistId = await fixtures.insertWishlist({
+          eventIds: [firstEventId],
+          userId: currentUserId,
+          title: 'My Wishlist',
+        });
+        const rename = /* GraphQL */ `
+          mutation UpdateWishlist($id: WishlistId!, $input: UpdateWishlistInput!) {
+            updateWishlist(id: $id, input: $input) {
+              __typename
+            }
+          }
+        `;
+
+        await Promise.all([
+          ...otherEventIds.map(eventId =>
+            request
+              .post(GRAPHQL_PATH)
+              .send({ query: mutation, variables: { id: wishlistId, eventId } })
+              .expect(200),
+          ),
+          request
+            .post(GRAPHQL_PATH)
+            .send({ query: rename, variables: { id: wishlistId, input: { title: 'Renamed' } } })
+            .expect(200),
+        ]);
+
+        await expectTable(Fixtures.EVENT_WISHLIST_TABLE).hasNumberOfRows(4);
+        await expectTable(Fixtures.WISHLIST_TABLE).hasNumberOfRows(1).row(0).toMatchObject({ title: 'Renamed' });
+      });
+
       it('should return NotFoundRejection when wishlist does not exist', async () => {
         const { eventId } = await fixtures.insertEventWithMaintainer({
           title: 'Event',

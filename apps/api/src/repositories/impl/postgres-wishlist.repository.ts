@@ -4,7 +4,7 @@ import { schema } from '@wishlist/api-drizzle';
 import { type EventId, type UserId, uuid, type WishlistId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
 import { NotFoundException } from '@znight/http';
-import { and, count, desc, eq, exists, inArray, or, type SQL, sql } from 'drizzle-orm';
+import { and, count, desc, eq, exists, inArray, notInArray, or, type SQL, sql } from 'drizzle-orm';
 
 import { type DrizzleTransaction } from '../../core/database/transaction-manager';
 import { Wishlist } from '../../wishlist/domain/wishlist.model';
@@ -27,8 +27,9 @@ export class PostgresWishlistRepository implements WishlistRepository {
     return result ? PostgresWishlistRepository.toModel(result) : undefined;
   }
 
-  async findByIds(wishlistIds: WishlistId[]): Promise<Wishlist[]> {
-    const result = await this.db.query.wishlist.findMany({
+  async findByIds(wishlistIds: WishlistId[], tx?: DrizzleTransaction): Promise<Wishlist[]> {
+    const client = tx || this.db;
+    const result = await client.query.wishlist.findMany({
       where: inArray(schema.wishlist.id, wishlistIds),
       with: { eventWishlists: true },
     });
@@ -47,6 +48,25 @@ export class PostgresWishlistRepository implements WishlistRepository {
 
   async findByIdOrFail(wishlistId: WishlistId): Promise<Wishlist> {
     const wishlist = await this.findById(wishlistId);
+    if (!wishlist) throw new NotFoundException('Wishlist not found');
+    return wishlist;
+  }
+
+  async lockByIds(wishlistIds: WishlistId[], tx: DrizzleTransaction): Promise<Wishlist[]> {
+    if (wishlistIds.length === 0) return [];
+
+    await tx
+      .select({ id: schema.wishlist.id })
+      .from(schema.wishlist)
+      .where(inArray(schema.wishlist.id, wishlistIds))
+      .orderBy(schema.wishlist.id)
+      .for('update');
+
+    return this.findByIds(wishlistIds, tx);
+  }
+
+  async lockByIdOrFail(wishlistId: WishlistId, tx: DrizzleTransaction): Promise<Wishlist> {
+    const [wishlist] = await this.lockByIds([wishlistId], tx);
     if (!wishlist) throw new NotFoundException('Wishlist not found');
     return wishlist;
   }
@@ -198,18 +218,22 @@ export class PostgresWishlistRepository implements WishlistRepository {
           },
         });
 
-      // Remove all eventWishlists
-      await subTx.delete(schema.eventWishlist).where(eq(schema.eventWishlist.wishlistId, wishlist.id));
+      // Only the links that changed: writing the others again would wait for the changes in progress on their events
+      await subTx
+        .delete(schema.eventWishlist)
+        .where(
+          and(
+            eq(schema.eventWishlist.wishlistId, wishlist.id),
+            notInArray(schema.eventWishlist.eventId, wishlist.eventIds),
+          ),
+        );
 
       if (wishlist.eventIds.length === 0) return;
 
-      // Add new eventWishlists
-      await subTx.insert(schema.eventWishlist).values(
-        wishlist.eventIds.map(eventId => ({
-          eventId,
-          wishlistId: wishlist.id,
-        })),
-      );
+      await subTx
+        .insert(schema.eventWishlist)
+        .values(wishlist.eventIds.map(eventId => ({ eventId, wishlistId: wishlist.id })))
+        .onConflictDoNothing();
     });
   }
 

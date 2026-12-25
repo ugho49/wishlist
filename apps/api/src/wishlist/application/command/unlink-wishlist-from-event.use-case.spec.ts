@@ -1,4 +1,5 @@
 import type { EventId } from '@wishlist/common';
+import type { TransactionManager } from '../../../core/database/transaction-manager';
 import type { WishlistRepository } from '../../domain/wishlist.repository';
 
 import { uuid } from '@wishlist/common';
@@ -14,6 +15,7 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
 describe('UnlinkWishlistFromEventUseCase', () => {
   const wishlistRepository = createMock<WishlistRepository>();
+  const transactionManager = createMock<TransactionManager>();
 
   let useCase: UnlinkWishlistFromEventUseCase;
   let owner: User;
@@ -25,6 +27,7 @@ describe('UnlinkWishlistFromEventUseCase', () => {
 
   beforeEach(() => {
     mock.clearAllMocks();
+    transactionManager.runInTransaction.mockImplementation(async fn => fn({} as never));
 
     owner = new UserBuilder().withEmail('owner@test.fr').build();
     coOwner = new UserBuilder().withEmail('coowner@test.fr').build();
@@ -37,9 +40,9 @@ describe('UnlinkWishlistFromEventUseCase', () => {
       .withEventIds([eventId, otherEventId])
       .build();
 
-    wishlistRepository.findByIdOrFail.mockResolvedValue(wishlist);
+    wishlistRepository.lockByIdOrFail.mockResolvedValue(wishlist);
 
-    useCase = new UnlinkWishlistFromEventUseCase(wishlistRepository);
+    useCase = new UnlinkWishlistFromEventUseCase(wishlistRepository, transactionManager);
   });
 
   it('should reject when the current user is neither owner nor co-owner', async () => {
@@ -67,7 +70,7 @@ describe('UnlinkWishlistFromEventUseCase', () => {
   });
 
   it('should reject when the wishlist is linked to only one event', async () => {
-    wishlistRepository.findByIdOrFail.mockResolvedValueOnce(
+    wishlistRepository.lockByIdOrFail.mockResolvedValueOnce(
       new WishlistBuilder().withOwner(owner).withEventIds([eventId]).build(),
     );
 
@@ -107,7 +110,7 @@ describe('UnlinkWishlistFromEventUseCase', () => {
 
   it('should unlink the only event of a public list, which keeps its link', async () => {
     const publicWishlist = new WishlistBuilder().withOwner(owner).withEventIds([eventId]).asPublic().build();
-    wishlistRepository.findByIdOrFail.mockResolvedValueOnce(publicWishlist);
+    wishlistRepository.lockByIdOrFail.mockResolvedValueOnce(publicWishlist);
 
     await useCase.execute({ currentUser: toCurrentUser(owner), wishlistId: publicWishlist.id, eventId });
 

@@ -1,3 +1,4 @@
+import type { TransactionManager } from '../../../core/database/transaction-manager';
 import type { EventRepository } from '../../../event/domain/repository/event.repository';
 import type { UserRepository } from '../../../user/domain/repository/user.repository';
 import type { WishlistRepository } from '../../domain/wishlist.repository';
@@ -17,6 +18,7 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
 describe('UpdateWishlistManagementUseCase', () => {
   const wishlistRepository = createMock<WishlistRepository>();
+  const transactionManager = createMock<TransactionManager>();
   const userRepository = createMock<UserRepository>();
   const eventRepository = createMock<EventRepository>();
 
@@ -29,6 +31,7 @@ describe('UpdateWishlistManagementUseCase', () => {
 
   beforeEach(() => {
     mock.clearAllMocks();
+    transactionManager.runInTransaction.mockImplementation(async fn => fn({} as never));
 
     admin = new UserBuilder().withEmail('admin@test.fr').asAdmin().build();
     owner = new UserBuilder().withEmail('owner@test.fr').build();
@@ -36,12 +39,17 @@ describe('UpdateWishlistManagementUseCase', () => {
     newOwner = new UserBuilder().withEmail('new-owner@test.fr').build();
     wishlist = new WishlistBuilder().withOwner(owner).withCoOwner(coOwner).withMode(WishlistMode.SHARED).build();
 
-    wishlistRepository.findByIdOrFail.mockResolvedValue(wishlist);
+    wishlistRepository.lockByIdOrFail.mockResolvedValue(wishlist);
     userRepository.findByIdOrFail.mockResolvedValue(newOwner);
 
     eventRepository.findByIds.mockResolvedValue([]);
 
-    useCase = new UpdateWishlistManagementUseCase(wishlistRepository, userRepository, eventRepository);
+    useCase = new UpdateWishlistManagementUseCase(
+      wishlistRepository,
+      userRepository,
+      eventRepository,
+      transactionManager,
+    );
   });
 
   it('should reject a user who is not an admin, even the owner', async () => {
@@ -82,7 +90,7 @@ describe('UpdateWishlistManagementUseCase', () => {
   it('should keep the list of a standalone secret santa in surprise mode', async () => {
     const event = new EventBuilder().withCreator(owner).asStandaloneSecretSanta().build();
     const ownList = new WishlistBuilder().withOwner(owner).withEventIds([event.id]).build();
-    wishlistRepository.findByIdOrFail.mockResolvedValueOnce(ownList);
+    wishlistRepository.lockByIdOrFail.mockResolvedValueOnce(ownList);
     eventRepository.findByIds.mockResolvedValueOnce([event]);
 
     await expect(
@@ -92,7 +100,7 @@ describe('UpdateWishlistManagementUseCase', () => {
         management: { ownerId: owner.id, mode: WishlistMode.SHARED },
       }),
     ).rejects.toMatchObject({ code: 'SURPRISE_LIST_REQUIRED' });
-    expect(eventRepository.findByIds).toHaveBeenCalledWith([event.id]);
+    expect(eventRepository.findByIds).toHaveBeenCalledWith([event.id], expect.anything());
     expect(wishlistRepository.save).not.toHaveBeenCalled();
   });
 
@@ -121,7 +129,7 @@ describe('UpdateWishlistManagementUseCase', () => {
         management: { ownerId: newOwner.id, coOwnerId: coOwner.id, mode: WishlistMode.SHARED },
       }),
     ).rejects.toThrow(NotFoundException);
-    expect(userRepository.findByIdOrFail).toHaveBeenNthCalledWith(2, coOwner.id);
+    expect(userRepository.findByIdOrFail).toHaveBeenNthCalledWith(2, coOwner.id, expect.anything());
     expect(wishlistRepository.save).not.toHaveBeenCalled();
   });
 
@@ -132,8 +140,8 @@ describe('UpdateWishlistManagementUseCase', () => {
       management: { ownerId: newOwner.id, coOwnerId: coOwner.id, mode: WishlistMode.SHARED },
     });
 
-    expect(userRepository.findByIdOrFail).toHaveBeenCalledWith(newOwner.id);
-    expect(userRepository.findByIdOrFail).toHaveBeenCalledWith(coOwner.id);
+    expect(userRepository.findByIdOrFail).toHaveBeenCalledWith(newOwner.id, expect.anything());
+    expect(userRepository.findByIdOrFail).toHaveBeenCalledWith(coOwner.id, expect.anything());
     expect(wishlistRepository.save).toHaveBeenCalledTimes(1);
     const saved = wishlistRepository.save.mock.calls[0]?.[0];
     expect(saved).toMatchObject({ ownerId: newOwner.id, coOwnerId: coOwner.id, mode: WishlistMode.SHARED });

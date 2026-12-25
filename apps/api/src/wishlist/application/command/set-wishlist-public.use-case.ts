@@ -6,6 +6,8 @@ import { Injectable } from '@znight/core';
 import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
+import { TransactionManager } from '../../../core/database/transaction-manager';
+
 export type SetWishlistPublicInput = {
   currentUser: ICurrentUser;
   wishlistId: WishlistId;
@@ -16,21 +18,26 @@ export type SetWishlistPublicInput = {
 export class SetWishlistPublicUseCase {
   private readonly logger = getLogger(SetWishlistPublicUseCase.name);
 
-  constructor(private readonly wishlistRepository: WishlistRepository) {}
+  constructor(
+    private readonly wishlistRepository: WishlistRepository,
+    private readonly transactionManager: TransactionManager,
+  ) {}
 
   async execute(command: SetWishlistPublicInput): Promise<Wishlist> {
     this.logger.info('Set wishlist public request received', { command });
-    const wishlist = await this.wishlistRepository.findByIdOrFail(command.wishlistId);
+    return await this.transactionManager.runInTransaction(async tx => {
+      const wishlist = await this.wishlistRepository.lockByIdOrFail(command.wishlistId, tx);
 
-    if (!wishlist.canBeModifiedBy(command.currentUser)) {
-      throw new ForbiddenException('You cannot modify this wishlist');
-    }
+      if (!wishlist.canBeModifiedBy(command.currentUser)) {
+        throw new ForbiddenException('You cannot modify this wishlist');
+      }
 
-    if (wishlist.isPublic === command.isPublic) return wishlist;
+      if (wishlist.isPublic === command.isPublic) return wishlist;
 
-    const updatedWishlist = command.isPublic ? wishlist.makePublic() : wishlist.makePrivate();
-    await this.wishlistRepository.save(updatedWishlist);
+      const updatedWishlist = command.isPublic ? wishlist.makePublic() : wishlist.makePrivate();
+      await this.wishlistRepository.save(updatedWishlist, tx);
 
-    return updatedWishlist;
+      return updatedWishlist;
+    });
   }
 }
