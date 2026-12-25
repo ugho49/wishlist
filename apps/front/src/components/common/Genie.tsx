@@ -30,8 +30,8 @@ const OUTLINE_IN_DARK_THEME =
 export type GenieProps = {
   /** What the genie is up to, to match the situation. */
   variant?: GenieVariant;
-  /** Height in pixels, or as a CSS length when it follows something else (`grounded` needs pixels). */
-  size?: number | string;
+  /** Height in pixels. */
+  size?: number;
   /** Gentle float (disabled with prefers-reduced-motion). */
   floating?: boolean;
   /** Soft shadow under the genie, which shrinks while it floats up. */
@@ -68,7 +68,7 @@ export const Genie = ({
       )}
       style={{ height: size }}
     />
-    {grounded && typeof size === 'number' ? (
+    {grounded ? (
       <span
         className={cn('rounded-[50%] bg-primary/15', floating && 'animate-genie-ground')}
         style={{

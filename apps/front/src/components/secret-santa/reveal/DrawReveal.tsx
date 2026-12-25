@@ -7,7 +7,6 @@ import { createPortal } from 'react-dom';
 import { useMediaQuery } from 'usehooks-ts';
 
 import { cn } from '../../../utils/cn';
-import { Genie } from '../../common/Genie';
 import { Avatar } from '../../ui/avatar';
 import { Button } from '../../ui/button';
 import { RevealLandscape } from './RevealLandscape';
@@ -232,19 +231,14 @@ export const DrawReveal = ({ displayName, initials, pictureUrl, eventTitle, onRe
               )}
             </button>
             {open ? (
-              <>
-                <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                  <Avatar
-                    src={pictureUrl}
-                    className="size-[46%] animate-[reveal-portrait_0.8s_cubic-bezier(0.2,0.8,0.3,1)_0.12s_both] bg-[#e6f4fb] font-heading font-semibold text-[#255376] text-[calc(var(--orb-size)*0.17)] shadow-[0_0_0_4px_#fff,0_0_0_8px_#fbbf24,0_0_60px_18px_rgb(163_216_239/0.5)]"
-                  >
-                    {initials ?? getInitials(displayName)}
-                  </Avatar>
-                </div>
-                <div className="pointer-events-none absolute -right-[13%] -bottom-[9%] animate-[reveal-genie_0.95s_cubic-bezier(0.25,0.7,0.3,1)_0.35s_both]">
-                  <Genie variant="shh" onDark eager floating size="calc(var(--orb-size) * 0.52)" />
-                </div>
-              </>
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <Avatar
+                  src={pictureUrl}
+                  className="size-[46%] animate-[reveal-portrait_0.8s_cubic-bezier(0.2,0.8,0.3,1)_0.12s_both] bg-[#e6f4fb] font-heading font-semibold text-[#255376] text-[calc(var(--orb-size)*0.17)] shadow-[0_0_0_4px_#fff,0_0_0_8px_#fbbf24,0_0_60px_18px_rgb(163_216_239/0.5)]"
+                >
+                  {initials ?? getInitials(displayName)}
+                </Avatar>
+              </div>
             ) : null}
           </div>
         </div>
