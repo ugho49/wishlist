@@ -19,7 +19,7 @@ const CHROME_MAC_UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 describe('NotificationResolver (GraphQL)', () => {
-  const { getRequest, getFixtures, expectTable, waitForPushes } = useTestApp();
+  const { getRequest, getFixtures, expectTable, getSentPushes } = useTestApp();
   let fixtures: Fixtures;
   let request: RequestApp;
   let currentUserId: string;
@@ -512,7 +512,7 @@ describe('NotificationResolver (GraphQL)', () => {
         .expect(200);
 
       expect(res.body.data.sendTestPushNotification.__typename).toBe('NotFoundRejection');
-      expect(await waitForPushes(1, 500)).toHaveLength(0);
+      expect(await getSentPushes()).toHaveLength(0);
     });
 
     it('should deliver a test message to the browser through the push queue', async () => {
@@ -524,7 +524,7 @@ describe('NotificationResolver (GraphQL)', () => {
         .expect(200);
 
       expect(res.body.data.sendTestPushNotification.__typename).toBe('VoidOutput');
-      expect(await waitForPushes(1)).toEqual([
+      expect(await getSentPushes()).toEqual([
         {
           endpoint: ENDPOINT,
           message: expect.objectContaining({ title: 'Notifications activées 🎉', tag: 'test' }),

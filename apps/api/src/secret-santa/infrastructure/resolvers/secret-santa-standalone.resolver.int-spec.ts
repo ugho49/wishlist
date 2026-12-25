@@ -111,7 +111,7 @@ describe('SecretSantaStandaloneResolver (GraphQL)', () => {
       await expectTable(Fixtures.EVENT_ATTENDEE_TABLE).hasNumberOfRows(2).check();
       await expectTable(Fixtures.SECRET_SANTA_USER_TABLE).hasNumberOfRows(2).check();
       // Nobody is written to before the draw
-      await expectMail().waitFor(500).hasNumberOfEmails(0).check();
+      await expectMail().hasNumberOfEmails(0).check();
     });
 
     it('should list it among the secret santas, not among the events', async () => {
@@ -359,12 +359,12 @@ describe('SecretSantaStandaloneResolver (GraphQL)', () => {
 
       expect(starts.toSorted()).toEqual(['BusinessRuleRejection', 'BusinessRuleRejection', 'VoidOutput']);
       // The organizer and the other participant: one email each
-      await expectMail().waitFor(500).hasNumberOfEmails(2).check();
+      await expectMail().hasNumberOfEmails(2).check();
 
       const cancellations = await Promise.all(times(3, () => run('cancelSecretSanta', id)));
 
       expect(cancellations).toEqual(['VoidOutput', 'VoidOutput', 'VoidOutput']);
-      await expectMail().waitFor(500).hasNumberOfEmails(4).check();
+      await expectMail().hasNumberOfEmails(4).check();
     });
   });
 
