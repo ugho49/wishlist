@@ -4,7 +4,6 @@ import { useEffect, useId } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
-import { Alert } from '../ui/alert';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 import { TextareaField, TextField } from '../ui/field';
@@ -121,14 +120,8 @@ export const EditSecretSantaFormDialog = ({
         />
 
         <p className="text-muted-foreground text-sm leading-relaxed">
-          Vous pouvez modifier le budget maximum et la description de votre secret santa. Ces informations seront
-          transmises aux participants par mail lors de la révélation des tirages.
+          Vous pourrez encore tout changer jusqu'au tirage. Les participants recevront alors ces informations par mail.
         </p>
-
-        <Alert severity="warning" title="Ces valeurs ne pourront plus être modifiées après le tirage">
-          Une fois le tirage effectué, les valeurs de budget et de description seront figées et ne pourront plus être
-          modifiées. Vous devrez alors annuler le tirage pour pouvoir les modifier.
-        </Alert>
       </form>
     </Dialog>
   );
