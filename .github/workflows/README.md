@@ -6,7 +6,7 @@ This replaces the previous CircleCI setup (`.circleci/`).
 
 | File               | Trigger                                      | Purpose                                                                                                                                                                                                         |
 | ------------------ | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pr-checks.yml`    | `pull_request` → `main`, and `workflow_call` | Install, biome check, typecheck, unit tests, integration tests, GraphQL codegen check, API Docker build and start, front build. Computes the calendar version and the Nx affected projects.                     |
+| `pr-checks.yml`    | `pull_request` → `main`, and `workflow_call` | Install, biome check, typecheck, unit tests, integration tests, end-to-end tests, GraphQL codegen check, API Docker build and start, front build. Computes the calendar version and the Nx affected projects.   |
 | `deployments.yml`  | `push` → `main`                              | Runs `pr-checks` (which pushes the API image + builds the front), then deploys whatever is affected: the API first, then the front. **No manual approval** — merge to `main` deploys automatically.             |
 | `deploy-api.yml`   | `workflow_call`                              | Runs Drizzle migrations, **then** deploys the API to the VPS (Dokploy) and waits until `/health` answers with the new version only, then tags the image `latest` and creates an `api@<version>` GitHub release. |
 | `deploy-front.yml` | `workflow_call`                              | Deploys the front bundle to Firebase Hosting, then creates a `front@<version>` GitHub release.                                                                                                                  |
@@ -21,6 +21,10 @@ change. `deploy-api` runs when `api` is affected; `deploy-front` runs when `fron
 
 A change to `.github/`, `docker/` or the shared test matchers affects no project (`.nxignore`), so
 it deploys nothing, but it runs every check (`checked_projects` and `nx_run` in `pr-checks.yml`).
+
+The end-to-end tests (`apps/e2e`) depend on both applications: any change to the API or to the front runs
+them, and a failure stops the deployment. The report of a failed run, with its traces, is in the
+`e2e-test-report` artifact: `bunx playwright show-report <folder>/html`.
 
 ## API deployment
 

@@ -98,6 +98,7 @@ bun serve:api:with-codegen
 
 bun test:unit
 bun test:int
+bun test:e2e
 bun typecheck
 bun check / bun check:fix
 
