@@ -151,8 +151,5 @@
     "vite": "8.4.6",
     "vite-plugin-svgr": "5.2.0",
     "vitest": "5.1.2"
-  },
-  "patchedDependencies": {
-    "graphql@17.0.2": "patches/graphql@17.0.2.patch"
   }
 }

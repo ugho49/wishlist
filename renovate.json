@@ -7,7 +7,7 @@
     ":docker",
     ":semanticCommits",
     "schedule:weekly",
-    "group:all",
+    "group:allNonMajor",
     "customManagers:biomeVersions"
   ],
   "branchPrefix": "renovate-",
@@ -17,6 +17,20 @@
   "updateLockFiles": true,
   "labels": ["dependencies"],
   "prConcurrentLimit": 10,
+  "packageRules": [
+    {
+      "description": "One PR per major version, except for the packages that only work at the same version",
+      "matchUpdateTypes": ["major"],
+      "matchPackageNames": ["@znight/**"],
+      "groupName": "znight"
+    },
+    {
+      "description": "Keeps the Docker image and .bun-version on the same version",
+      "matchUpdateTypes": ["major"],
+      "matchPackageNames": ["bun", "oven/bun", "@types/bun"],
+      "groupName": "bun"
+    }
+  ],
   "github-actions": {
     "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/", "/^\\.github/actions/.+/action\\.ya?ml$/"]
   },
