@@ -3,7 +3,7 @@ import type { UserSessionRepository } from '../../../user/domain/repository/user
 import { UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { UserSessionBuilder } from '../../../../test-utils/builders/user-session.builder';
 import { createMock } from '../../../../test-utils/mocks';
-import { RefreshTokenManager } from '../../infrastructure/util/refresh-token';
+import { RefreshTokenManager } from '../refresh-token';
 import { LogoutUseCase } from './logout.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 

@@ -1,7 +1,7 @@
 import type { UserRepository } from '../../../user/domain/repository/user.repository';
 import type { UserSessionRepository } from '../../../user/domain/repository/user-session.repository';
-import type { AuthConfig } from '../../infrastructure/auth.config';
-import type { TokenService } from '../../infrastructure/token.service';
+import type { AccessTokenSigner } from '../access-token.signer';
+import type { AuthConfig } from '../auth.config';
 
 import { UnauthorizedException } from '@znight/http';
 
@@ -10,14 +10,14 @@ import { UserSessionBuilder } from '../../../../test-utils/builders/user-session
 import { createMock } from '../../../../test-utils/mocks';
 import { User } from '../../../user/domain/model/user.model';
 import { UserSession } from '../../../user/domain/model/user-session.model';
-import { RefreshTokenManager } from '../../infrastructure/util/refresh-token';
+import { RefreshTokenManager } from '../refresh-token';
 import { RefreshSessionUseCase } from './refresh-session.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
 describe('RefreshSessionUseCase', () => {
   const userRepository = createMock<UserRepository>();
   const sessionRepository = createMock<UserSessionRepository>();
-  const tokenService = createMock<TokenService>();
+  const accessTokenSigner = createMock<AccessTokenSigner>();
   const config = { refreshTokenDuration: '30d' } as AuthConfig;
 
   let useCase: RefreshSessionUseCase;
@@ -35,9 +35,9 @@ describe('RefreshSessionUseCase', () => {
     sessionRepository.findByTokenHash.mockResolvedValue(session);
     sessionRepository.saveRotation.mockResolvedValue(true);
     userRepository.findById.mockResolvedValue(user);
-    tokenService.sign.mockResolvedValue('new-access-token');
+    accessTokenSigner.sign.mockResolvedValue('new-access-token');
 
-    useCase = new RefreshSessionUseCase(userRepository, sessionRepository, config, tokenService);
+    useCase = new RefreshSessionUseCase(userRepository, sessionRepository, config, accessTokenSigner);
   });
 
   it('should reject when the refresh token is unknown', async () => {
@@ -84,7 +84,7 @@ describe('RefreshSessionUseCase', () => {
 
     expect(result.accessToken).toBe('new-access-token');
     expect(result.refreshToken).not.toBe(rawToken);
-    expect(tokenService.sign).toHaveBeenCalledWith({
+    expect(accessTokenSigner.sign).toHaveBeenCalledWith({
       sub: user.id,
       email: user.email,
       authorities: user.authorities,
@@ -120,7 +120,7 @@ describe('RefreshSessionUseCase', () => {
     sessionRepository.saveRotation.mockResolvedValueOnce(false);
 
     await expect(useCase.execute({ refreshToken: rawToken })).rejects.toThrow(UnauthorizedException);
-    expect(tokenService.sign).not.toHaveBeenCalled();
+    expect(accessTokenSigner.sign).not.toHaveBeenCalled();
   });
 
   describe('when the token was already used', () => {

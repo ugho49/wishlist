@@ -3,7 +3,7 @@ import type { EmailFooterContent } from '@wishlist/mail';
 
 import { Injectable } from '@znight/core';
 
-import { LinkSigner } from '../../auth/infrastructure/link-signer';
+import { LinkSigner } from '../../auth/application/link-signer';
 import { FrontendRoutesService } from '../../core/frontend-routes/frontend-routes.service';
 import { canBeDisabled } from '../domain/model/notification-preferences.model';
 import { type NotificationType } from '../domain/notification-type.enum';

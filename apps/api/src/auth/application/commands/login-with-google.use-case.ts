@@ -1,11 +1,12 @@
 import type { RateLimiter } from '../../../core/rate-limit/rate-limiter';
 import type { UserSessionRepository } from '../../../user/domain/repository/user-session.repository';
+import type { AccessTokenSigner } from '../access-token.signer';
+import type { GoogleAccount, GoogleAccountProvider } from '../google-account.provider';
 import type { LoginOutput } from '../login.types';
 
 import { Injectable } from '@znight/core';
 import { EventPublisher } from '@znight/events';
 import { UnauthorizedException } from '@znight/http';
-import { type TokenPayload } from 'google-auth-library';
 
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
@@ -18,9 +19,7 @@ import { UserAccount } from '../../../user/domain/model/user-account.model';
 import { type UserRepository } from '../../../user/domain/repository/user.repository';
 import { type UserAccountRepository } from '../../../user/domain/repository/user-account.repository';
 import { UserAccountProvider } from '../../../user/domain/user-account-provider.enum';
-import { AuthConfig } from '../../infrastructure/auth.config';
-import { GoogleAuthService } from '../../infrastructure/social/google-auth.service';
-import { TokenService } from '../../infrastructure/token.service';
+import { AuthConfig } from '../auth.config';
 import { CommonLoginUseCase } from './common-login.use-case';
 
 export type LoginWithGoogleInput = {
@@ -37,16 +36,16 @@ export class LoginWithGoogleUseCase extends CommonLoginUseCase {
     private readonly userAccountRepository: UserAccountRepository,
     sessionRepository: UserSessionRepository,
     config: AuthConfig,
-    private readonly googleAuthService: GoogleAuthService,
+    private readonly googleAccountProvider: GoogleAccountProvider,
     private readonly transactionManager: TransactionManager,
     private readonly eventBus: EventPublisher,
-    tokenService: TokenService,
+    accessTokenSigner: AccessTokenSigner,
     private readonly rateLimiter: RateLimiter,
     private readonly rateLimitConfig: RateLimitConfig,
     private readonly emailOwnership: EmailOwnership,
   ) {
     super({
-      tokenService,
+      accessTokenSigner,
       loggerName: LoginWithGoogleUseCase.name,
       sessionRepository,
       refreshTokenDuration: config.refreshTokenDuration,
@@ -56,56 +55,56 @@ export class LoginWithGoogleUseCase extends CommonLoginUseCase {
   async execute(command: LoginWithGoogleInput): Promise<LoginOutput> {
     const { code, ip, userAgent, createUserIfNotExists } = command;
     this.logger.info('Login with Google request received');
-    const payload = await this.googleAuthService.getGoogleAccountFromCode(code);
+    const googleAccount = await this.googleAccountProvider.getAccountFromCode(code);
 
-    if (!payload.email) {
+    if (!googleAccount.email) {
       throw new BusinessRuleException('GOOGLE_PROFILE_INCOMPLETE', 'Email is not given by Google');
     }
 
-    if (!payload.email_verified) {
+    if (!googleAccount.isEmailVerified) {
       throw new BusinessRuleException('GOOGLE_EMAIL_NOT_VERIFIED', 'Email must be verified');
     }
 
     const userAccount = await this.userAccountRepository.findByProviderAccountId(
-      payload.sub,
+      googleAccount.id,
       UserAccountProvider.GOOGLE,
     );
 
     if (userAccount) {
-      return this.loginWithGoogleAndUpdate({ payload, ip, userAgent, userAccount });
+      return this.loginWithGoogleAndUpdate({ googleAccount, ip, userAgent, userAccount });
     }
 
-    const user = await this.userRepository.findByEmail(payload.email);
+    const user = await this.userRepository.findByEmail(googleAccount.email);
 
     if (user) {
-      return this.linkUserToGoogleAndLogin({ payload, ip, userAgent, user });
+      return this.linkUserToGoogleAndLogin({ googleAccount, ip, userAgent, user });
     }
 
     if (!createUserIfNotExists) {
       throw new BusinessRuleException('GOOGLE_ACCOUNT_UNKNOWN', 'No account for this Google account');
     }
 
-    return this.createUserWithGoogleAndLogin({ payload, ip, userAgent });
+    return this.createUserWithGoogleAndLogin({ googleAccount, ip, userAgent });
   }
 
   private async loginWithGoogleAndUpdate(params: {
     userAccount: UserAccount;
-    payload: TokenPayload;
+    googleAccount: GoogleAccount;
     ip?: string;
     userAgent?: string;
   }): Promise<LoginOutput> {
     this.logger.info('Login with Google and update...');
-    const { userAccount, payload, ip, userAgent } = params;
+    const { userAccount, googleAccount, ip, userAgent } = params;
     const user = await this.userRepository.findByIdOrFail(userAccount.userId);
 
     this.checkUserIsEnabled(user);
 
-    let updatedUserAccount = userAccount.updateEmail(payload.email!);
+    let updatedUserAccount = userAccount.updateEmail(googleAccount.email!);
     let updatedUser = user;
 
-    if (user.pictureUrl === userAccount.pictureUrl && payload.picture !== userAccount.pictureUrl) {
-      updatedUser = updatedUser.updatePicture(payload.picture);
-      updatedUserAccount = updatedUserAccount.updatePictureUrl(payload.picture);
+    if (user.pictureUrl === userAccount.pictureUrl && googleAccount.pictureUrl !== userAccount.pictureUrl) {
+      updatedUser = updatedUser.updatePicture(googleAccount.pictureUrl);
+      updatedUserAccount = updatedUserAccount.updatePictureUrl(googleAccount.pictureUrl);
     }
 
     await this.transactionManager.runInTransaction(async tx => {
@@ -120,18 +119,18 @@ export class LoginWithGoogleUseCase extends CommonLoginUseCase {
   }
 
   private async createUserWithGoogleAndLogin(params: {
-    payload: TokenPayload;
+    googleAccount: GoogleAccount;
     ip?: string;
     userAgent?: string;
   }): Promise<LoginOutput> {
-    const { payload, ip, userAgent } = params;
+    const { googleAccount, ip, userAgent } = params;
     this.logger.info('Creating user with Google and login...', { ip });
 
-    if (!payload.given_name) {
+    if (!googleAccount.firstName) {
       throw new BusinessRuleException('GOOGLE_PROFILE_INCOMPLETE', 'Given name is not given by Google');
     }
 
-    if (!payload.family_name) {
+    if (!googleAccount.lastName) {
       throw new BusinessRuleException('GOOGLE_PROFILE_INCOMPLETE', 'Family name is not given by Google');
     }
 
@@ -140,20 +139,20 @@ export class LoginWithGoogleUseCase extends CommonLoginUseCase {
 
     const user = User.create({
       id: this.userRepository.newId(),
-      email: payload.email!,
+      email: googleAccount.email!,
       isEmailVerified: true,
-      firstName: payload.given_name,
-      lastName: payload.family_name,
-      pictureUrl: payload.picture,
+      firstName: googleAccount.firstName,
+      lastName: googleAccount.lastName,
+      pictureUrl: googleAccount.pictureUrl,
     });
 
     const userAccount = UserAccount.createSocialAccount({
       id: this.userAccountRepository.newId(),
       userId: user.id,
-      email: payload.email!,
+      email: googleAccount.email!,
       provider: UserAccountProvider.GOOGLE,
-      providerAccountId: payload.sub,
-      pictureUrl: payload.picture,
+      providerAccountId: googleAccount.id,
+      pictureUrl: googleAccount.pictureUrl,
     });
 
     await this.transactionManager.runInTransaction(async tx => {
@@ -169,11 +168,11 @@ export class LoginWithGoogleUseCase extends CommonLoginUseCase {
 
   private async linkUserToGoogleAndLogin(params: {
     user: User;
-    payload: TokenPayload;
+    googleAccount: GoogleAccount;
     ip?: string;
     userAgent?: string;
   }): Promise<LoginOutput> {
-    const { user, payload, ip, userAgent } = params;
+    const { user, googleAccount, ip, userAgent } = params;
     this.logger.info('Linking user to Google and login...', { userId: user.id, ip });
 
     this.checkUserIsEnabled(user);
@@ -181,16 +180,16 @@ export class LoginWithGoogleUseCase extends CommonLoginUseCase {
     const userAccount = UserAccount.createSocialAccount({
       id: this.userAccountRepository.newId(),
       userId: user.id,
-      email: payload.email!,
+      email: googleAccount.email!,
       provider: UserAccountProvider.GOOGLE,
-      providerAccountId: payload.sub,
-      pictureUrl: payload.picture,
+      providerAccountId: googleAccount.id,
+      pictureUrl: googleAccount.pictureUrl,
     });
 
     let updatedUser = user;
 
     if (user.pictureUrl === undefined) {
-      updatedUser = user.updatePicture(payload.picture);
+      updatedUser = user.updatePicture(googleAccount.pictureUrl);
     }
 
     await this.transactionManager.runInTransaction(async tx => {

@@ -6,7 +6,7 @@ import { Injectable } from '@znight/core';
 import { NotFoundException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
-import { LinkSigner } from '../../../auth/infrastructure/link-signer';
+import { LinkSigner } from '../../../auth/application/link-signer';
 import { NotificationChannel } from '../../domain/notification-channel.enum';
 import { type NotificationType } from '../../domain/notification-type.enum';
 

@@ -1,9 +1,10 @@
 import type { AccessTokenJwtPayload } from '@wishlist/common';
+import type { AccessTokenSigner } from '../application/access-token.signer';
 
 import { Injectable } from '@znight/core';
 import { errors, jwtVerify, SignJWT } from 'jose';
 
-import { AuthConfig } from './auth.config';
+import { AuthConfig } from '../application/auth.config';
 
 /** Error names kept from the previous passport-jwt implementation (sent in `UnauthorizedRejection.message`). */
 export const TokenError = {
@@ -21,7 +22,7 @@ export class InvalidTokenError extends Error {
 
 /** Signs and verifies the JWT access tokens (HMAC, `AUTH_ACCESS_TOKEN_ALGORITHM`). */
 @Injectable()
-export class TokenService {
+export class TokenService implements AccessTokenSigner {
   private readonly secret: Uint8Array;
 
   constructor(private readonly config: AuthConfig) {

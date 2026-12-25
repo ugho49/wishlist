@@ -1,16 +1,16 @@
 import type { UserSessionRepository } from '../../../user/domain/repository/user-session.repository';
+import type { AccessTokenSigner } from '../access-token.signer';
 import type { LoginOutput } from '../login.types';
 
 import { Injectable } from '@znight/core';
 import { UnauthorizedException } from '@znight/http';
 
+import { PasswordManager } from '../../../core/common/password-manager';
 import { User } from '../../../user/domain/model/user.model';
 import { type UserRepository } from '../../../user/domain/repository/user.repository';
 import { type UserAccountRepository } from '../../../user/domain/repository/user-account.repository';
 import { UserAccountProvider } from '../../../user/domain/user-account-provider.enum';
-import { AuthConfig } from '../../infrastructure/auth.config';
-import { TokenService } from '../../infrastructure/token.service';
-import { PasswordManager } from '../../infrastructure/util/password-manager';
+import { AuthConfig } from '../auth.config';
 import { CommonLoginUseCase } from './common-login.use-case';
 
 export type LoginInput = {
@@ -27,10 +27,10 @@ export class LoginUseCase extends CommonLoginUseCase {
     private readonly userAccountRepository: UserAccountRepository,
     sessionRepository: UserSessionRepository,
     config: AuthConfig,
-    tokenService: TokenService,
+    accessTokenSigner: AccessTokenSigner,
   ) {
     super({
-      tokenService,
+      accessTokenSigner,
       loggerName: LoginUseCase.name,
       sessionRepository,
       refreshTokenDuration: config.refreshTokenDuration,

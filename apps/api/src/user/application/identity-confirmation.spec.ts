@@ -1,11 +1,10 @@
-import type { TokenPayload } from 'google-auth-library';
+import type { GoogleAccount, GoogleAccountProvider } from '../../auth/application/google-account.provider';
 import type { UserAccountRepository } from '../domain/repository/user-account.repository';
 
 import { UserBuilder } from '../../../test-utils/builders/user.builder';
 import { UserAccountBuilder } from '../../../test-utils/builders/user-account.builder';
 import { createMock } from '../../../test-utils/mocks';
-import { GoogleAuthService } from '../../auth/infrastructure/social/google-auth.service';
-import { PasswordManager } from '../../auth/infrastructure/util/password-manager';
+import { PasswordManager } from '../../core/common/password-manager';
 import { IdentityConfirmation } from './identity-confirmation';
 import { beforeAll, beforeEach, describe, expect, it, mock } from 'bun:test';
 
@@ -13,8 +12,8 @@ const PASSWORD = 'Secret123!';
 
 describe('IdentityConfirmation', () => {
   const userAccountRepository = createMock<UserAccountRepository>();
-  const googleAuthService = createMock<GoogleAuthService>();
-  const identityConfirmation = new IdentityConfirmation(userAccountRepository, googleAuthService);
+  const googleAccountProvider = createMock<GoogleAccountProvider>();
+  const identityConfirmation = new IdentityConfirmation(userAccountRepository, googleAccountProvider);
 
   const user = new UserBuilder().withEmail('jean@test.fr').build();
   const google = () => new UserAccountBuilder().withGoogle('google-1').build(user);
@@ -46,21 +45,21 @@ describe('IdentityConfirmation', () => {
     await expect(identityConfirmation.confirmOrFail(user.id, proof)).rejects.toMatchObject({
       code: 'IDENTITY_NOT_CONFIRMED',
     });
-    expect(googleAuthService.getGoogleAccountFromCode).not.toHaveBeenCalled();
+    expect(googleAccountProvider.getAccountFromCode).not.toHaveBeenCalled();
   });
 
   it('should accept the linked Google account when there is no password', async () => {
     userAccountRepository.findByUserId.mockResolvedValueOnce([google()]);
-    googleAuthService.getGoogleAccountFromCode.mockResolvedValueOnce({ sub: 'google-1' } as TokenPayload);
+    googleAccountProvider.getAccountFromCode.mockResolvedValueOnce({ id: 'google-1' } as GoogleAccount);
 
     await identityConfirmation.confirmOrFail(user.id, { googleCode: 'code' });
 
-    expect(googleAuthService.getGoogleAccountFromCode).toHaveBeenCalledWith('code');
+    expect(googleAccountProvider.getAccountFromCode).toHaveBeenCalledWith('code');
   });
 
   it('should reject another Google account', async () => {
     userAccountRepository.findByUserId.mockResolvedValueOnce([google()]);
-    googleAuthService.getGoogleAccountFromCode.mockResolvedValueOnce({ sub: 'google-2' } as TokenPayload);
+    googleAccountProvider.getAccountFromCode.mockResolvedValueOnce({ id: 'google-2' } as GoogleAccount);
 
     await expect(identityConfirmation.confirmOrFail(user.id, { googleCode: 'code' })).rejects.toMatchObject({
       code: 'IDENTITY_NOT_CONFIRMED',

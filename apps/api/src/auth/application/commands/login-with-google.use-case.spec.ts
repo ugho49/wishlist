@@ -1,12 +1,11 @@
 import type { UserId, UserSessionId } from '@wishlist/common';
-import type { TokenPayload } from 'google-auth-library';
 import type { RateLimiter } from '../../../core/rate-limit/rate-limiter';
 import type { UserRepository } from '../../../user/domain/repository/user.repository';
 import type { UserAccountRepository } from '../../../user/domain/repository/user-account.repository';
 import type { UserSessionRepository } from '../../../user/domain/repository/user-session.repository';
-import type { AuthConfig } from '../../infrastructure/auth.config';
-import type { GoogleAuthService } from '../../infrastructure/social/google-auth.service';
-import type { TokenService } from '../../infrastructure/token.service';
+import type { AccessTokenSigner } from '../access-token.signer';
+import type { AuthConfig } from '../auth.config';
+import type { GoogleAccount, GoogleAccountProvider } from '../google-account.provider';
 
 import { uuid } from '@wishlist/common';
 import { EventPublisher } from '@znight/events';
@@ -26,17 +25,17 @@ describe('LoginWithGoogleUseCase', () => {
   const userRepository = createMock<UserRepository>();
   const userAccountRepository = createMock<UserAccountRepository>();
   const sessionRepository = createMock<UserSessionRepository>();
-  const googleAuthService = createMock<GoogleAuthService>();
+  const googleAccountProvider = createMock<GoogleAccountProvider>();
   const transactionManager = createMock<TransactionManager>();
   const eventBus = createMock<EventPublisher>();
-  const tokenService = createMock<TokenService>();
+  const accessTokenSigner = createMock<AccessTokenSigner>();
   const emailOwnership = createMock<EmailOwnership>();
   const rateLimiter = createMock<RateLimiter>();
   const rateLimitConfig = new RateLimitConfig();
   const config = { refreshTokenDuration: '30d' } as AuthConfig;
 
   let useCase: LoginWithGoogleUseCase;
-  let payload: TokenPayload;
+  let googleAccount: GoogleAccount;
   let newUserId: UserId;
 
   const signUpRule = { key: 'signUp:ip:1.2.3.4', limit: rateLimitConfig.signUpPerIp, windowSeconds: 3600 };
@@ -44,24 +43,24 @@ describe('LoginWithGoogleUseCase', () => {
   beforeEach(() => {
     mock.clearAllMocks();
 
-    payload = {
-      sub: 'google-123',
+    googleAccount = {
+      id: 'google-123',
       email: 'jean@gmail.com',
-      email_verified: true,
-      given_name: 'Jean',
-      family_name: 'Dupont',
-      picture: 'https://picture.test/jean.png',
-    } as TokenPayload;
+      isEmailVerified: true,
+      firstName: 'Jean',
+      lastName: 'Dupont',
+      pictureUrl: 'https://picture.test/jean.png',
+    } as GoogleAccount;
     newUserId = uuid() as UserId;
 
-    googleAuthService.getGoogleAccountFromCode.mockResolvedValue(payload);
+    googleAccountProvider.getAccountFromCode.mockResolvedValue(googleAccount);
     userAccountRepository.findByProviderAccountId.mockResolvedValue(undefined);
     userAccountRepository.newId.mockReturnValue(uuid() as never);
     userRepository.findByEmail.mockResolvedValue(undefined);
     userRepository.newId.mockReturnValue(newUserId);
     sessionRepository.newId.mockReturnValue(uuid() as UserSessionId);
     transactionManager.runInTransaction.mockImplementation(async callback => callback(undefined as never));
-    tokenService.sign.mockResolvedValue('token');
+    accessTokenSigner.sign.mockResolvedValue('token');
     rateLimiter.consume.mockResolvedValue(undefined);
     emailOwnership.confirm.mockImplementation(async user => user.verifyEmail());
 
@@ -70,10 +69,10 @@ describe('LoginWithGoogleUseCase', () => {
       userAccountRepository,
       sessionRepository,
       config,
-      googleAuthService,
+      googleAccountProvider,
       transactionManager,
       eventBus,
-      tokenService,
+      accessTokenSigner,
       rateLimiter,
       rateLimitConfig,
       emailOwnership,
@@ -113,7 +112,7 @@ describe('LoginWithGoogleUseCase', () => {
     });
 
     it('should not count a creation refused because Google gives no family name', async () => {
-      googleAuthService.getGoogleAccountFromCode.mockResolvedValueOnce({ ...payload, family_name: undefined });
+      googleAccountProvider.getAccountFromCode.mockResolvedValueOnce({ ...googleAccount, lastName: undefined });
 
       await expect(useCase.execute({ code: 'code', createUserIfNotExists: true, ip: '1.2.3.4' })).rejects.toMatchObject(
         { code: 'GOOGLE_PROFILE_INCOMPLETE' },

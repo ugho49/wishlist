@@ -6,7 +6,7 @@ import { Injectable } from '@znight/core';
 import { EventPublisher } from '@znight/events';
 import { DateTime } from 'luxon';
 
-import { PasswordManager } from '../../auth/infrastructure/util/password-manager';
+import { PasswordManager } from '../../core/common/password-manager';
 import { generateRandomCode } from '../../core/common/random-token';
 import { EmailVerificationRequestedEvent } from '../domain/event/email-verification-requested.event';
 import { UserEmailVerification } from '../domain/model/user-email-verification.model';

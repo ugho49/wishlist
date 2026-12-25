@@ -20,8 +20,8 @@ import {
 import { Authorities } from '../domain/authorities.enum';
 import { SignupSource } from '../domain/signup-source.enum';
 import { UserAccountProvider } from '../domain/user-account-provider.enum';
+import { type ParsedSessionDevice } from '../domain/user-agent.parser';
 import { UserSessionDeviceType } from '../domain/user-session-device-type.enum';
-import { type ParsedSessionDevice } from './user-agent.parser';
 
 function toGqlSignupSource(source: SignupSource): GqlSignupSource {
   return match(source)

@@ -2,7 +2,7 @@ import { Injectable, type OnStart } from '@znight/core';
 import { getLogger } from '@znight/observability';
 
 import { CoreConfig } from '../../core/core.config';
-import { AuthConfig } from './auth.config';
+import { AuthConfig } from '../application/auth.config';
 
 /** The size of the HS512 hash: a shorter key is weaker than the algorithm (RFC 7518, section 3.2). */
 export const RECOMMENDED_SECRET_LENGTH = 64;

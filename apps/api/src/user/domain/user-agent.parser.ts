@@ -1,7 +1,7 @@
 import { match, P } from 'ts-pattern';
 import { UAParser } from 'ua-parser-js';
 
-import { UNKNOWN_SESSION_DEVICE, UserSessionDeviceType } from '../domain/user-session-device-type.enum';
+import { UNKNOWN_SESSION_DEVICE, UserSessionDeviceType } from './user-session-device-type.enum';
 
 export type ParsedSessionDevice = {
   browser: string;

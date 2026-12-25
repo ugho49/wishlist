@@ -1,7 +1,7 @@
 import type { UserId, UserSessionId } from '@wishlist/common';
 import type { UserSessionDeviceType } from '../user-session-device-type.enum';
 
-import { parseUserAgent } from '../../infrastructure/user-agent.parser';
+import { parseUserAgent } from '../user-agent.parser';
 
 export type UserSessionProps = {
   id: UserSessionId;

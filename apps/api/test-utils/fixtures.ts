@@ -4,14 +4,14 @@ import type { SignedAs } from './use-test-app';
 import { uuid } from '@wishlist/common';
 import { DateTime } from 'luxon';
 
-import { PasswordManager } from '../src/auth/infrastructure/util/password-manager';
+import { PasswordManager } from '../src/core/common/password-manager';
 import { hashToken } from '../src/core/common/random-token';
 import { AttendeeRole } from '../src/event/domain/attendee-role.enum';
 import { type NotificationChannel } from '../src/notification/domain/notification-channel.enum';
 import { type NotificationType } from '../src/notification/domain/notification-type.enum';
 import { type SecretSantaStatus } from '../src/secret-santa/domain/secret-santa-status.enum';
 import { Authorities } from '../src/user/domain/authorities.enum';
-import { parseUserAgent } from '../src/user/infrastructure/user-agent.parser';
+import { parseUserAgent } from '../src/user/domain/user-agent.parser';
 import { WishlistMode } from '../src/wishlist/domain/wishlist-mode.enum';
 
 function toSqlArray(values: readonly string[]): string {

@@ -6,7 +6,7 @@ import { ForbiddenException } from '@znight/http';
 
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { createMock } from '../../../../test-utils/mocks';
-import { PasswordManager } from '../../../auth/infrastructure/util/password-manager';
+import { PasswordManager } from '../../../core/common/password-manager';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { User } from '../../domain/model/user.model';
 import { UserAccount } from '../../domain/model/user-account.model';

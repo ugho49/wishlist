@@ -5,8 +5,8 @@ import type { UserSessionRepository } from '../../domain/repository/user-session
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { UserAccountBuilder } from '../../../../test-utils/builders/user-account.builder';
 import { createMock } from '../../../../test-utils/mocks';
-import { PasswordManager } from '../../../auth/infrastructure/util/password-manager';
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
+import { PasswordManager } from '../../../core/common/password-manager';
 import { User } from '../../domain/model/user.model';
 import { UserAccountProvider } from '../../domain/user-account-provider.enum';
 import { UpdateUserPasswordUseCase } from './update-user-password.use-case';

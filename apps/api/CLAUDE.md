@@ -22,7 +22,7 @@ Do **not** add new REST endpoints unless the operation requires a file upload. S
 
 ## Architecture
 
-- **DDD** — application, domain, and infrastructure layers
+- **DDD** — application, domain, and infrastructure layers. The domain imports no other layer and the application never the infrastructure (`noRestrictedImports` in `biome.jsonc` refuses it): what needs a library or a network goes behind an interface (`GoogleAccountProvider`, `AccessTokenSigner`)
 - **Flat DI** — no modules: every `@Injectable()` class of `src/` is a provider. An interface with one implementation is injected without token (`constructor(private readonly eventRepository: EventRepository)` binds `PostgresEventRepository`)
 - **Use cases** — `@Injectable()` classes (`@znight/core`) with `execute(input)`; resolvers inject them directly (no `CommandBus` / `QueryBus`)
 - **`EventPublisher`** (`@znight/events`) — domain events and side effects (emails, etc.); listeners are `@OnEvent({ detached: true })` methods

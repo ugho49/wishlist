@@ -1,12 +1,14 @@
+import type { GoogleAccount, GoogleAccountProvider } from '../../application/google-account.provider';
+
 import { Injectable } from '@znight/core';
 import { InternalServerErrorException, UnauthorizedException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 import { OAuth2Client, type TokenPayload } from 'google-auth-library';
 
-import { AuthConfig } from '../auth.config';
+import { AuthConfig } from '../../application/auth.config';
 
 @Injectable()
-export class GoogleAuthService {
+export class GoogleAuthService implements GoogleAccountProvider {
   private readonly logger = getLogger(GoogleAuthService.name);
   private readonly client: OAuth2Client;
 
@@ -22,7 +24,7 @@ export class GoogleAuthService {
     });
   }
 
-  async getGoogleAccountFromCode(code: string): Promise<TokenPayload> {
+  async getAccountFromCode(code: string): Promise<GoogleAccount> {
     this.logger.info('Exchange code to ID token...');
     const idToken = await this.exchangeCodeToIdToken(code);
 
@@ -30,10 +32,19 @@ export class GoogleAuthService {
       throw new UnauthorizedException('Invalid code');
     }
 
-    return this.verify(idToken);
+    const payload = await this.verify(idToken);
+
+    return {
+      id: payload.sub,
+      email: payload.email,
+      isEmailVerified: payload.email_verified === true,
+      firstName: payload.given_name,
+      lastName: payload.family_name,
+      pictureUrl: payload.picture,
+    };
   }
 
-  private async verify(token: string) {
+  private async verify(token: string): Promise<TokenPayload> {
     this.logger.info('Verifying ID token...');
     const ticket = await this.client.verifyIdToken({
       idToken: token,
