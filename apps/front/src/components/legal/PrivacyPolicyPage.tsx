@@ -11,8 +11,8 @@ export const PrivacyPolicyPage = () => (
 
     <LegalSection title="1. Qui est responsable de vos données">
       <p>
-        La personne qui édite Wishlist, un particulier. Elle répond à l'adresse <LegalContactLink />. Les hébergeurs
-        sont nommés dans les <RouterLink to="/legal">mentions légales</RouterLink>.
+        La personne qui édite Wishlist, nommée avec les hébergeurs dans les{' '}
+        <RouterLink to="/legal">mentions légales</RouterLink>. Elle répond à l'adresse <LegalContactLink />.
       </p>
     </LegalSection>
 

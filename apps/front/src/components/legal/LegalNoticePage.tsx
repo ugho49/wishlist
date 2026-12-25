@@ -4,8 +4,8 @@ export const LegalNoticePage = () => (
   <LegalPage title="Mentions légales" updatedAt="25 décembre 2026">
     <LegalSection title="Éditeur">
       <p>
-        Wishlist (wishlistapp.fr) est édité par un particulier, à titre non professionnel, qui garde l'anonymat que
-        permet l'article 1-1 de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l'économie numérique.
+        Wishlist (wishlistapp.fr) est édité à titre non professionnel par Ugho Stephan, également responsable de la
+        publication.
       </p>
     </LegalSection>
 
