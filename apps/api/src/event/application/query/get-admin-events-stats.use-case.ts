@@ -3,6 +3,7 @@ import type { EventRepository } from '../../domain/repository/event.repository';
 import { Injectable } from '@znight/core';
 
 import { buildMonthlySeries, type MonthlyCount, monthlySeriesStart } from '../../../core/common/monthly-counts';
+import { EventKind } from '../../domain/event-kind.enum';
 
 export type GetAdminEventsStatsOutput = {
   totalCount: number;
@@ -17,8 +18,8 @@ export class GetAdminEventsStatsUseCase {
 
   async execute(): Promise<GetAdminEventsStatsOutput> {
     const [stats, createdByMonth] = await Promise.all([
-      this.eventRepository.countAdminStats(),
-      this.eventRepository.countCreatedByMonth(monthlySeriesStart()),
+      this.eventRepository.countAdminStats(EventKind.EVENT),
+      this.eventRepository.countCreatedByMonth({ kind: EventKind.EVENT, since: monthlySeriesStart() }),
     ]);
 
     return {

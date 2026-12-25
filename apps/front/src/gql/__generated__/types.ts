@@ -56,6 +56,8 @@ export type AdminDeleteWishlistResult = ForbiddenRejection | InternalErrorReject
 
 export type AdminEventPaginationFilters = {
   criteria?: InputMaybe<Scalars['String']['input']>;
+  /** Only the events when left out. */
+  kind?: InputMaybe<EventKind>;
   limit?: InputMaybe<Scalars['Int']['input']>;
   page?: InputMaybe<Scalars['Int']['input']>;
   userId?: InputMaybe<Scalars['UserId']['input']>;
@@ -263,6 +265,7 @@ export enum BusinessRuleCode {
   RateLimited = 'RATE_LIMITED',
   SecretSantaAlreadyStarted = 'SECRET_SANTA_ALREADY_STARTED',
   SecretSantaDrawImpossible = 'SECRET_SANTA_DRAW_IMPOSSIBLE',
+  SurpriseListRequired = 'SURPRISE_LIST_REQUIRED',
   TooManyEvents = 'TOO_MANY_EVENTS',
   TooManyReservations = 'TOO_MANY_RESERVATIONS',
   UserInStartedSecretSanta = 'USER_IN_STARTED_SECRET_SANTA',
@@ -458,7 +461,7 @@ export enum EventKind {
 }
 
 export type EventPaginationFilters = {
-  /** Every kind when left out. */
+  /** Only the events when left out. */
   kind?: InputMaybe<EventKind>;
   limit?: InputMaybe<Scalars['Int']['input']>;
   onlyFuture?: InputMaybe<Scalars['Boolean']['input']>;

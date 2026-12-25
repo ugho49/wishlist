@@ -8,6 +8,7 @@ import { getLogger } from '@znight/observability';
 
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { AttendeeRole } from '../../domain/attendee-role.enum';
+import { assertRegularEvent } from '../regular-event';
 
 export type UpdateAttendeeRoleInput = {
   currentUser: ICurrentUser;
@@ -36,6 +37,8 @@ export class UpdateAttendeeRoleUseCase {
       if (!event.canEdit(currentUser)) {
         throw new ForbiddenException('Only creators and admins of the event can update an attendee role');
       }
+
+      assertRegularEvent(event);
 
       const attendee = event.attendees.find(a => a.id === attendeeId);
 

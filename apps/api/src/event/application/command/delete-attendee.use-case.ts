@@ -12,6 +12,7 @@ import { getLogger } from '@znight/observability';
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { type WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
+import { assertRegularEvent } from '../regular-event';
 
 export type DeleteAttendeeInput = {
   currentUser: ICurrentUser;
@@ -42,6 +43,8 @@ export class DeleteAttendeeUseCase {
     if (!event.canEdit(currentUser)) {
       throw new ForbiddenException('Only creators and admins of the event can delete an attendee');
     }
+
+    assertRegularEvent(event);
 
     const attendee = event.attendees.find(a => a.id === attendeeId);
 

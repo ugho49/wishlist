@@ -98,6 +98,7 @@ const BUSINESS_RULE_MESSAGES: Record<BusinessRuleCode, string> = {
   [BusinessRuleCode.TooManyEvents]: "Cette liste est déjà liée au nombre maximum d'évènements",
   [BusinessRuleCode.WishlistNeedsAnEvent]:
     'Une liste privée doit rester liée à un évènement : supprimez-la, ou liez-la à un autre avant',
+  [BusinessRuleCode.SurpriseListRequired]: 'Dans un Secret Santa sans évènement, les listes restent en mode surprise',
 };
 
 export type ExplainableRejection =

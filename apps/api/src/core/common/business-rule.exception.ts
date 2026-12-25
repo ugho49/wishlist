@@ -31,6 +31,7 @@ export const BUSINESS_RULE_CODES = [
   'SECRET_SANTA_DRAW_IMPOSSIBLE',
   'TOO_MANY_EVENTS',
   'WISHLIST_NEEDS_AN_EVENT',
+  'SURPRISE_LIST_REQUIRED',
 ] as const;
 
 export type BusinessRuleCode = (typeof BUSINESS_RULE_CODES)[number];

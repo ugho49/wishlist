@@ -3,6 +3,7 @@ import type { EventRepository } from '../../domain/repository/event.repository';
 import { DateTime } from 'luxon';
 
 import { createMock } from '../../../../test-utils/mocks';
+import { EventKind } from '../../domain/event-kind.enum';
 import { GetAdminEventsStatsUseCase } from './get-admin-events-stats.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
@@ -26,7 +27,10 @@ describe('GetAdminEventsStatsUseCase', () => {
     expect(result).toMatchObject(stats);
     expect(result.createdByMonth).toHaveLength(12);
     expect(result.createdByMonth.at(-1)).toEqual({ month: currentMonth, count: 2 });
-    expect(eventRepository.countAdminStats).toHaveBeenCalledTimes(1);
-    expect(eventRepository.countCreatedByMonth).toHaveBeenCalledTimes(1);
+    expect(eventRepository.countAdminStats).toHaveBeenCalledWith(EventKind.EVENT);
+    expect(eventRepository.countCreatedByMonth).toHaveBeenCalledWith({
+      kind: EventKind.EVENT,
+      since: expect.any(Date),
+    });
   });
 });

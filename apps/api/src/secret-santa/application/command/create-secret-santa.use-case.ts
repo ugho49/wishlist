@@ -5,6 +5,7 @@ import { Injectable } from '@znight/core';
 import { ConflictException, ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
+import { assertRegularEvent } from '../../../event/application/regular-event';
 import { type EventRepository } from '../../../event/domain/repository/event.repository';
 import { SecretSanta } from '../../domain/model/secret-santa.model';
 
@@ -41,6 +42,8 @@ export class CreateSecretSantaUseCase {
     if (!event.canEdit(command.currentUser)) {
       throw new ForbiddenException('Event cannot be edited by this user');
     }
+
+    assertRegularEvent(event);
 
     const secretSanta = SecretSanta.create({
       id: this.secretSantaRepository.newId(),

@@ -10,7 +10,8 @@ type GetEventsByUserInput = {
   pageNumber: number;
   pageSize: number;
   ignorePastEvents: boolean;
-  kind?: EventKind;
+  kind: EventKind;
+  criteria?: string;
 };
 
 type GetEventsByUserResult = {
@@ -23,7 +24,7 @@ export class GetEventsByUserUseCase {
   constructor(private readonly eventRepository: EventRepository) {}
 
   async execute(input: GetEventsByUserInput): Promise<GetEventsByUserResult> {
-    const { userId, pageNumber, pageSize, ignorePastEvents, kind } = input;
+    const { userId, pageNumber, pageSize, ignorePastEvents, kind, criteria } = input;
 
     const skip = (pageNumber - 1) * pageSize;
 
@@ -32,6 +33,7 @@ export class GetEventsByUserUseCase {
       pagination: { take: pageSize, skip },
       onlyFuture: ignorePastEvents,
       kind,
+      criteria,
     });
 
     return { events, totalCount };

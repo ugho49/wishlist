@@ -2,11 +2,12 @@ import type { WishlistRepository } from '../../domain/wishlist.repository';
 
 import { type EventId, type ICurrentUser } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { BadRequestException, ForbiddenException, NotFoundException } from '@znight/http';
+import { ForbiddenException, NotFoundException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 import { uniq } from 'lodash';
 
 import { BucketService } from '../../../core/bucket/bucket.service';
+import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { type EventRepository } from '../../../event/domain/repository/event.repository';
 import { type UserRepository } from '../../../user/domain/repository/user.repository';
 import { Wishlist } from '../../domain/wishlist.model';
@@ -61,8 +62,11 @@ export class CreateWishlistUseCase {
       mode: command.newWishlist.mode,
     });
 
-    if (events.some(event => !wishlist.canBeLinkedTo(event))) {
-      throw new BadRequestException('Only a list in surprise mode can be linked to a standalone secret santa');
+    if (events.some(event => !event.accepts(wishlist))) {
+      throw new BusinessRuleException(
+        'SURPRISE_LIST_REQUIRED',
+        'Only a list in surprise mode can be linked to a standalone secret santa',
+      );
     }
 
     if (command.newWishlist.imageFile) {

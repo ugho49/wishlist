@@ -39,8 +39,11 @@ export class LinkWishlistToEventUseCase {
       throw new ForbiddenException('You cannot add the wishlist to this event');
     }
 
-    if (!wishlist.canBeLinkedTo(event)) {
-      throw new BadRequestException('Only a list in surprise mode can be linked to a standalone secret santa');
+    if (!event.accepts(wishlist)) {
+      throw new BusinessRuleException(
+        'SURPRISE_LIST_REQUIRED',
+        'Only a list in surprise mode can be linked to a standalone secret santa',
+      );
     }
 
     if (wishlist.eventIds.length >= MAX_EVENTS_BY_LIST) {

@@ -25,6 +25,7 @@ import { useSecretSantaActions } from '../useSecretSantaActions';
 type AdminSecretSantaProps = {
   eventId: EventId;
   secretSanta: SecretSantaItem;
+  onRemoved?: () => void;
 };
 
 const secretSantaStatusLabel = (status: SecretSantaStatus) =>
@@ -44,11 +45,16 @@ const Detail = ({ label, children }: { label: string; children: ReactNode }) => 
   </div>
 );
 
-export const AdminSecretSanta = ({ eventId, secretSanta }: AdminSecretSantaProps) => {
+export const AdminSecretSanta = ({ eventId, secretSanta, onRemoved }: AdminSecretSantaProps) => {
   const actions = useSecretSantaActions(eventId, secretSanta.id);
   const loading = actions.isPending;
   const [openEditModal, setOpenEditModal] = useState(false);
   const started = secretSanta.status === SecretSantaStatus.Started;
+
+  const remove = async () => {
+    const removed = await actions.remove();
+    if (removed) onRemoved?.();
+  };
 
   const columns: DataTableColumn<SecretSantaUser>[] = [
     {
@@ -152,7 +158,7 @@ export const AdminSecretSanta = ({ eventId, secretSanta }: AdminSecretSantaProps
                 destructive
                 loading={loading}
                 disabled={loading}
-                onClick={() => void actions.remove()}
+                onClick={() => void remove()}
               >
                 <Trash2 /> Supprimer
               </ConfirmButton>

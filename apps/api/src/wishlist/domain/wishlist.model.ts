@@ -1,5 +1,4 @@
 import type { EventId, ICurrentUser, UserId, WishlistId } from '@wishlist/common';
-import type { Event } from '../../event/domain/model/event.model';
 import type { User } from '../../user/domain/model/user.model';
 
 import { generateRandomToken } from '../../core/common/random-token';
@@ -144,13 +143,6 @@ export class Wishlist {
   /** A private list is only seen through its events; a public one has its link. */
   canStandWithoutEvent(): boolean {
     return this.isPublic;
-  }
-
-  /**
-   * In a standalone Secret Santa, everyone has a list for oneself: seeing who offers what would spoil the draw.
-   */
-  canBeLinkedTo(event: Event): boolean {
-    return this.mode === WishlistMode.SURPRISE || !event.isStandaloneSecretSanta();
   }
 
   isLinkedToEvent(id: EventId): boolean {

@@ -93,7 +93,7 @@ describe('LinkWishlistToEventUseCase', () => {
 
     await expect(
       useCase.execute({ currentUser: toCurrentUser(owner), wishlistId: wishlist.id, eventId: event.id }),
-    ).rejects.toThrow(BadRequestException);
+    ).rejects.toMatchObject({ code: 'SURPRISE_LIST_REQUIRED' });
     expect(wishlistRepository.save).not.toHaveBeenCalled();
   });
 

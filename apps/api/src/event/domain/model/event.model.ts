@@ -3,6 +3,7 @@ import type { Wishlist } from '../../../wishlist/domain/wishlist.model';
 import type { EventAttendee } from './event-attendee.model';
 
 import { isPastDay } from '../../../core/common/calendar-day';
+import { WishlistMode } from '../../../wishlist/domain/wishlist-mode.enum';
 import { AttendeeRole } from '../attendee-role.enum';
 import { EventKind } from '../event-kind.enum';
 
@@ -111,6 +112,11 @@ export class Event {
       currentUser,
       acceptedRoles: [AttendeeRole.CREATOR, AttendeeRole.ADMIN, AttendeeRole.PARTICIPANT],
     });
+  }
+
+  /** In a standalone Secret Santa, everyone has a list for oneself: seeing who offers what would spoil the draw. */
+  accepts(wishlist: Wishlist): boolean {
+    return !this.isStandaloneSecretSanta() || wishlist.mode === WishlistMode.SURPRISE;
   }
 
   canAddWishlist(currentUserId: UserId): boolean {

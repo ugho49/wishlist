@@ -1,3 +1,4 @@
+import type { EventRepository } from '../../../event/domain/repository/event.repository';
 import type { UserRepository } from '../../../user/domain/repository/user.repository';
 import type { WishlistRepository } from '../../domain/wishlist.repository';
 import type { WishlistMode } from '../../domain/wishlist-mode.enum';
@@ -32,6 +33,7 @@ export class UpdateWishlistManagementUseCase {
   constructor(
     private readonly wishlistRepository: WishlistRepository,
     private readonly userRepository: UserRepository,
+    private readonly eventRepository: EventRepository,
   ) {}
 
   async execute(command: UpdateWishlistManagementInput): Promise<void> {
@@ -51,6 +53,14 @@ export class UpdateWishlistManagementUseCase {
 
     if (coOwnerId && updatedWishlist.isOwner(coOwnerId)) {
       throw invalidManagement('The owner cannot be the co-owner');
+    }
+
+    const events = await this.eventRepository.findByIds(updatedWishlist.eventIds);
+    if (events.some(event => !event.accepts(updatedWishlist))) {
+      throw new BusinessRuleException(
+        'SURPRISE_LIST_REQUIRED',
+        'The lists of a standalone secret santa stay in surprise mode',
+      );
     }
 
     await this.userRepository.findByIdOrFail(ownerId);

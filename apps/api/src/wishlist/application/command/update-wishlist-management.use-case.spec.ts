@@ -1,8 +1,10 @@
+import type { EventRepository } from '../../../event/domain/repository/event.repository';
 import type { UserRepository } from '../../../user/domain/repository/user.repository';
 import type { WishlistRepository } from '../../domain/wishlist.repository';
 
 import { ForbiddenException, NotFoundException } from '@znight/http';
 
+import { EventBuilder } from '../../../../test-utils/builders/event.builder';
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builder';
 import { createMock } from '../../../../test-utils/mocks';
@@ -16,6 +18,7 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test';
 describe('UpdateWishlistManagementUseCase', () => {
   const wishlistRepository = createMock<WishlistRepository>();
   const userRepository = createMock<UserRepository>();
+  const eventRepository = createMock<EventRepository>();
 
   let useCase: UpdateWishlistManagementUseCase;
   let admin: User;
@@ -36,7 +39,9 @@ describe('UpdateWishlistManagementUseCase', () => {
     wishlistRepository.findByIdOrFail.mockResolvedValue(wishlist);
     userRepository.findByIdOrFail.mockResolvedValue(newOwner);
 
-    useCase = new UpdateWishlistManagementUseCase(wishlistRepository, userRepository);
+    eventRepository.findByIds.mockResolvedValue([]);
+
+    useCase = new UpdateWishlistManagementUseCase(wishlistRepository, userRepository, eventRepository);
   });
 
   it('should reject a user who is not an admin, even the owner', async () => {
@@ -71,6 +76,23 @@ describe('UpdateWishlistManagementUseCase', () => {
 
     await expect(promise).rejects.toThrow(BusinessRuleException);
     await expect(promise).rejects.toMatchObject({ code: 'INVALID_WISHLIST_MANAGEMENT' });
+    expect(wishlistRepository.save).not.toHaveBeenCalled();
+  });
+
+  it('should keep the list of a standalone secret santa in surprise mode', async () => {
+    const event = new EventBuilder().withCreator(owner).asStandaloneSecretSanta().build();
+    const ownList = new WishlistBuilder().withOwner(owner).withEventIds([event.id]).build();
+    wishlistRepository.findByIdOrFail.mockResolvedValueOnce(ownList);
+    eventRepository.findByIds.mockResolvedValueOnce([event]);
+
+    await expect(
+      useCase.execute({
+        currentUser: toCurrentUser(admin),
+        wishlistId: ownList.id,
+        management: { ownerId: owner.id, mode: WishlistMode.SHARED },
+      }),
+    ).rejects.toMatchObject({ code: 'SURPRISE_LIST_REQUIRED' });
+    expect(eventRepository.findByIds).toHaveBeenCalledWith([event.id]);
     expect(wishlistRepository.save).not.toHaveBeenCalled();
   });
 
