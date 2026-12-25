@@ -1,0 +1,32 @@
+fragment AdminNewsProgress on AdminNews {
+  subject
+  receivedCount
+  remainingCount
+  dailyLimit
+  startedAt
+  nextBatchAt
+}
+
+query AdminNews {
+  adminNews {
+    __typename
+    ... on AdminNews {
+      ...AdminNewsProgress
+    }
+  }
+}
+
+mutation AdminSetNewsSending($active: Boolean!) {
+  adminSetNewsSending(active: $active) {
+    __typename
+    ... on AdminNews {
+      ...AdminNewsProgress
+    }
+  }
+}
+
+mutation AdminSendTestNews {
+  adminSendTestNews {
+    __typename
+  }
+}

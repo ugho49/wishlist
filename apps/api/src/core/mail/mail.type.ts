@@ -9,6 +9,7 @@ import type {
   EmailChangeNotificationEmailProps,
   EmailFooterContent,
   NewItemsReminderEmailProps,
+  NewsEmailProps,
   ResetPasswordEmailProps,
   SecretSantaCancelEmailProps,
   SecretSantaDrawEmailProps,
@@ -40,6 +41,7 @@ export enum MailTemplate {
   EMAIL_CHANGED_SUCCESS = 'email-changed-success',
   BIRTHDAY_REMINDER = 'birthday-reminder',
   WISHLIST_REMINDER = 'wishlist-reminder',
+  NEWS = 'news',
 }
 
 /** What each template needs. Queued as is: a renamed key would break the emails still waiting when a version goes live. */
@@ -59,6 +61,7 @@ type MailContexts = {
   [MailTemplate.EMAIL_CHANGED_SUCCESS]: EmailChangedSuccessEmailProps;
   [MailTemplate.BIRTHDAY_REMINDER]: BirthdayReminderEmailProps;
   [MailTemplate.WISHLIST_REMINDER]: WishlistReminderEmailProps;
+  [MailTemplate.NEWS]: NewsEmailProps;
 };
 
 type BaseMailPayload = {

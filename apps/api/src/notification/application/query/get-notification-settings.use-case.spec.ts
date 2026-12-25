@@ -51,7 +51,7 @@ describe('GetNotificationSettingsUseCase', () => {
 
     expect(settings.pushPublicKey).toBe('BPublicKey');
     expect(settings.pushDevices).toEqual(devices);
-    expect(settings.preferences).toHaveLength(6);
+    expect(settings.preferences).toHaveLength(7);
     expect(settings.preferences).toContainEqual({
       type: NotificationType.BIRTHDAY_REMINDER,
       channel: NotificationChannel.NONE,

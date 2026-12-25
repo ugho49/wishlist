@@ -10,10 +10,11 @@ import { NotificationType } from '../notification-type.enum';
  */
 export const DEFAULT_NOTIFICATION_CHANNEL = NotificationChannel.EMAIL_AND_PUSH;
 
-/** The notifications that used to be optional emails: they can still be turned off. */
+/** The notifications that nobody is waiting for: they can be turned off. */
 const OPTIONAL_NOTIFICATIONS: ReadonlySet<NotificationType> = new Set([
   NotificationType.NEW_ITEMS,
   NotificationType.BIRTHDAY_REMINDER,
+  NotificationType.NEWS,
 ]);
 
 /** The order the settings show them in. */
@@ -24,6 +25,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   NotificationType.ADDED_AS_CO_OWNER,
   NotificationType.SECRET_SANTA,
   NotificationType.BIRTHDAY_REMINDER,
+  NotificationType.NEWS,
 ];
 
 export function canBeDisabled(type: NotificationType): boolean {

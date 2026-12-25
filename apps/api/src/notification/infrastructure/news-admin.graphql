@@ -1,0 +1,44 @@
+"""
+The email that tells what is new in the app: the admins start it, then the server sends one batch a day
+"""
+type AdminNews {
+  subject: String!
+  receivedCount: Int!
+  """
+  The accounts that knew the app before its news, have a proven address and want the news
+  """
+  remainingCount: Int!
+  """
+  How many accounts a batch goes to
+  """
+  dailyLimit: Int!
+  """
+  Null until an admin starts the sending, once it is stopped, and once everybody received the email
+  """
+  startedAt: String
+  """
+  When the next batch leaves, provided that the sending is on by then
+  """
+  nextBatchAt: String!
+}
+
+union AdminNewsResult = AdminNews | UnauthorizedRejection | ForbiddenRejection | InternalErrorRejection
+
+union AdminSetNewsSendingResult = AdminNews | UnauthorizedRejection | ForbiddenRejection | InternalErrorRejection
+
+union AdminSendTestNewsResult = VoidOutput | UnauthorizedRejection | ForbiddenRejection | InternalErrorRejection
+
+extend type Query {
+  adminNews: AdminNewsResult!
+}
+
+extend type Mutation {
+  """
+  Starts the sending, from the next batch on, or stops it
+  """
+  adminSetNewsSending(active: Boolean!): AdminSetNewsSendingResult!
+  """
+  Sends the email to the admin who asks, and to nobody else
+  """
+  adminSendTestNews: AdminSendTestNewsResult!
+}

@@ -29,6 +29,10 @@ enum NotificationType {
   30 days before the user's birthday
   """
   BIRTHDAY_REMINDER
+  """
+  What is new in the app, from time to time
+  """
+  NEWS
 }
 
 enum NotificationChannel {

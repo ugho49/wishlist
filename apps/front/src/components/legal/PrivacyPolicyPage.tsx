@@ -57,6 +57,10 @@ export const PrivacyPolicyPage = () => (
           légitime de la personne qui invite.
         </li>
         <li>
+          <strong>Vous annoncer les nouveautés de Wishlist</strong>, de temps en temps&nbsp;: c'est notre intérêt
+          légitime. Un lien en bas de chaque mail permet de ne plus les recevoir.
+        </li>
+        <li>
           <strong>Protéger les comptes et réparer les pannes</strong> (appareils connectés, journaux techniques)&nbsp;:
           c'est notre intérêt légitime.
         </li>

@@ -22,6 +22,7 @@ From the repo root: `bun mail:preview` (`bun nx run mail:preview`).
 ## Design
 
 - One email, one message: a `Title`, a short paragraph, the `Panel` with what it is about (event, list, address), one `PrimaryButton`. Say « vous », no emoji. The `preview` completes the subject, it never repeats it
+- `news.tsx` is the only email with several subjects: the current edition of the news (see `apps/api/CLAUDE.md`)
 - A genie for the good news, none in the security emails. The Secret Santa draw has its own header: the bauble of the reveal
 - **Dark mode**: light colors are inline, the dark ones come from the `d-*` classes of `darkStyles`. A new element that has a color needs one of them. Icons keep their light tile in both
 - **Phones**: `m-*` classes. react-email moves the padding of a `Section` to an inner cell that its class can't reach: put the padding on a `Column` when it has to change

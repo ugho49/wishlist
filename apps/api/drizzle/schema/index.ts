@@ -4,6 +4,8 @@ export * from './event-wishlist.schema';
 export * from './item.schema';
 export * from './item-digest-receipt.schema';
 export * from './item-taker.schema';
+export * from './news-receipt.schema';
+export * from './news-sending.schema';
 export * from './push-subscription.schema';
 export * from './secret-santa.schema';
 export * from './secret-santa-user.schema';

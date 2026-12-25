@@ -13,6 +13,7 @@ import {
   EmailChangeNotificationEmail,
   EmailFooterProvider,
   NewItemsReminderEmail,
+  NewsEmail,
   ResetPasswordEmail,
   SecretSantaCancelEmail,
   SecretSantaDrawEmail,
@@ -60,4 +61,5 @@ const mapPayloadToTemplate = (payload: MailPayload): ReactElement =>
     .with({ template: MailTemplate.EMAIL_CHANGED_SUCCESS }, ({ context }) => <EmailChangedSuccessEmail {...context} />)
     .with({ template: MailTemplate.BIRTHDAY_REMINDER }, ({ context }) => <BirthdayReminderEmail {...context} />)
     .with({ template: MailTemplate.WISHLIST_REMINDER }, ({ context }) => <WishlistReminderEmail {...context} />)
+    .with({ template: MailTemplate.NEWS }, ({ context }) => <NewsEmail {...context} />)
     .exhaustive();

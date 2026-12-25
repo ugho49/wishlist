@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { Link } from '@tanstack/react-router';
-import { CalendarDays, ChevronRight, ExternalLink, History, UsersRound } from 'lucide-react';
+import { CalendarDays, ChevronRight, ExternalLink, History, Megaphone, UsersRound } from 'lucide-react';
 
 import {
   isRejection,
@@ -127,6 +127,17 @@ export const AdminPage = () => {
             </div>
           ) : null}
         </DomainPanel>
+
+        <Card asChild className={cn(destinationClasses, 'md:py-3 lg:col-span-2')}>
+          <Link to="/admin/news">
+            <DestinationContent
+              icon={<Megaphone />}
+              title="Nouveautés"
+              description="Envoyer le mail qui annonce ce qui change"
+              trailing={<ChevronRight aria-hidden className="text-muted-foreground" />}
+            />
+          </Link>
+        </Card>
 
         {queuesUrl ? (
           <Card asChild className={cn(destinationClasses, 'md:py-3 lg:col-span-2')}>

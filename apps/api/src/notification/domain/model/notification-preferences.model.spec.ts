@@ -26,6 +26,7 @@ describe('NotificationPreferences', () => {
       { type: NotificationType.ADDED_AS_CO_OWNER, channel: NotificationChannel.EMAIL_AND_PUSH },
       { type: NotificationType.SECRET_SANTA, channel: NotificationChannel.EMAIL_AND_PUSH },
       { type: NotificationType.BIRTHDAY_REMINDER, channel: NotificationChannel.EMAIL_AND_PUSH },
+      { type: NotificationType.NEWS, channel: NotificationChannel.EMAIL_AND_PUSH },
     ]);
     expect(preferences.stored()).toEqual([]);
   });
@@ -49,12 +50,15 @@ describe('NotificationPreferences', () => {
     expect(original.channelFor(NotificationType.NEW_ITEMS)).toBe(NotificationChannel.EMAIL_AND_PUSH);
   });
 
-  it.each([NotificationType.NEW_ITEMS, NotificationType.BIRTHDAY_REMINDER])('should allow turning %s off', type => {
-    expect(canBeDisabled(type)).toBe(true);
-    expect(NotificationPreferences.defaults(userId).withChannel(type, NotificationChannel.NONE).channelFor(type)).toBe(
-      NotificationChannel.NONE,
-    );
-  });
+  it.each([NotificationType.NEW_ITEMS, NotificationType.BIRTHDAY_REMINDER, NotificationType.NEWS])(
+    'should allow turning %s off',
+    type => {
+      expect(canBeDisabled(type)).toBe(true);
+      expect(
+        NotificationPreferences.defaults(userId).withChannel(type, NotificationChannel.NONE).channelFor(type),
+      ).toBe(NotificationChannel.NONE);
+    },
+  );
 
   it.each([
     NotificationType.ADDED_TO_EVENT,

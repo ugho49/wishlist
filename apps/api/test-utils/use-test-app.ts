@@ -1,4 +1,5 @@
 /** biome-ignore-all lint/nursery/useTopLevelDescribe: useTestApp() is called inside a describe block, its hooks belong to that block */
+import type { ProviderClass } from '@znight/core';
 import type { SQL } from 'bun';
 import type { TableAssertSortOptions } from './table-assert';
 
@@ -151,6 +152,8 @@ export function useTestApp() {
       return new MailsAssert(http, settle);
     },
     getFixtures: () => fixtures,
+    /** A provider of the application, for what no request reaches (a scheduled job). */
+    getProvider: <T>(provider: ProviderClass<T>): T => app.get(provider),
     /** Turns these feature flags on for every user, until the end of the test. */
     enableFeatureFlags: (...flags: FeatureFlags[]) => {
       for (const flag of flags) enabledFeatureFlags.add(flag);
