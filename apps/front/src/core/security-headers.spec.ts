@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const FRONT_DIR = join(import.meta.dirname, '../..');
@@ -33,6 +33,15 @@ describe('Content-Security-Policy of the hosting', () => {
 
     expect(apiBaseUrl).toBeTruthy();
     expect(directive('connect-src')).toContain(apiBaseUrl);
+  });
+
+  it('should serve the fonts of the styles itself, and load none from another site', () => {
+    const styles = readFileSync(join(FRONT_DIR, 'src/fonts.css'), 'utf8');
+    const files = [...styles.matchAll(/url\("([^"]+)"\)/g)].map(match => match[1] ?? '');
+
+    expect(directive('font-src')).toBe("font-src 'self'");
+    expect(files.length).toBeGreaterThan(0);
+    for (const file of files) expect(existsSync(join(FRONT_DIR, 'public', file)), file).toBe(true);
   });
 
   it('should run no other inline script, nor let another site embed the app', () => {

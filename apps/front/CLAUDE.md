@@ -109,6 +109,7 @@ A refused picture throws a `UserFacingError`, whose message is for the user (`er
 - **Colors are tokens** (`bg-card`, `text-muted-foreground`, `text-primary`, `border-input`…), never raw hex or Tailwind palette colors (`gray-200`): the tokens carry both themes, so `dark:` is rarely needed
 - Merge classes with `cn()` (`src/utils/cn.ts`), and let a component accept `className`. Variants use `class-variance-authority`
 - `Dialog` is a bottom sheet on phones (`mobile="fullscreen"` for long forms)
+- The fonts are served by the site (`src/fonts.css`, files in `public/fonts`), never by a font host. The script of Google loads with `GoogleProvider`, only around the pages that use it (login, sign-up, profile). A new outside host needs the `Content-Security-Policy` of `firebase.json`, and a line in the privacy policy
 - Icons: `lucide-react`. An icon alone needs an `aria-label` on its button
 - Layers: bars 30, sheet 40, dialog 50, popover and confirm 60, tooltip 70
 - `ReactNode` tests: use `hasContent()` rather than `node &&`

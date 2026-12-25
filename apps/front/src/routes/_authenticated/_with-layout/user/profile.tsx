@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { SEO } from '@wishlist/front-components/SEO';
 import z from 'zod';
 
+import { GoogleProvider } from '../../../../components/auth/GoogleProvider';
 import { ProfileTab } from '../../../../components/user/profile-tab';
 import { UserProfilePage } from '../../../../components/user/UserProfilePage';
 
@@ -13,7 +14,9 @@ export const Route = createFileRoute('/_authenticated/_with-layout/user/profile'
         description="Gérez vos informations personnelles, vos paramètres de notifications et votre vie privée."
         canonical="/user/profile"
       />
-      <UserProfilePage />
+      <GoogleProvider>
+        <UserProfilePage />
+      </GoogleProvider>
     </>
   ),
   validateSearch: z.object({

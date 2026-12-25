@@ -28,11 +28,8 @@ export function EmailLayout({ preview, genie, illustration, children }: EmailLay
       <Head>
         <meta content="light dark" name="color-scheme" />
         <meta content="light dark" name="supported-color-schemes" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Inter:wght@400;600&display=swap"
-          rel="stylesheet"
-        />
         {/* Apart from each other: Gmail drops a whole style tag when one rule in it is unknown */}
+        <style>{styles.fontStyles}</style>
         <style>{styles.mobileStyles}</style>
         <style>{styles.darkStyles}</style>
       </Head>
