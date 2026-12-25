@@ -1,7 +1,7 @@
 import type { TransactionManager } from '../../../core/database/transaction-manager';
 import type { EventRepository } from '../../../event/domain/repository/event.repository';
 import type { UserRepository } from '../../../user/domain/repository/user.repository';
-import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
+import type { WishlistRepository } from '../../../wishlist/domain/repository/wishlist.repository';
 import type { SecretSantaUserRepository } from '../../domain/repository/secret-santa-user.repository';
 
 import { uuid, type WishlistId } from '@wishlist/common';

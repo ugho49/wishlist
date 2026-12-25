@@ -1,5 +1,5 @@
 import type { TransactionManager } from '../../../core/database/transaction-manager';
-import type { WishlistRepository } from '../../domain/wishlist.repository';
+import type { WishlistRepository } from '../../domain/repository/wishlist.repository';
 
 import { ForbiddenException } from '@znight/http';
 

@@ -12,7 +12,7 @@ import {
   type Wishlist as GqlWishlist,
   WishlistMode as GqlWishlistMode,
 } from '../../../gql/generated-types';
-import { WishlistItem } from '../../../item/domain/wishlist-item.model';
+import { WishlistItem } from '../../../item/domain/model/wishlist-item.model';
 import { AnonymousReserversByWishlistId, ItemsByWishlistId } from '../../../item/infrastructure/item.dataloader';
 import { itemMapper } from '../../../item/infrastructure/item.mapper';
 import { UsersById } from '../../../user/infrastructure/user.dataloader';

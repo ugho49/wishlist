@@ -1,5 +1,5 @@
-import type { ItemDigestReceiptRepository } from '../../domain/item-digest-receipt.repository';
-import type { NewItemNotificationRow, WishlistItemRepository } from '../../domain/wishlist-item.repository';
+import type { ItemDigestReceiptRepository } from '../../domain/repository/item-digest-receipt.repository';
+import type { NewItemNotificationRow, WishlistItemRepository } from '../../domain/repository/wishlist-item.repository';
 
 import { type EventId, type UserId, type WishlistId } from '@wishlist/common';
 import { Injectable } from '@znight/core';

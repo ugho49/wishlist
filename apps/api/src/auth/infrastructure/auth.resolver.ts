@@ -10,10 +10,10 @@ import {
   type RefreshSessionInput,
   type RefreshSessionResult,
 } from '../../gql/generated-types';
-import { LoginUseCase } from '../application/commands/login.use-case';
-import { LoginWithGoogleUseCase } from '../application/commands/login-with-google.use-case';
-import { LogoutUseCase } from '../application/commands/logout.use-case';
-import { RefreshSessionUseCase } from '../application/commands/refresh-session.use-case';
+import { LoginUseCase } from '../application/command/login.use-case';
+import { LoginWithGoogleUseCase } from '../application/command/login-with-google.use-case';
+import { LogoutUseCase } from '../application/command/logout.use-case';
+import { RefreshSessionUseCase } from '../application/command/refresh-session.use-case';
 import {
   LoginInputSchema,
   LoginWithGoogleInputSchema,

@@ -1,4 +1,4 @@
-import type { WishlistItemRepository } from '../../domain/wishlist-item.repository';
+import type { WishlistItemRepository } from '../../domain/repository/wishlist-item.repository';
 
 import { type ICurrentUser, type ItemId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
@@ -8,7 +8,7 @@ import { TidyURL } from 'tidy-url';
 
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
-import { type WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
+import { type WishlistRepository } from '../../../wishlist/domain/repository/wishlist.repository';
 
 export type UpdateItemInput = {
   currentUser: ICurrentUser;

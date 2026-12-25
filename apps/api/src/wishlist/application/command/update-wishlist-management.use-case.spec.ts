@@ -1,7 +1,7 @@
 import type { TransactionManager } from '../../../core/database/transaction-manager';
 import type { EventRepository } from '../../../event/domain/repository/event.repository';
 import type { UserRepository } from '../../../user/domain/repository/user.repository';
-import type { WishlistRepository } from '../../domain/wishlist.repository';
+import type { WishlistRepository } from '../../domain/repository/wishlist.repository';
 
 import { ForbiddenException, NotFoundException } from '@znight/http';
 
@@ -11,7 +11,7 @@ import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builde
 import { createMock } from '../../../../test-utils/mocks';
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { User } from '../../../user/domain/model/user.model';
-import { Wishlist } from '../../domain/wishlist.model';
+import { Wishlist } from '../../domain/model/wishlist.model';
 import { WishlistMode } from '../../domain/wishlist-mode.enum';
 import { UpdateWishlistManagementUseCase } from './update-wishlist-management.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';

@@ -1,4 +1,4 @@
-import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
+import type { WishlistRepository } from '../../../wishlist/domain/repository/wishlist.repository';
 import type { EventRepository } from '../../domain/repository/event.repository';
 
 import { type EventId } from '@wishlist/common';

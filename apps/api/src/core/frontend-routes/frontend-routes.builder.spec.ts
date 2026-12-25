@@ -15,7 +15,6 @@ describe('frontendRoutesBuilder', () => {
     ['an event', routes.event.byId('e1' as EventId), 'https://app.test/events/e1'],
     ['a new event', routes.event.create(), 'https://app.test/events/new'],
     ['a Secret Santa', routes.secretSanta.byEventId('e1' as EventId), 'https://app.test/secret-santas/e1'],
-    ['the invitation to a Secret Santa', routes.secretSanta.join('tok'), 'https://app.test/secret-santas/join/tok'],
     ['a draw without account', routes.secretSanta.draw('tok'), 'https://app.test/secret-santas/draw/tok'],
     ['the privacy policy', routes.privacy(), 'https://app.test/privacy'],
     ['the removal of a guest', routes.stopEmails.guest('tok'), 'https://app.test/stop-emails/invitations/tok'],

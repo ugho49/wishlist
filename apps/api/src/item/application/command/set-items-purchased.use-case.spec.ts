@@ -1,5 +1,5 @@
 import type { TransactionManager } from '../../../core/database/transaction-manager';
-import type { WishlistItemRepository } from '../../domain/wishlist-item.repository';
+import type { WishlistItemRepository } from '../../domain/repository/wishlist-item.repository';
 
 import { NotFoundException } from '@znight/http';
 
@@ -7,7 +7,7 @@ import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user
 import { WishlistItemBuilder } from '../../../../test-utils/builders/wishlist-item.builder';
 import { createMock } from '../../../../test-utils/mocks';
 import { User } from '../../../user/domain/model/user.model';
-import { WishlistItem } from '../../domain/wishlist-item.model';
+import { WishlistItem } from '../../domain/model/wishlist-item.model';
 import { SetItemsPurchasedUseCase } from './set-items-purchased.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 

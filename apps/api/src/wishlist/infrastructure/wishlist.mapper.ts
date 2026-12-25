@@ -1,4 +1,4 @@
-import type { Wishlist } from '../domain/wishlist.model';
+import type { Wishlist } from '../domain/model/wishlist.model';
 
 import { match } from 'ts-pattern';
 

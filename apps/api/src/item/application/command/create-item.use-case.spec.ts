@@ -1,6 +1,6 @@
 import type { ItemId } from '@wishlist/common';
-import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
-import type { WishlistItemRepository } from '../../domain/wishlist-item.repository';
+import type { WishlistRepository } from '../../../wishlist/domain/repository/wishlist.repository';
+import type { WishlistItemRepository } from '../../domain/repository/wishlist-item.repository';
 
 import { uuid } from '@wishlist/common';
 import { ForbiddenException } from '@znight/http';
@@ -9,7 +9,7 @@ import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user
 import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builder';
 import { createMock } from '../../../../test-utils/mocks';
 import { User } from '../../../user/domain/model/user.model';
-import { Wishlist } from '../../../wishlist/domain/wishlist.model';
+import { Wishlist } from '../../../wishlist/domain/model/wishlist.model';
 import { CreateItemUseCase } from './create-item.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 

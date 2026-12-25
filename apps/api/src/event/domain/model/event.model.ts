@@ -1,5 +1,5 @@
 import type { EventId, ICurrentUser, UserId, WishlistId } from '@wishlist/common';
-import type { Wishlist } from '../../../wishlist/domain/wishlist.model';
+import type { Wishlist } from '../../../wishlist/domain/model/wishlist.model';
 import type { EventAttendee } from './event-attendee.model';
 
 import { isPastDay } from '../../../core/common/calendar-day';
@@ -78,14 +78,6 @@ export class Event {
     return new Event({
       ...this,
       ...updates,
-      updatedAt: new Date(),
-    });
-  }
-
-  addAttendees(attendees: EventAttendee[]): Event {
-    return new Event({
-      ...this,
-      attendees: [...this.attendees, ...attendees],
       updatedAt: new Date(),
     });
   }

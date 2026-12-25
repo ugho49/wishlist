@@ -1,6 +1,6 @@
 import type { EventId, ItemId, UserId, WishlistId } from '@wishlist/common';
-import type { DrizzleTransaction } from '../../core/database/transaction-manager';
-import type { WishlistItem } from './wishlist-item.model';
+import type { DrizzleTransaction } from '../../../core/database/transaction-manager';
+import type { WishlistItem } from '../model/wishlist-item.model';
 
 export interface NewItemNotificationRow {
   wishlistId: WishlistId;

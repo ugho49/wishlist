@@ -2,8 +2,8 @@ import type { UserId } from '@wishlist/common';
 import type { DrizzleTransaction } from '../../core/database/transaction-manager';
 import type { EventRepository } from '../../event/domain/repository/event.repository';
 import type { EventAttendeeRepository } from '../../event/domain/repository/event-attendee.repository';
-import type { Wishlist } from '../../wishlist/domain/wishlist.model';
-import type { WishlistRepository } from '../../wishlist/domain/wishlist.repository';
+import type { Wishlist } from '../../wishlist/domain/model/wishlist.model';
+import type { WishlistRepository } from '../../wishlist/domain/repository/wishlist.repository';
 import type { UserRepository } from '../domain/repository/user.repository';
 
 import { Injectable } from '@znight/core';

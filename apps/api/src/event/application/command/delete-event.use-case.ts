@@ -1,5 +1,5 @@
 import type { EventId, ICurrentUser } from '@wishlist/common';
-import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
+import type { WishlistRepository } from '../../../wishlist/domain/repository/wishlist.repository';
 
 import { Injectable } from '@znight/core';
 import { ForbiddenException } from '@znight/http';

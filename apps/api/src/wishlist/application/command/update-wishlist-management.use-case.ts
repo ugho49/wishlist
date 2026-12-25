@@ -1,6 +1,6 @@
 import type { EventRepository } from '../../../event/domain/repository/event.repository';
 import type { UserRepository } from '../../../user/domain/repository/user.repository';
-import type { WishlistRepository } from '../../domain/wishlist.repository';
+import type { WishlistRepository } from '../../domain/repository/wishlist.repository';
 import type { WishlistMode } from '../../domain/wishlist-mode.enum';
 
 import { type ICurrentUser, type UserId, type WishlistId } from '@wishlist/common';

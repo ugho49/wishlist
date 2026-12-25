@@ -3,7 +3,7 @@ import type { EventId, WishlistId } from '@wishlist/common';
 import { uuid } from '@wishlist/common';
 
 import { User } from '../../src/user/domain/model/user.model';
-import { Wishlist } from '../../src/wishlist/domain/wishlist.model';
+import { Wishlist } from '../../src/wishlist/domain/model/wishlist.model';
 import { WishlistMode } from '../../src/wishlist/domain/wishlist-mode.enum';
 import { UserBuilder } from './user.builder';
 

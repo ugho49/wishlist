@@ -1,7 +1,7 @@
 import type { TransactionManager } from '../../../core/database/transaction-manager';
 import type { RateLimiter } from '../../../core/rate-limit/rate-limiter';
 import type { UserRepository } from '../../../user/domain/repository/user.repository';
-import type { WishlistRepository } from '../../domain/wishlist.repository';
+import type { WishlistRepository } from '../../domain/repository/wishlist.repository';
 
 import { EventPublisher } from '@znight/events';
 import { ForbiddenException } from '@znight/http';
@@ -13,7 +13,7 @@ import { BusinessRuleException } from '../../../core/common/business-rule.except
 import { RateLimitConfig } from '../../../core/rate-limit/rate-limit.config';
 import { User } from '../../../user/domain/model/user.model';
 import { UserAddedAsCoOwnerToWishlistEvent } from '../../domain/event/user-added-as-co-owner-to-wishlist.event';
-import { Wishlist } from '../../domain/wishlist.model';
+import { Wishlist } from '../../domain/model/wishlist.model';
 import { WishlistMode } from '../../domain/wishlist-mode.enum';
 import { AddCoOwnerUseCase } from './add-co-owner.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';

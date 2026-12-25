@@ -1,9 +1,9 @@
 import type { EventId, UserId, WishlistId } from '@wishlist/common';
 import type { DrizzleTransaction } from '../../core/database/transaction-manager';
-import type { WishlistItemRepository } from '../../item/domain/wishlist-item.repository';
+import type { WishlistItemRepository } from '../../item/domain/repository/wishlist-item.repository';
 import type { SecretSanta } from '../../secret-santa/domain/model/secret-santa.model';
 import type { SecretSantaRepository } from '../../secret-santa/domain/repository/secret-santa.repository';
-import type { WishlistRepository } from '../../wishlist/domain/wishlist.repository';
+import type { WishlistRepository } from '../../wishlist/domain/repository/wishlist.repository';
 import type { Event } from '../domain/model/event.model';
 import type { EventAttendee } from '../domain/model/event-attendee.model';
 import type { EventRepository } from '../domain/repository/event.repository';

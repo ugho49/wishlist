@@ -1,10 +1,10 @@
 import type { AttendeeId } from '@wishlist/common';
 import type { BucketService } from '../../../core/bucket/bucket.service';
 import type { TransactionManager } from '../../../core/database/transaction-manager';
-import type { WishlistItemRepository } from '../../../item/domain/wishlist-item.repository';
+import type { WishlistItemRepository } from '../../../item/domain/repository/wishlist-item.repository';
 import type { SecretSantaRepository } from '../../../secret-santa/domain/repository/secret-santa.repository';
 import type { User } from '../../../user/domain/model/user.model';
-import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
+import type { WishlistRepository } from '../../../wishlist/domain/repository/wishlist.repository';
 import type { Event } from '../../domain/model/event.model';
 import type { EventAttendee } from '../../domain/model/event-attendee.model';
 import type { EventRepository } from '../../domain/repository/event.repository';

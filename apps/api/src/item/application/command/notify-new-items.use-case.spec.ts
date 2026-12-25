@@ -1,6 +1,6 @@
 import type { EventId, UserId, WishlistId } from '@wishlist/common';
-import type { ItemDigestReceiptRepository } from '../../domain/item-digest-receipt.repository';
-import type { NewItemNotificationRow, WishlistItemRepository } from '../../domain/wishlist-item.repository';
+import type { ItemDigestReceiptRepository } from '../../domain/repository/item-digest-receipt.repository';
+import type { NewItemNotificationRow, WishlistItemRepository } from '../../domain/repository/wishlist-item.repository';
 
 import { uuid } from '@wishlist/common';
 import { DateTime } from 'luxon';

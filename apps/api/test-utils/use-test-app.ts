@@ -2,7 +2,7 @@
 import type { SQL } from 'bun';
 import type { TableAssertSortOptions } from './table-assert';
 
-import { type FeatureFlags, sleep } from '@wishlist/common';
+import { type FeatureFlags } from '@wishlist/common';
 import { type EventRecorder, recordEvents } from '@znight/events/testing';
 import { HttpPlugin } from '@znight/http';
 import { getLogger } from '@znight/observability';
@@ -132,7 +132,7 @@ export function useTestApp() {
       await events.idle();
       const counts = await Promise.all(queues.map(queue => queue.getJobCountByTypes('waiting', 'active')));
       pendingJobs = sum(counts);
-      if (pendingJobs > 0) await sleep(5);
+      if (pendingJobs > 0) await Bun.sleep(5);
     } while (pendingJobs > 0 && Date.now() < deadline);
 
     if (pendingJobs > 0) throw new Error(`${pendingJobs} jobs still running after ${timeoutInMs} ms`);
