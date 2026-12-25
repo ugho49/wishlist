@@ -1,12 +1,12 @@
 import type { UserPasswordVerificationId } from '@wishlist/common';
 import type { User } from './user.model';
 
-import { generateRandomToken } from '../../../core/common/random-token';
+import { hashToken } from '../../../core/common/random-token';
 
 export type UserPasswordVerificationProps = {
   id: UserPasswordVerificationId;
   user: User;
-  token: string;
+  tokenHash: string;
   expiredAt: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -15,7 +15,8 @@ export type UserPasswordVerificationProps = {
 export class UserPasswordVerification {
   public readonly id: UserPasswordVerificationId;
   public readonly user: User;
-  public readonly token: string;
+  /** The secret itself is only in the email. */
+  public readonly tokenHash: string;
   public readonly expiredAt: Date;
   public readonly createdAt: Date;
   public readonly updatedAt: Date;
@@ -23,7 +24,7 @@ export class UserPasswordVerification {
   constructor(props: UserPasswordVerificationProps) {
     this.id = props.id;
     this.user = props.user;
-    this.token = props.token;
+    this.tokenHash = props.tokenHash;
     this.expiredAt = props.expiredAt;
     this.createdAt = props.createdAt;
     this.updatedAt = props.updatedAt;
@@ -32,18 +33,22 @@ export class UserPasswordVerification {
   static create(params: {
     id: UserPasswordVerificationId;
     user: User;
+    token: string;
     expiredAt: Date;
-    token?: string;
   }): UserPasswordVerification {
     const now = new Date();
     return new UserPasswordVerification({
       id: params.id,
       user: params.user,
-      token: params.token ?? generateRandomToken(20),
+      tokenHash: hashToken(params.token),
       expiredAt: params.expiredAt,
       createdAt: now,
       updatedAt: now,
     });
+  }
+
+  matches(token: string): boolean {
+    return this.tokenHash === hashToken(token);
   }
 
   isExpired(): boolean {

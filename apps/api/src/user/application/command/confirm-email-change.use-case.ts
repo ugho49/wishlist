@@ -6,6 +6,7 @@ import { EventPublisher } from '@znight/events';
 import { getLogger } from '@znight/observability';
 
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
+import { hashToken } from '../../../core/common/random-token';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { EmailChangedEvent } from '../../domain/event/email-changed.event';
 
@@ -26,12 +27,14 @@ export class ConfirmEmailChangeUseCase {
   ) {}
 
   async execute(input: ConfirmEmailChangeInput): Promise<void> {
-    this.logger.info('Confirm email change request received', { input });
+    this.logger.info('Confirm email change request received');
     // Normalize email to lowercase
     const newEmail = input.newEmail.toLowerCase();
 
-    // Find the verification by token and email
-    const verification = await this.emailChangeVerificationRepository.findByTokenAndEmail(input.token, newEmail);
+    const verification = await this.emailChangeVerificationRepository.findByTokenHashAndEmail(
+      hashToken(input.token),
+      newEmail,
+    );
 
     if (!verification) {
       throw new BusinessRuleException('INVALID_VERIFICATION_LINK', 'This email change verification is not valid');
@@ -51,11 +54,7 @@ export class ConfirmEmailChangeUseCase {
     const updatedUser = verification.user.updateEmail(newEmail);
     const invalidatedVerification = verification.invalidate();
 
-    this.logger.info('Updating user email and invalidating verification...', {
-      userId: updatedUser.id,
-      oldEmail,
-      newEmail,
-    });
+    this.logger.info('Updating user email and invalidating verification...', { userId: updatedUser.id });
     // Update user email and invalidate verification in a transaction
     await this.transactionManager.runInTransaction(async tx => {
       await this.userRepository.save(updatedUser, tx);

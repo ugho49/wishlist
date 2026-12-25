@@ -84,7 +84,7 @@ describe('ResetUserPasswordUseCase', () => {
     expect(await PasswordManager.verify({ hash: savedAccount?.passwordHash, plainPassword: 'NewSecret456!' })).toBe(
       true,
     );
-    expect(passwordVerificationRepository.delete).toHaveBeenCalledWith(verification.id, undefined);
+    expect(passwordVerificationRepository.deleteByUserId).toHaveBeenCalledWith(user.id, undefined);
     expect(sessionRepository.revokeAllByUserId).toHaveBeenCalledWith(user.id, { tx: undefined });
   });
 

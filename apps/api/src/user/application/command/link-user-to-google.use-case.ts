@@ -33,8 +33,8 @@ export class LinkUserToGoogleUseCase {
   ) {}
 
   async execute(input: LinkUserToGoogleInput): Promise<LinkUserToGoogleOutput> {
-    this.logger.info('Link user to Google request received', { input });
     const { code, userId } = input;
+    this.logger.info('Link user to Google request received', { userId });
 
     let user = await this.userRepository.findByIdOrFail(userId);
     const accounts = await this.userAccountRepository.findByUserId(userId);

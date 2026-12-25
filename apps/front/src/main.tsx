@@ -9,6 +9,7 @@ import { HelmetProvider } from 'react-helmet-async';
 import { Provider as ReduxProvider } from 'react-redux';
 
 import { Notifications } from './components/common/Notifications';
+import { startAnalytics } from './core/analytics';
 import { createQueryClient } from './core/query-client';
 import { store } from './core/store';
 import { environment } from './environment';
@@ -34,6 +35,7 @@ function main() {
   }
 
   startPwa();
+  if (environment.env === 'production') startAnalytics(router.history);
 
   const root = ReactDOM.createRoot(document.getElementById('root') as HTMLElement);
   const queryClient = createQueryClient();

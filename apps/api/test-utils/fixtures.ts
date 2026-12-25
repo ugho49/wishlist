@@ -5,6 +5,7 @@ import { uuid } from '@wishlist/common';
 import { DateTime } from 'luxon';
 
 import { PasswordManager } from '../src/auth/infrastructure/util/password-manager';
+import { hashToken } from '../src/core/common/random-token';
 import { AttendeeRole } from '../src/event/domain/attendee-role.enum';
 import { type NotificationChannel } from '../src/notification/domain/notification-channel.enum';
 import { type NotificationType } from '../src/notification/domain/notification-type.enum';
@@ -349,7 +350,7 @@ export class Fixtures {
 
     await this.sql.unsafe(
       `INSERT INTO ${Fixtures.USER_PASSWORD_VERIFICATION_TABLE} (id, user_id, token, expired_at) VALUES ($1, $2, $3, $4)`,
-      [id, userId, token, expiredAt],
+      [id, userId, hashToken(token), expiredAt],
     );
 
     return id;
@@ -366,7 +367,7 @@ export class Fixtures {
 
     await this.sql.unsafe(
       `INSERT INTO ${Fixtures.USER_EMAIL_CHANGE_VERIFICATION_TABLE} (id, user_id, new_email, token, expired_at) VALUES ($1, $2, $3, $4, $5)`,
-      [id, userId, newEmail, token, expiredAt],
+      [id, userId, newEmail, hashToken(token), expiredAt],
     );
 
     return id;

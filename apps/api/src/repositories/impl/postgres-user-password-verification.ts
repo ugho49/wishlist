@@ -35,7 +35,7 @@ export class PostgresUserPasswordVerificationRepository implements UserPasswordV
       .values({
         id: userPasswordVerification.id,
         userId: userPasswordVerification.user.id,
-        token: userPasswordVerification.token,
+        tokenHash: userPasswordVerification.tokenHash,
         expiredAt: userPasswordVerification.expiredAt,
         createdAt: userPasswordVerification.createdAt,
         updatedAt: userPasswordVerification.updatedAt,
@@ -43,17 +43,17 @@ export class PostgresUserPasswordVerificationRepository implements UserPasswordV
       .onConflictDoUpdate({
         target: schema.userPasswordVerification.id,
         set: {
-          token: userPasswordVerification.token,
+          tokenHash: userPasswordVerification.tokenHash,
           expiredAt: userPasswordVerification.expiredAt,
           updatedAt: userPasswordVerification.updatedAt,
         },
       });
   }
 
-  async delete(id: UserPasswordVerificationId, tx?: DrizzleTransaction): Promise<void> {
+  async deleteByUserId(userId: UserId, tx?: DrizzleTransaction): Promise<void> {
     const client = tx || this.db;
 
-    await client.delete(schema.userPasswordVerification).where(eq(schema.userPasswordVerification.id, id));
+    await client.delete(schema.userPasswordVerification).where(eq(schema.userPasswordVerification.userId, userId));
   }
 
   static toModel(
@@ -62,7 +62,7 @@ export class PostgresUserPasswordVerificationRepository implements UserPasswordV
     return new UserPasswordVerification({
       id: row.id,
       user: PostgresUserRepository.toModel(row.user),
-      token: row.token,
+      tokenHash: row.tokenHash,
       expiredAt: row.expiredAt,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,

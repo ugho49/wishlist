@@ -17,13 +17,13 @@ export class SecretSantaCancelledHandler {
 
   @OnEvent({ detached: true })
   async handle(params: SecretSantaCancelledEvent) {
-    this.logger.info('Secret santa cancelled event received', { params });
+    this.logger.info('Secret santa cancelled event received', { eventId: params.eventId });
     const { eventTitle, eventId, attendees, isStandalone } = params;
     const { routes } = this.frontendRoutes;
     const eventUrl = isStandalone ? routes.secretSanta.byEventId(eventId) : routes.event.byId(eventId);
 
     // One notification per attendee: each one chose their own channel, and nobody sees the others' email.
-    this.logger.info('Notifying attendees...', { eventTitle, eventId, attendees });
+    this.logger.info('Notifying attendees...', { eventId, count: attendees.length });
     await Promise.all(
       attendees.map(({ email, userId }) =>
         this.notifier.notify({

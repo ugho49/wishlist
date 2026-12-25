@@ -3,11 +3,11 @@ import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { CalendarDays, ChevronRight, ExternalLink, History, UsersRound } from 'lucide-react';
 
-import { environment } from '../../environment';
 import {
   isRejection,
   rejectionMessage,
   useAdminDashboardEventsStatsQuery,
+  useAdminDashboardQueuesQuery,
   useAdminDashboardUsersStatsQuery,
 } from '../../gql';
 import { cn } from '../../utils/cn';
@@ -60,6 +60,8 @@ export const AdminPage = () => {
     {},
     { select: d => d.adminEventsStats },
   );
+  const { data: queues } = useAdminDashboardQueuesQuery({}, { select: d => d.adminQueues });
+  const queuesUrl = queues?.__typename === 'AdminQueues' ? queues.dashboardUrl : undefined;
   const usersStats = usersData?.__typename === 'AdminUsersStats' ? usersData : undefined;
   const eventsStats = eventsData?.__typename === 'AdminEventsStats' ? eventsData : undefined;
   const usersRejection = usersData && isRejection(usersData) ? usersData : undefined;
@@ -126,16 +128,18 @@ export const AdminPage = () => {
           ) : null}
         </DomainPanel>
 
-        <Card asChild className={cn(destinationClasses, 'md:py-3 lg:col-span-2')}>
-          <a href={environment.bullMqDashboardUrl} target="_blank" rel="noopener">
-            <DestinationContent
-              icon={<History />}
-              title="Queues"
-              description="Dashboard BullMQ"
-              trailing={<ExternalLink aria-hidden className="text-muted-foreground" />}
-            />
-          </a>
-        </Card>
+        {queuesUrl ? (
+          <Card asChild className={cn(destinationClasses, 'md:py-3 lg:col-span-2')}>
+            <a href={queuesUrl} target="_blank" rel="noopener">
+              <DestinationContent
+                icon={<History />}
+                title="Queues"
+                description="Dashboard BullMQ"
+                trailing={<ExternalLink aria-hidden className="text-muted-foreground" />}
+              />
+            </a>
+          </Card>
+        ) : null}
       </div>
     </>
   );

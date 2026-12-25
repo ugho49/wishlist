@@ -16,7 +16,7 @@ export class PasswordResetRequestedHandler {
 
   @OnEvent({ detached: true })
   async handle(params: PasswordResetRequestedEvent) {
-    this.logger.info('Password reset requested, sending the reset password email...', { params });
+    this.logger.info('Password reset requested, sending the reset password email...');
 
     await this.mailService.sendMail({
       to: params.email,

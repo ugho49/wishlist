@@ -5,6 +5,6 @@ import type { UserEmailChangeVerification } from '../model/user-email-change-ver
 export interface UserEmailChangeVerificationRepository {
   newId(): UserEmailChangeVerificationId;
   findByUserId(userId: UserId): Promise<UserEmailChangeVerification[]>;
-  findByTokenAndEmail(token: string, email: string): Promise<UserEmailChangeVerification | undefined>;
+  findByTokenHashAndEmail(tokenHash: string, email: string): Promise<UserEmailChangeVerification | undefined>;
   save(userEmailChangeVerification: UserEmailChangeVerification, tx?: DrizzleTransaction): Promise<void>;
 }

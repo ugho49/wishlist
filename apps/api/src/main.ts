@@ -11,8 +11,8 @@ import { CoreConfig } from './core/core.config';
 const app = await createApplication({ plugins: createPlugins() });
 await app.start();
 
-const port = app.container.get(CoreConfig).port;
+const { port, isProduction } = app.container.get(CoreConfig);
 const logger = getLogger('Bootstrap');
-logger.info(`📚 Swagger available on: http://localhost:${port}/swagger`);
+if (!isProduction) logger.info(`📚 Swagger available on: http://localhost:${port}/swagger`);
 logger.info(`🚀 Application is running on: http://localhost:${port}`);
 logger.info(`🔗 GraphQL available on: http://localhost:${port}/graphql`);

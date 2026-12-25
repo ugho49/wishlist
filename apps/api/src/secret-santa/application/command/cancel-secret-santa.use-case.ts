@@ -39,7 +39,7 @@ export class CancelSecretSantaUseCase {
 
     const cancelledSecretSanta = secretSanta.cancel();
 
-    this.logger.info('Saving secret santa...', { secretSantaId: secretSanta.id, cancelledSecretSanta });
+    this.logger.info('Saving secret santa...', { secretSantaId: secretSanta.id });
     await this.transactionManager.runInTransaction(async tx => {
       await this.secretSantaRepository.save(cancelledSecretSanta, tx);
       await this.secretSantaUserRepository.saveAll(cancelledSecretSanta.users, tx);

@@ -13,7 +13,9 @@ export class MailService {
   constructor(private readonly queueService: Lazy<QueueService>) {}
 
   async sendMail(param: MailPayload) {
-    this.logger.info(`Publishing to queue ${QueueName.MAILS} in order to be processed`, { param });
+    this.logger.info(`Publishing to queue ${QueueName.MAILS} in order to be processed`, {
+      template: param.template,
+    });
 
     await this.queueService.get().addJob(QueueName.MAILS, 'send-mail', param);
   }

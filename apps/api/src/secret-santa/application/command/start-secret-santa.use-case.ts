@@ -58,7 +58,7 @@ export class StartSecretSantaUseCase {
       throw error;
     }
 
-    this.logger.info('Saving secret santa...', { secretSantaId: secretSanta.id, secretSanta });
+    this.logger.info('Saving secret santa...', { secretSantaId: secretSanta.id });
     await this.transactionManager.runInTransaction(async tx => {
       await this.secretSantaUserRepository.saveAll(secretSanta.users, tx);
       await this.secretSantaRepository.save(secretSanta, tx);

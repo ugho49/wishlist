@@ -27,10 +27,10 @@ export class PostgresUserEmailChangeVerificationRepository implements UserEmailC
     return verifications.map(PostgresUserEmailChangeVerificationRepository.toModel);
   }
 
-  async findByTokenAndEmail(token: string, email: string): Promise<UserEmailChangeVerification | undefined> {
+  async findByTokenHashAndEmail(tokenHash: string, email: string): Promise<UserEmailChangeVerification | undefined> {
     const verification = await this.db.query.userEmailChangeVerification.findFirst({
       where: and(
-        eq(schema.userEmailChangeVerification.token, token),
+        eq(schema.userEmailChangeVerification.tokenHash, tokenHash),
         eq(schema.userEmailChangeVerification.newEmail, email),
       ),
       with: { user: true },
@@ -48,7 +48,7 @@ export class PostgresUserEmailChangeVerificationRepository implements UserEmailC
         id: verification.id,
         userId: verification.user.id,
         newEmail: verification.newEmail,
-        token: verification.token,
+        tokenHash: verification.tokenHash,
         expiredAt: verification.expiredAt,
         createdAt: verification.createdAt,
         updatedAt: verification.updatedAt,
@@ -57,7 +57,7 @@ export class PostgresUserEmailChangeVerificationRepository implements UserEmailC
         target: schema.userEmailChangeVerification.id,
         set: {
           newEmail: verification.newEmail,
-          token: verification.token,
+          tokenHash: verification.tokenHash,
           expiredAt: verification.expiredAt,
           updatedAt: verification.updatedAt,
         },
@@ -71,7 +71,7 @@ export class PostgresUserEmailChangeVerificationRepository implements UserEmailC
       id: row.id,
       user: PostgresUserRepository.toModel(row.user),
       newEmail: row.newEmail,
-      token: row.token,
+      tokenHash: row.tokenHash,
       expiredAt: row.expiredAt,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,

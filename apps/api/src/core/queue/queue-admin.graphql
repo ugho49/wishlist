@@ -1,0 +1,10 @@
+type AdminQueues {
+  "The page that shows the background jobs, on the private network. Null when it is not set."
+  dashboardUrl: String
+}
+
+union AdminQueuesResult = AdminQueues | UnauthorizedRejection | ForbiddenRejection | InternalErrorRejection
+
+extend type Query {
+  adminQueues: AdminQueuesResult!
+}

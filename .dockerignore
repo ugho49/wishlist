@@ -7,3 +7,9 @@ node_modules/
 dist/
 coverage/
 tmp/
+
+# Secrets of the machine that builds the image: production gets its own from the server
+**/.env
+**/.env.*
+**/firebase-config.json
+**/firebase_auth.json

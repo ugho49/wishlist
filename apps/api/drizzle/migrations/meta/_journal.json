@@ -211,6 +211,13 @@
       "when": 1798191323454,
       "tag": "0029_keep-draw-reservations-secret",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798192084319,
+      "tag": "0030_hash-email-tokens",
+      "breakpoints": true
     }
   ]
 }

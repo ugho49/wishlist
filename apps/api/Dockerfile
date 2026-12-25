@@ -5,7 +5,7 @@ ARG API_VERSION
 
 WORKDIR /app
 
-RUN apk add --no-cache tzdata \
+RUN apk add --no-cache su-exec tzdata \
     && cp /usr/share/zoneinfo/Europe/Paris /etc/localtime \
     && echo "Europe/Paris" > /etc/timezone
 ENV TZ=Europe/Paris
@@ -41,6 +41,11 @@ ENV DD_RUNTIME_METRICS_ENABLED=true
 # a wiring error fails the image build instead of the boot.
 RUN bun --preload @znight/compiler/bun --eval '0'
 
+COPY apps/api/docker-run-as-bun.sh /usr/local/bin/docker-run-as-bun.sh
+
 EXPOSE 3000
+
+# Runs the command below as `bun` rather than root
+ENTRYPOINT ["docker-run-as-bun.sh"]
 
 CMD ["bun", "run", "src/main.ts"]

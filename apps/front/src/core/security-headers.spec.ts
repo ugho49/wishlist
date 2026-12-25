@@ -1,0 +1,42 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const FRONT_DIR = join(import.meta.dirname, '../..');
+
+type HeaderRule = { source: string; headers: { key: string; value: string }[] };
+
+/** The headers of `firebase.json` are only seen in production: what would break it silently is checked here. */
+describe('Content-Security-Policy of the hosting', () => {
+  const { hosting } = JSON.parse(readFileSync(join(FRONT_DIR, '../../firebase.json'), 'utf8')) as {
+    hosting: { headers: HeaderRule[] };
+  };
+  const policy = hosting.headers
+    .find(rule => rule.source === '**')
+    ?.headers.find(header => header.key === 'Content-Security-Policy')?.value;
+  const directive = (name: string) => policy?.split('; ').find(part => part.startsWith(`${name} `));
+
+  it('should allow the inline scripts of index.html, by their hash', () => {
+    const html = readFileSync(join(FRONT_DIR, 'index.html'), 'utf8');
+    const inlineScripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1] ?? '');
+
+    expect(inlineScripts).toHaveLength(1);
+    for (const script of inlineScripts) {
+      const hash = createHash('sha256').update(script).digest('base64');
+      expect(directive('script-src')).toContain(`'sha256-${hash}'`);
+    }
+  });
+
+  it('should allow the API of production', () => {
+    const env = readFileSync(join(FRONT_DIR, '.env.production'), 'utf8');
+    const apiBaseUrl = /^VITE_API_BASE_URL=(.*)$/m.exec(env)?.[1];
+
+    expect(apiBaseUrl).toBeTruthy();
+    expect(directive('connect-src')).toContain(apiBaseUrl);
+  });
+
+  it('should run no other inline script, nor let another site embed the app', () => {
+    expect(directive('script-src')).not.toContain('unsafe');
+    expect(directive('frame-ancestors')).toBe("frame-ancestors 'none'");
+  });
+});

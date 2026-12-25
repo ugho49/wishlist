@@ -28,6 +28,16 @@ export type AdminDashboardEventsStatsQuery = { adminEventsStats:
     | { __typename: 'UnauthorizedRejection' }
    };
 
+export type AdminDashboardQueuesQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type AdminDashboardQueuesQuery = { adminQueues:
+    | { __typename: 'AdminQueues', dashboardUrl: string | null }
+    | { __typename: 'ForbiddenRejection' }
+    | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'UnauthorizedRejection' }
+   };
+
 export type AuthLoginMutationVariables = Exact<{
   input: Types.LoginInput;
 }>;
@@ -1745,6 +1755,37 @@ export const useAdminDashboardEventsStatsQuery = <
 useAdminDashboardEventsStatsQuery.getKey = (variables?: AdminDashboardEventsStatsQueryVariables) => variables === undefined ? ['AdminDashboardEventsStats'] : ['AdminDashboardEventsStats', variables];
 
 useAdminDashboardEventsStatsQuery.rootKey = 'AdminDashboardEventsStats';
+
+export const AdminDashboardQueuesDocument = new TypedDocumentString(`
+    query AdminDashboardQueues {
+  adminQueues {
+    __typename
+    ... on AdminQueues {
+      dashboardUrl
+    }
+  }
+}
+    `);
+
+export const useAdminDashboardQueuesQuery = <
+      TData = AdminDashboardQueuesQuery,
+      TError = unknown
+    >(
+      variables?: AdminDashboardQueuesQueryVariables,
+      options?: Omit<UseQueryOptions<AdminDashboardQueuesQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<AdminDashboardQueuesQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<AdminDashboardQueuesQuery, TError, TData>(
+      {
+    queryKey: variables === undefined ? ['AdminDashboardQueues'] : ['AdminDashboardQueues', variables],
+    queryFn: fetchGql<AdminDashboardQueuesQuery, AdminDashboardQueuesQueryVariables>(AdminDashboardQueuesDocument, variables),
+    ...options
+  }
+    )};
+
+useAdminDashboardQueuesQuery.getKey = (variables?: AdminDashboardQueuesQueryVariables) => variables === undefined ? ['AdminDashboardQueues'] : ['AdminDashboardQueues', variables];
+
+useAdminDashboardQueuesQuery.rootKey = 'AdminDashboardQueues';
 
 export const AuthLoginDocument = new TypedDocumentString(`
     mutation AuthLogin($input: LoginInput!) {

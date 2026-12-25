@@ -6,6 +6,7 @@ import { EventPublisher } from '@znight/events';
 import { UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { UserEmailChangeVerificationBuilder } from '../../../../test-utils/builders/user-email-change-verification.builder';
 import { createMock } from '../../../../test-utils/mocks';
+import { hashToken } from '../../../core/common/random-token';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { EmailChangedEvent } from '../../domain/event/email-changed.event';
 import { User } from '../../domain/model/user.model';
@@ -33,7 +34,7 @@ describe('ConfirmEmailChangeUseCase', () => {
       .withToken('valid-token')
       .build();
 
-    emailChangeVerificationRepository.findByTokenAndEmail.mockResolvedValue(verification);
+    emailChangeVerificationRepository.findByTokenHashAndEmail.mockResolvedValue(verification);
     userRepository.findByEmail.mockResolvedValue(undefined);
     transactionManager.runInTransaction.mockImplementation(async callback => callback(undefined as never));
 
@@ -46,7 +47,7 @@ describe('ConfirmEmailChangeUseCase', () => {
   });
 
   it('should reject when the verification is not found', async () => {
-    emailChangeVerificationRepository.findByTokenAndEmail.mockResolvedValueOnce(undefined);
+    emailChangeVerificationRepository.findByTokenHashAndEmail.mockResolvedValueOnce(undefined);
 
     await expect(useCase.execute({ newEmail: 'new@test.fr', token: 'valid-token' })).rejects.toMatchObject({
       code: 'INVALID_VERIFICATION_LINK',
@@ -56,7 +57,7 @@ describe('ConfirmEmailChangeUseCase', () => {
   });
 
   it('should reject when the verification is expired', async () => {
-    emailChangeVerificationRepository.findByTokenAndEmail.mockResolvedValueOnce(
+    emailChangeVerificationRepository.findByTokenHashAndEmail.mockResolvedValueOnce(
       new UserEmailChangeVerificationBuilder()
         .withUser(user)
         .withNewEmail('new@test.fr')
@@ -83,6 +84,10 @@ describe('ConfirmEmailChangeUseCase', () => {
   it('should update the email, invalidate the verification and publish an event', async () => {
     await useCase.execute({ newEmail: 'NEW@test.fr', token: 'valid-token' });
 
+    expect(emailChangeVerificationRepository.findByTokenHashAndEmail).toHaveBeenCalledWith(
+      hashToken('valid-token'),
+      'new@test.fr',
+    );
     expect(userRepository.save).toHaveBeenCalledTimes(1);
     const savedUser = userRepository.save.mock.calls[0]?.[0];
     expect(savedUser?.email).toBe('new@test.fr');

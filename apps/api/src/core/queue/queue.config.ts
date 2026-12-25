@@ -12,4 +12,6 @@ export class QueueConfig {
   /** VALKEY_DB */
   db!: number;
   @Env('SCHEDULED_JOBS_ENABLED') scheduledJobsEnabled = true;
+  /** Address of the BullMQ dashboard, linked from the admin page. Unset, there is no link. */
+  @Env('BULLMQ_DASHBOARD_URL') dashboardUrl?: string;
 }

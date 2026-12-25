@@ -4,37 +4,30 @@ import { Hooks, Injectable, type OnStart } from '@znight/core';
 import { getLogger } from '@znight/observability';
 import { type DocumentNode, print as graphqlPrint, Kind, visit } from 'graphql';
 
-const SENSITIVE_FIELDS = new Set([
-  'password',
-  'token',
-  'accesstoken',
-  'refreshtoken',
-  'secret',
-  'apikey',
-  'authorization',
-  'credential',
-  'credentials',
-  'currentpassword',
-  'newpassword',
-]);
+import { isSecretField, MASKED, maskSecrets } from '../logging/mask-secrets';
 
-const REDACTED = '[REDACTED]';
+/** On top of the fields masked in every log: names too common to be masked outside of an operation's arguments. */
+const SENSITIVE_ARGUMENTS = new Set(['code', 'auth']);
+
+function isSensitive(name: string): boolean {
+  return isSecretField(name) || SENSITIVE_ARGUMENTS.has(name.toLowerCase());
+}
 
 export function obfuscateQuery(document: DocumentNode): string {
   const sanitizedDoc = visit(document, {
     Argument(node) {
-      if (SENSITIVE_FIELDS.has(node.name.value.toLowerCase())) {
+      if (isSensitive(node.name.value)) {
         return {
           ...node,
-          value: { kind: Kind.STRING, value: REDACTED },
+          value: { kind: Kind.STRING, value: MASKED },
         };
       }
     },
     ObjectField(node) {
-      if (SENSITIVE_FIELDS.has(node.name.value.toLowerCase())) {
+      if (isSensitive(node.name.value)) {
         return {
           ...node,
-          value: { kind: Kind.STRING, value: REDACTED },
+          value: { kind: Kind.STRING, value: MASKED },
         };
       }
     },
@@ -44,27 +37,7 @@ export function obfuscateQuery(document: DocumentNode): string {
 }
 
 export function obfuscateSensitiveData(data: unknown): unknown {
-  if (data === null || data === undefined) {
-    return data;
-  }
-
-  if (Array.isArray(data)) {
-    return data.map(obfuscateSensitiveData);
-  }
-
-  if (typeof data === 'object') {
-    const result: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(data)) {
-      if (SENSITIVE_FIELDS.has(key.toLowerCase())) {
-        result[key] = REDACTED;
-      } else {
-        result[key] = obfuscateSensitiveData(value);
-      }
-    }
-    return result;
-  }
-
-  return data;
+  return maskSecrets(data, { isSecret: isSensitive });
 }
 
 /**

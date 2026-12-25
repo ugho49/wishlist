@@ -5,6 +5,7 @@ import { Fixtures, useTestApp } from '@wishlist/api-test-utils';
 import { DateTime } from 'luxon';
 
 import { PasswordManager } from '../../../auth/infrastructure/util/password-manager';
+import { hashToken } from '../../../core/common/random-token';
 import { emailSubject } from '../../../core/rate-limit/rate-limit.policies';
 
 function signAccessToken(payload: Record<string, unknown>): string {
@@ -944,7 +945,7 @@ describe('UserResolver (GraphQL)', () => {
       await expectTable(Fixtures.USER_PASSWORD_VERIFICATION_TABLE)
         .hasNumberOfRows(1)
         .row(0)
-        .toMatchObject({ user_id: currentUserId, token: expect.stringMatching(/^[0-9a-z]{20}$/) });
+        .toMatchObject({ user_id: currentUserId, token: expect.stringMatching(/^[0-9a-f]{64}$/) });
       await expectMail()
         .waitFor(500)
         .hasNumberOfEmails(1)
@@ -952,7 +953,7 @@ describe('UserResolver (GraphQL)', () => {
         .hasReceivers([Fixtures.BASE_USER_EMAIL]);
     });
 
-    it('should answer the same way when a reset code is still valid, and email that code again', async () => {
+    it('should answer the same way when a reset code is still valid, and email another one', async () => {
       await fixtures.insertUserPasswordVerification({
         userId: currentUserId,
         token: 'pendingtoken',
@@ -961,15 +962,34 @@ describe('UserResolver (GraphQL)', () => {
 
       expect(await sendResetEmail(Fixtures.BASE_USER_EMAIL)).toEqual({ __typename: 'VoidOutput' });
 
-      await expectTable(Fixtures.USER_PASSWORD_VERIFICATION_TABLE)
-        .hasNumberOfRows(1)
-        .row(0)
-        .toMatchObject({ token: 'pendingtoken' });
+      await expectTable(Fixtures.USER_PASSWORD_VERIFICATION_TABLE).hasNumberOfRows(2);
       await expectMail()
         .waitFor(500)
         .hasNumberOfEmails(1)
         .hasSubject(resetEmailSubject)
         .hasReceivers([Fixtures.BASE_USER_EMAIL]);
+    });
+
+    it('should change the password with the emailed code, and refuse every code sent before', async () => {
+      const expiredAt = DateTime.now().plus({ minutes: 10 }).toJSDate();
+      await fixtures.insertUserPasswordVerification({ userId: currentUserId, token: 'firstcode', expiredAt });
+      await fixtures.insertUserPasswordVerification({ userId: currentUserId, token: 'secondcode', expiredAt });
+      const anon = await getRequest();
+      const reset = async (token: string) => {
+        const input = { email: Fixtures.BASE_USER_EMAIL, token, newPassword: 'NewPassword456' };
+        const res = await anon
+          .post('/graphql')
+          .send({
+            query: 'mutation Reset($input: ResetPasswordInput!) { resetPassword(input: $input) { __typename } }',
+            variables: { input },
+          })
+          .expect(200);
+        return res.body.data.resetPassword.__typename;
+      };
+
+      expect(await reset('secondcode')).toBe('VoidOutput');
+      expect(await reset('firstcode')).toBe('BusinessRuleRejection');
+      await expectTable(Fixtures.USER_PASSWORD_VERIFICATION_TABLE).hasNumberOfRows(0);
     });
 
     it('should refuse the 4th request of the hour for one email, whether it has an account or not', async () => {
@@ -1086,7 +1106,7 @@ describe('UserResolver (GraphQL)', () => {
       await expectTable(Fixtures.USER_EMAIL_CHANGE_VERIFICATION_TABLE)
         .hasNumberOfRows(1)
         .row(0)
-        .toMatchObject({ token: 'other-token', expired_at: expiredAt });
+        .toMatchObject({ token: hashToken('other-token'), expired_at: expiredAt });
     });
   });
 

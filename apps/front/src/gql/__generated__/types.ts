@@ -125,6 +125,14 @@ export type AdminMonthlyCount = {
   month: Scalars['String']['output'];
 };
 
+export type AdminQueues = {
+  __typename?: 'AdminQueues';
+  /** The page that shows the background jobs, on the private network. Null when it is not set. */
+  dashboardUrl?: Maybe<Scalars['String']['output']>;
+};
+
+export type AdminQueuesResult = AdminQueues | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection;
+
 export type AdminRemoveUserPictureResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
 export type AdminRemoveWishlistCoOwnerResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
@@ -1259,6 +1267,7 @@ export type Query = {
   adminEvent: AdminGetEventByIdResult;
   adminEvents: AdminGetEventsResult;
   adminEventsStats: AdminEventsStatsResult;
+  adminQueues: AdminQueuesResult;
   adminUser: AdminGetUserByIdResult;
   adminUserMergePreview: AdminUserMergePreviewResult;
   adminUsers: AdminGetAllUsersResult;

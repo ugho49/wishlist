@@ -110,6 +110,15 @@ type AdminMonthlyCount {
   month: String!
 }
 
+type AdminQueues {
+  """
+  The page that shows the background jobs, on the private network. Null when it is not set.
+  """
+  dashboardUrl: String
+}
+
+union AdminQueuesResult = AdminQueues | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection
+
 union AdminRemoveUserPictureResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
 union AdminRemoveWishlistCoOwnerResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
@@ -843,6 +852,7 @@ type Query {
   adminEvent(id: EventId!): AdminGetEventByIdResult!
   adminEvents(filters: AdminEventPaginationFilters!): AdminGetEventsResult!
   adminEventsStats: AdminEventsStatsResult!
+  adminQueues: AdminQueuesResult!
   adminUser(userId: UserId!): AdminGetUserByIdResult!
   adminUserMergePreview(sourceUserId: UserId!, targetUserId: UserId!): AdminUserMergePreviewResult!
   adminUsers(input: AdminGetAllUsersPaginationFilters): AdminGetAllUsersResult!

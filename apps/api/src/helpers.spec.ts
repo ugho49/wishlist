@@ -1,4 +1,4 @@
-import { logMixin, renameErrKey } from './helpers';
+import { formatLogEntry, logMixin, renameErrKey } from './helpers';
 import { describe, expect, it } from 'bun:test';
 
 describe('renameErrKey', () => {
@@ -18,6 +18,18 @@ describe('renameErrKey', () => {
     const entry = { message: 'hello' };
 
     expect(renameErrKey(entry)).toBe(entry);
+  });
+});
+
+describe('formatLogEntry', () => {
+  it('should mask the secrets and keep the error for its serializer', () => {
+    const err = new Error('boom');
+
+    expect(formatLogEntry({ userId: 'u1', command: { newPassword: 'x' }, err })).toEqual({
+      userId: 'u1',
+      command: { newPassword: '[REDACTED]' },
+      error: err,
+    });
   });
 });
 

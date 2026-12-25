@@ -5,17 +5,13 @@ import Redis from 'ioredis';
 
 import { QueueConfig } from './queue.config';
 import { QUEUE_JOB_SCOPE_TOKEN, QUEUE_MESSAGE_ID_SCOPE_TOKEN } from './queue.context';
-import { QueueProcessorBase } from './queue.type';
+import { QueueProcessorBase, type QueueRetention } from './queue.type';
 import { QueueName, type QueueNamePayloadMap } from './queues.definitions';
 
-const DEFAULT_REMOVE_ON_COMPLETE_AGE = 60 * 60 * 24 * 30; // 30 days
-const DEFAULT_REMOVE_ON_FAIL_AGE = 60 * 60 * 24 * 90; // 90 days
 const DEFAULT_NUMBER_OF_ATTEMPTS = 5;
 
 @Injectable()
 export class QueueService implements OnStart, OnStop {
-  private readonly REMOVE_ON_COMPLETE_AGE = DEFAULT_REMOVE_ON_COMPLETE_AGE;
-  private readonly REMOVE_ON_FAIL_AGE = DEFAULT_REMOVE_ON_FAIL_AGE;
   private readonly NUMBER_OF_ATTEMPTS = DEFAULT_NUMBER_OF_ATTEMPTS;
 
   private readonly logger = getLogger(QueueService.name);
@@ -73,8 +69,10 @@ export class QueueService implements OnStart, OnStop {
       const worker = this.createWorker(queueName, processorName, processor);
       this.workers.push(worker);
 
-      const queue = this.createQueue(queueName);
+      const { retention } = processor.options;
+      const queue = this.createQueue(queueName, retention);
       this.queues.set(queueName, queue);
+      await this.removeExpiredJobs(queue, retention);
 
       if (processor.options.repeat) {
         if (!this.config.scheduledJobsEnabled) {
@@ -103,6 +101,16 @@ export class QueueService implements OnStart, OnStop {
     this.connection.disconnect();
   }
 
+  /** BullMQ removes old jobs when another one finishes: a quiet queue would keep them, and so would a shorter retention. */
+  private async removeExpiredJobs(queue: Queue, retention: QueueRetention) {
+    try {
+      await queue.clean(retention.completed * 1000, 0, 'completed');
+      await queue.clean(retention.failed * 1000, 0, 'failed');
+    } catch (error) {
+      this.logger.warn(`Fail to remove the expired jobs of queue ${queue.name}`, { error });
+    }
+  }
+
   private startAllWorkers() {
     this.logger.info('Starting all workers');
     for (const worker of this.workers) {
@@ -127,7 +135,7 @@ export class QueueService implements OnStart, OnStop {
         // The logger reads messageId and job from the scope (scopeFields): every entry written while
         // the job runs (processor, use cases, mail providers) carries them.
         await this.container.runInScope(async () => {
-          this.logger.info(`Message ${messageId} received, forwarding to handlers`, { payload: job.data });
+          this.logger.info(`Message ${messageId} received, forwarding to handlers`);
 
           try {
             await processor.process(job);
@@ -148,16 +156,12 @@ export class QueueService implements OnStart, OnStop {
     );
   }
 
-  private createQueue(queueName: QueueName) {
+  private createQueue(queueName: QueueName, retention: QueueRetention) {
     return new Queue(queueName, {
       connection: this.connection,
       defaultJobOptions: {
-        removeOnComplete: {
-          age: this.REMOVE_ON_COMPLETE_AGE,
-        },
-        removeOnFail: {
-          age: this.REMOVE_ON_FAIL_AGE,
-        },
+        removeOnComplete: { age: retention.completed },
+        removeOnFail: { age: retention.failed },
         attempts: this.NUMBER_OF_ATTEMPTS,
         backoff: {
           type: 'exponential',
