@@ -1,5 +1,5 @@
 import type { CoreConfig } from '../../core/core.config';
-import type { AuthConfig } from './auth.config';
+import type { AuthConfig } from '../application/auth.config';
 
 import { AccessTokenSecretCheck } from './access-token-secret.check';
 import { describe, expect, it } from 'bun:test';

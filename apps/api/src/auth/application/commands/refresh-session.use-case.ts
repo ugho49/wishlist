@@ -1,3 +1,4 @@
+import type { AccessTokenSigner } from '../access-token.signer';
 import type { LoginOutput } from '../login.types';
 
 import { type AccessTokenJwtPayload } from '@wishlist/common';
@@ -7,9 +8,8 @@ import { getLogger } from '@znight/observability';
 
 import { type UserRepository } from '../../../user/domain/repository/user.repository';
 import { type UserSessionRepository } from '../../../user/domain/repository/user-session.repository';
-import { AuthConfig } from '../../infrastructure/auth.config';
-import { TokenService } from '../../infrastructure/token.service';
-import { RefreshTokenManager } from '../../infrastructure/util/refresh-token';
+import { AuthConfig } from '../auth.config';
+import { RefreshTokenManager } from '../refresh-token';
 
 export type RefreshSessionInput = {
   refreshToken: string;
@@ -25,7 +25,7 @@ export class RefreshSessionUseCase {
     private readonly userRepository: UserRepository,
     private readonly sessionRepository: UserSessionRepository,
     private readonly config: AuthConfig,
-    private readonly tokenService: TokenService,
+    private readonly accessTokenSigner: AccessTokenSigner,
   ) {}
 
   async execute(input: RefreshSessionInput): Promise<LoginOutput> {
@@ -68,7 +68,7 @@ export class RefreshSessionUseCase {
     this.logger.info('Session refreshed', { userId: user.id, sessionId: session.id });
 
     return {
-      accessToken: await this.tokenService.sign(payload),
+      accessToken: await this.accessTokenSigner.sign(payload),
       refreshToken: rawRefreshToken,
     };
   }

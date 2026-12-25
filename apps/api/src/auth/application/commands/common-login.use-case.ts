@@ -1,30 +1,30 @@
 import type { AccessTokenJwtPayload, UserId, UserSessionId } from '@wishlist/common';
 import type { Authorities } from '../../../user/domain/authorities.enum';
 import type { UserSessionRepository } from '../../../user/domain/repository/user-session.repository';
+import type { AccessTokenSigner } from '../access-token.signer';
 import type { LoginOutput } from '../login.types';
 
 import { getLogger, type StaticLogger } from '@znight/observability';
 
 import { User } from '../../../user/domain/model/user.model';
 import { UserSession } from '../../../user/domain/model/user-session.model';
-import { type TokenService } from '../../infrastructure/token.service';
-import { RefreshTokenManager } from '../../infrastructure/util/refresh-token';
+import { RefreshTokenManager } from '../refresh-token';
 
 export abstract class CommonLoginUseCase {
   protected readonly logger: StaticLogger;
 
-  private readonly tokenService: TokenService;
+  private readonly accessTokenSigner: AccessTokenSigner;
   private readonly sessionRepository: UserSessionRepository;
   private readonly refreshTokenDuration: string;
 
   constructor(params: {
-    tokenService: TokenService;
+    accessTokenSigner: AccessTokenSigner;
     loggerName: string;
     sessionRepository: UserSessionRepository;
     refreshTokenDuration: string;
   }) {
     this.logger = getLogger(params.loggerName);
-    this.tokenService = params.tokenService;
+    this.accessTokenSigner = params.accessTokenSigner;
     this.sessionRepository = params.sessionRepository;
     this.refreshTokenDuration = params.refreshTokenDuration;
   }
@@ -44,7 +44,7 @@ export abstract class CommonLoginUseCase {
       sid: sessionId,
     };
 
-    return this.tokenService.sign(payload);
+    return this.accessTokenSigner.sign(payload);
   }
 
   protected async issueTokens(params: { user: User; ip?: string; userAgent?: string }): Promise<LoginOutput> {

@@ -2,8 +2,8 @@ import type { RequestApp } from '@wishlist/api-test-utils';
 
 import { Fixtures, useTestApp } from '@wishlist/api-test-utils';
 
-import { AuthConfig } from '../../../auth/infrastructure/auth.config';
-import { LinkSigner } from '../../../auth/infrastructure/link-signer';
+import { AuthConfig } from '../../../auth/application/auth.config';
+import { LinkSigner } from '../../../auth/application/link-signer';
 import { SecretSantaStatus } from '../../../secret-santa/domain/secret-santa-status.enum';
 
 const GRAPHQL_PATH = '/graphql';

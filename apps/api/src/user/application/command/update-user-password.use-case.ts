@@ -6,8 +6,8 @@ import { type ICurrentUser } from '@wishlist/common';
 import { Injectable } from '@znight/core';
 import { getLogger } from '@znight/observability';
 
-import { PasswordManager } from '../../../auth/infrastructure/util/password-manager';
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
+import { PasswordManager } from '../../../core/common/password-manager';
 import { UserAccountProvider } from '../../domain/user-account-provider.enum';
 
 export type UpdateUserPasswordInput = {

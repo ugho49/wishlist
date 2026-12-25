@@ -1,6 +1,6 @@
 import type { SeedDb, UserAccountSeed, UserSeed } from './types';
 
-import { PasswordManager } from '../../src/auth/infrastructure/util/password-manager';
+import { PasswordManager } from '../../src/core/common/password-manager';
 import { UserAccountProvider } from '../../src/user/domain/user-account-provider.enum';
 import * as schema from '../schema';
 import { seedConfig } from './config';

@@ -4,7 +4,7 @@ import { Injectable } from '@znight/core';
 import { getLogger } from '@znight/observability';
 
 import { type UserSessionRepository } from '../../../user/domain/repository/user-session.repository';
-import { RefreshTokenManager } from '../../infrastructure/util/refresh-token';
+import { RefreshTokenManager } from '../refresh-token';
 
 export type LogoutInput = {
   refreshToken: string;

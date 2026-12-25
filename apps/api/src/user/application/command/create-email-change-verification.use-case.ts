@@ -10,8 +10,8 @@ import { BusinessRuleException } from '../../../core/common/business-rule.except
 import { generateRandomToken } from '../../../core/common/random-token';
 import { EmailChangeVerificationCreatedEvent } from '../../domain/event/email-change-verification-created.event';
 import { UserEmailChangeVerification } from '../../domain/model/user-email-change-verification.model';
-import { UserConfig } from '../../infrastructure/user.config';
 import { IdentityConfirmation, type IdentityProof } from '../identity-confirmation';
+import { UserConfig } from '../user.config';
 
 export type CreateEmailChangeVerificationInput = IdentityProof & {
   currentUser: ICurrentUser;

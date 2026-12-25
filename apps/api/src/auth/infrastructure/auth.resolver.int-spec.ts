@@ -4,7 +4,7 @@ import { Fixtures, useTestApp } from '@wishlist/api-test-utils';
 import { DateTime } from 'luxon';
 
 import { emailSubject } from '../../core/rate-limit/rate-limit.policies';
-import { RefreshTokenManager } from './util/refresh-token';
+import { RefreshTokenManager } from '../application/refresh-token';
 
 describe('AuthResolver (GraphQL)', () => {
   const { getRequest, getFixtures, expectTable, fillRateLimit, runSql } = useTestApp();

@@ -1,6 +1,6 @@
 import type { Container } from '@znight/core';
 import type { HttpContext } from '@znight/http';
-import type { AuthConfig } from '../auth.config';
+import type { AuthConfig } from '../../application/auth.config';
 
 import { type UserId, type UserSessionId, uuid } from '@wishlist/common';
 

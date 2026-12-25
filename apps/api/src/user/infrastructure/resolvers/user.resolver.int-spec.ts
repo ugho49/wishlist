@@ -4,7 +4,7 @@ import { createHmac } from 'node:crypto';
 import { Fixtures, useTestApp } from '@wishlist/api-test-utils';
 import { DateTime } from 'luxon';
 
-import { PasswordManager } from '../../../auth/infrastructure/util/password-manager';
+import { PasswordManager } from '../../../core/common/password-manager';
 import { hashToken } from '../../../core/common/random-token';
 import { emailSubject } from '../../../core/rate-limit/rate-limit.policies';
 import { SecretSantaStatus } from '../../../secret-santa/domain/secret-santa-status.enum';

@@ -1,5 +1,5 @@
-import { UserSessionDeviceType } from '../domain/user-session-device-type.enum';
 import { parseUserAgent } from './user-agent.parser';
+import { UserSessionDeviceType } from './user-session-device-type.enum';
 import { describe, expect, it } from 'bun:test';
 
 const CHROME_MAC =

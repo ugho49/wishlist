@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 
-import { hashToken } from '../../../core/common/random-token';
+import { hashToken } from '../../core/common/random-token';
 
 const DURATION_MULTIPLIERS = {
   ms: 1,

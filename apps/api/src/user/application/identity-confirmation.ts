@@ -1,12 +1,12 @@
 import type { UserId } from '@wishlist/common';
+import type { GoogleAccountProvider } from '../../auth/application/google-account.provider';
 import type { UserAccount } from '../domain/model/user-account.model';
 import type { UserAccountRepository } from '../domain/repository/user-account.repository';
 
 import { Injectable } from '@znight/core';
 
-import { GoogleAuthService } from '../../auth/infrastructure/social/google-auth.service';
-import { PasswordManager } from '../../auth/infrastructure/util/password-manager';
 import { BusinessRuleException } from '../../core/common/business-rule.exception';
+import { PasswordManager } from '../../core/common/password-manager';
 import { UserAccountProvider } from '../domain/user-account-provider.enum';
 
 export type IdentityProof = {
@@ -24,7 +24,7 @@ export type IdentityProof = {
 export class IdentityConfirmation {
   constructor(
     private readonly userAccountRepository: UserAccountRepository,
-    private readonly googleAuthService: GoogleAuthService,
+    private readonly googleAccountProvider: GoogleAccountProvider,
   ) {}
 
   async confirmOrFail(userId: UserId, proof: IdentityProof): Promise<void> {
@@ -45,7 +45,7 @@ export class IdentityConfirmation {
     const googleAccount = accounts.find(account => account.provider === UserAccountProvider.GOOGLE);
     if (!googleAccount) return false;
 
-    const { sub } = await this.googleAuthService.getGoogleAccountFromCode(googleCode);
-    return sub === googleAccount.providerAccountId;
+    const { id } = await this.googleAccountProvider.getAccountFromCode(googleCode);
+    return id === googleAccount.providerAccountId;
   }
 }

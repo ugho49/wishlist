@@ -2,8 +2,8 @@ import type { UserSessionId } from '@wishlist/common';
 import type { UserRepository } from '../../../user/domain/repository/user.repository';
 import type { UserAccountRepository } from '../../../user/domain/repository/user-account.repository';
 import type { UserSessionRepository } from '../../../user/domain/repository/user-session.repository';
-import type { AuthConfig } from '../../infrastructure/auth.config';
-import type { TokenService } from '../../infrastructure/token.service';
+import type { AccessTokenSigner } from '../access-token.signer';
+import type { AuthConfig } from '../auth.config';
 
 import { uuid } from '@wishlist/common';
 import { UnauthorizedException } from '@znight/http';
@@ -11,9 +11,9 @@ import { UnauthorizedException } from '@znight/http';
 import { UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { UserAccountBuilder } from '../../../../test-utils/builders/user-account.builder';
 import { createMock } from '../../../../test-utils/mocks';
+import { PasswordManager } from '../../../core/common/password-manager';
 import { User } from '../../../user/domain/model/user.model';
 import { UserSession } from '../../../user/domain/model/user-session.model';
-import { PasswordManager } from '../../infrastructure/util/password-manager';
 import { LoginUseCase } from './login.use-case';
 import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test';
 
@@ -23,7 +23,7 @@ describe('LoginUseCase', () => {
   const userRepository = createMock<UserRepository>();
   const userAccountRepository = createMock<UserAccountRepository>();
   const sessionRepository = createMock<UserSessionRepository>();
-  const tokenService = createMock<TokenService>();
+  const accessTokenSigner = createMock<AccessTokenSigner>();
   const config = { refreshTokenDuration: '30d' } as AuthConfig;
 
   let useCase: LoginUseCase;
@@ -42,9 +42,9 @@ describe('LoginUseCase', () => {
       new UserAccountBuilder().buildPassword(user, passwordHash),
     );
     sessionRepository.newId.mockReturnValue(sessionId);
-    tokenService.sign.mockResolvedValue('token');
+    accessTokenSigner.sign.mockResolvedValue('token');
 
-    useCase = new LoginUseCase(userRepository, userAccountRepository, sessionRepository, config, tokenService);
+    useCase = new LoginUseCase(userRepository, userAccountRepository, sessionRepository, config, accessTokenSigner);
   });
 
   afterEach(() => {
@@ -61,7 +61,7 @@ describe('LoginUseCase', () => {
     expect(verifyWithoutHash).toHaveBeenCalledWith(PASSWORD);
     expect(userAccountRepository.findByUserIdAndProvider).not.toHaveBeenCalled();
     expect(sessionRepository.save).not.toHaveBeenCalled();
-    expect(tokenService.sign).not.toHaveBeenCalled();
+    expect(accessTokenSigner.sign).not.toHaveBeenCalled();
   });
 
   it('should reject a disabled user with the same message, even with the right password', async () => {
@@ -113,7 +113,7 @@ describe('LoginUseCase', () => {
     expect(result.accessToken).toBe('token');
     expect(result.refreshToken).toBeString();
     expect(result.refreshToken.length).toBeGreaterThan(0);
-    expect(tokenService.sign).toHaveBeenCalledWith({
+    expect(accessTokenSigner.sign).toHaveBeenCalledWith({
       sub: user.id,
       email: user.email,
       authorities: user.authorities,

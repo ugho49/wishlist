@@ -4,8 +4,8 @@ import type { UserAccountRepository } from '../../domain/repository/user-account
 import { Injectable } from '@znight/core';
 import { getLogger } from '@znight/observability';
 
-import { PasswordManager } from '../../../auth/infrastructure/util/password-manager';
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
+import { PasswordManager } from '../../../core/common/password-manager';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { User } from '../../domain/model/user.model';
 import { UserAccount } from '../../domain/model/user-account.model';
