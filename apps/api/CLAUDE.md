@@ -121,6 +121,12 @@ Result mappers (`src/core/graphql/rejection.mapper.ts`, Znight "errors as data")
 - `bun serve:api` — API (`bun --watch` with the Znight preload)
 - `bun serve:api:with-codegen` — API + GraphQL codegen in watch mode
 
+## Scripts
+
+One-off jobs live in `src/scripts/<name>/main.ts`, outside of the DI container. They are in the image: run them in a terminal of the API container, which has the database and the bucket of its environment.
+
+- `bun run src/scripts/clean-orphan-pictures/main.ts` lists the pictures of the bucket that no row shows any more; `--delete <count of the list>` deletes them for good
+
 ## Unit tests
 
 Business logic branches (every `throw`, guard clause, conditional, early return in `execute()`) belong in **unit tests**. Integration tests cover wiring: auth guards, Zod `@Args` validation, GraphQL round-trips, and database state. Do not re-test use-case branches in int-specs.
