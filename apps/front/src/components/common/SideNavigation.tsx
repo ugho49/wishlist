@@ -97,7 +97,7 @@ const NavigationContent = () => {
   );
 };
 
-/** Fixed column from `md`; on phones, a panel opened by the "Menu" tab. */
+/** Fixed column from `md`; on phones, a panel opened by the profile picture of the top bar. */
 export const SideNavigation = () => {
   const { isOpen } = useSelector(mapDrawerState);
   const dispatch = useDispatch();
@@ -118,7 +118,7 @@ export const SideNavigation = () => {
   }
 
   return (
-    <Sheet open={isOpen} onClose={() => dispatch(closeDrawer())} title="Menu">
+    <Sheet open={isOpen} onClose={() => dispatch(closeDrawer())} title="Menu" side="right">
       <NavigationContent />
     </Sheet>
   );

@@ -61,7 +61,7 @@ Do not add new REST helpers unless the operation needs a file.
 ## Styling
 
 - Start from `src/components/ui` (button, field, dialog, select, tabs…) and `src/components/common` (Title, Card, PageHero, EmptyState…) before writing a new element
-- **Mobile first**: classes without a prefix are the phone version, `sm:` / `md:` / `lg:` add to it. The side navigation replaces the bottom bar from `md`. In JS, use `useBreakpoint('md')`, only when CSS can't do it
+- **Mobile first**: classes without a prefix are the phone version, `sm:` / `md:` / `lg:` add to it. The side navigation replaces the bottom bar from `md`. The page covers the whole screen (`viewport-fit=cover`): anything fixed to an edge adds its `env(safe-area-inset-*)`, and what sits above the phone bar uses `--bottom-nav-space`. In JS, use `useBreakpoint('md')`, only when CSS can't do it
 - **Colors are tokens** (`bg-card`, `text-muted-foreground`, `text-primary`, `border-input`…), never raw hex or Tailwind palette colors (`gray-200`): the tokens carry both themes, so `dark:` is rarely needed
 - Merge classes with `cn()` (`src/utils/cn.ts`), and let a component accept `className`. Variants use `class-variance-authority`
 - `Dialog` is a bottom sheet on phones (`mobile="fullscreen"` for long forms)

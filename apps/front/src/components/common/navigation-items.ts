@@ -5,7 +5,7 @@ import { CalendarDays, Gift, List, TreePine } from 'lucide-react';
 export type NavigationItem = {
   /** Side navigation. */
   label: string;
-  /** Under the icon of the mobile bar, about 70px wide. */
+  /** Under the icon of the mobile bar, about 70px wide on the smallest phones. */
   shortLabel: string;
   to: '/events' | '/wishlists' | '/secret-santas' | '/reserved-items';
   icon: LucideIcon;
