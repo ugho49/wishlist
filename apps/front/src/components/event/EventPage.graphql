@@ -10,6 +10,7 @@ query EventPageGetEvent($eventId: EventId!) {
       kind
       attendees {
         id
+        status
         pendingEmail
         pendingName
         role

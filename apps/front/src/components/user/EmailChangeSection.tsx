@@ -1,12 +1,9 @@
-import type { CurrentUser } from '../../hooks/useCurrentUser';
-
 import { useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { useRef } from 'react';
 
 import { OPTIONAL_QUERY } from '../../core/query-client';
 import {
-  UserAccountProvider,
   type UserPendingEmailChangeQuery,
   useCancelUserEmailChangeMutation,
   useUserPendingEmailChangeQuery,
@@ -20,12 +17,7 @@ import { Subtitle } from '../common/Subtitle';
 import { Alert } from '../ui/alert';
 import { Button } from '../ui/button';
 import { EmailChangeForm } from './EmailChangeForm';
-
-/** The API wants the password of an account that has one, even when Google is linked. */
-function proofOf(user: CurrentUser | undefined) {
-  if (user?.hasPassword) return 'password';
-  return user?.accounts?.some(({ provider }) => provider === UserAccountProvider.Google) ? 'google' : undefined;
-}
+import { identityProofOf } from './identity-proof';
 
 export const EmailChangeSection = () => {
   const queryClient = useQueryClient();
@@ -43,7 +35,7 @@ export const EmailChangeSection = () => {
   const { mutateAsync: cancelEmailChange, isPending: cancelling } = useCancelUserEmailChangeMutation();
 
   const expiresAt = pendingChange ? new Date(pendingChange.expiredAt).toLocaleString('fr-FR') : undefined;
-  const proof = proofOf(user);
+  const proof = identityProofOf(user);
 
   const refreshPendingChange = () =>
     queryClient.invalidateQueries({ queryKey: [useUserPendingEmailChangeQuery.rootKey] });

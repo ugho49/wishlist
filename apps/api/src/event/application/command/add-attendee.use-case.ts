@@ -55,7 +55,7 @@ export class AddAttendeeUseCase {
         throw new ForbiddenException('Only creators and admins of the event can add an attendee');
       }
 
-      if (event.attendees.some(attendee => attendee.getEmail() === input.newAttendee.email)) {
+      if (event.presentAttendees().some(attendee => attendee.getEmail() === input.newAttendee.email)) {
         throw new BusinessRuleException('ATTENDEE_ALREADY_INVITED', 'This attendee already exist for this event');
       }
 

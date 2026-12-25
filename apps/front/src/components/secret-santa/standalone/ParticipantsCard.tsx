@@ -6,9 +6,9 @@ import { Link } from '@tanstack/react-router';
 import { EllipsisVertical, UserMinus, UserX } from 'lucide-react';
 import { useState } from 'react';
 
-import { AttendeeRole } from '../../../gql';
+import { AttendeeRole, EventAttendeeStatus } from '../../../gql';
 import { Card } from '../../common/Card';
-import { attendeeInitials, attendeeName } from '../../event/attendee-name';
+import { attendeeInitials, attendeeName, LEFT_ATTENDEE_DETAIL } from '../../event/attendee-name';
 import { Avatar } from '../../ui/avatar';
 import { Button } from '../../ui/button';
 import { ConfirmDialog } from '../../ui/confirm-dialog';
@@ -36,6 +36,7 @@ const exclusionsLabel = (user: SecretSantaUserItem, users: SecretSantaUserItem[]
 };
 
 const wishesLabel = ({ attendee }: SecretSantaUserItem, wishlist: SecretSantaWishlist | undefined) => {
+  if (attendee.status === EventAttendeeStatus.Left) return LEFT_ATTENDEE_DETAIL;
   if (!attendee.user) return 'Tirage par email, sans compte';
   if (!wishlist) return 'Pas encore de souhaits';
   return `${wishlist.items.length} souhait${wishlist.items.length > 1 ? 's' : ''}`;

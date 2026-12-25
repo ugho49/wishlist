@@ -2,11 +2,13 @@ import type { SecretSantaUserId } from '@wishlist/common';
 import type { SecretSantaUserItem } from './secret-santa.types';
 
 import { Trash2, UserRoundPlus, UserRoundX } from 'lucide-react';
+import { match } from 'ts-pattern';
 
+import { EventAttendeeStatus } from '../../gql';
 import { cn } from '../../utils/cn';
 import { Card } from '../common/Card';
 import { ConfirmIconButton } from '../common/ConfirmIconButton';
-import { attendeeName } from '../event/attendee-name';
+import { attendeeName, LEFT_ATTENDEE_DETAIL } from '../event/attendee-name';
 import { Avatar } from '../ui/avatar';
 import { Button } from '../ui/button';
 import { ManageCardHeader, ManageCardSubtitle, ManageCardTitle } from './manage-parts';
@@ -62,7 +64,7 @@ export const SecretSantaParticipantsCard = ({
         <ul className="divide-y">
           {users.map(user => {
             const name = attendeeName(user.attendee);
-            const isPending = !user.attendee.user;
+            const isPending = user.attendee.status === EventAttendeeStatus.Invited;
             const exclusionsCount = user.exclusions.length;
 
             return (
@@ -71,7 +73,11 @@ export const SecretSantaParticipantsCard = ({
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium text-sm">{name}</p>
                   <p className={cn('truncate text-xs', isPending ? 'text-warning' : 'text-muted-foreground')}>
-                    {isPending ? 'Invitation en attente' : user.attendee.user?.email}
+                    {match(user.attendee.status)
+                      .with(EventAttendeeStatus.Joined, () => user.attendee.user?.email)
+                      .with(EventAttendeeStatus.Invited, () => 'Invitation en attente')
+                      .with(EventAttendeeStatus.Left, () => LEFT_ATTENDEE_DETAIL)
+                      .exhaustive()}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">

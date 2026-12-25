@@ -126,11 +126,26 @@ export class Event {
   attendeesWithoutWishlist(filledWishlists: Wishlist[]): EventAttendee[] {
     const eventWishlists = filledWishlists.filter(wishlist => wishlist.isLinkedToEvent(this.id));
 
-    return this.attendees.filter(attendee => {
+    return this.presentAttendees().filter(attendee => {
       const userId = attendee.user?.id;
       if (!userId) return true;
       return !eventWishlists.some(wishlist => wishlist.isOwnerOrCoOwner(userId));
     });
+  }
+
+  /** Without those who left: only the draw they took part in still knows their place. */
+  presentAttendees(): EventAttendee[] {
+    return this.attendees.filter(attendee => !attendee.hasLeft());
+  }
+
+  hasPendingAttendee(): boolean {
+    return this.attendees.some(attendee => attendee.isTemporaryAttendee());
+  }
+
+  /** Who takes the event over when this attendee deletes their account: an admin of it first, always with an account. */
+  findSuccessorOf(leaver: EventAttendee): EventAttendee | undefined {
+    const candidates = this.attendees.filter(attendee => attendee.isLinkedToUser() && attendee.id !== leaver.id);
+    return candidates.find(attendee => attendee.role === AttendeeRole.ADMIN) ?? candidates[0];
   }
 
   private canAccessByRole(params: { currentUser: ICurrentUser; acceptedRoles: AttendeeRole[] }): boolean {

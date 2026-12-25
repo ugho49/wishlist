@@ -70,7 +70,7 @@ export class InviteSecretSantaParticipantsUseCase {
       }
 
       // The organizer may invite themselves here after having chosen not to take part
-      const attendeesByEmail = new Map(event.attendees.map(attendee => [attendee.getEmail(), attendee]));
+      const attendeesByEmail = new Map(event.presentAttendees().map(attendee => [attendee.getEmail(), attendee]));
       const invitees = uniqueInvitees(input.participants, []);
       const returningAttendees = invitees.flatMap(invitee => {
         const attendee = attendeesByEmail.get(invitee.email);

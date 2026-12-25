@@ -222,6 +222,24 @@ mutation RequestUserEmailChange($input: RequestEmailChangeInput!) {
   }
 }
 
+mutation DeleteAccount($input: DeleteAccountInput!) {
+  deleteAccount(input: $input) {
+    __typename
+    ... on VoidOutput {
+      success
+    }
+    ... on ValidationRejection {
+      errors {
+        field
+        message
+      }
+    }
+    ... on BusinessRuleRejection {
+      code
+    }
+  }
+}
+
 mutation CancelUserEmailChange {
   cancelEmailChange {
     __typename

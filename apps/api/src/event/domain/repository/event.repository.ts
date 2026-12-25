@@ -7,6 +7,8 @@ export interface EventRepository {
   newId(): EventId;
   findById(id: EventId, tx?: DrizzleTransaction): Promise<Event | undefined>;
   findByIds(ids: EventId[]): Promise<Event[]>;
+  /** Every event the user attends, past ones and standalone Secret Santas included. */
+  findIdsByUserId(userId: UserId): Promise<EventId[]>;
   findByIdOrFail(id: EventId, tx?: DrizzleTransaction): Promise<Event>;
   /** Makes the other transactions that lock this event wait for the end of this one, and returns its state once locked. */
   lockByIdOrFail(id: EventId, tx: DrizzleTransaction): Promise<Event>;

@@ -13,6 +13,8 @@ import {
   type ClosestFriendsResult,
   type ConfirmEmailChangeInput,
   type ConfirmEmailChangeResult,
+  type DeleteAccountInput,
+  type DeleteAccountResult,
   type GetPendingEmailChangeResult,
   type CurrentUser as GqlCurrentUser,
   type LinkUserToGoogleInput,
@@ -49,6 +51,7 @@ import { ConfirmEmailChangeUseCase } from '../../application/command/confirm-ema
 import { CreateEmailChangeVerificationUseCase } from '../../application/command/create-email-change-verification.use-case';
 import { CreatePasswordVerificationUseCase } from '../../application/command/create-password-verification.use-case';
 import { CreateUserUseCase } from '../../application/command/create-user.use-case';
+import { DeleteOwnAccountUseCase } from '../../application/command/delete-own-account.use-case';
 import { LinkUserToGoogleUseCase } from '../../application/command/link-user-to-google.use-case';
 import { RefuseEmailChangeUseCase } from '../../application/command/refuse-email-change.use-case';
 import { RemoveUserPictureUseCase } from '../../application/command/remove-user-picture.use-case';
@@ -72,6 +75,7 @@ import {
   ChangeUserPasswordInputSchema,
   ClosestFriendsLimitSchema,
   ConfirmEmailChangeInputSchema,
+  DeleteAccountInputSchema,
   LinkUserToGoogleInputSchema,
   RefuseEmailChangeInputSchema,
   RegisterUserInputSchema,
@@ -108,6 +112,7 @@ export class UserResolver {
     private readonly refuseEmailChangeUseCase: RefuseEmailChangeUseCase,
     private readonly getPendingEmailChangeUseCase: GetPendingEmailChangeUseCase,
     private readonly createPasswordVerificationUseCase: CreatePasswordVerificationUseCase,
+    private readonly deleteOwnAccountUseCase: DeleteOwnAccountUseCase,
     private readonly resetUserPasswordUseCase: ResetUserPasswordUseCase,
     private readonly revokeUserSessionUseCase: RevokeUserSessionUseCase,
     private readonly searchUsersInCircleUseCase: SearchUsersInCircleUseCase,
@@ -390,6 +395,20 @@ export class UserResolver {
     await this.revokeUserSessionUseCase.execute({
       currentUser,
       sessionId: input.sessionId,
+    });
+    return { __typename: 'VoidOutput', success: true };
+  }
+
+  @Mutation()
+  @RateLimit('identityCheck')
+  async deleteAccount(
+    @Args('input', DeleteAccountInputSchema) input: DeleteAccountInput,
+    @CurrentUser() currentUser: ICurrentUser,
+  ): Promise<DeleteAccountResult> {
+    await this.deleteOwnAccountUseCase.execute({
+      currentUser,
+      password: input.password ?? undefined,
+      googleCode: input.googleCode ?? undefined,
     });
     return { __typename: 'VoidOutput', success: true };
   }

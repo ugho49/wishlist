@@ -5,6 +5,7 @@ import z from 'zod';
 import {
   type ChangeUserPasswordInput,
   type ConfirmEmailChangeInput,
+  type DeleteAccountInput,
   SignupSource as GqlSignupSource,
   type LinkUserToGoogleInput,
   type RefuseEmailChangeInput,
@@ -106,11 +107,16 @@ export const VerifyEmailInputSchema = z.object({
     .pipe(z.string().regex(/^\d{6}$/)),
 }) satisfies z.ZodType<VerifyEmailInput>;
 
-export const RequestEmailChangeInputSchema = z.object({
-  newEmail: z.email().max(INPUT_LIMITS.email).toLowerCase(),
+const IdentityProofSchema = z.object({
   password: z.string().nonempty().optional(),
   googleCode: z.string().nonempty().optional(),
+});
+
+export const RequestEmailChangeInputSchema = IdentityProofSchema.extend({
+  newEmail: z.email().max(INPUT_LIMITS.email).toLowerCase(),
 }) satisfies z.ZodType<RequestEmailChangeInput>;
+
+export const DeleteAccountInputSchema = IdentityProofSchema satisfies z.ZodType<DeleteAccountInput>;
 
 export const ConfirmEmailChangeInputSchema = z.object({
   newEmail: z.email().toLowerCase(),

@@ -1,16 +1,17 @@
+import type { IdentityProof } from './identity-proof';
+
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useGoogleLogin } from '@react-oauth/google';
 import { Mail } from 'lucide-react';
-import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
-import { BusinessRuleCode, useRequestUserEmailChangeMutation } from '../../gql';
+import { useRequestUserEmailChangeMutation } from '../../gql';
 import { useSettle } from '../../hooks/useSettle';
-import { useToast } from '../../hooks/useToast';
 import { zodEmail } from '../../utils/validation';
 import { Button } from '../ui/button';
 import { TextField } from '../ui/field';
+import { identityRefusedMessage } from './identity-proof';
+import { useGoogleProof } from './useGoogleProof';
 
 const schema = z.object({
   newEmail: zodEmail(),
@@ -24,17 +25,13 @@ const schemaWithPassword = schema.extend({
 type FormFields = z.infer<typeof schema>;
 
 type EmailChangeFormProps = {
-  /** How they prove that it is really them: by their password, or by Google when they have none. */
-  proof: 'password' | 'google';
+  proof: IdentityProof;
   /** The API took the request, or refused it: a change may be pending now. */
   onSettled: () => void;
 };
 
 export const EmailChangeForm = ({ proof, onSettled }: EmailChangeFormProps) => {
   const settle = useSettle();
-  const { addToast } = useToast();
-  // From the Google window to the answer of the API
-  const [askingGoogle, setAskingGoogle] = useState(false);
   const withPassword = proof === 'password';
 
   const {
@@ -57,29 +54,15 @@ export const EmailChangeForm = ({ proof, onSettled }: EmailChangeFormProps) => {
     const requested = await settle(requestEmailChange({ input }), {
       success:
         'Un email de confirmation a été envoyé à votre nouvelle adresse. Vérifiez votre boîte de réception pour confirmer le changement.',
-      messages: {
-        [BusinessRuleCode.IdentityNotConfirmed]: withPassword
-          ? 'Ce mot de passe est incorrect'
-          : "Ce compte Google n'est pas celui qui est lié à votre compte Wishlist",
-      },
+      messages: identityRefusedMessage(proof),
     });
     if (requested) reset();
     onSettled();
   };
 
-  const askGoogle = useGoogleLogin({
-    flow: 'auth-code',
-    onSuccess: async ({ code }) => {
-      await requestChange({ newEmail: getValues('newEmail'), googleCode: code });
-      setAskingGoogle(false);
-    },
-    onError: () => {
-      setAskingGoogle(false);
-      addToast({ message: "Une erreur s'est produite", variant: 'error' });
-    },
-    // The window was closed, or the browser blocked it
-    onNonOAuthError: () => setAskingGoogle(false),
-  });
+  const { askGoogle, askingGoogle } = useGoogleProof(googleCode =>
+    requestChange({ newEmail: getValues('newEmail'), googleCode }),
+  );
 
   const onSubmit = async ({ newEmail, password }: FormFields) => {
     if (withPassword) {
@@ -87,7 +70,6 @@ export const EmailChangeForm = ({ proof, onSettled }: EmailChangeFormProps) => {
       return;
     }
 
-    setAskingGoogle(true);
     askGoogle();
   };
 

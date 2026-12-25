@@ -7,6 +7,8 @@ import { DateTime } from 'luxon';
 import { PasswordManager } from '../../../auth/infrastructure/util/password-manager';
 import { hashToken } from '../../../core/common/random-token';
 import { emailSubject } from '../../../core/rate-limit/rate-limit.policies';
+import { SecretSantaStatus } from '../../../secret-santa/domain/secret-santa-status.enum';
+import { WishlistMode } from '../../../wishlist/domain/wishlist-mode.enum';
 
 function signAccessToken(payload: Record<string, unknown>): string {
   const header = Buffer.from(JSON.stringify({ alg: 'HS512', typ: 'JWT' })).toString('base64url');
@@ -46,6 +48,7 @@ function signAccessToken(payload: Record<string, unknown>): string {
  *  - confirmEmailChange / refuseEmailChange (Mutations) -> sessions closed, only one of the two wins
  *  - verifyEmail / sendEmailVerification (Mutations) -> invitations given once the address is proved, RATE_LIMITED
  *  - resetPassword (Mutation)         -> same answer whatever is wrong, RATE_LIMITED
+ *  - deleteAccount (Mutation)         -> identity asked again, nothing left of the user, what they share goes on
  *
  * INTENTIONALLY SKIPPED (require external integrations / OAuth / mail-token round-trips
  * that are out of scope for this high-value subset):
@@ -1466,6 +1469,154 @@ describe('UserResolver (GraphQL)', () => {
         .expect(200);
 
       expect(res.body.data.closestFriends.__typename).toBe('ValidationRejection');
+    });
+  });
+
+  describe('Mutation deleteAccount', () => {
+    const mutation = /* GraphQL */ `
+      mutation DeleteAccount($input: DeleteAccountInput!) {
+        deleteAccount(input: $input) {
+          __typename
+          ... on BusinessRuleRejection {
+            code
+          }
+        }
+      }
+    `;
+    const deleteAccount = async (as: RequestApp, input: Record<string, unknown>) => {
+      const res = await as.post('/graphql').send({ query: mutation, variables: { input } }).expect(200);
+      return res.body.data?.deleteAccount;
+    };
+    const PROOF = { password: Fixtures.DEFAULT_USER_PASSWORD };
+
+    it('should reject when unauthenticated', async () => {
+      expect(await deleteAccount(await getRequest(), PROOF)).toMatchObject({ __typename: 'UnauthorizedRejection' });
+      await expectTable(Fixtures.USER_TABLE).hasNumberOfRows(1);
+    });
+
+    it('should reject a wrong password and delete nothing', async () => {
+      expect(await deleteAccount(request, { password: 'WrongPassword1' })).toEqual({
+        __typename: 'BusinessRuleRejection',
+        code: 'IDENTITY_NOT_CONFIRMED',
+      });
+      await expectTable(Fixtures.USER_TABLE).hasNumberOfRows(1);
+    });
+
+    it('should delete the user, their lists and their reservations, and hand over what they share', async () => {
+      const friendId = await fixtures.insertUser({ email: 'friend@test.fr', firstname: 'Friend', lastname: 'User' });
+      const { eventId } = await fixtures.insertEventWithCreator({ title: 'Christmas', creatorId: currentUserId });
+      const friendAttendeeId = await fixtures.insertActiveAttendee({ eventId, userId: friendId });
+      const { eventId: guestsOnlyEventId } = await fixtures.insertEventWithCreator({
+        title: 'Birthday',
+        creatorId: currentUserId,
+      });
+      await fixtures.insertPendingAttendee({ eventId: guestsOnlyEventId, tempUserEmail: 'guest@test.fr' });
+      const ownListId = await fixtures.insertWishlist({ eventIds: [eventId], userId: currentUserId, title: 'Mine' });
+      await fixtures.insertItem({ wishlistId: ownListId, name: 'Book' });
+      const sharedListId = await fixtures.insertWishlist({
+        eventIds: [eventId, guestsOnlyEventId],
+        userId: currentUserId,
+        coOwnerId: friendId,
+        mode: WishlistMode.SHARED,
+        title: 'Ours',
+      });
+      const friendListId = await fixtures.insertWishlist({ eventIds: [eventId], userId: friendId, title: 'Friend' });
+      const takenItemId = await fixtures.insertItem({
+        wishlistId: friendListId,
+        name: 'Bike',
+        takerId: currentUserId,
+      });
+
+      expect(await deleteAccount(request, PROOF)).toEqual({ __typename: 'VoidOutput' });
+
+      await expectTable(Fixtures.USER_TABLE).hasNumberOfRows(1).row(0).toMatchObject({ id: friendId });
+      await expectTable(Fixtures.USER_ACCOUNT_TABLE).hasNumberOfRows(1).row(0).toMatchObject({ user_id: friendId });
+      await expectTable(Fixtures.USER_SESSION_TABLE).hasNumberOfRows(0);
+      await expectTable(Fixtures.EVENT_TABLE).hasNumberOfRows(1).row(0).toMatchObject({ id: eventId });
+      await expectTable(Fixtures.EVENT_ATTENDEE_TABLE)
+        .hasNumberOfRows(1)
+        .row(0)
+        .toMatchObject({ id: friendAttendeeId, role: 'creator' });
+      await expectTable(Fixtures.WISHLIST_TABLE, { title: 'DESC' })
+        .hasNumberOfRows(2)
+        .row(0)
+        .toMatchObject({ id: sharedListId, owner_id: friendId, co_owner_id: null });
+      await expectTable(Fixtures.ITEM_TABLE).hasNumberOfRows(1).row(0).toMatchObject({ id: takenItemId });
+      await expectTable(Fixtures.ITEM_TAKER_TABLE).hasNumberOfRows(0);
+    });
+
+    it('should keep a draw going, for those who still take part', async () => {
+      const adminRequest = await getRequest({ signedAs: 'ADMIN_USER' });
+      const giverId = await fixtures.getSignedUserId('ADMIN_USER');
+      const { eventId, attendeeId } = await fixtures.insertEventWithCreator({
+        title: 'Christmas',
+        creatorId: currentUserId,
+      });
+      const giverAttendeeId = await fixtures.insertActiveAttendee({ eventId, userId: giverId });
+      const secretSantaId = await fixtures.insertSecretSanta({ eventId, status: SecretSantaStatus.STARTED });
+      const leaverId = await fixtures.insertSecretSantaUser({ secretSantaId, attendeeId });
+      await fixtures.insertSecretSantaUser({
+        secretSantaId,
+        attendeeId: giverAttendeeId,
+        drawUserId: leaverId,
+        drawRevealedAt: new Date(),
+      });
+
+      expect(await deleteAccount(request, PROOF)).toEqual({ __typename: 'VoidOutput' });
+
+      await expectTable(Fixtures.EVENT_ATTENDEE_TABLE, { left_at: 'ASC' }).hasNumberOfRows(2).row(0).toMatchObject({
+        id: attendeeId,
+        user_id: null,
+        temp_user_email: null,
+        role: 'participant',
+      });
+
+      const query = /* GraphQL */ `
+        query Draw($eventId: EventId!) {
+          mySecretSantaDraw(eventId: $eventId) {
+            ... on MySecretSantaDraw {
+              attendee {
+                status
+                pendingName
+                user {
+                  id
+                }
+              }
+            }
+          }
+          event(id: $eventId) {
+            ... on Event {
+              attendees {
+                id
+                role
+              }
+              secretSanta {
+                users {
+                  attendee {
+                    status
+                  }
+                }
+              }
+            }
+          }
+        }
+      `;
+      const res = await adminRequest.post('/graphql').send({ query, variables: { eventId } }).expect(200);
+
+      expect(res.body.data.mySecretSantaDraw).toEqual({
+        attendee: { status: 'LEFT', pendingName: 'Participant supprimé', user: null },
+      });
+      expect(res.body.data.event.attendees).toEqual([{ id: giverAttendeeId, role: 'CREATOR' }]);
+      expect(res.body.data.event.secretSanta.users).toHaveLength(2);
+
+      const cancelled = await adminRequest
+        .post('/graphql')
+        .send({ query: `mutation { cancelSecretSanta(id: "${secretSantaId}") { __typename } }` })
+        .expect(200);
+
+      expect(cancelled.body.data.cancelSecretSanta).toEqual({ __typename: 'VoidOutput' });
+      await expectTable(Fixtures.EVENT_ATTENDEE_TABLE).hasNumberOfRows(1).row(0).toMatchObject({ id: giverAttendeeId });
+      await expectTable(Fixtures.SECRET_SANTA_USER_TABLE).hasNumberOfRows(1);
     });
   });
 });

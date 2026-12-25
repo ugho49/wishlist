@@ -102,6 +102,11 @@ export class SecretSantaUser {
     });
   }
 
+  /** Their personal link shows who they drew: it closes with their account. */
+  closeRevealLink(): SecretSantaUser {
+    return new SecretSantaUser({ ...this, revealToken: undefined, updatedAt: new Date() });
+  }
+
   addExclusion(userId: SecretSantaUserId): SecretSantaUser {
     if (userId === this.id) {
       throw new Error('Cannot exclude self');

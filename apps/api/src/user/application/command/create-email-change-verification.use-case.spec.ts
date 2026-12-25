@@ -1,30 +1,26 @@
 import type { UserEmailChangeVerificationId, UserSessionId } from '@wishlist/common';
-import type { TokenPayload } from 'google-auth-library';
 import type { UserRepository } from '../../domain/repository/user.repository';
-import type { UserAccountRepository } from '../../domain/repository/user-account.repository';
 import type { UserEmailChangeVerificationRepository } from '../../domain/repository/user-email-change-verification.repository';
 
 import { uuid } from '@wishlist/common';
 import { EventPublisher } from '@znight/events';
 
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
-import { UserAccountBuilder } from '../../../../test-utils/builders/user-account.builder';
 import { UserEmailChangeVerificationBuilder } from '../../../../test-utils/builders/user-email-change-verification.builder';
 import { createMock } from '../../../../test-utils/mocks';
-import { GoogleAuthService } from '../../../auth/infrastructure/social/google-auth.service';
-import { PasswordManager } from '../../../auth/infrastructure/util/password-manager';
+import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { hashToken } from '../../../core/common/random-token';
 import { EmailChangeVerificationCreatedEvent } from '../../domain/event/email-change-verification-created.event';
 import { User } from '../../domain/model/user.model';
+import { IdentityConfirmation } from '../identity-confirmation';
 import { CreateEmailChangeVerificationUseCase } from './create-email-change-verification.use-case';
-import { beforeAll, beforeEach, describe, expect, it, mock } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
 const PASSWORD = 'Secret123!';
 
 describe('CreateEmailChangeVerificationUseCase', () => {
   const userRepository = createMock<UserRepository>();
-  const userAccountRepository = createMock<UserAccountRepository>();
-  const googleAuthService = createMock<GoogleAuthService>();
+  const identityConfirmation = createMock<IdentityConfirmation>();
   const emailChangeVerificationRepository = createMock<UserEmailChangeVerificationRepository>();
   const eventBus = createMock<EventPublisher>();
   const config = {
@@ -35,11 +31,6 @@ describe('CreateEmailChangeVerificationUseCase', () => {
   let useCase: CreateEmailChangeVerificationUseCase;
   let user: User;
   let verificationId: UserEmailChangeVerificationId;
-  let passwordHash: string;
-
-  beforeAll(async () => {
-    passwordHash = await PasswordManager.hash(PASSWORD);
-  });
 
   beforeEach(() => {
     mock.clearAllMocks();
@@ -49,15 +40,13 @@ describe('CreateEmailChangeVerificationUseCase', () => {
 
     userRepository.findByIdOrFail.mockResolvedValue(user);
     userRepository.findByEmail.mockResolvedValue(undefined);
-    userAccountRepository.findByUserId.mockResolvedValue([new UserAccountBuilder().buildPassword(user, passwordHash)]);
     emailChangeVerificationRepository.findByUserId.mockResolvedValue([]);
     emailChangeVerificationRepository.newId.mockReturnValue(verificationId);
 
     useCase = new CreateEmailChangeVerificationUseCase(
       userRepository,
-      userAccountRepository,
       emailChangeVerificationRepository,
-      googleAuthService,
+      identityConfirmation,
       config,
       eventBus,
     );
@@ -119,44 +108,16 @@ describe('CreateEmailChangeVerificationUseCase', () => {
     expect(event.refusalToken).not.toBe(event.token);
   });
 
-  describe('identity', () => {
-    const google = () => new UserAccountBuilder().withGoogle('google-1').build(user);
+  it('should say nothing about the new email while the identity is not confirmed', async () => {
+    identityConfirmation.confirmOrFail.mockRejectedValueOnce(
+      new BusinessRuleException('IDENTITY_NOT_CONFIRMED', 'The identity of the user is not confirmed'),
+    );
 
-    it.each([
-      { case: 'no password', input: {} },
-      { case: 'a wrong password', input: { password: 'Wrong123!' } },
-      { case: 'a Google login while the account has a password', input: { googleCode: 'code' } },
-    ])('should reject $case, before saying anything about the new email', async ({ input }) => {
-      userAccountRepository.findByUserId.mockResolvedValueOnce([
-        google(),
-        new UserAccountBuilder().buildPassword(user, passwordHash),
-      ]);
-
-      await expect(
-        useCase.execute({ currentUser: toCurrentUser(user), newEmail: 'new@test.fr', ...input }),
-      ).rejects.toMatchObject({ code: 'IDENTITY_NOT_CONFIRMED' });
-      expect(userRepository.findByEmail).not.toHaveBeenCalled();
-      expect(emailChangeVerificationRepository.save).not.toHaveBeenCalled();
-    });
-
-    it('should accept the linked Google account when there is no password', async () => {
-      userAccountRepository.findByUserId.mockResolvedValueOnce([google()]);
-      googleAuthService.getGoogleAccountFromCode.mockResolvedValueOnce({ sub: 'google-1' } as TokenPayload);
-
-      await useCase.execute({ currentUser: toCurrentUser(user), newEmail: 'new@test.fr', googleCode: 'code' });
-
-      expect(googleAuthService.getGoogleAccountFromCode).toHaveBeenCalledWith('code');
-      expect(emailChangeVerificationRepository.save).toHaveBeenCalledTimes(1);
-    });
-
-    it('should reject another Google account', async () => {
-      userAccountRepository.findByUserId.mockResolvedValueOnce([google()]);
-      googleAuthService.getGoogleAccountFromCode.mockResolvedValueOnce({ sub: 'google-2' } as TokenPayload);
-
-      await expect(
-        useCase.execute({ currentUser: toCurrentUser(user), newEmail: 'new@test.fr', googleCode: 'code' }),
-      ).rejects.toMatchObject({ code: 'IDENTITY_NOT_CONFIRMED' });
-      expect(emailChangeVerificationRepository.save).not.toHaveBeenCalled();
-    });
+    await expect(
+      useCase.execute({ currentUser: toCurrentUser(user), newEmail: 'new@test.fr', googleCode: 'code' }),
+    ).rejects.toMatchObject({ code: 'IDENTITY_NOT_CONFIRMED' });
+    expect(identityConfirmation.confirmOrFail.mock.calls[0]).toMatchObject([user.id, { googleCode: 'code' }]);
+    expect(userRepository.findByEmail).not.toHaveBeenCalled();
+    expect(emailChangeVerificationRepository.save).not.toHaveBeenCalled();
   });
 });

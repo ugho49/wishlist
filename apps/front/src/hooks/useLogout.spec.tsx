@@ -72,6 +72,15 @@ describe('useLogout', () => {
     expect(navigate).toHaveBeenCalledWith({ to: '/login' });
   });
 
+  it('should go where it is told', async () => {
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useLogout(), { wrapper });
+
+    await act(() => result.current({ to: '/' }));
+
+    expect(navigate).toHaveBeenCalledExactlyOnceWith({ to: '/' });
+  });
+
   it('should not refetch the mounted pages while the login page loads', async () => {
     const { queryClient, wrapper } = setup();
     const tokensSeenByQuery: (string | null)[] = [];

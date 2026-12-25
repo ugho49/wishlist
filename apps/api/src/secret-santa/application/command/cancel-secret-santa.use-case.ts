@@ -9,6 +9,7 @@ import { getLogger } from '@znight/observability';
 
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { type EventRepository } from '../../../event/domain/repository/event.repository';
+import { type EventAttendeeRepository } from '../../../event/domain/repository/event-attendee.repository';
 import { SecretSantaCancelledEvent } from '../../domain/event/secret-santa-cancelled.event';
 
 export type CancelSecretSantaInput = {
@@ -24,6 +25,7 @@ export class CancelSecretSantaUseCase {
     private readonly secretSantaRepository: SecretSantaRepository,
     private readonly secretSantaUserRepository: SecretSantaUserRepository,
     private readonly eventRepository: EventRepository,
+    private readonly attendeeRepository: EventAttendeeRepository,
     private readonly transactionManager: TransactionManager,
     private readonly eventBus: EventPublisher,
   ) {}
@@ -47,6 +49,13 @@ export class CancelSecretSantaUseCase {
       await this.secretSantaRepository.save(secretSanta, tx);
       await this.secretSantaUserRepository.saveAll(secretSanta.users, tx);
 
+      // Their place was only kept for the draw that ends here: the next one is made without them
+      for (const leaver of event.attendees.filter(attendee => attendee.hasLeft())) {
+        const participation = secretSanta.users.find(user => user.attendeeId === leaver.id);
+        if (participation) await this.secretSantaUserRepository.delete(participation, tx);
+        await this.attendeeRepository.delete(leaver.id, tx);
+      }
+
       return { event, secretSanta };
     });
 
@@ -54,7 +63,8 @@ export class CancelSecretSantaUseCase {
 
     const { event, secretSanta } = cancelled;
     const secretSantaAttendeeIds = secretSanta.users.map(user => user.attendeeId);
-    const attendees = event.attendees
+    const attendees = event
+      .presentAttendees()
       .filter(attendee => secretSantaAttendeeIds.includes(attendee.id))
       .map(attendee => ({ email: attendee.getEmail(), userId: attendee.user?.id }));
 

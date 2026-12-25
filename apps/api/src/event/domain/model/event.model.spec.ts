@@ -102,5 +102,15 @@ describe('Event', () => {
 
       expect(emailsOf(event.attendeesWithoutWishlist(filledWishlists))).toContain('lazy@test.fr');
     });
+
+    it('ignores those who deleted their account', () => {
+      const attendees = event.attendees.map(attendee =>
+        attendee.user?.id === lazy.id ? attendee.leave(new Date()) : attendee,
+      );
+
+      expect(emailsOf(new Event({ ...event, attendees }).attendeesWithoutWishlist([]))).toEqual(
+        ['co-owner@test.fr', 'creator@test.fr', 'owner@test.fr', 'pending@test.fr'].toSorted(byText),
+      );
+    });
   });
 });

@@ -4,9 +4,10 @@ import { Link } from '@tanstack/react-router';
 import { Gift, Hourglass } from 'lucide-react';
 import { useState } from 'react';
 
+import { EventAttendeeStatus } from '../../../gql';
 import { useMarkDrawRevealed, useMySecretSantaDraw } from '../../../hooks';
 import { Card } from '../../common/Card';
-import { attendeeInitials, attendeeName } from '../../event/attendee-name';
+import { attendeeInitials, attendeeName, DRAWN_LEFT_MESSAGE } from '../../event/attendee-name';
 import { Avatar } from '../../ui/avatar';
 import { Button } from '../../ui/button';
 import { DrawReveal } from '../reveal/DrawReveal';
@@ -43,11 +44,12 @@ export const MyDrawCard = ({ eventId, eventTitle, started, wishlists }: MyDrawCa
   if (!draw) return null;
 
   const name = attendeeName(draw);
+  const hasLeft = draw.status === EventAttendeeStatus.Left;
   const drawnWishlist = findFilledWishlist(wishlists, draw.user?.id);
 
   return (
     <section className="flex items-center gap-4 rounded-2xl bg-brand p-4 text-brand-foreground shadow-lifted sm:p-5">
-      {revealed ? (
+      {revealed || hasLeft ? (
         <>
           <Avatar src={draw.user?.pictureUrl} className="size-14 text-lg">
             {attendeeInitials(draw)}
@@ -55,6 +57,7 @@ export const MyDrawCard = ({ eventId, eventTitle, started, wishlists }: MyDrawCa
           <div className="min-w-0 flex-1">
             <p className="text-brand-mist text-sm">Vous offrez à</p>
             <h2 className="truncate text-xl">{name}</h2>
+            {hasLeft ? <p className="text-brand-mist text-sm">{DRAWN_LEFT_MESSAGE}</p> : null}
           </div>
           {drawnWishlist ? (
             <Button asChild variant="gold">
