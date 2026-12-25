@@ -708,7 +708,12 @@ describe('UserResolver (GraphQL)', () => {
         .hasNumberOfRows(1)
         .row(0)
         .toMatchObject({ new_email: NEW_EMAIL, refusal_token_hash: expect.stringMatching(/^[0-9a-f]{64}$/) });
-      await expectMail().hasNumberOfEmails(2).hasReceivers([NEW_EMAIL, email]);
+      await expectMail()
+        .hasNumberOfEmails(2)
+        .mailTo(NEW_EMAIL)
+        .hasLink(/^http:\/\/localhost:4200\/confirm-email-change\?email=.+&token=.+$/)
+        .mailTo(email)
+        .hasLink(/^http:\/\/localhost:4200\/refuse-email-change\?token=.+$/);
     });
 
     it('should stop checking passwords after 10 tries', async () => {
@@ -1255,7 +1260,11 @@ describe('UserResolver (GraphQL)', () => {
         .hasNumberOfRows(1)
         .row(0)
         .toMatchObject({ user_id: currentUserId, token: expect.stringMatching(/^[0-9a-f]{64}$/) });
-      await expectMail().hasNumberOfEmails(1).hasSubject(resetEmailSubject).hasReceivers([Fixtures.BASE_USER_EMAIL]);
+      await expectMail()
+        .hasNumberOfEmails(1)
+        .hasSubject(resetEmailSubject)
+        .mailTo(Fixtures.BASE_USER_EMAIL)
+        .hasLink(/^http:\/\/localhost:4200\/forgot-password\/renew\?email=.+&token=.+$/);
     });
 
     it('should answer the same way when a reset code is still valid, and email another one', async () => {

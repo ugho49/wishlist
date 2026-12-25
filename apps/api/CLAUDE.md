@@ -137,6 +137,7 @@ src/item/application/command/toggle-item.use-case.spec.ts
 - The tests run in a random order (`--randomize`). To replay a failure: `bun nx test api --seed=<seed>`, with the seed printed at the end of the run
 - Default happy-path `mockResolvedValue` in `beforeEach`; error cases override with `mockResolvedValueOnce`
 - Real domain models via builders; mock only repositories / `EventPublisher` / infrastructure
+- A handler that sends an email has its spec too, with the real links (`createFrontendRoutes()` from `test-utils/frontend-routes`): a wrong link shows nowhere else
 - Logs stay quiet: `test-utils/logger-setup.ts` (preloaded) sets a silent fallback logger for `getLogger()`
 
 ```typescript
@@ -203,7 +204,7 @@ Most int-specs target GraphQL resolvers (`*.resolver.int-spec.ts`). A few REST c
    ```
 
    `getRequest({ signedAs: 'BASE_USER' | 'ADMIN_USER' | 'SUPERADMIN_USER' })` authenticates via GraphQL `login`. No push service in the tests: `WebPushSender.send` is replaced by a recorder, `getSentPushes()` returns what the push queue delivered.
-   `expectMail()` and `getSentPushes()` first wait until the event listeners and the queues are idle: never add a fixed wait, and `hasNumberOfEmails(0)` proves that no email was sent.
+   `expectMail()` and `getSentPushes()` first wait until the event listeners and the queues are idle: never add a fixed wait, and `hasNumberOfEmails(0)` proves that no email was sent. `expectMail().mailTo(address).hasLink(/…/)` reads the links of the email received.
 3. **GraphQL** — HTTP 200 even for resolver-level rejections. Assert `__typename` (and still verify the database for mutations).
 4. **Validation** — GraphQL failures are `ValidationRejection`, not HTTP 400 (invalid variables answer HTTP 200 with `errors[]`). Use `it.each`. REST multipart: HTTP 400 with `message: string[]`, JSON via `.field('data', JSON.stringify(payload))`.
 5. **Database** — every create/update/delete **must** use `expectTable`.

@@ -1,5 +1,7 @@
 import type { AxiosInstance } from 'axios';
 
+import { unescape as unescapeHtml } from 'lodash';
+
 import { expect } from 'bun:test';
 
 type MailAssertion = () => Promise<unknown>;
@@ -10,11 +12,12 @@ type MaildevEmailDto = {
   subject: string;
   from: MailContact[];
   to: MailContact[];
+  html: string;
 };
 
 type GetMailResult = {
   mail: MaildevEmailDto | undefined;
-  index: number;
+  index: number | string;
 };
 
 type AssertMail = {
@@ -106,6 +109,18 @@ export class MailsAssert {
     );
   }
 
+  /** The first email received by this address, when the order of the emails is not known. */
+  mailTo(address: string): MailAssert {
+    return new MailAssert(
+      this,
+      () =>
+        this.getMails()
+          .then(mails => mails.find(candidate => candidate.to.some(to => to.address === address)))
+          .then(mail => ({ mail, index: address })),
+      assertion => this.assertions.add(assertion),
+    );
+  }
+
   /**
    * If you await your assertions, you don't need to call this method.
    *
@@ -189,8 +204,24 @@ class MailAssert {
     return this;
   }
 
+  /** Checks that the email has a link (or a button) to this address. */
+  hasLink(expected: RegExp): this {
+    this.addAssertion(async () => {
+      const { mail, index } = await this.getMail();
+      const links = [...(mail?.html ?? '').matchAll(/href="([^"]+)"/g)].map(([, link]) => unescapeHtml(link));
+
+      expect(links, `Missing link in mail[${index}]`).toContainEqual(expect.stringMatching(expected));
+    });
+
+    return this;
+  }
+
   mail(index = 0): MailAssert {
     return this.parent.mail(index);
+  }
+
+  mailTo(address: string): MailAssert {
+    return this.parent.mailTo(address);
   }
 
   /**

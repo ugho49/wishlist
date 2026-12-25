@@ -1,6 +1,7 @@
 import type { MailPayload } from './mail.type';
 
 import { render } from '@wishlist/mail';
+import { unescape as unescapeHtml } from 'lodash';
 
 import { mapPayloadToTemplate } from './mail.mapper';
 import { MailTemplate } from './mail.type';
@@ -15,7 +16,11 @@ const payloads: MailPayload[] = [
     context: { verificationCode: '123456', url: 'https://wishlistapp.fr/verify-email?code=123456' },
   },
   { ...base, template: MailTemplate.WELCOME_USER, context: { mainUrl: 'https://wishlistapp.fr' } },
-  { ...base, template: MailTemplate.RESET_PASSWORD, context: { url: 'https://wishlistapp.fr/reset' } },
+  {
+    ...base,
+    template: MailTemplate.RESET_PASSWORD,
+    context: { url: 'https://wishlistapp.fr/reset?email=jean%40test.fr&token=abc' },
+  },
   {
     ...base,
     template: MailTemplate.SECRET_SANTA_DRAW,
@@ -96,6 +101,19 @@ const payloads: MailPayload[] = [
   },
 ];
 
+/** Every link given to a template, however deep it is in its context. */
+const linksOf = (value: unknown): string[] => {
+  if (typeof value === 'string') return value.startsWith('https://') ? [value] : [];
+  if (typeof value === 'object' && value !== null) return Object.values(value).flatMap(linksOf);
+  return [];
+};
+
+/** The links of an email that have a text: many mailboxes hide the images, and the links around them. */
+const textLinksOf = (html: string): string[] =>
+  [...html.matchAll(/<a [^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/gs)]
+    .filter(([, , content]) => content?.replace(/<!--.*?-->|<[^>]+>|\s|&\w+;/gs, ''))
+    .map(([, link]) => unescapeHtml(link));
+
 describe('mapPayloadToTemplate', () => {
   it('maps every MailTemplate value to a payload (exhaustive coverage)', () => {
     const covered = new Set(payloads.map(p => p.template));
@@ -107,5 +125,13 @@ describe('mapPayloadToTemplate', () => {
 
     expect(html).toContain('<html');
     expect(html).toContain('Wishlist');
+  });
+
+  it.each(
+    payloads.flatMap(payload => linksOf(payload.context).map(link => [payload.template, link, payload] as const)),
+  )('makes %s open %s', async (_template, link, payload) => {
+    const html = await render(mapPayloadToTemplate(payload));
+
+    expect(textLinksOf(html)).toContain(link);
   });
 });

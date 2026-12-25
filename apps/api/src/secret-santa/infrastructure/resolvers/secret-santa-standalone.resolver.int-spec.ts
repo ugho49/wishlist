@@ -352,14 +352,19 @@ describe('SecretSantaStandaloneResolver (GraphQL)', () => {
     };
 
     it('should make one draw, and cancel it once, when they are asked several times at the same time', async () => {
-      const { id } = await create();
+      const { id, eventId } = await create();
       await clearMails();
 
       const starts = await Promise.all(times(3, () => run('startSecretSanta', id)));
 
       expect(starts.toSorted()).toEqual(['BusinessRuleRejection', 'BusinessRuleRejection', 'VoidOutput']);
-      // The organizer and the other participant: one email each
-      await expectMail().hasNumberOfEmails(2).check();
+      // One email each: the organizer opens their Secret Santa, the participant without an account their own draw
+      await expectMail()
+        .hasNumberOfEmails(2)
+        .mailTo(Fixtures.BASE_USER_EMAIL)
+        .hasLink(new RegExp(`/secret-santas/${eventId}$`))
+        .mailTo('lea@test.fr')
+        .hasLink(/\/secret-santas\/draw\/.+$/);
 
       const cancellations = await Promise.all(times(3, () => run('cancelSecretSanta', id)));
 
