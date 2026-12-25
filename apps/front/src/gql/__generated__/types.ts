@@ -373,8 +373,6 @@ export type Event = {
   id: Scalars['EventId']['output'];
   kind: EventKind;
   secretSanta?: Maybe<SecretSanta>;
-  /** The secret of the link to share. For a Secret Santa, anyone holding it can join before the draw. */
-  shareToken?: Maybe<Scalars['String']['output']>;
   title: Scalars['String']['output'];
   updatedAt: Scalars['String']['output'];
   wishlistIds: Array<Scalars['WishlistId']['output']>;
@@ -1526,6 +1524,8 @@ export type SecretSanta = {
   event: Event;
   eventId: Scalars['EventId']['output'];
   id: Scalars['SecretSantaId']['output'];
+  /** The secret of the invitation link, for a Secret Santa without an event: anyone holding it can join before the draw. */
+  shareToken?: Maybe<Scalars['String']['output']>;
   status: SecretSantaStatus;
   updatedAt: Scalars['String']['output'];
   users: Array<SecretSantaUser>;

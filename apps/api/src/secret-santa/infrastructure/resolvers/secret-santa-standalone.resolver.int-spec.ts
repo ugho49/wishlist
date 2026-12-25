@@ -23,8 +23,9 @@ describe('SecretSantaStandaloneResolver (GraphQL)', () => {
           id
           eventId
           budget
+          shareToken
           users { id attendee { pendingEmail pendingName user { email } } }
-          event { kind shareToken title }
+          event { kind title }
         }
         ... on ValidationRejection { errors { field } }
       }
@@ -43,7 +44,8 @@ describe('SecretSantaStandaloneResolver (GraphQL)', () => {
     id: string;
     eventId: string;
     users: { id: string; attendee: { pendingName: string | null } }[];
-    event: { kind: string; shareToken: string };
+    shareToken: string;
+    event: { kind: string };
   };
 
   const create = async (overrides: Record<string, unknown> = {}): Promise<Created> => {
@@ -85,7 +87,8 @@ describe('SecretSantaStandaloneResolver (GraphQL)', () => {
       expect(secretSanta).toMatchObject({
         __typename: 'SecretSanta',
         budget: 20,
-        event: { kind: 'SECRET_SANTA', title: 'Noël des collègues', shareToken: expect.any(String) },
+        shareToken: expect.any(String),
+        event: { kind: 'SECRET_SANTA', title: 'Noël des collègues' },
       });
       expect(secretSanta.users.map(user => user.attendee)).toEqual(
         expect.arrayContaining([
@@ -174,8 +177,8 @@ describe('SecretSantaStandaloneResolver (GraphQL)', () => {
     `;
 
     it('should show the invitation without an account', async () => {
-      const { event } = await create();
-      const { data } = await send(await getRequest(), invitationQuery, { token: event.shareToken });
+      const { shareToken } = await create();
+      const { data } = await send(await getRequest(), invitationQuery, { token: shareToken });
 
       expect(data?.['secretSantaInvitation']).toEqual({
         __typename: 'SecretSantaInvitation',
@@ -194,18 +197,18 @@ describe('SecretSantaStandaloneResolver (GraphQL)', () => {
     });
 
     it('should not let anyone join without an account', async () => {
-      const { event } = await create();
-      const { data } = await send(await getRequest(), joinMutation, { token: event.shareToken });
+      const { shareToken } = await create();
+      const { data } = await send(await getRequest(), joinMutation, { token: shareToken });
 
       expect(data?.['joinSecretSanta']).toMatchObject({ __typename: 'UnauthorizedRejection' });
       await expectTable(Fixtures.SECRET_SANTA_USER_TABLE).hasNumberOfRows(2).check();
     });
 
     it('should let a visitor join before the draw, and find it in their secret santas', async () => {
-      const { event, eventId } = await create();
+      const { shareToken, eventId } = await create();
       const visitor = await getRequest({ signedAs: 'ADMIN_USER' });
 
-      const { data } = await send(visitor, joinMutation, { token: event.shareToken });
+      const { data } = await send(visitor, joinMutation, { token: shareToken });
       expect(data?.['joinSecretSanta']).toEqual({ __typename: 'JoinSecretSantaOutput', eventId });
       await expectTable(Fixtures.SECRET_SANTA_USER_TABLE).hasNumberOfRows(3).check();
 
@@ -218,11 +221,11 @@ describe('SecretSantaStandaloneResolver (GraphQL)', () => {
     });
 
     it('should be closed after the draw', async () => {
-      const { id, event } = await create();
+      const { id, shareToken } = await create();
       await send(request, 'mutation S($id: SecretSantaId!) { startSecretSanta(id: $id) { __typename } }', { id });
       const visitor = await getRequest({ signedAs: 'ADMIN_USER' });
 
-      const { data } = await send(visitor, joinMutation, { token: event.shareToken });
+      const { data } = await send(visitor, joinMutation, { token: shareToken });
 
       expect(data?.['joinSecretSanta']).toEqual({
         __typename: 'BusinessRuleRejection',

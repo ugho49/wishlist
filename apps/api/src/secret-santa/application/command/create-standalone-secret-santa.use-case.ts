@@ -98,6 +98,7 @@ export class CreateStandaloneSecretSantaUseCase {
       eventId,
       description: input.description,
       budget: input.budget,
+      joinableByLink: true,
     });
     const participants = input.organizerParticipates ? [organizerAttendee, ...invitedAttendees] : invitedAttendees;
     const secretSanta = new SecretSanta({

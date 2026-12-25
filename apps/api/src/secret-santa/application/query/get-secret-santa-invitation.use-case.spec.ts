@@ -30,22 +30,16 @@ describe('GetSecretSantaInvitationUseCase', () => {
       .withBudget(20)
       .withUsers(event.attendees.map(a => new SecretSantaUserBuilder().withAttendeeId(a.id).build()));
 
-    eventRepository.findByShareToken.mockResolvedValue(event);
-    secretSantaRepository.findForEvent.mockResolvedValue(santa.build());
+    eventRepository.findByIdOrFail.mockResolvedValue(event);
+    secretSantaRepository.findByShareToken.mockResolvedValue(santa.build());
 
     useCase = new GetSecretSantaInvitationUseCase(eventRepository, secretSantaRepository);
   });
 
   it('should reject an unknown token', async () => {
-    eventRepository.findByShareToken.mockResolvedValueOnce(undefined);
+    secretSantaRepository.findByShareToken.mockResolvedValueOnce(undefined);
 
     await expect(useCase.execute({ token: 'nope' })).rejects.toThrow(NotFoundException);
-  });
-
-  it('should reject the token of a regular event', async () => {
-    eventRepository.findByShareToken.mockResolvedValueOnce(new EventBuilder().withCreator(organizer).build());
-
-    await expect(useCase.execute({ token: 'token' })).rejects.toThrow(NotFoundException);
   });
 
   it('should describe the secret santa without naming its participants', async () => {
@@ -61,7 +55,7 @@ describe('GetSecretSantaInvitationUseCase', () => {
   });
 
   it('should be closed once the draw is done', async () => {
-    secretSantaRepository.findForEvent.mockResolvedValueOnce(
+    secretSantaRepository.findByShareToken.mockResolvedValueOnce(
       new SecretSantaBuilder().withEventId(event.id).started().build(),
     );
 
@@ -69,7 +63,7 @@ describe('GetSecretSantaInvitationUseCase', () => {
   });
 
   it('should be closed once the date has passed', async () => {
-    eventRepository.findByShareToken.mockResolvedValueOnce(
+    eventRepository.findByIdOrFail.mockResolvedValueOnce(
       new EventBuilder().withCreator(organizer).asStandaloneSecretSanta().finished().build(),
     );
 
