@@ -1,4 +1,5 @@
 import type { TransactionManager } from '../../../core/database/transaction-manager';
+import type { RateLimiter } from '../../../core/rate-limit/rate-limiter';
 import type { EventRepository } from '../../../event/domain/repository/event.repository';
 import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
 import type { SecretSantaUserRepository } from '../../domain/repository/secret-santa-user.repository';
@@ -11,6 +12,8 @@ import { SecretSantaBuilder } from '../../../../test-utils/builders/secret-santa
 import { SecretSantaUserBuilder } from '../../../../test-utils/builders/secret-santa-user.builder';
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { createMock } from '../../../../test-utils/mocks';
+import { BusinessRuleException } from '../../../core/common/business-rule.exception';
+import { RateLimitConfig } from '../../../core/rate-limit/rate-limit.config';
 import { Event } from '../../../event/domain/model/event.model';
 import { User } from '../../../user/domain/model/user.model';
 import { SecretSantaStartedEvent } from '../../domain/event/secret-santa-started.event';
@@ -24,6 +27,7 @@ describe('StartSecretSantaUseCase', () => {
   const eventRepository = createMock<EventRepository>();
   const eventBus = createMock<EventPublisher>();
   const transactionManager = createMock<TransactionManager>();
+  const rateLimiter = createMock<RateLimiter>();
 
   let useCase: StartSecretSantaUseCase;
   let creator: User;
@@ -50,6 +54,8 @@ describe('StartSecretSantaUseCase', () => {
       eventRepository,
       eventBus,
       transactionManager,
+      rateLimiter,
+      new RateLimitConfig(),
     );
   });
 
@@ -57,6 +63,28 @@ describe('StartSecretSantaUseCase', () => {
     await expect(useCase.execute({ currentUser: toCurrentUser(participant), secretSantaId: santa.id })).rejects.toThrow(
       ForbiddenException,
     );
+    expect(secretSantaRepository.save).not.toHaveBeenCalled();
+    expect(eventBus.publish).not.toHaveBeenCalled();
+  });
+
+  it('should count the draw, and its emails with those of a cancellation', async () => {
+    await useCase.execute({ currentUser: toCurrentUser(creator), secretSantaId: santa.id });
+
+    expect(rateLimiter.consume).toHaveBeenCalledWith([
+      { key: `draw:secret-santa:${santa.id}`, limit: 5, windowSeconds: 86_400 },
+    ]);
+    expect(rateLimiter.consume).toHaveBeenCalledWith(
+      [{ key: `draw-emails:user:${creator.id}`, limit: 1000, windowSeconds: 86_400 }],
+      4,
+    );
+  });
+
+  it('should not draw nor write to anyone over the limit', async () => {
+    rateLimiter.consume.mockRejectedValueOnce(new BusinessRuleException('RATE_LIMITED', 'Too many requests'));
+
+    await expect(
+      useCase.execute({ currentUser: toCurrentUser(creator), secretSantaId: santa.id }),
+    ).rejects.toMatchObject({ code: 'RATE_LIMITED' });
     expect(secretSantaRepository.save).not.toHaveBeenCalled();
     expect(eventBus.publish).not.toHaveBeenCalled();
   });

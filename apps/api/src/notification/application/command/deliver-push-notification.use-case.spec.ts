@@ -35,6 +35,16 @@ describe('DeliverPushNotificationUseCase', () => {
     expect(webPushSender.send).not.toHaveBeenCalled();
   });
 
+  it('should send nothing to a server that is not a push service', async () => {
+    pushSubscriptionRepository.findById.mockResolvedValueOnce(
+      new PushSubscriptionBuilder().withEndpoint('https://push.example.com/1').build(),
+    );
+
+    await useCase.execute(payload);
+
+    expect(webPushSender.send).not.toHaveBeenCalled();
+  });
+
   it('should send the message to the device', async () => {
     await useCase.execute(payload);
 

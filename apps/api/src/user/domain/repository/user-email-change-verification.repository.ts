@@ -5,6 +5,16 @@ import type { UserEmailChangeVerification } from '../model/user-email-change-ver
 export interface UserEmailChangeVerificationRepository {
   newId(): UserEmailChangeVerificationId;
   findByUserId(userId: UserId): Promise<UserEmailChangeVerification[]>;
-  findByTokenHashAndEmail(tokenHash: string, email: string): Promise<UserEmailChangeVerification | undefined>;
+  /** Locked until the end of the transaction, so that a change is either confirmed or refused. */
+  lockByTokenHashAndEmail(
+    tokenHash: string,
+    email: string,
+    tx: DrizzleTransaction,
+  ): Promise<UserEmailChangeVerification | undefined>;
+  /** Locked until the end of the transaction, so that a change is either confirmed or refused. */
+  lockByRefusalTokenHash(
+    refusalTokenHash: string,
+    tx: DrizzleTransaction,
+  ): Promise<UserEmailChangeVerification | undefined>;
   save(userEmailChangeVerification: UserEmailChangeVerification, tx?: DrizzleTransaction): Promise<void>;
 }

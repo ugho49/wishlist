@@ -11,6 +11,7 @@ query UserProfileCurrentUser {
       signupSourceDetail
       pictureUrl
       createdAt
+      hasPassword
       accounts {
         id
         provider

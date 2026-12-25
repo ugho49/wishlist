@@ -7,7 +7,7 @@ const SECRET_PATHS = [
   /^\/secret-santas\/(join|draw)\/./,
   /^\/lists\/(?!new$)./,
   /^\/forgot-password\/renew/,
-  /^\/confirm-email-change/,
+  /^\/(confirm|refuse)-email-change/,
 ];
 
 /** Also true when the secret address is only the page to come back to, after `/login` or `/register`. */

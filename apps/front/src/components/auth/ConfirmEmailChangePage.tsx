@@ -1,34 +1,12 @@
-import type { PropsWithChildren, ReactNode } from 'react';
-
 import { Link, useNavigate } from '@tanstack/react-router';
 import { CircleCheck, CircleX } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { match } from 'ts-pattern';
 
 import { rejectionPattern, useAuthConfirmEmailChangeMutation } from '../../gql';
-import { Card } from '../common/Card';
-import { PageMain } from '../common/PageMain';
 import { Button } from '../ui/button';
 import { Spinner } from '../ui/feedback';
-
-type StatusScreenProps = PropsWithChildren<{
-  icon: ReactNode;
-  title: string;
-  action?: ReactNode;
-}>;
-
-const StatusScreen = ({ icon, title, action, children }: StatusScreenProps) => (
-  <PageMain className="flex min-h-dvh items-center justify-center p-4">
-    <Card className="flex max-w-md flex-col items-center gap-4 p-6 text-center md:p-8">
-      {icon}
-      <h1 className="text-2xl leading-tight">{title}</h1>
-      <div className="flex w-full flex-col gap-2 break-words text-muted-foreground text-sm leading-relaxed">
-        {children}
-      </div>
-      {action}
-    </Card>
-  </PageMain>
-);
+import { StatusScreen } from './StatusScreen';
 
 const PROFILE_LINK = (
   <Button asChild fullWidth size="lg" className="mt-2">
@@ -145,7 +123,10 @@ export const ConfirmEmailChangePage = (props: ConfirmEmailChangePageProps) => {
       <p>
         Votre nouvelle adresse email est maintenant <strong className="text-foreground">{email}</strong>
       </p>
-      <p>Vous pouvez maintenant vous connecter avec votre nouvelle adresse email.</p>
+      <p>
+        Connectez-vous désormais avec elle. Vos autres appareils ont été déconnectés, sauf celui qui a demandé le
+        changement.
+      </p>
       {redirectTimeoutInSeconds > 0 ? (
         <p className="text-xs">
           Vous allez être automatiquement redirigé dans {redirectTimeoutInSeconds} seconde

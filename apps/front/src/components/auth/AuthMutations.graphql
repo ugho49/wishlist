@@ -142,3 +142,15 @@ mutation AuthConfirmEmailChange($input: ConfirmEmailChangeInput!) {
     }
   }
 }
+
+mutation AuthRefuseEmailChange($input: RefuseEmailChangeInput!) {
+  refuseEmailChange(input: $input) {
+    __typename
+    ... on VoidOutput {
+      success
+    }
+    ... on BusinessRuleRejection {
+      code
+    }
+  }
+}

@@ -70,6 +70,7 @@ export type AuthRefreshSessionMutationVariables = Exact<{
 
 
 export type AuthRefreshSessionMutation = { refreshSession:
+    | { __typename: 'BusinessRuleRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'LoginOutput', accessToken: string, refreshToken: string }
     | { __typename: 'UnauthorizedRejection', message: string }
@@ -141,6 +142,20 @@ export type AuthConfirmEmailChangeMutation = { confirmEmailChange:
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'UnauthorizedRejection' }
     | { __typename: 'ValidationRejection', errors: Array<{ field: string, message: string }> }
+    | { __typename: 'VoidOutput', success: boolean }
+   };
+
+export type AuthRefuseEmailChangeMutationVariables = Exact<{
+  input: Types.RefuseEmailChangeInput;
+}>;
+
+
+export type AuthRefuseEmailChangeMutation = { refuseEmailChange:
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode }
+    | { __typename: 'ForbiddenRejection' }
+    | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'UnauthorizedRejection' }
+    | { __typename: 'ValidationRejection' }
     | { __typename: 'VoidOutput', success: boolean }
    };
 
@@ -1072,7 +1087,7 @@ export type UserProfileCurrentUserQueryVariables = Exact<{ [key: string]: never;
 
 
 export type UserProfileCurrentUserQuery = { currentUser:
-    | { __typename: 'CurrentUser', id: Ids["UserId"], email: string, firstName: string, lastName: string, birthday: string | null, signupSource: Types.SignupSource | null, signupSourceDetail: string | null, pictureUrl: string | null, createdAt: string, accounts: Array<{ id: Ids["UserAccountId"], provider: Types.UserAccountProvider, email: string, pictureUrl: string | null, createdAt: string, updatedAt: string }> | null, sessions: Array<{ id: Ids["UserSessionId"], ip: string | null, createdAt: string, lastUsedAt: string, expiresAt: string, current: boolean, device: { browser: string, browserVersion: string | null, os: string, osVersion: string | null, type: Types.UserSessionDeviceType, label: string } }> | null }
+    | { __typename: 'CurrentUser', id: Ids["UserId"], email: string, firstName: string, lastName: string, birthday: string | null, signupSource: Types.SignupSource | null, signupSourceDetail: string | null, pictureUrl: string | null, createdAt: string, hasPassword: boolean, accounts: Array<{ id: Ids["UserAccountId"], provider: Types.UserAccountProvider, email: string, pictureUrl: string | null, createdAt: string, updatedAt: string }> | null, sessions: Array<{ id: Ids["UserSessionId"], ip: string | null, createdAt: string, lastUsedAt: string, expiresAt: string, current: boolean, device: { browser: string, browserVersion: string | null, os: string, osVersion: string | null, type: Types.UserSessionDeviceType, label: string } }> | null }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'UnauthorizedRejection' }
@@ -2048,6 +2063,33 @@ export const useAuthConfirmEmailChangeMutation = <
       {
     mutationKey: ['AuthConfirmEmailChange'],
     mutationFn: (variables?: AuthConfirmEmailChangeMutationVariables) => fetchGql<AuthConfirmEmailChangeMutation, AuthConfirmEmailChangeMutationVariables>(AuthConfirmEmailChangeDocument, variables)(),
+    ...options
+  }
+    )};
+
+export const AuthRefuseEmailChangeDocument = new TypedDocumentString(`
+    mutation AuthRefuseEmailChange($input: RefuseEmailChangeInput!) {
+  refuseEmailChange(input: $input) {
+    __typename
+    ... on VoidOutput {
+      success
+    }
+    ... on BusinessRuleRejection {
+      code
+    }
+  }
+}
+    `);
+
+export const useAuthRefuseEmailChangeMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<AuthRefuseEmailChangeMutation, TError, AuthRefuseEmailChangeMutationVariables, TContext>) => {
+    
+    return useMutation<AuthRefuseEmailChangeMutation, TError, AuthRefuseEmailChangeMutationVariables, TContext>(
+      {
+    mutationKey: ['AuthRefuseEmailChange'],
+    mutationFn: (variables?: AuthRefuseEmailChangeMutationVariables) => fetchGql<AuthRefuseEmailChangeMutation, AuthRefuseEmailChangeMutationVariables>(AuthRefuseEmailChangeDocument, variables)(),
     ...options
   }
     )};
@@ -4619,6 +4661,7 @@ export const UserProfileCurrentUserDocument = new TypedDocumentString(`
       signupSourceDetail
       pictureUrl
       createdAt
+      hasPassword
       accounts {
         id
         provider

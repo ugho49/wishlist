@@ -42,13 +42,14 @@ function signAccessToken(payload: Record<string, unknown>): string {
  *  - userByEmail (Query)              -> exact email, public fields only, RATE_LIMITED
  *  - sendResetPasswordEmail (Mutation)-> same answer whether the email has an account or not, pending code sent again, RATE_LIMITED
  *  - cancelEmailChange (Mutation)     -> unauthenticated, link and pendingEmailChange gone, other users untouched, nothing pending
+ *  - requestEmailChange (Mutation)    -> password asked again, emails to both addresses, RATE_LIMITED
+ *  - confirmEmailChange / refuseEmailChange (Mutations) -> sessions closed, only one of the two wins
+ *  - resetPassword (Mutation)         -> same answer whatever is wrong, RATE_LIMITED
  *
  * INTENTIONALLY SKIPPED (require external integrations / OAuth / mail-token round-trips
  * that are out of scope for this high-value subset):
  *  - linkCurrentUserWithGoogle / unlinkCurrentUserAccount (Google OAuth dependency)
  *  - updateUserPictureFromAccount / removeUserPicture (bucket + account dependency)
- *  - requestEmailChange (mail token round-trip)
- *  - resetPassword (mail token round-trip)
  */
 describe('UserResolver (GraphQL)', () => {
   const { getRequest, getFixtures, expectTable, expectMail, clearMails, fillRateLimit, runSql } = useTestApp();
@@ -175,13 +176,14 @@ describe('UserResolver (GraphQL)', () => {
       });
     });
 
-    it('should resolve the accounts field for the current user as an array', async () => {
+    it('should tell that there is a password, apart from the linked accounts', async () => {
       const queryWithAccounts = /* GraphQL */ `
         query CurrentUserWithAccounts {
           currentUser {
             __typename
             ... on CurrentUser {
               id
+              hasPassword
               accounts {
                 id
                 email
@@ -197,6 +199,7 @@ describe('UserResolver (GraphQL)', () => {
       const user = res.body.data.currentUser;
       expect(user.__typename).toBe('CurrentUser');
       expect(user.id).toBe(currentUserId);
+      expect(user.hasPassword).toBe(true);
       // Password accounts are not exposed; no social accounts seeded -> empty array, never null.
       expect(Array.isArray(user.accounts)).toBe(true);
       expect(user.accounts).toHaveLength(0);
@@ -643,6 +646,138 @@ describe('UserResolver (GraphQL)', () => {
       for (const field of fields) {
         expect(errorFields).toContain(field);
       }
+    });
+  });
+
+  describe('Email change', () => {
+    const NEW_EMAIL = 'new-address@test.fr';
+    const IN_AN_HOUR = () => new Date(Date.now() + 3_600_000);
+
+    const send = async (as: RequestApp, field: string, inputType: string, input: Record<string, unknown>) => {
+      const query = `mutation Test($input: ${inputType}!) {
+        ${field}(input: $input) { __typename ... on BusinessRuleRejection { code } }
+      }`;
+      const res = await as.post('/graphql').send({ query, variables: { input } }).expect(200);
+      return res.body.data[field];
+    };
+    const requestChange = (input: Record<string, unknown>) =>
+      send(request, 'requestEmailChange', 'RequestEmailChangeInput', { newEmail: NEW_EMAIL, ...input });
+    const confirm = async (token: string) =>
+      send(await getRequest(), 'confirmEmailChange', 'ConfirmEmailChangeInput', { newEmail: NEW_EMAIL, token });
+    const refuse = async (token: string) =>
+      send(await getRequest(), 'refuseEmailChange', 'RefuseEmailChangeInput', { token });
+
+    const openSessions = async () =>
+      (await runSql(`SELECT id FROM user_session WHERE user_id = '${currentUserId}' AND revoked_at IS NULL`)).map(
+        row => row.id,
+      );
+    const currentEmail = async (): Promise<string> =>
+      (await runSql(`SELECT email FROM "user" WHERE id = '${currentUserId}'`))[0]?.email;
+
+    const insertPendingChange = async () => {
+      const session = (tokenHash: string) =>
+        fixtures.insertUserSession({ userId: currentUserId, tokenHash, expiresAt: IN_AN_HOUR() });
+      const requestedBySessionId = await session('session-that-asked');
+      await session('another-session');
+      await fixtures.insertUserEmailChangeVerification({
+        userId: currentUserId,
+        newEmail: NEW_EMAIL,
+        token: 'confirm-token',
+        refusalToken: 'refusal-token',
+        requestedBySessionId,
+        expiredAt: IN_AN_HOUR(),
+      });
+      return { requestedBySessionId };
+    };
+
+    it('should ask for the password again, then write to both addresses', async () => {
+      await clearMails();
+
+      expect(await requestChange({ password: 'WrongPassword1' })).toEqual({
+        __typename: 'BusinessRuleRejection',
+        code: 'IDENTITY_NOT_CONFIRMED',
+      });
+      expect(await requestChange({})).toMatchObject({ code: 'IDENTITY_NOT_CONFIRMED' });
+      await expectTable(Fixtures.USER_EMAIL_CHANGE_VERIFICATION_TABLE).hasNumberOfRows(0);
+
+      const email = await currentEmail();
+      expect(await requestChange({ password: Fixtures.DEFAULT_USER_PASSWORD })).toEqual({ __typename: 'VoidOutput' });
+
+      await expectTable(Fixtures.USER_EMAIL_CHANGE_VERIFICATION_TABLE)
+        .hasNumberOfRows(1)
+        .row(0)
+        .toMatchObject({ new_email: NEW_EMAIL, refusal_token_hash: expect.stringMatching(/^[0-9a-f]{64}$/) });
+      await expectMail().waitFor(500).hasNumberOfEmails(2).hasReceivers([NEW_EMAIL, email]);
+    });
+
+    it('should stop checking passwords after 10 tries', async () => {
+      await fillRateLimit(`identityCheck:user:${currentUserId}`, 10);
+
+      expect(await requestChange({ password: Fixtures.DEFAULT_USER_PASSWORD })).toMatchObject({ code: 'RATE_LIMITED' });
+    });
+
+    it('should change the email and keep only the session that asked for it', async () => {
+      const { requestedBySessionId } = await insertPendingChange();
+
+      expect(await confirm('confirm-token')).toEqual({ __typename: 'VoidOutput' });
+
+      expect(await currentEmail()).toBe(NEW_EMAIL);
+      expect(await openSessions()).toEqual([requestedBySessionId]);
+      expect(await refuse('refusal-token')).toMatchObject({ code: 'INVALID_VERIFICATION_LINK' });
+    });
+
+    it('should forget the change and close every session when it is refused', async () => {
+      await insertPendingChange();
+      const email = await currentEmail();
+
+      expect(await refuse('confirm-token')).toMatchObject({ code: 'INVALID_VERIFICATION_LINK' });
+      expect(await confirm('refusal-token')).toMatchObject({ code: 'INVALID_VERIFICATION_LINK' });
+
+      expect(await refuse('refusal-token')).toEqual({ __typename: 'VoidOutput' });
+
+      expect(await openSessions()).toEqual([]);
+      expect(await confirm('confirm-token')).toMatchObject({ code: 'INVALID_VERIFICATION_LINK' });
+      expect(await currentEmail()).toBe(email);
+    });
+
+    it('should either confirm or refuse when both come at once', async () => {
+      await insertPendingChange();
+
+      const answers = await Promise.all([confirm('confirm-token'), refuse('refusal-token')]);
+
+      expect(answers.map(answer => answer.__typename).sort()).toEqual(['BusinessRuleRejection', 'VoidOutput']);
+    });
+  });
+
+  describe('Mutation resetPassword', () => {
+    const resetPassword = async (email: string, token: string) => {
+      const anon = await getRequest();
+      const res = await anon
+        .post('/graphql')
+        .set('X-Forwarded-For', '203.0.113.21')
+        .send({
+          query: `mutation Reset($input: ResetPasswordInput!) {
+            resetPassword(input: $input) { __typename ... on BusinessRuleRejection { code message } }
+          }`,
+          variables: { input: { email, token, newPassword: 'NewPassword456' } },
+        })
+        .expect(200);
+      return res.body.data.resetPassword;
+    };
+
+    it('should give the same answer whether the email has an account or not', async () => {
+      const email = (await runSql(`SELECT email FROM "user" WHERE id = '${currentUserId}'`))[0]?.email;
+
+      const known = await resetPassword(email, 'wrong-token');
+
+      expect(known).toMatchObject({ __typename: 'BusinessRuleRejection', code: 'INVALID_VERIFICATION_LINK' });
+      expect(await resetPassword('nobody@test.fr', 'wrong-token')).toEqual(known);
+    });
+
+    it('should refuse a client address after 30 tries', async () => {
+      await fillRateLimit('emailLink:ip:203.0.113.21', 30);
+
+      expect(await resetPassword('nobody@test.fr', 'wrong-token')).toMatchObject({ code: 'RATE_LIMITED' });
     });
   });
 

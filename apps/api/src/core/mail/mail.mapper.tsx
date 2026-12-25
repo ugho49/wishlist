@@ -66,7 +66,7 @@ export const mapPayloadToTemplate = (payload: MailPayload): ReactElement =>
       <ConfirmEmailChangeEmail newEmail={context.newEmail} url={context.url} />
     ))
     .with({ template: MailTemplate.EMAIL_CHANGE_NOTIFICATION }, ({ context }) => (
-      <EmailChangeNotificationEmail newEmail={context.newEmail} />
+      <EmailChangeNotificationEmail newEmail={context.newEmail} refuseUrl={context.refuseUrl} />
     ))
     .with({ template: MailTemplate.EMAIL_CHANGED_CONFIRMATION }, ({ context }) => (
       <EmailChangedConfirmationEmail newEmail={context.newEmail} />

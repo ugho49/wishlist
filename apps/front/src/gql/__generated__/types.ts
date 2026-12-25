@@ -248,6 +248,7 @@ export enum BusinessRuleCode {
   EventHasWishlists = 'EVENT_HAS_WISHLISTS',
   GoogleAccountAlreadyLinked = 'GOOGLE_ACCOUNT_ALREADY_LINKED',
   GoogleEmailNotVerified = 'GOOGLE_EMAIL_NOT_VERIFIED',
+  IdentityNotConfirmed = 'IDENTITY_NOT_CONFIRMED',
   InvalidUserMerge = 'INVALID_USER_MERGE',
   InvalidVerificationLink = 'INVALID_VERIFICATION_LINK',
   InvalidWishlistManagement = 'INVALID_WISHLIST_MANAGEMENT',
@@ -358,11 +359,13 @@ export type CreateStandaloneSecretSantaResult = BusinessRuleRejection | Forbidde
 /** The logged-in user, with their private data. Only returned to that user. */
 export type CurrentUser = {
   __typename?: 'CurrentUser';
+  /** The accounts linked to sign in, like Google. The password is not one of them, see `hasPassword` */
   accounts?: Maybe<Array<UserAccount>>;
   birthday?: Maybe<Scalars['String']['output']>;
   createdAt: Scalars['String']['output'];
   email: Scalars['String']['output'];
   firstName: Scalars['String']['output'];
+  hasPassword: Scalars['Boolean']['output'];
   id: Scalars['UserId']['output'];
   isEnabled: Scalars['Boolean']['output'];
   lastName: Scalars['String']['output'];
@@ -663,6 +666,8 @@ export type Mutation = {
   /** The list of the current user in a standalone Secret Santa, created in surprise mode the first time. */
   openMySecretSantaWishlist: OpenMySecretSantaWishlistResult;
   refreshSession: RefreshSessionResult;
+  /** From the link sent to the current address: forgets the change and closes every session */
+  refuseEmailChange: RefuseEmailChangeResult;
   /**
    * Subscribes the current browser to push when the user turns it on; moves it to the current user when
    * another account subscribed it before. The device is read from the request's user agent
@@ -936,6 +941,11 @@ export type MutationOpenMySecretSantaWishlistArgs = {
 
 export type MutationRefreshSessionArgs = {
   input: RefreshSessionInput;
+};
+
+
+export type MutationRefuseEmailChangeArgs = {
+  input: RefuseEmailChangeInput;
 };
 
 
@@ -1415,7 +1425,13 @@ export type RefreshSessionInput = {
   refreshToken: Scalars['String']['input'];
 };
 
-export type RefreshSessionResult = InternalErrorRejection | LoginOutput | UnauthorizedRejection | ValidationRejection;
+export type RefreshSessionResult = BusinessRuleRejection | InternalErrorRejection | LoginOutput | UnauthorizedRejection | ValidationRejection;
+
+export type RefuseEmailChangeInput = {
+  token: Scalars['String']['input'];
+};
+
+export type RefuseEmailChangeResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
 /** The subscription returned by PushManager.subscribe() in the browser */
 export type RegisterPushSubscriptionInput = {
@@ -1459,7 +1475,11 @@ export type RemoveWishlistCoOwnerResult = ForbiddenRejection | InternalErrorReje
 export type RemoveWishlistLogoResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
 export type RequestEmailChangeInput = {
+  /** The code of a login with the linked Google account, when the account has no password */
+  googleCode?: InputMaybe<Scalars['String']['input']>;
   newEmail: Scalars['String']['input'];
+  /** Asked again to prove who is there, when the account has a password */
+  password?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type RequestEmailChangeResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;

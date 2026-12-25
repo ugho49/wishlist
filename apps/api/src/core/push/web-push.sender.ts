@@ -53,6 +53,7 @@ export class WebPushSender {
           urgency: 'normal',
         },
         body,
+        redirect: 'manual',
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_IN_MS),
       });
 

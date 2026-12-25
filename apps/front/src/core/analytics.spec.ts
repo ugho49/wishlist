@@ -13,6 +13,7 @@ describe('holdsSecret', () => {
     '/lists/abc',
     '/forgot-password/renew?email=lea%40test.fr&token=abc',
     '/confirm-email-change?email=lea%40test.fr&token=abc',
+    '/refuse-email-change?token=abc',
     '/register?redirectUrl=%2Fsecret-santas%2Fjoin%2Fabc%3Fjoin%3Dtrue',
   ])('should be true for %s', href => {
     expect(holdsSecret(href)).toBe(true);

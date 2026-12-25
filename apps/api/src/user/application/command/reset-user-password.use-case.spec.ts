@@ -74,6 +74,23 @@ describe('ResetUserPasswordUseCase', () => {
     expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
   });
 
+  it('should answer the same way whatever is wrong', async () => {
+    const messageOf = (email: string, token: string) =>
+      useCase.execute({ email, token, newPassword: 'Secret123!' }).catch((error: Error) => error.message);
+
+    const wrongToken = await messageOf(user.email, 'wrong-token');
+    userRepository.findByEmail.mockResolvedValueOnce(undefined);
+    const unknownEmail = await messageOf('unknown@test.fr', 'valid-token');
+    passwordVerificationRepository.findByUserId.mockResolvedValueOnce([
+      new UserPasswordVerificationBuilder().withUser(user).withToken('valid-token').expired().build(),
+    ]);
+    const expired = await messageOf(user.email, 'valid-token');
+
+    expect(wrongToken).toBeString();
+    expect(unknownEmail).toBe(wrongToken as string);
+    expect(expired).toBe(wrongToken as string);
+  });
+
   it('should create a password account when the user has none', async () => {
     await useCase.execute({ email: user.email, token: 'valid-token', newPassword: 'NewSecret456!' });
 

@@ -1,4 +1,5 @@
 import type { ICurrentUser, SecretSantaId } from '@wishlist/common';
+import type { RateLimiter } from '../../../core/rate-limit/rate-limiter';
 import type { SecretSanta } from '../../domain/model/secret-santa.model';
 import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
 import type { SecretSantaUserRepository } from '../../domain/repository/secret-santa-user.repository';
@@ -11,8 +12,10 @@ import { getLogger } from '@znight/observability';
 
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
+import { RateLimitConfig } from '../../../core/rate-limit/rate-limit.config';
 import { type EventRepository } from '../../../event/domain/repository/event.repository';
 import { SecretSantaStartedEvent } from '../../domain/event/secret-santa-started.event';
+import { consumeDraw } from '../draw-rate-limit';
 
 export type StartSecretSantaInput = {
   currentUser: ICurrentUser;
@@ -29,6 +32,8 @@ export class StartSecretSantaUseCase {
     private readonly eventRepository: EventRepository,
     private readonly eventBus: EventPublisher,
     private readonly transactionManager: TransactionManager,
+    private readonly rateLimiter: RateLimiter,
+    private readonly rateLimitConfig: RateLimitConfig,
   ) {}
 
   async execute(command: StartSecretSantaInput): Promise<void> {
@@ -52,6 +57,11 @@ export class StartSecretSantaUseCase {
 
       this.logger.info('Starting secret santa and assigning draw...', { secretSantaId: current.id });
       const secretSanta = this.draw(current);
+      await consumeDraw(this.rateLimiter, this.rateLimitConfig, {
+        userId: command.currentUser.id,
+        secretSantaId: secretSanta.id,
+        participants: secretSanta.users.length,
+      });
 
       this.logger.info('Saving secret santa...', { secretSantaId: secretSanta.id });
       await this.secretSantaUserRepository.saveAll(secretSanta.users, tx);

@@ -1,4 +1,4 @@
-import type { UserEmailChangeVerificationId } from '@wishlist/common';
+import type { UserEmailChangeVerificationId, UserSessionId } from '@wishlist/common';
 
 import { uuid } from '@wishlist/common';
 
@@ -10,6 +10,8 @@ type UserEmailChangeVerificationBuilderData = {
   user: User;
   newEmail: string;
   token: string;
+  refusalToken: string;
+  requestedBySessionId?: UserSessionId;
   expiredAt: Date;
 };
 
@@ -18,6 +20,7 @@ export class UserEmailChangeVerificationBuilder {
     user: new UserBuilder().build(),
     newEmail: 'new@test.fr',
     token: 'email-change-token',
+    refusalToken: 'refusal-token',
     expiredAt: new Date(Date.now() + 3_600_000),
   };
 
@@ -36,6 +39,16 @@ export class UserEmailChangeVerificationBuilder {
     return this;
   }
 
+  withRefusalToken(refusalToken: string): this {
+    this.data.refusalToken = refusalToken;
+    return this;
+  }
+
+  withRequestedBySessionId(sessionId: UserSessionId): this {
+    this.data.requestedBySessionId = sessionId;
+    return this;
+  }
+
   expired(): this {
     this.data.expiredAt = new Date(Date.now() - 1000);
     return this;
@@ -47,6 +60,8 @@ export class UserEmailChangeVerificationBuilder {
       user: this.data.user,
       newEmail: this.data.newEmail,
       token: this.data.token,
+      refusalToken: this.data.refusalToken,
+      requestedBySessionId: this.data.requestedBySessionId,
       expiredAt: this.data.expiredAt,
     });
   }

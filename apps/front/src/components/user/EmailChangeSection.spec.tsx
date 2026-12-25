@@ -6,6 +6,11 @@ import { EmailChangeSection } from './EmailChangeSection';
 
 const addToast = vi.fn();
 vi.mock('../../hooks/useToast', () => ({ useToast: () => ({ addToast }) }));
+vi.mock('@react-oauth/google', () => ({ useGoogleLogin: () => vi.fn() }));
+vi.mock('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => currentUser }));
+
+const WITH_PASSWORD = { hasPassword: true, accounts: [{ provider: 'GOOGLE' }] };
+let currentUser: { hasPassword: boolean; accounts: { provider: string }[] };
 
 const PENDING = {
   __typename: 'PendingEmailChange',
@@ -19,9 +24,17 @@ describe('EmailChangeSection', () => {
   /** What happens on the server when the button is pressed. */
   let cancelEmailChange: () => { __typename: string };
 
+  const renderSection = () =>
+    render(
+      <QueryClientProvider client={queryClient}>
+        <EmailChangeSection />
+      </QueryClientProvider>,
+    );
+
   beforeEach(() => {
     addToast.mockReset();
     pending = PENDING;
+    currentUser = WITH_PASSWORD;
     cancelEmailChange = () => {
       pending = null;
       return { __typename: 'VoidOutput' };
@@ -37,11 +50,7 @@ describe('EmailChangeSection', () => {
         return Promise.resolve(Response.json({ data }));
       }),
     );
-    render(
-      <QueryClientProvider client={queryClient}>
-        <EmailChangeSection />
-      </QueryClientProvider>,
-    );
+    renderSection();
   });
 
   afterEach(() => {
@@ -53,6 +62,22 @@ describe('EmailChangeSection', () => {
   const pressCancel = async () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Annuler le changement' }));
   };
+
+  it.each([
+    { user: WITH_PASSWORD, asksPassword: true, hasForm: true },
+    { user: { hasPassword: false, accounts: [{ provider: 'GOOGLE' }] }, asksPassword: false, hasForm: true },
+    { user: { hasPassword: false, accounts: [] }, asksPassword: false, hasForm: false },
+  ])('should ask for the password only to who has one: $user', async ({ user, asksPassword, hasForm }) => {
+    cleanup();
+    queryClient.clear();
+    pending = null;
+    currentUser = user;
+    renderSection();
+
+    await screen.findByRole('heading', { name: "Changer d'adresse email" });
+    expect(screen.queryByLabelText('Nouvelle adresse email') !== null).toBe(hasForm);
+    expect(screen.queryByLabelText('Mot de passe actuel') !== null).toBe(asksPassword);
+  });
 
   it('should bring the form back once the pending change is cancelled', async () => {
     await pressCancel();

@@ -46,8 +46,9 @@ export function detectImageMimeType(bytes: Uint8Array): string | undefined {
 
 /**
  * Checks and resizes the uploaded pictures (user avatars, wishlist logos). A file whose content is not
- * a supported image is refused with a 400, whatever media type the client declared. The picture is
- * re-encoded to WebP; when it cannot be decoded, the original bytes are kept with the detected type.
+ * a supported image is refused with a 400, whatever media type the client declared, and so is one that
+ * cannot be decoded. The picture is always re-encoded to WebP, which leaves out its metadata: the
+ * original can say where it was taken.
  */
 @Injectable()
 export class ImageResizer {
@@ -64,8 +65,8 @@ export class ImageResizer {
       const buffer = await new Bun.Image(bytes).resize(options.width, options.height).webp().toBuffer();
       return new File([new Uint8Array(buffer)], image.name, { type: 'image/webp' });
     } catch (e) {
-      this.logger.error('Fail to resize image', { error: e });
-      return new File([bytes], image.name, { type: detectedType });
+      this.logger.warn('Fail to resize image', { error: e, detectedType });
+      throw new BadRequestException(IMAGE_TYPE_NOT_SUPPORTED_MESSAGE);
     }
   }
 }

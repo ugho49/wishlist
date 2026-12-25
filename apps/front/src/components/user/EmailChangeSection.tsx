@@ -1,49 +1,37 @@
-import { zodResolver } from '@hookform/resolvers/zod';
+import type { CurrentUser } from '../../hooks/useCurrentUser';
+
 import { useQueryClient } from '@tanstack/react-query';
-import { Mail, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useRef } from 'react';
-import { useForm } from 'react-hook-form';
-import { z } from 'zod';
 
 import { OPTIONAL_QUERY } from '../../core/query-client';
 import {
+  UserAccountProvider,
   type UserPendingEmailChangeQuery,
   useCancelUserEmailChangeMutation,
-  useRequestUserEmailChangeMutation,
   useUserPendingEmailChangeQuery,
   useUserProfileCurrentUserQuery,
 } from '../../gql';
+import { useCurrentUser } from '../../hooks/useCurrentUser';
 import { useSettle } from '../../hooks/useSettle';
-import { zodEmail } from '../../utils/validation';
 import { Loader } from '../common/Loader';
 import { QueryErrorAlert } from '../common/QueryErrorAlert';
 import { Subtitle } from '../common/Subtitle';
 import { Alert } from '../ui/alert';
 import { Button } from '../ui/button';
-import { TextField } from '../ui/field';
+import { EmailChangeForm } from './EmailChangeForm';
 
-const schema = z.object({
-  newEmail: zodEmail(),
-});
-
-type FormFields = z.infer<typeof schema>;
+/** The API wants the password of an account that has one, even when Google is linked. */
+function proofOf(user: CurrentUser | undefined) {
+  if (user?.hasPassword) return 'password';
+  return user?.accounts?.some(({ provider }) => provider === UserAccountProvider.Google) ? 'google' : undefined;
+}
 
 export const EmailChangeSection = () => {
-  const settle = useSettle();
   const queryClient = useQueryClient();
+  const settle = useSettle();
   const titleRef = useRef<HTMLHeadingElement>(null);
-
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { isSubmitting, errors: formErrors },
-  } = useForm<FormFields>({
-    resolver: zodResolver(schema),
-    defaultValues: {
-      newEmail: '',
-    },
-  });
+  const user = useCurrentUser();
 
   const pendingChangeQuery = useUserPendingEmailChangeQuery(undefined, {
     ...OPTIONAL_QUERY,
@@ -52,24 +40,13 @@ export const EmailChangeSection = () => {
 
   const { data: pendingChange, isLoading: loadingPendingChange } = pendingChangeQuery;
 
-  const { mutateAsync: requestEmailChange } = useRequestUserEmailChangeMutation();
   const { mutateAsync: cancelEmailChange, isPending: cancelling } = useCancelUserEmailChangeMutation();
 
   const expiresAt = pendingChange ? new Date(pendingChange.expiredAt).toLocaleString('fr-FR') : undefined;
+  const proof = proofOf(user);
 
   const refreshPendingChange = () =>
     queryClient.invalidateQueries({ queryKey: [useUserPendingEmailChangeQuery.rootKey] });
-
-  const onSubmit = async (data: FormFields) => {
-    const requested = await settle(requestEmailChange({ input: { newEmail: data.newEmail } }), {
-      success:
-        'Un email de confirmation a été envoyé à votre nouvelle adresse. Vérifiez votre boîte de réception pour confirmer le changement.',
-    });
-    if (requested) reset();
-
-    // Refused because another tab asked for one: show it, with its button to cancel
-    void refreshPendingChange();
-  };
 
   const onCancel = async () => {
     const cancelled = await settle(cancelEmailChange({}), {
@@ -90,8 +67,18 @@ export const EmailChangeSection = () => {
     void refreshPendingChange();
   };
 
+  const renderForm = () =>
+    proof ? (
+      <EmailChangeForm proof={proof} onSettled={() => void refreshPendingChange()} />
+    ) : (
+      <p className="text-muted-foreground text-sm leading-relaxed">
+        Il faut un mot de passe pour changer d'adresse, et votre compte n'en a pas encore. Déconnectez-vous,
+        choisissez-en un avec « Mot de passe oublié ? », puis revenez ici.
+      </p>
+    );
+
   return (
-    <Loader loading={loadingPendingChange}>
+    <Loader loading={loadingPendingChange || !user}>
       <Subtitle ref={titleRef} tabIndex={-1}>
         Changer d'adresse email
       </Subtitle>
@@ -113,27 +100,7 @@ export const EmailChangeSection = () => {
           </Button>
         </Alert>
       ) : (
-        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-          <p className="text-muted-foreground text-sm leading-relaxed">
-            Pour changer votre adresse email, entrez votre nouvelle adresse ci-dessous. Un email de confirmation sera
-            envoyé à cette nouvelle adresse.
-          </p>
-
-          <TextField
-            {...register('newEmail')}
-            label="Nouvelle adresse email"
-            type="email"
-            placeholder="nouvel-email@exemple.com"
-            autoComplete="email"
-            error={!!formErrors.newEmail}
-            helperText={formErrors.newEmail?.message}
-          />
-
-          <Button type="submit" variant="outline" loading={isSubmitting} className="w-full sm:w-auto sm:self-end">
-            <Mail />
-            Demander le changement
-          </Button>
-        </form>
+        renderForm()
       )}
     </Loader>
   );

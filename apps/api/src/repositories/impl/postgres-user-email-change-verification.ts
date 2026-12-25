@@ -3,7 +3,7 @@ import type { DrizzleDatabase } from '../../core/database/database.factory';
 import { schema } from '@wishlist/api-drizzle';
 import { type UserEmailChangeVerificationId, type UserId, uuid } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, type SQL } from 'drizzle-orm';
 
 import { type DrizzleTransaction } from '../../core/database/transaction-manager';
 import { UserEmailChangeVerification } from '../../user/domain/model/user-email-change-verification.model';
@@ -27,12 +27,33 @@ export class PostgresUserEmailChangeVerificationRepository implements UserEmailC
     return verifications.map(PostgresUserEmailChangeVerificationRepository.toModel);
   }
 
-  async findByTokenHashAndEmail(tokenHash: string, email: string): Promise<UserEmailChangeVerification | undefined> {
-    const verification = await this.db.query.userEmailChangeVerification.findFirst({
-      where: and(
+  lockByTokenHashAndEmail(tokenHash: string, email: string, tx: DrizzleTransaction) {
+    return this.lockOne(
+      and(
         eq(schema.userEmailChangeVerification.tokenHash, tokenHash),
         eq(schema.userEmailChangeVerification.newEmail, email),
       ),
+      tx,
+    );
+  }
+
+  lockByRefusalTokenHash(refusalTokenHash: string, tx: DrizzleTransaction) {
+    return this.lockOne(eq(schema.userEmailChangeVerification.refusalTokenHash, refusalTokenHash), tx);
+  }
+
+  private async lockOne(
+    where: SQL | undefined,
+    tx: DrizzleTransaction,
+  ): Promise<UserEmailChangeVerification | undefined> {
+    const [locked] = await tx
+      .select({ id: schema.userEmailChangeVerification.id })
+      .from(schema.userEmailChangeVerification)
+      .where(where)
+      .for('update');
+    if (!locked) return undefined;
+
+    const verification = await tx.query.userEmailChangeVerification.findFirst({
+      where: eq(schema.userEmailChangeVerification.id, locked.id),
       with: { user: true },
     });
 
@@ -49,6 +70,8 @@ export class PostgresUserEmailChangeVerificationRepository implements UserEmailC
         userId: verification.user.id,
         newEmail: verification.newEmail,
         tokenHash: verification.tokenHash,
+        refusalTokenHash: verification.refusalTokenHash,
+        requestedBySessionId: verification.requestedBySessionId,
         expiredAt: verification.expiredAt,
         createdAt: verification.createdAt,
         updatedAt: verification.updatedAt,
@@ -72,6 +95,8 @@ export class PostgresUserEmailChangeVerificationRepository implements UserEmailC
       user: PostgresUserRepository.toModel(row.user),
       newEmail: row.newEmail,
       tokenHash: row.tokenHash,
+      refusalTokenHash: row.refusalTokenHash ?? undefined,
+      requestedBySessionId: row.requestedBySessionId ?? undefined,
       expiredAt: row.expiredAt,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,

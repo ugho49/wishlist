@@ -42,7 +42,12 @@ union LoginResult =
   | BusinessRuleRejection
   | InternalErrorRejection
 
-union RefreshSessionResult = LoginOutput | ValidationRejection | UnauthorizedRejection | InternalErrorRejection
+union RefreshSessionResult =
+  | LoginOutput
+  | ValidationRejection
+  | UnauthorizedRejection
+  | BusinessRuleRejection
+  | InternalErrorRejection
 
 union LogoutResult = VoidOutput | ValidationRejection | UnauthorizedRejection | InternalErrorRejection
 

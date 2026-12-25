@@ -33,21 +33,12 @@ export class ResetUserPasswordUseCase {
   async execute(input: ResetUserPasswordInput): Promise<void> {
     this.logger.info('Reset user password request received');
     const user = await this.userRepository.findByEmail(input.email);
-
-    if (!user) {
-      throw new BusinessRuleException('INVALID_VERIFICATION_LINK', 'This reset code is not valid');
-    }
-
-    const passwordVerifications = await this.passwordVerificationRepository.findByUserId(user.id);
-
+    const passwordVerifications = user ? await this.passwordVerificationRepository.findByUserId(user.id) : [];
     const passwordVerification = passwordVerifications.find(verification => verification.matches(input.token));
 
-    if (!passwordVerification) {
+    // One answer whatever is wrong, so that nobody learns whether the email has an account
+    if (!user || !passwordVerification || passwordVerification.isExpired()) {
       throw new BusinessRuleException('INVALID_VERIFICATION_LINK', 'This reset code is not valid');
-    }
-
-    if (passwordVerification.isExpired()) {
-      throw new BusinessRuleException('INVALID_VERIFICATION_LINK', 'This reset code is expired');
     }
 
     const passwordHash = await PasswordManager.hash(input.newPassword);
