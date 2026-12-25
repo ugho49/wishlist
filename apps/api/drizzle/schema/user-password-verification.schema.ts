@@ -1,5 +1,5 @@
 import { relations } from 'drizzle-orm';
-import { foreignKey, pgTable, varchar } from 'drizzle-orm/pg-core';
+import { foreignKey, index, pgTable, varchar } from 'drizzle-orm/pg-core';
 
 import { timestamps, timestampWithTimezone } from '../helpers';
 import { userId, userPasswordVerificationId } from '../ids';
@@ -21,6 +21,7 @@ export const userPasswordVerification = pgTable(
       foreignColumns: [user.id],
       name: 'user_password_verification_user_id_fkey',
     }).onDelete('cascade'),
+    index('user_password_verification_user_id_idx').on(table.userId),
   ],
 );
 

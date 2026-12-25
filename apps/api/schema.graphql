@@ -407,6 +407,10 @@ type Event {
   icon: String
   id: EventId!
   kind: EventKind!
+  """
+  The role of the current user. Null for an admin of the site who does not attend the event.
+  """
+  myRole: AttendeeRole @resolved
   secretSanta: SecretSanta @resolved
   title: String!
   updatedAt: String!

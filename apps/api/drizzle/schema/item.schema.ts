@@ -1,5 +1,5 @@
 import { relations, sql } from 'drizzle-orm';
-import { boolean, check, foreignKey, integer, pgTable, text, varchar } from 'drizzle-orm/pg-core';
+import { boolean, check, foreignKey, index, integer, pgTable, text, varchar } from 'drizzle-orm/pg-core';
 
 import { timestamps } from '../helpers';
 import { itemId, wishlistId } from '../ids';
@@ -23,6 +23,8 @@ export const item = pgTable(
   table => [
     foreignKey({ columns: [table.wishlistId], foreignColumns: [wishlist.id] }).onDelete('cascade'),
     foreignKey({ columns: [table.importSourceId], foreignColumns: [table.id] }).onDelete('set null'),
+    index('item_wishlist_id_idx').on(table.wishlistId),
+    index('item_import_source_id_idx').on(table.importSourceId),
     check('chk_import_source_id', sql`import_source_id IS DISTINCT FROM id`),
   ],
 );

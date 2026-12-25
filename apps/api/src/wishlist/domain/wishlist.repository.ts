@@ -7,6 +7,8 @@ export interface WishlistRepository {
   findById(wishlistId: WishlistId): Promise<Wishlist | undefined>;
   findByIdOrFail(wishlistId: WishlistId): Promise<Wishlist>;
   findByIds(wishlistIds: WishlistId[]): Promise<Wishlist[]>;
+  /** Those of the lists that `hasAccess` opens to the user. */
+  findAccessibleByIds(params: { wishlistIds: WishlistId[]; userId: UserId }): Promise<Wishlist[]>;
   /** Only while the list is public. */
   findByPublicToken(token: string): Promise<Wishlist | undefined>;
   findByEvent(eventId: EventId, tx?: DrizzleTransaction): Promise<Wishlist[]>;

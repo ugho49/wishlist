@@ -338,7 +338,7 @@ export type EventSelectAvailableEventsQueryVariables = Exact<{
 
 export type EventSelectAvailableEventsQuery = { events:
     | { __typename: 'ForbiddenRejection' }
-    | { __typename: 'GetEventsPagedResponse', data: Array<{ id: Ids["EventId"], title: string, icon: string | null, eventDate: string, kind: Types.EventKind, attendees: Array<{ role: Types.AttendeeRole, user: { id: Ids["UserId"] } | null }>, secretSanta: { id: Ids["SecretSantaId"] } | null }> }
+    | { __typename: 'GetEventsPagedResponse', data: Array<{ id: Ids["EventId"], title: string, icon: string | null, eventDate: string, kind: Types.EventKind, myRole: Types.AttendeeRole | null, secretSanta: { id: Ids["SecretSantaId"] } | null }> }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'UnauthorizedRejection' }
    };
@@ -2641,12 +2641,7 @@ export const EventSelectAvailableEventsDocument = new TypedDocumentString(`
         icon
         eventDate
         kind
-        attendees {
-          role
-          user {
-            id
-          }
-        }
+        myRole
         secretSanta {
           id
         }

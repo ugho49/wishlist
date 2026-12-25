@@ -372,6 +372,32 @@ describe('EventResolver (GraphQL)', () => {
     });
   });
 
+  describe('Field Event.myRole', () => {
+    const query = /* GraphQL */ `
+      query GetMyRole($id: EventId!) {
+        event(id: $id) {
+          __typename
+          ... on Event {
+            myRole
+          }
+        }
+      }
+    `;
+
+    it('should give the role of the current user, and none to an admin of the site who does not attend', async () => {
+      const organizerId = await fixtures.insertUser({ email: 'orga@test.fr', firstname: 'Orga', lastname: 'Test' });
+      const { eventId } = await fixtures.insertEventWithMaintainer({ title: 'Noël', maintainerId: organizerId });
+      await fixtures.insertActiveAttendee({ eventId, userId: currentUserId });
+      const adminRequest = await getRequest({ signedAs: 'ADMIN_USER' });
+
+      const asGuest = await request.post('/graphql').send({ query, variables: { id: eventId } });
+      const asAdmin = await adminRequest.post('/graphql').send({ query, variables: { id: eventId } });
+
+      expect(asGuest.body.data.event).toEqual({ __typename: 'Event', myRole: 'PARTICIPANT' });
+      expect(asAdmin.body.data.event).toEqual({ __typename: 'Event', myRole: null });
+    });
+  });
+
   describe('Query events', () => {
     const query = /* GraphQL */ `
       query GetMyEvents($filters: EventPaginationFilters!) {

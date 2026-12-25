@@ -1,5 +1,5 @@
 import { relations } from 'drizzle-orm';
-import { foreignKey, pgTable, varchar } from 'drizzle-orm/pg-core';
+import { foreignKey, index, pgTable, varchar } from 'drizzle-orm/pg-core';
 
 import { timestamps, timestampWithTimezone } from '../helpers';
 import { userEmailChangeVerificationId, userId, userSessionId } from '../ids';
@@ -32,6 +32,8 @@ export const userEmailChangeVerification = pgTable(
       foreignColumns: [userSession.id],
       name: 'user_email_change_verification_session_id_fkey',
     }).onDelete('set null'),
+    index('user_email_change_verification_user_id_idx').on(table.userId),
+    index('user_email_change_verification_session_id_idx').on(table.requestedBySessionId),
   ],
 );
 

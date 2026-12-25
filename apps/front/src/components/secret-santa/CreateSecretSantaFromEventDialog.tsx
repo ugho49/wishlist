@@ -1,18 +1,14 @@
 import { Link } from '@tanstack/react-router';
 import { DateTime } from 'luxon';
-import { useMemo } from 'react';
 
 import { OPTIONAL_QUERY } from '../../core/query-client';
 import { AttendeeRole, EventKind, isRejection, rejectionMessage, useEventSelectAvailableEventsQuery } from '../../gql';
-import { useCurrentUserId } from '../../hooks/useCurrentUserId';
 import { QueryErrorAlert } from '../common/QueryErrorAlert';
 import { EditEventTab } from '../event/edit-event-tab';
 import { Alert } from '../ui/alert';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 import { Spinner } from '../ui/feedback';
-
-const ADMIN_ROLES: AttendeeRole[] = [AttendeeRole.Creator, AttendeeRole.Admin];
 
 export type CreateSecretSantaFromEventDialogProps = {
   open: boolean;
@@ -21,7 +17,6 @@ export type CreateSecretSantaFromEventDialogProps = {
 
 /** The upcoming events the current user can run a Secret Santa in. */
 export const CreateSecretSantaFromEventDialog = ({ open, onClose }: CreateSecretSantaFromEventDialogProps) => {
-  const currentUserId = useCurrentUserId();
   const query = useEventSelectAvailableEventsQuery(
     { filters: { limit: 100, onlyFuture: true, kind: EventKind.Event } },
     { ...OPTIONAL_QUERY, enabled: open, select: d => d.events },
@@ -30,12 +25,8 @@ export const CreateSecretSantaFromEventDialog = ({ open, onClose }: CreateSecret
   const pagedEvents = data?.__typename === 'GetEventsPagedResponse' ? data : undefined;
   const queryRejection = data && isRejection(data) ? data : undefined;
 
-  const adminEvents = useMemo(
-    () =>
-      (pagedEvents?.data ?? []).filter(event =>
-        event.attendees.some(attendee => attendee.user?.id === currentUserId && ADMIN_ROLES.includes(attendee.role)),
-      ),
-    [pagedEvents?.data, currentUserId],
+  const adminEvents = (pagedEvents?.data ?? []).filter(
+    event => event.myRole === AttendeeRole.Creator || event.myRole === AttendeeRole.Admin,
   );
 
   return (

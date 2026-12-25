@@ -1,5 +1,5 @@
 import { relations } from 'drizzle-orm';
-import { foreignKey, pgTable, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
+import { foreignKey, index, pgTable, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
 
 import { timestamps, timestampWithTimezone } from '../helpers';
 import { attendeeId, secretSantaId, secretSantaUserId } from '../ids';
@@ -23,6 +23,7 @@ export const secretSantaUser = pgTable(
     foreignKey({ columns: [table.attendeeId], foreignColumns: [eventAttendee.id] }),
     uniqueIndex('secret_santa_user_secret_santa_id_attendee_id_key').on(table.secretSantaId, table.attendeeId),
     uniqueIndex('secret_santa_user_reveal_token_key').on(table.revealToken),
+    index('secret_santa_user_attendee_id_idx').on(table.attendeeId),
   ],
 );
 

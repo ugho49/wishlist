@@ -1,5 +1,5 @@
 import { relations } from 'drizzle-orm';
-import { boolean, foreignKey, pgTable, primaryKey } from 'drizzle-orm/pg-core';
+import { boolean, foreignKey, index, pgTable, primaryKey } from 'drizzle-orm/pg-core';
 
 import { timestampWithTimezone } from '../helpers';
 import { itemId, userId } from '../ids';
@@ -20,6 +20,7 @@ export const itemTaker = pgTable(
     primaryKey({ columns: [table.itemId, table.userId] }),
     foreignKey({ columns: [table.itemId], foreignColumns: [item.id] }).onDelete('cascade'),
     foreignKey({ columns: [table.userId], foreignColumns: [user.id] }).onDelete('cascade'),
+    index('item_taker_user_id_idx').on(table.userId),
   ],
 );
 

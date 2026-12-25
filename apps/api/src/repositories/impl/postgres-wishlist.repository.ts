@@ -4,7 +4,7 @@ import { schema } from '@wishlist/api-drizzle';
 import { type EventId, type UserId, uuid, type WishlistId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
 import { NotFoundException } from '@znight/http';
-import { and, count, desc, eq, exists, inArray, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, exists, inArray, or, type SQL, sql } from 'drizzle-orm';
 
 import { type DrizzleTransaction } from '../../core/database/transaction-manager';
 import { Wishlist } from '../../wishlist/domain/wishlist.model';
@@ -30,6 +30,15 @@ export class PostgresWishlistRepository implements WishlistRepository {
   async findByIds(wishlistIds: WishlistId[]): Promise<Wishlist[]> {
     const result = await this.db.query.wishlist.findMany({
       where: inArray(schema.wishlist.id, wishlistIds),
+      with: { eventWishlists: true },
+    });
+
+    return result.map(PostgresWishlistRepository.toModel);
+  }
+
+  async findAccessibleByIds(params: { wishlistIds: WishlistId[]; userId: UserId }): Promise<Wishlist[]> {
+    const result = await this.db.query.wishlist.findMany({
+      where: and(inArray(schema.wishlist.id, params.wishlistIds), this.isAccessibleTo(params.userId)),
       with: { eventWishlists: true },
     });
 
@@ -138,10 +147,7 @@ export class PostgresWishlistRepository implements WishlistRepository {
         schema.wishlist.id,
         orderedWishlistIds.map(row => row.id),
       ),
-      with: {
-        eventWishlists: true,
-        items: { with: { takers: { with: { user: true } } } },
-      },
+      with: { eventWishlists: true },
     });
 
     // Réordonner selon l'ordre de la première requête
@@ -217,31 +223,25 @@ export class PostgresWishlistRepository implements WishlistRepository {
     const result = await this.db
       .select({ id: schema.wishlist.id })
       .from(schema.wishlist)
-      .where(
-        and(
-          eq(schema.wishlist.id, params.wishlistId),
-          // User is owner OR co-owner OR user is participant in any event that contains this wishlist
-          or(
-            eq(schema.wishlist.ownerId, params.userId),
-            eq(schema.wishlist.coOwnerId, params.userId),
-            exists(
-              this.db
-                .select()
-                .from(schema.eventWishlist)
-                .innerJoin(schema.eventAttendee, eq(schema.eventAttendee.eventId, schema.eventWishlist.eventId))
-                .where(
-                  and(
-                    eq(schema.eventWishlist.wishlistId, params.wishlistId),
-                    eq(schema.eventAttendee.userId, params.userId),
-                  ),
-                ),
-            ),
-          ),
-        ),
-      )
+      .where(and(eq(schema.wishlist.id, params.wishlistId), this.isAccessibleTo(params.userId)))
       .limit(1);
 
     return result.length > 0;
+  }
+
+  /** The owner, the co-owner, and whoever attends an event the list is linked to. */
+  private isAccessibleTo(userId: UserId): SQL | undefined {
+    return or(
+      eq(schema.wishlist.ownerId, userId),
+      eq(schema.wishlist.coOwnerId, userId),
+      exists(
+        this.db
+          .select()
+          .from(schema.eventWishlist)
+          .innerJoin(schema.eventAttendee, eq(schema.eventAttendee.eventId, schema.eventWishlist.eventId))
+          .where(and(eq(schema.eventWishlist.wishlistId, schema.wishlist.id), eq(schema.eventAttendee.userId, userId))),
+      ),
+    );
   }
 
   static toModel(
