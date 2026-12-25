@@ -46,16 +46,13 @@ export class AttendeeAddedHandler {
     }
   }
 
-  /** The invitation page is public: the same link works with and without an account. */
   private async notifySecretSantaParticipant(params: {
     attendee: EventAttendee;
     event: Event;
     invitedBy: string;
   }): Promise<void> {
     const { attendee, event, invitedBy } = params;
-    const url = event.shareToken
-      ? this.frontendRoutes.routes.secretSanta.join(event.shareToken)
-      : this.frontendRoutes.routes.secretSanta.byEventId(event.id);
+    const url = this.frontendRoutes.routes.secretSanta.byEventId(event.id);
 
     await this.notifier.notify({
       type: NotificationType.ADDED_TO_EVENT,
