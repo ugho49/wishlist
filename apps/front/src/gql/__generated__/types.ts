@@ -416,6 +416,8 @@ export type Event = {
   icon?: Maybe<Scalars['String']['output']>;
   id: Scalars['EventId']['output'];
   kind: EventKind;
+  /** The role of the current user. Null for an admin of the site who does not attend the event. */
+  myRole?: Maybe<AttendeeRole>;
   secretSanta?: Maybe<SecretSanta>;
   title: Scalars['String']['output'];
   updatedAt: Scalars['String']['output'];

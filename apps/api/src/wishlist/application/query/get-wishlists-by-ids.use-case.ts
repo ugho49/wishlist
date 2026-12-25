@@ -14,18 +14,9 @@ export type GetWishlistsByIdsInput = {
 export class GetWishlistsByIdsUseCase {
   constructor(private readonly wishlistRepository: WishlistRepository) {}
 
-  async execute(input: GetWishlistsByIdsInput): Promise<Wishlist[]> {
-    if (input.currentUser.isAdmin) {
-      return this.wishlistRepository.findByIds(input.wishlistIds);
-    }
-
-    const accesses = await Promise.all(
-      input.wishlistIds.map(wishlistId =>
-        this.wishlistRepository.hasAccess({ wishlistId, userId: input.currentUser.id }),
-      ),
-    );
-    const wishlistIds = input.wishlistIds.filter((_, index) => accesses[index]);
-
-    return this.wishlistRepository.findByIds(wishlistIds);
+  execute({ currentUser, wishlistIds }: GetWishlistsByIdsInput): Promise<Wishlist[]> {
+    return currentUser.isAdmin
+      ? this.wishlistRepository.findByIds(wishlistIds)
+      : this.wishlistRepository.findAccessibleByIds({ wishlistIds, userId: currentUser.id });
   }
 }

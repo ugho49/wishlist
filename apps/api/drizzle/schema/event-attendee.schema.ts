@@ -1,5 +1,5 @@
 import { relations, sql } from 'drizzle-orm';
-import { check, foreignKey, pgEnum, pgTable, unique, varchar } from 'drizzle-orm/pg-core';
+import { check, foreignKey, index, pgEnum, pgTable, unique, varchar } from 'drizzle-orm/pg-core';
 
 import { AttendeeRole } from '../../src/event/domain/attendee-role.enum';
 import { tsEnumToPgEnum } from '../enum';
@@ -30,6 +30,7 @@ export const eventAttendee = pgTable(
     // Two constraints: an attendee has a user, an email, or neither once they left, and a null equals nothing
     unique('event_attendee_event_id_user_id_key').on(table.eventId, table.userId),
     unique('event_attendee_event_id_temp_user_email_key').on(table.eventId, table.tempUserEmail),
+    index('event_attendee_user_id_idx').on(table.userId),
     check('chk_user', sql`num_nonnulls(user_id, temp_user_email, left_at) = 1`),
   ],
 );

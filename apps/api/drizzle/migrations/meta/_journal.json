@@ -246,6 +246,13 @@
       "when": 1798202622511,
       "tag": "0034_attendee-left",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798206393754,
+      "tag": "0035_foreign-key-indexes",
+      "breakpoints": true
     }
   ]
 }

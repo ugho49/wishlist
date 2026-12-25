@@ -8,12 +8,7 @@ query EventSelectAvailableEvents($filters: EventPaginationFilters!) {
         icon
         eventDate
         kind
-        attendees {
-          role
-          user {
-            id
-          }
-        }
+        myRole
         secretSanta {
           id
         }

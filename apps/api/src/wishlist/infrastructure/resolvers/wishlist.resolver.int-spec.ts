@@ -243,6 +243,51 @@ describe('WishlistResolver (GraphQL)', () => {
         __typename: 'NotFoundRejection',
       });
     });
+
+    it('should answer several lists at once, each by its own access', async () => {
+      const otherUserId = await fixtures.insertUser({ email: 'other@test.fr', firstname: 'Other', lastname: 'User' });
+      const { eventId: sharedEventId } = await fixtures.insertEventWithMaintainer({
+        title: 'Shared event',
+        maintainerId: otherUserId,
+      });
+      await fixtures.insertActiveAttendee({ eventId: sharedEventId, userId: currentUserId });
+      const { eventId: hiddenEventId } = await fixtures.insertEventWithMaintainer({
+        title: 'Hidden event',
+        maintainerId: otherUserId,
+      });
+      const hidden = { eventIds: [hiddenEventId], title: 'A list' };
+
+      const owned = await fixtures.insertWishlist({ ...hidden, userId: currentUserId });
+      const coOwned = await fixtures.insertWishlist({ ...hidden, userId: otherUserId, coOwnerId: currentUserId });
+      const attended = await fixtures.insertWishlist({
+        ...hidden,
+        eventIds: [hiddenEventId, sharedEventId],
+        userId: otherUserId,
+      });
+      const refused = await fixtures.insertWishlist({ ...hidden, userId: otherUserId });
+
+      const res = await request
+        .post('/graphql')
+        .send({
+          query: /* GraphQL */ `
+            query SeveralLists($owned: WishlistId!, $coOwned: WishlistId!, $attended: WishlistId!, $refused: WishlistId!) {
+              owned: wishlist(id: $owned) { __typename }
+              coOwned: wishlist(id: $coOwned) { __typename }
+              attended: wishlist(id: $attended) { __typename }
+              refused: wishlist(id: $refused) { __typename }
+            }
+          `,
+          variables: { owned, coOwned, attended, refused },
+        })
+        .expect(200);
+
+      expect(res.body.data).toEqual({
+        owned: { __typename: 'Wishlist' },
+        coOwned: { __typename: 'Wishlist' },
+        attended: { __typename: 'Wishlist' },
+        refused: { __typename: 'NotFoundRejection' },
+      });
+    });
   });
 
   describe('Query wishlists', () => {

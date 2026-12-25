@@ -114,6 +114,7 @@ Result mappers (`src/core/graphql/rejection.mapper.ts`, Znight "errors as data")
 - **Migrations**: `drizzle/migrations/`
 - **Enums**: domain TypeScript string enums in `src/{domain}/domain/` → Postgres via `tsEnumToPgEnum()` from `drizzle/enum.ts`. Drizzle schemas import the domain enum file directly. The frontend uses GraphQL-generated enums, not domain enums.
 - **ORM**: Drizzle only (no TypeORM)
+- **Foreign keys**: each one needs an index that starts with its column, declared in the schema (a composite key or constraint starting with it counts). PostgreSQL adds none by itself: `foreign-key-indexes.int-spec.ts` lists the missing ones
 - **Junction tables**: many-to-many (event_wishlist, attendee_exclusion)
 - **Audit fields**: `createdAt` / `updatedAt` with timezone handling
 

@@ -1,6 +1,10 @@
+import type { UserId } from '@wishlist/common';
+
 import { Loader, Parent, ResolveField, Resolver } from '@znight/graphql';
 
+import { CurrentUserId } from '../../../auth/infrastructure/decorators/user.decorator';
 import {
+  type AttendeeRole,
   type Event,
   type EventAttendee,
   EventAttendeeStatus,
@@ -19,6 +23,11 @@ export class EventFieldResolver {
     if (event.wishlistIds.length === 0) return [];
     const wishlists = await wishlistsLoader.loadMany(event.wishlistIds);
     return wishlists.filter((wishlist): wishlist is Wishlist => wishlist !== null);
+  }
+
+  @ResolveField()
+  myRole(@Parent() event: Event, @CurrentUserId() currentUserId: UserId): AttendeeRole | null {
+    return event.attendees.find(attendee => attendee.user?.id === currentUserId)?.role ?? null;
   }
 
   @ResolveField()

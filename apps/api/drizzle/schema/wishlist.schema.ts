@@ -1,5 +1,5 @@
 import { relations, sql } from 'drizzle-orm';
-import { boolean, check, date, foreignKey, pgEnum, pgTable, text, unique, varchar } from 'drizzle-orm/pg-core';
+import { boolean, check, date, foreignKey, index, pgEnum, pgTable, text, unique, varchar } from 'drizzle-orm/pg-core';
 
 import { WishlistMode } from '../../src/wishlist/domain/wishlist-mode.enum';
 import { WishlistOccasion } from '../../src/wishlist/domain/wishlist-occasion.enum';
@@ -35,6 +35,8 @@ export const wishlist = pgTable(
     foreignKey({ columns: [table.ownerId], foreignColumns: [user.id] }).onDelete('cascade'),
     foreignKey({ columns: [table.coOwnerId], foreignColumns: [user.id] }).onDelete('set null'),
     unique('wishlist_public_token_key').on(table.publicToken),
+    index('wishlist_owner_id_idx').on(table.ownerId),
+    index('wishlist_co_owner_id_idx').on(table.coOwnerId),
     check('chk_public_token', sql`NOT is_public OR public_token IS NOT NULL`),
     check('chk_co_owner', sql`co_owner_id IS DISTINCT FROM owner_id`),
   ],

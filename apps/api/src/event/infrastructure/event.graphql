@@ -47,6 +47,8 @@ type Event {
   wishlistIds: [WishlistId!]!
   wishlists: [Wishlist!]! @resolved
   attendees: [EventAttendee!]!
+  "The role of the current user. Null for an admin of the site who does not attend the event."
+  myRole: AttendeeRole @resolved
   secretSanta: SecretSanta @resolved
   "Attendees who manage no list of this event with a wish of their own yet (pending invitees included)."
   attendeesWithoutWishlist: [EventAttendee!]! @resolved
