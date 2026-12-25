@@ -1,10 +1,29 @@
 import type { EventId, WishlistId } from '@wishlist/common';
 import type { PageBreadcrumb } from '../common/PageBreadcrumbs';
 
+import { EventKind } from '../../gql';
+import { findListSecretSanta } from './secret-santa-list';
+
+type TrailEvent = { id: EventId; title: string; kind: EventKind };
+
 type WishlistTrailSource = {
   id: WishlistId;
   title: string;
-  events: Array<{ id: EventId; title: string }>;
+  events: TrailEvent[];
+};
+
+const parentBreadcrumbs = (event: TrailEvent | undefined): PageBreadcrumb[] => {
+  if (!event) return [{ label: 'Mes listes', to: '/wishlists' }];
+  if (event.kind === EventKind.SecretSanta) {
+    return [
+      { label: 'Secret Santa', to: '/secret-santas' },
+      { label: event.title, to: '/secret-santas/$eventId', params: { eventId: event.id } },
+    ];
+  }
+  return [
+    { label: 'Évènements', to: '/events' },
+    { label: event.title, to: '/events/$eventId', params: { eventId: event.id } },
+  ];
 };
 
 export const wishlistBreadcrumbs = (
@@ -12,13 +31,9 @@ export const wishlistBreadcrumbs = (
   fromEvent: EventId | undefined,
   current: 'wishlist' | 'edit',
 ): PageBreadcrumb[] => {
-  const event = fromEvent && wishlist ? wishlist.events.find(item => item.id === fromEvent) : undefined;
-  const crumbs: PageBreadcrumb[] = event
-    ? [
-        { label: 'Évènements', to: '/events' },
-        { label: event.title, to: '/events/$eventId', params: { eventId: event.id } },
-      ]
-    : [{ label: 'Mes listes', to: '/wishlists' }];
+  const crumbs = parentBreadcrumbs(
+    wishlist?.events.find(({ id }) => id === fromEvent) ?? findListSecretSanta(wishlist?.events ?? []),
+  );
 
   if (current === 'edit') {
     if (wishlist) {

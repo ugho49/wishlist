@@ -32,6 +32,7 @@ query WishlistPage($wishlistId: WishlistId!) {
         title
         icon
         eventDate
+        kind
       }
       items {
         id

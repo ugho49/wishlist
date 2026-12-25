@@ -14,6 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { EditWishlistEvent } from './EditWishlistEvents';
 import { EditWishlistInformations } from './EditWishlistInformations';
 import { EditWishlistManagement } from './EditWishlistManagement';
+import { findListSecretSanta } from './secret-santa-list';
 import { WishlistNotFound } from './WishlistNotFound';
 import { wishlistBreadcrumbs } from './wishlist-breadcrumbs';
 
@@ -62,6 +63,8 @@ export const EditWishlistPage = ({ wishlistId }: EditWishlistPageProps) => {
 
   const tabs = isShared && isOwner ? [...BASE_TABS, MANAGEMENT_TAB] : BASE_TABS;
 
+  const forSecretSanta = findListSecretSanta(wishlist?.events ?? []) !== undefined;
+
   const breadcrumbs = wishlistBreadcrumbs(wishlist, fromEvent, 'edit');
 
   return (
@@ -75,7 +78,13 @@ export const EditWishlistPage = ({ wishlistId }: EditWishlistPageProps) => {
       <Loader loading={loading}>
         {queryRejection && <Alert severity="error">{rejectionMessage(queryRejection)}</Alert>}
         {!queryRejection && (!wishlist || !currentUserCanEdit) && <WishlistNotFound />}
-        {wishlist && currentUserCanEdit && (
+        {/* A single tab is no tab: the events of such a list are not up to its owner */}
+        {wishlist && currentUserCanEdit && forSecretSanta ? (
+          <div className="mx-auto max-w-2xl">
+            <EditWishlistInformations wishlist={wishlist} />
+          </div>
+        ) : null}
+        {wishlist && currentUserCanEdit && !forSecretSanta && (
           <Tabs
             value={tab}
             onValueChange={newValue =>

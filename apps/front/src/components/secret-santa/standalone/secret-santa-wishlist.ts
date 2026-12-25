@@ -9,8 +9,9 @@ export type SecretSantaWishlist = Extract<
   { __typename: 'Event' }
 >['wishlists'][number];
 
-/** Every participant has a list, often still empty: these are the ones with something to pick from. */
-export const filledWishlists = (wishlists: SecretSantaWishlist[]) => wishlists.filter(({ items }) => items.length > 0);
+/** Every participant has a list, often still empty: this gives it once there is something to pick from. */
+export const findFilledWishlist = (wishlists: SecretSantaWishlist[], userId?: UserId) =>
+  wishlists.find(({ owner, items }) => owner.id === userId && items.length > 0);
 
 /** The list a participant has for themselves; a shared one is made for someone else. */
 export const findOwnWishlistId = (wishlists: SecretSantaWishlist[], userId?: UserId): WishlistId | undefined =>

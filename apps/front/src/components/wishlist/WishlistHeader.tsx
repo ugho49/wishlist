@@ -1,7 +1,7 @@
 import type { DetailedWishlist } from './wishlist.types';
 
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { CalendarDays, Globe, Link2, Pencil, UserRound } from 'lucide-react';
+import { CalendarDays, EyeOff, Globe, Link2, Pencil, TreePine, UserRound } from 'lucide-react';
 
 import { WishlistMode } from '../../gql';
 import { getAvatarUrl } from '../../utils/wishlist.utils';
@@ -21,6 +21,7 @@ import { Button } from '../ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Tooltip } from '../ui/tooltip';
 import { ImportItemsButton } from './ImportItemsButton';
+import { findListSecretSanta } from './secret-santa-list';
 import { WishlistAvatar } from './WishlistAvatar';
 import { wishlistBreadcrumbs } from './wishlist-breadcrumbs';
 import { WISHLIST_MODE_LABELS } from './wishlist-mode';
@@ -48,6 +49,7 @@ export const WishlistHeader = ({
   const navigate = useNavigate();
   const { fromEvent } = useSearch({ from: '/_authenticated/_with-layout/wishlists/$wishlistId/' });
   const eventsCount = wishlist.events.length;
+  const secretSanta = findListSecretSanta(wishlist.events);
   const owners = [wishlist.owner, wishlist.coOwner]
     .filter(owner => !!owner)
     .map(owner => `${owner.firstName} ${owner.lastName}`)
@@ -80,7 +82,30 @@ export const WishlistHeader = ({
             <UserRound />
             {owners}
           </MetaChip>
-          {eventsCount > 0 && (
+          {secretSanta ? (
+            <MetaChipButton
+              className="min-w-0 max-w-full"
+              onClick={() => navigate({ to: '/secret-santas/$eventId', params: { eventId: secretSanta.id } })}
+            >
+              <TreePine />
+              <span className="truncate">{secretSanta.title}</span>
+            </MetaChipButton>
+          ) : null}
+          {secretSanta && currentUserCanEdit ? (
+            <Popover>
+              <PopoverTrigger asChild>
+                <MetaChipButton>
+                  <EyeOff />
+                  {WISHLIST_MODE_LABELS[WishlistMode.Surprise]}
+                </MetaChipButton>
+              </PopoverTrigger>
+              <PopoverContent className="max-w-72 text-sm leading-relaxed">
+                Les autres participants voient vos souhaits et les réservent. Vous ne verrez pas ce qui est réservé,
+                pour garder la surprise.
+              </PopoverContent>
+            </Popover>
+          ) : null}
+          {eventsCount > 0 && !secretSanta && (
             <MetaChipButton type="button" onClick={onOpenEventDialog}>
               <CalendarDays />
               {eventsCount} {eventsCount > 1 ? 'évènements' : 'évènement'}

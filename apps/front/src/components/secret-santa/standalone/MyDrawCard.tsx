@@ -9,7 +9,7 @@ import { Avatar } from '../../ui/avatar';
 import { Button } from '../../ui/button';
 import { DrawReveal } from '../reveal/DrawReveal';
 import { participantInitials, participantName } from './secret-santa-participant';
-import { filledWishlists, type SecretSantaWishlist } from './secret-santa-wishlist';
+import { findFilledWishlist, type SecretSantaWishlist } from './secret-santa-wishlist';
 
 type MyDrawCardProps = {
   eventId: EventId;
@@ -40,7 +40,7 @@ export const MyDrawCard = ({ eventId, eventTitle, started, wishlists }: MyDrawCa
   if (!draw) return null;
 
   const name = participantName(draw);
-  const drawnWishlist = filledWishlists(wishlists).find(({ owner }) => owner.id === draw.user?.id);
+  const drawnWishlist = findFilledWishlist(wishlists, draw.user?.id);
 
   return (
     <section className="flex items-center gap-4 rounded-2xl bg-brand p-4 text-brand-foreground shadow-lifted sm:p-5">
@@ -55,7 +55,11 @@ export const MyDrawCard = ({ eventId, eventTitle, started, wishlists }: MyDrawCa
           </div>
           {drawnWishlist ? (
             <Button asChild variant="gold">
-              <Link to="/wishlists/$wishlistId" params={{ wishlistId: drawnWishlist.id }}>
+              <Link
+                to="/wishlists/$wishlistId"
+                params={{ wishlistId: drawnWishlist.id }}
+                search={{ fromEvent: eventId }}
+              >
                 Voir sa liste
               </Link>
             </Button>

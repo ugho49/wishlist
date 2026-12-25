@@ -26,6 +26,7 @@ import { TextareaMarkdown } from '../common/TextareaMarkdown';
 import { Button } from '../ui/button';
 import { TextField } from '../ui/field';
 import { PublicLinkSettings } from './public/PublicLinkSettings';
+import { findListSecretSanta } from './secret-santa-list';
 import { WishlistModeNotice } from './WishlistModeNotice';
 import { WishlistPreview } from './WishlistPreview';
 
@@ -61,6 +62,7 @@ export const EditWishlistInformations = ({ wishlist }: EditWishlistInformationsP
     },
   });
 
+  const forSecretSanta = findListSecretSanta(wishlist.events) !== undefined;
   const watchedTitle = useWatch({ control, name: 'title' });
 
   const { mutateAsync: updateWishlistMutation } = useUpdateWishlistMutation({
@@ -102,6 +104,9 @@ export const EditWishlistInformations = ({ wishlist }: EditWishlistInformationsP
     match(res.deleteWishlist)
       .with({ __typename: 'VoidOutput' }, () => {
         addToast({ message: 'La liste à bien été supprimée', variant: 'success' });
+        // A Secret Santa made on its own gives a new list to who deleted theirs
+        queryClient.removeQueries({ queryKey: ['OpenMySecretSantaWishlist'] });
+        queryClient.removeQueries({ queryKey: ['StandaloneSecretSantaPage'] });
         void navigate({ to: '/wishlists' });
       })
       .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
@@ -182,7 +187,7 @@ export const EditWishlistInformations = ({ wishlist }: EditWishlistInformationsP
         </form>
       </Card>
 
-      <PublicLinkSettings wishlist={wishlist} />
+      {forSecretSanta && !wishlist.isPublic ? null : <PublicLinkSettings wishlist={wishlist} />}
 
       <ConfirmButton
         confirmTitle="Supprimer la liste"

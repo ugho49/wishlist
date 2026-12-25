@@ -1,114 +1,71 @@
-import type { WishlistId } from '@wishlist/common';
-import type { WishlistItem } from '../../wishlist/wishlist.types';
+import type { EventId, WishlistId } from '@wishlist/common';
 
-import { FeatureFlags } from '@wishlist/common';
-import { EyeOff, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { Link } from '@tanstack/react-router';
+import { ChevronRight, Plus } from 'lucide-react';
 
-import { useImportableItemsQuery, useWishlistPageQuery } from '../../../gql';
-import { useFeatureFlag } from '../../../hooks/useFeatureFlag';
-import { ImportItemsDialog } from '../../item/ImportItemsDialog';
-import { ItemCard } from '../../item/ItemCard';
-import { ItemFormDialog } from '../../item/ItemFormDialog';
-import { Button } from '../../ui/button';
+import { useWishlistPageQuery } from '../../../gql';
+import { ItemPicture } from '../../item/ItemPicture';
+import { buttonVariants } from '../../ui/button';
 import { Skeleton } from '../../ui/feedback';
-import { ImportItemsButton } from '../../wishlist/ImportItemsButton';
-import { WishlistImageDialog } from '../../wishlist/WishlistImageDialog';
+
+/** Fits a row on the narrowest phones, with the count of the others. */
+const MAX_PICTURES = 4;
 
 type MyWishesCardProps = {
+  eventId: EventId;
   wishlistId: WishlistId;
   started: boolean;
 };
 
-/** The wishes of the current user, right in the Secret Santa: their list is always there, there is nothing to create. */
-export const MyWishesCard = ({ wishlistId, started }: MyWishesCardProps) => {
-  const importEnabled = useFeatureFlag(FeatureFlags.FRONTEND_WISHLIST_IMPORT_ITEMS_ENABLED);
+/** The way to the list of the current user, which is always there: its page is the one of any other list. */
+export const MyWishesCard = ({ eventId, wishlistId, started }: MyWishesCardProps) => {
+  // The query of the list page, which then opens at once
   const { data } = useWishlistPageQuery({ wishlistId }, { select: d => d.wishlist });
-  const { data: importableItems = [] } = useImportableItemsQuery(
-    { wishlistId },
-    {
-      enabled: importEnabled,
-      select: d => (d.importableItems.__typename === 'GetImportableItemsOutput' ? d.importableItems.items : []),
-    },
-  );
-  const [adding, setAdding] = useState(false);
-  const [importing, setImporting] = useState(false);
-  const [zoomed, setZoomed] = useState<WishlistItem>();
-  const [zoomOpen, setZoomOpen] = useState(false);
-  const wishlist = data?.__typename === 'Wishlist' ? data : undefined;
+  const items = data?.__typename === 'Wishlist' ? data.items : undefined;
+  const pictures = items?.toSorted((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, MAX_PICTURES) ?? [];
+  const othersCount = (items?.length ?? 0) - pictures.length;
 
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border bg-card p-4 shadow-soft sm:p-5">
-      <div>
-        <h2 className="text-lg">
-          Mes souhaits{' '}
-          {wishlist && wishlist.items.length > 0 ? (
-            <span className="text-muted-foreground">{wishlist.items.length}</span>
-          ) : null}
-        </h2>
-        <p className="mt-0.5 text-muted-foreground text-sm">
-          {started
-            ? 'La personne qui a tiré votre nom y pioche une idée.'
-            : 'La personne qui tirera votre nom y piochera une idée.'}
-        </p>
-      </div>
-
-      {wishlist ? null : <Skeleton className="h-32 rounded-2xl" />}
-      {wishlist && wishlist.items.length > 0 ? (
-        <>
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {wishlist.items.map(item => (
-              <li key={item.id} className="min-w-0">
-                <ItemCard
-                  wishlist={{
-                    id: wishlist.id,
-                    ownerId: wishlist.owner.id,
-                    coOwnerId: wishlist.coOwner?.id,
-                    mode: wishlist.mode,
-                  }}
-                  item={item}
-                  onImageClick={() => {
-                    setZoomed(item);
-                    setZoomOpen(true);
-                  }}
-                />
-              </li>
-            ))}
-          </ul>
-          <p className="flex items-center gap-2 text-muted-foreground text-xs">
-            <EyeOff className="size-4 shrink-0" aria-hidden />
-            Surprise : vous ne verrez pas ce qui est réservé.
+    <Link
+      to="/wishlists/$wishlistId"
+      params={{ wishlistId }}
+      search={{ fromEvent: eventId }}
+      className="flex flex-col gap-4 rounded-2xl border bg-card p-4 shadow-soft transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lifted focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 sm:p-5"
+    >
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-lg">
+            Mes souhaits{' '}
+            {items && items.length > 0 ? <span className="text-muted-foreground">{items.length}</span> : null}
+          </h2>
+          <p className="mt-0.5 text-muted-foreground text-sm">
+            {started
+              ? 'La personne qui a tiré votre nom y pioche une idée.'
+              : 'La personne qui tirera votre nom y piochera une idée.'}
           </p>
-        </>
-      ) : null}
-
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <Button disabled={!wishlist} onClick={() => setAdding(true)}>
-          <Plus />
-          Ajouter un souhait
-        </Button>
-        {importableItems.length > 0 ? (
-          <ImportItemsButton onClick={() => setImporting(true)}>Reprendre d'anciens souhaits</ImportItemsButton>
-        ) : null}
+        </div>
+        <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
       </div>
 
-      <ItemFormDialog
-        mode="create"
-        title="Ajouter un souhait"
-        wishlistId={wishlistId}
-        open={adding}
-        handleClose={() => setAdding(false)}
-      />
-      {importableItems.length > 0 ? (
-        <ImportItemsDialog
-          open={importing}
-          wishlistId={wishlistId}
-          importableItems={importableItems}
-          onClose={() => setImporting(false)}
-          onComplete={() => setImporting(false)}
-        />
+      {items ? null : <Skeleton className="h-16 rounded-xl" />}
+      {items?.length === 0 ? (
+        <span className={buttonVariants({ className: 'sm:self-start' })}>
+          <Plus aria-hidden />
+          Ajouter mes souhaits
+        </span>
       ) : null}
-      <WishlistImageDialog item={zoomed} open={zoomOpen} onClose={() => setZoomOpen(false)} />
-    </section>
+      {pictures.length > 0 ? (
+        <div aria-hidden className="flex gap-2">
+          {pictures.map(({ id, pictureUrl }) => (
+            <ItemPicture key={id} src={pictureUrl} className="size-16 rounded-xl border" />
+          ))}
+          {othersCount > 0 ? (
+            <span className="flex size-16 items-center justify-center rounded-xl bg-muted font-medium text-muted-foreground text-sm">
+              +{othersCount}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+    </Link>
   );
 };

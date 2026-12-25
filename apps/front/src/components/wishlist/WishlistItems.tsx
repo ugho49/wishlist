@@ -16,6 +16,7 @@ import { ItemFormDialog } from '../item/ItemFormDialog';
 import { EmptyItemsState } from './EmptyItemsState';
 import { SecretSantaReservationsBanner } from './SecretSantaReservationsBanner';
 import { SharedReservationIntro } from './SharedReservationIntro';
+import { findListSecretSanta } from './secret-santa-list';
 import { applyFilter, applySort } from './WishlistFilterAndSortItems';
 import { WishlistImageDialog } from './WishlistImageDialog';
 
@@ -112,6 +113,7 @@ const WishlistItemsLoaded = ({
         <EmptyItemsState
           onAddItem={() => setOpenItemFormDialog(true)}
           isOwner={ownerOrCoOwnerOfTheList}
+          forSecretSanta={findListSecretSanta(wishlist.events) !== undefined}
           hasImportableItems={hasImportableItems}
           onImportItems={onImportItems}
         />
