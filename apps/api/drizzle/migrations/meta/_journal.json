@@ -197,6 +197,13 @@
       "when": 1797979622174,
       "tag": "0027_standalone-secret-santa",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797981205917,
+      "tag": "0028_public-lists",
+      "breakpoints": true
     }
   ]
 }

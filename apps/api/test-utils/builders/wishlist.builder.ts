@@ -13,6 +13,7 @@ type WishlistBuilderData = {
   coOwner?: User;
   mode: WishlistMode;
   eventIds: EventId[];
+  isPublic: boolean;
 };
 
 export class WishlistBuilder {
@@ -21,6 +22,7 @@ export class WishlistBuilder {
     owner: new UserBuilder().build(),
     mode: WishlistMode.SURPRISE,
     eventIds: [],
+    isPublic: false,
   };
 
   withOwner(owner: User): this {
@@ -48,14 +50,21 @@ export class WishlistBuilder {
     return this;
   }
 
+  asPublic(): this {
+    this.data.isPublic = true;
+    return this;
+  }
+
   build(): Wishlist {
-    const wishlist = Wishlist.create({
+    const created = Wishlist.create({
       id: uuid() as WishlistId,
       title: this.data.title,
       eventIds: this.data.eventIds,
       ownerId: this.data.owner.id,
       mode: this.data.mode,
     });
+
+    const wishlist = this.data.isPublic ? created.makePublic() : created;
 
     return this.data.coOwner ? wishlist.addCoOwner(this.data.coOwner) : wishlist;
   }

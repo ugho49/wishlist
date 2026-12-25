@@ -95,7 +95,7 @@ export class DeleteAttendeeUseCase {
       this.logger.info('Checking wishlists where the attendee is the owner...', { eventId, attendeeId });
       // Check if this is ok for the wishlists
       for (const wishlist of attendeeWishlistsForEvent) {
-        if (wishlist.eventIds.length > 1) {
+        if (wishlist.eventIds.length > 1 || wishlist.canStandWithoutEvent()) {
           this.logger.info('Unlinking event from wishlist...', { wishlistId: wishlist.id, eventId: attendee.eventId });
           const updatedWishlist = wishlist.unlinkEvent(attendee.eventId);
           await this.wishlistRepository.save(updatedWishlist, tx);

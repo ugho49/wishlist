@@ -7,6 +7,7 @@ import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builde
 import { createMock } from '../../../../test-utils/mocks';
 import { User } from '../../../user/domain/model/user.model';
 import { Wishlist } from '../../domain/wishlist.model';
+import { WishlistOccasion } from '../../domain/wishlist-occasion.enum';
 import { UpdateWishlistUseCase } from './update-wishlist.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
@@ -80,5 +81,30 @@ describe('UpdateWishlistUseCase', () => {
     expect(wishlistRepository.save).toHaveBeenCalledTimes(1);
     const savedWishlist = wishlistRepository.save.mock.calls[0]?.[0];
     expect(savedWishlist?.title).toBe('Titre admin');
+  });
+
+  it('should change the occasion only when it is given, and remove it when null', async () => {
+    const execute = async (
+      current: Wishlist,
+      changes: { occasion?: WishlistOccasion | null; occasionDate?: string | null },
+    ) => {
+      wishlistRepository.findByIdOrFail.mockResolvedValueOnce(current);
+      await useCase.execute({
+        currentUser: toCurrentUser(owner),
+        wishlistId: current.id,
+        updateWishlist: { title: 'Titre', ...changes },
+      });
+      return wishlistRepository.save.mock.calls.at(-1)![0];
+    };
+
+    const set = await execute(wishlist, { occasion: WishlistOccasion.WEDDING, occasionDate: '2027-06-12' });
+    expect(set).toMatchObject({ occasion: WishlistOccasion.WEDDING, occasionDate: '2027-06-12' });
+
+    const untouched = await execute(set, {});
+    expect(untouched).toMatchObject({ occasion: WishlistOccasion.WEDDING, occasionDate: '2027-06-12' });
+
+    const cleared = await execute(untouched, { occasionDate: null });
+    expect(cleared.occasion).toBe(WishlistOccasion.WEDDING);
+    expect(cleared.occasionDate).toBeUndefined();
   });
 });
