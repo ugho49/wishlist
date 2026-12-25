@@ -126,7 +126,10 @@ export class Wishlist {
     });
   }
 
-  /** The link stops working, but is kept: an invitation already printed works again if the list reopens. */
+  /**
+   * The link stops working, but is kept: an invitation already printed works again if the list reopens. Without any
+   * event, only its owner and co-owner see it from then on.
+   */
   makePrivate() {
     return new Wishlist({ ...this, isPublic: false, updatedAt: new Date() });
   }
@@ -138,11 +141,6 @@ export class Wishlist {
       publicToken: generateRandomToken(PUBLIC_TOKEN_LENGTH),
       updatedAt: new Date(),
     });
-  }
-
-  /** A private list is only seen through its events; a public one has its link. */
-  canStandWithoutEvent(): boolean {
-    return this.isPublic;
   }
 
   isLinkedToEvent(id: EventId): boolean {

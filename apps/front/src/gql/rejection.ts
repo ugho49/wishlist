@@ -81,8 +81,6 @@ const BUSINESS_RULE_MESSAGES: Record<BusinessRuleCode, string> = {
   [BusinessRuleCode.EventHasStartedSecretSanta]: "Annulez le tirage du Secret Santa avant de supprimer l'évènement",
   [BusinessRuleCode.EventFinished]: "La date est passée, ce n'est plus possible",
   [BusinessRuleCode.AttendeeAlreadyInvited]: 'Cette personne participe déjà à cet évènement',
-  [BusinessRuleCode.AttendeeHasWishlist]:
-    "Cette personne a une liste liée uniquement à cet évènement : elle doit d'abord la supprimer ou la lier à un autre",
   [BusinessRuleCode.EmailUnchanged]: "C'est déjà votre adresse email",
   [BusinessRuleCode.EmailChangeAlreadyPending]:
     'Un changement est déjà en attente : ouvrez le lien reçu par email, ou annulez-le',
@@ -96,8 +94,6 @@ const BUSINESS_RULE_MESSAGES: Record<BusinessRuleCode, string> = {
   [BusinessRuleCode.SecretSantaDrawImpossible]:
     "Le tirage est impossible : avec ces exclusions, quelqu'un n'aurait personne à qui offrir",
   [BusinessRuleCode.TooManyEvents]: "Cette liste est déjà liée au nombre maximum d'évènements",
-  [BusinessRuleCode.WishlistNeedsAnEvent]:
-    'Une liste privée doit rester liée à un évènement : supprimez-la, ou liez-la à un autre avant',
   [BusinessRuleCode.SurpriseListRequired]: 'Dans un Secret Santa sans évènement, les listes restent en mode surprise',
 };
 

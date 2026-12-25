@@ -1,3 +1,4 @@
+import type { EventRepository } from '../../../event/domain/repository/event.repository';
 import type { WishlistRepository } from '../../domain/wishlist.repository';
 
 import { type EventId, type ICurrentUser, type WishlistId } from '@wishlist/common';
@@ -5,7 +6,6 @@ import { Injectable } from '@znight/core';
 import { BadRequestException, ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
-import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 
 export type UnlinkWishlistFromEventInput = {
@@ -20,6 +20,7 @@ export class UnlinkWishlistFromEventUseCase {
 
   constructor(
     private readonly wishlistRepository: WishlistRepository,
+    private readonly eventRepository: EventRepository,
     private readonly transactionManager: TransactionManager,
   ) {}
 
@@ -40,15 +41,13 @@ export class UnlinkWishlistFromEventUseCase {
         throw new BadRequestException('Wishlist is not linked to this event');
       }
 
-      // 3. Check if the wishlist stays reachable (a private one must keep at least one event)
-      if (wishlist.eventIds.length === 1 && !wishlist.canStandWithoutEvent()) {
-        throw new BusinessRuleException(
-          'WISHLIST_NEEDS_AN_EVENT',
-          'A wishlist must be linked to at least one event. Delete the wishlist instead.',
-        );
+      // 3. A participant of a standalone secret santa always has a list in it
+      const event = await this.eventRepository.findByIdOrFail(eventId, tx);
+      if (event.isStandaloneSecretSanta() && wishlist.eventIds.length === 1) {
+        throw new ForbiddenException('This list is made for its standalone secret santa');
       }
 
-      // 4. Unlink wishlist from event
+      // 4. Unlink wishlist from event: without any other, a private list is only seen by those who manage it
       const updatedWishlist = wishlist.unlinkEvent(eventId);
       this.logger.info('Saving wishlist...', { wishlistId: updatedWishlist.id, updatedFields: ['eventIds'] });
       await this.wishlistRepository.save(updatedWishlist, tx);

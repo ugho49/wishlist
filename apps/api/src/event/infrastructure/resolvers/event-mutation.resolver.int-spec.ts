@@ -726,6 +726,28 @@ describe('EventMutationResolver (GraphQL)', () => {
         });
       });
 
+      it('should leave a list with wishes to the removed attendee, and delete their empty one', async () => {
+        const { eventId } = await fixtures.insertEventWithMaintainer({ title: 'Event', maintainerId: currentUserId });
+        const { userId, attendeeId } = await fixtures.insertUserAndAddItToEventAsAttendee({
+          email: 'leaving@test.fr',
+          firstname: 'Leaving',
+          lastname: 'Attendee',
+          eventId,
+        });
+        const filledId = await fixtures.insertWishlist({ eventIds: [eventId], userId, title: 'Filled' });
+        await fixtures.insertWishlist({ eventIds: [eventId], userId, title: 'Empty' });
+        await fixtures.insertItem({ wishlistId: filledId, name: 'A book' });
+
+        const res = await request
+          .post(GRAPHQL_PATH)
+          .send({ query: mutation, variables: { eventId, attendeeId } })
+          .expect(200);
+
+        expect(res.body.data.removeEventAttendee).toEqual({ __typename: 'VoidOutput', success: true });
+        await expectTable(Fixtures.WISHLIST_TABLE).hasNumberOfRows(1).row(0).toMatchObject({ id: filledId });
+        await expectTable(Fixtures.EVENT_WISHLIST_TABLE).hasNumberOfRows(0).check();
+      });
+
       it('should take the attendee out of a secret santa that has not been drawn yet', async () => {
         const { eventId, attendeeId: maintainerAttendeeId } = await fixtures.insertEventWithMaintainer({
           title: 'Event',

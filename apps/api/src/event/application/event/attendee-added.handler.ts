@@ -28,9 +28,6 @@ export class AttendeeAddedHandler {
   async handle(event: AttendeeAddedEvent): Promise<void> {
     this.logger.info('Attendee added event received', { event });
 
-    // The participants of a standalone Secret Santa only hear from it at the draw
-    if (event.event.isStandaloneSecretSanta()) return;
-
     const invitedBy = `${event.invitedBy.firstName} ${event.invitedBy.lastName}`;
 
     try {

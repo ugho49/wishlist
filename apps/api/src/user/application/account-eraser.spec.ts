@@ -1,6 +1,7 @@
 import type { TransactionManager } from '../../core/database/transaction-manager';
 import type { EventRepository } from '../../event/domain/repository/event.repository';
 import type { EventAttendeeRepository } from '../../event/domain/repository/event-attendee.repository';
+import type { WishlistItemRepository } from '../../item/domain/wishlist-item.repository';
 import type { SecretSantaRepository } from '../../secret-santa/domain/repository/secret-santa.repository';
 import type { SecretSantaUserRepository } from '../../secret-santa/domain/repository/secret-santa-user.repository';
 import type { WishlistRepository } from '../../wishlist/domain/wishlist.repository';
@@ -66,7 +67,15 @@ describe('AccountEraser', () => {
       attendeeRepository,
       wishlistRepository,
       bucketService,
-      new EventDeparture(eventRepository, attendeeRepository, secretSantaRepository, secretSantaUserRepository),
+      new EventDeparture(
+        eventRepository,
+        attendeeRepository,
+        secretSantaRepository,
+        secretSantaUserRepository,
+        wishlistRepository,
+        createMock<WishlistItemRepository>(),
+        bucketService,
+      ),
       transactionManager,
     );
   });

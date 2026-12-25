@@ -1,8 +1,10 @@
-import type { EventId } from '@wishlist/common';
+import type { EventId, UserId, WishlistId } from '@wishlist/common';
 import type { DrizzleTransaction } from '../../core/database/transaction-manager';
+import type { WishlistItemRepository } from '../../item/domain/wishlist-item.repository';
 import type { SecretSanta } from '../../secret-santa/domain/model/secret-santa.model';
 import type { SecretSantaRepository } from '../../secret-santa/domain/repository/secret-santa.repository';
 import type { SecretSantaUserRepository } from '../../secret-santa/domain/repository/secret-santa-user.repository';
+import type { WishlistRepository } from '../../wishlist/domain/wishlist.repository';
 import type { Event } from '../domain/model/event.model';
 import type { EventAttendee } from '../domain/model/event-attendee.model';
 import type { EventRepository } from '../domain/repository/event.repository';
@@ -12,9 +14,11 @@ import { Injectable } from '@znight/core';
 import { getLogger } from '@znight/observability';
 import { sortBy } from 'lodash';
 
+import { BucketService } from '../../core/bucket/bucket.service';
+
 export type EventWithDraw = { event: Event; secretSanta?: SecretSanta };
 
-/** Ends an event, or takes someone whose data is erased out of theirs, without breaking the draws made for the others. */
+/** The one way out of an event, for one person or for everybody: their place in the draw, then their lists. */
 @Injectable()
 export class EventDeparture {
   private readonly logger = getLogger(EventDeparture.name);
@@ -24,6 +28,9 @@ export class EventDeparture {
     private readonly attendeeRepository: EventAttendeeRepository,
     private readonly secretSantaRepository: SecretSantaRepository,
     private readonly secretSantaUserRepository: SecretSantaUserRepository,
+    private readonly wishlistRepository: WishlistRepository,
+    private readonly itemRepository: WishlistItemRepository,
+    private readonly bucketService: BucketService,
   ) {}
 
   /** Always locks in the same order, so that two departures never wait for each other. */
@@ -65,6 +72,50 @@ export class EventDeparture {
 
     if (participation) await this.secretSantaUserRepository.delete(participation, tx);
     await this.attendeeRepository.delete(attendee.id, tx);
+  }
+
+  /**
+   * Takes the lists of someone, or of everybody, out of an event. A list never loses a wish: it stays with its owner,
+   * who is alone to see it if nothing else shares it. An empty one goes with its last event, unless it is public.
+   * Returns the deleted ones, for {@link removeLogos}.
+   */
+  async takeListsOut(
+    { event, ownerId }: { event: Event; ownerId?: UserId },
+    tx: DrizzleTransaction,
+  ): Promise<WishlistId[]> {
+    const linked = await this.wishlistRepository.findByEvent(event.id, tx);
+    const wishlistIds = linked.filter(list => !ownerId || list.isOwner(ownerId)).map(({ id }) => id);
+    if (wishlistIds.length === 0) return [];
+
+    const wishlists = await this.wishlistRepository.lockByIds(wishlistIds, tx);
+    const items = await this.itemRepository.findByWishlistIds(wishlistIds, tx);
+    const filledIds = new Set(items.map(({ wishlistId }) => wishlistId));
+    const deletedIds: WishlistId[] = [];
+
+    for (const wishlist of wishlists) {
+      const unlinked = wishlist.unlinkEvent(event.id);
+
+      if (filledIds.has(wishlist.id) || unlinked.eventIds.length > 0 || unlinked.isPublic) {
+        await this.wishlistRepository.save(unlinked, tx);
+      } else {
+        await this.wishlistRepository.delete(wishlist.id, tx);
+        deletedIds.push(wishlist.id);
+      }
+    }
+
+    this.logger.info('Lists taken out of the event', { eventId: event.id, wishlistIds, deletedIds });
+    return deletedIds;
+  }
+
+  /** Once the transaction is over. The departure stands even when a file cannot be deleted. */
+  async removeLogos(wishlistIds: WishlistId[]): Promise<void> {
+    for (const wishlistId of wishlistIds) {
+      try {
+        await this.bucketService.removeIfExist({ destination: this.bucketService.getLogoDestination(wishlistId) });
+      } catch (error) {
+        this.logger.error('Fail to delete the logo of a deleted list', { wishlistId, error });
+      }
+    }
   }
 
   /** The Secret Santa goes first: its participants reference the attendees, which go with the event. */
