@@ -1,59 +1,31 @@
-import type { AttendeeId, EventId, SecretSantaUserId } from '@wishlist/common';
+import type { EventId } from '@wishlist/common';
 
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { ConfirmButton } from '@wishlist/front-components/common/ConfirmButton';
-import { WishlistDatePicker } from '@wishlist/front-components/common/DatePicker';
-import { EmojiSelector } from '@wishlist/front-components/common/EmojiSelector';
-import { TextareaMarkdown } from '@wishlist/front-components/common/TextareaMarkdown';
-import { Gift, Info, List, Save, Trash2, UsersRound } from 'lucide-react';
+import { Gift, Info, List, Trash2, UsersRound } from 'lucide-react';
 import { DateTime } from 'luxon';
-import { useEffect, useMemo } from 'react';
-import { Controller, useForm } from 'react-hook-form';
-import { match } from 'ts-pattern';
-import z from 'zod';
 
 import {
-  type AdminEventGetEventQuery,
   AttendeeRole,
   isRejection,
   rejectionMessage,
-  rejectionPattern,
-  useAdminDeleteEventAttendeeMutation,
   useAdminDeleteEventMutation,
   useAdminEventGetEventQuery,
   useAdminEventListEventsQuery,
-  useAdminUpdateEventAttendeeRoleMutation,
-  useAdminUpdateEventMutation,
-  useCancelSecretSantaMutation,
-  useDeleteSecretSantaMutation,
-  useDeleteSecretSantaUserMutation,
-  useGetSecretSantaForEventQuery,
-  useStartSecretSantaMutation,
-  useUpdateSecretSantaMutation,
 } from '../../../gql';
-import { useSettle, useToast } from '../../../hooks';
-import { useSecretSanta } from '../../../hooks/domain/useSecretSanta';
-import { AdminEmptyState } from '../../admin/AdminEmptyState';
+import { useSettle } from '../../../hooks';
 import { AdminPageHeader } from '../../admin/AdminPageHeader';
-import { AdminSection } from '../../admin/AdminSection';
 import { AdminTabs } from '../../admin/AdminTabs';
+import { ConfirmButton } from '../../common/ConfirmButton';
 import { Loader } from '../../common/Loader';
-import { AdminSecretSanta } from '../../secret-santa/admin/AdminSecretSanta';
+import { AdminSecretSantaTab } from '../../secret-santa/admin/AdminSecretSantaTab';
 import { Alert } from '../../ui/alert';
-import { Button } from '../../ui/button';
-import { TextField } from '../../ui/field';
 import { AdminListWishlistsForEvent } from '../../wishlist/admin/AdminListWishlistsForEvent';
+import { attendeeName } from '../attendee-name';
 import { EventIcon } from '../EventIcon';
+import { AdminEventInformations } from './AdminEventInformations';
 import { AdminListAttendees } from './AdminListAttendees';
-
-export enum AdminEventTab {
-  info = 'info',
-  secretSanta = 'secret-santa',
-  attendees = 'attendees',
-  wishlists = 'wishlists',
-}
+import { AdminEventTab } from './admin-event-tab';
 
 const eventTabs = [
   { value: AdminEventTab.info, label: 'Infos', icon: <Info /> },
@@ -62,171 +34,21 @@ const eventTabs = [
   { value: AdminEventTab.wishlists, label: 'Listes', icon: <List /> },
 ];
 
-const schema = z.object({
-  icon: z.string().optional(),
-  title: z.string().min(1, 'Le titre est requis').max(100, '100 caractères maximum'),
-  description: z.string().max(2000, '2000 caractères maximum').optional(),
-  eventDate: z
-    .custom<DateTime>()
-    .nullable()
-    .refine(date => date !== null, "La date de l'événement est requise"),
-});
-
-type FormInput = z.input<typeof schema>;
-type FormFields = z.output<typeof schema>;
-
-interface AdminEventPageProps {
+type AdminEventPageProps = {
   eventId: EventId;
-}
+};
 
 export const AdminEventPage = ({ eventId }: AdminEventPageProps) => {
   const queryClient = useQueryClient();
-  const { addToast } = useToast();
   const settle = useSettle();
   const { tab } = useSearch({ from: '/_authenticated/_with-layout/admin/events/$eventId' });
   const navigate = useNavigate({ from: '/admin/events/$eventId' });
 
-  const {
-    register,
-    control,
-    handleSubmit,
-    formState: { errors },
-    setValue,
-  } = useForm<FormInput, unknown, FormFields>({
-    resolver: zodResolver(schema),
-  });
-
-  const { data, isLoading: loadingEvent } = useAdminEventGetEventQuery({ id: eventId }, { select: d => d.adminEvent });
+  const { data, isLoading } = useAdminEventGetEventQuery({ id: eventId }, { select: d => d.adminEvent });
   const event = data?.__typename === 'Event' ? data : undefined;
-  const queryRejection = data && isRejection(data) ? data : undefined;
+  const rejection = data && isRejection(data) ? data : undefined;
 
-  const { secretSanta, loading: loadingSecretSanta } = useSecretSanta(eventId);
-
-  const eventQueryKey = useAdminEventGetEventQuery.getKey({ id: eventId });
-  const invalidateEvent = () => queryClient.invalidateQueries({ queryKey: eventQueryKey });
-  const invalidateSecretSanta = () =>
-    queryClient.invalidateQueries({ queryKey: useGetSecretSantaForEventQuery.getKey({ eventId }) });
-
-  const patchAttendeeRole = (attendeeId: AttendeeId, role: AttendeeRole) => {
-    queryClient.setQueryData<AdminEventGetEventQuery>(eventQueryKey, current => {
-      const cachedEvent = current?.adminEvent;
-      if (cachedEvent?.__typename !== 'Event') return current;
-      return {
-        ...current,
-        adminEvent: {
-          ...cachedEvent,
-          attendees: cachedEvent.attendees.map(attendee =>
-            attendee.id === attendeeId ? { ...attendee, role } : attendee,
-          ),
-        },
-      };
-    });
-  };
-
-  const { mutateAsync: deleteAttendeeMutation, isPending: loadingDeleteAttendee } = useAdminDeleteEventAttendeeMutation(
-    {
-      onError: error => {
-        addToast({ message: 'Impossible de supprimer ce participant', variant: 'error' });
-        console.error(error);
-      },
-    },
-  );
-
-  const deleteAttendee = async (attendeeId: AttendeeId) => {
-    const deleted = await settle(deleteAttendeeMutation({ eventId, attendeeId }), {
-      success: 'Participant supprimé avec succès',
-    });
-    if (!deleted) return;
-
-    void invalidateEvent();
-    void invalidateSecretSanta();
-  };
-
-  const { mutateAsync: updateAttendeeRoleMutation, isPending: loadingUpdateAttendeeRole } =
-    useAdminUpdateEventAttendeeRoleMutation();
-
-  const updateAttendeeRole = async (attendeeId: AttendeeId, role: AttendeeRole) => {
-    const updated = await settle(updateAttendeeRoleMutation({ eventId, attendeeId, role }), {
-      success: 'Rôle mis à jour',
-    });
-    if (!updated) return;
-
-    patchAttendeeRole(attendeeId, role);
-  };
-
-  const { mutateAsync: deleteSecretSantaMutation, isPending: loadingDeleteSecretSanta } =
-    useDeleteSecretSantaMutation();
-
-  const deleteSecretSanta = async () => {
-    const deleted = await settle(deleteSecretSantaMutation({ id: secretSanta!.id }), {
-      success: 'Secret santa supprimé avec succès',
-    });
-    if (!deleted) return;
-
-    void invalidateSecretSanta();
-  };
-
-  const { mutateAsync: startSecretSantaMutation, isPending: loadingStartSecretSanta } = useStartSecretSantaMutation();
-
-  const startSecretSanta = async () => {
-    const done = await settle(startSecretSantaMutation({ id: secretSanta!.id }), {
-      success: 'Secret santa lancé avec succès',
-    });
-    if (!done) return;
-
-    void invalidateSecretSanta();
-  };
-
-  const { mutateAsync: cancelSecretSantaMutation, isPending: loadingCancelSecretSanta } =
-    useCancelSecretSantaMutation();
-
-  const cancelSecretSanta = async () => {
-    const done = await settle(cancelSecretSantaMutation({ id: secretSanta!.id }), {
-      success: 'Secret santa annulé avec succès',
-    });
-    if (!done) return;
-
-    void invalidateSecretSanta();
-  };
-
-  const { mutateAsync: removeSecretSantaUserMutation, isPending: loadingRemoveSecretSantaUser } =
-    useDeleteSecretSantaUserMutation();
-
-  const removeSecretSantaUser = async (secretSantaUserId: SecretSantaUserId) => {
-    const removed = await settle(removeSecretSantaUserMutation({ id: secretSanta!.id, secretSantaUserId }), {
-      success: 'Utilisateur supprimé du secret santa avec succès',
-    });
-    if (!removed) return;
-
-    void invalidateSecretSanta();
-  };
-
-  const { mutateAsync: updateSecretSantaMutation, isPending: loadingUpdateSecretSanta } =
-    useUpdateSecretSantaMutation();
-
-  const updateSecretSanta = async (input: { budget?: number; description?: string }) => {
-    const res = await updateSecretSantaMutation({ id: secretSanta!.id, input });
-    return match(res.updateSecretSanta)
-      .with({ __typename: 'VoidOutput' }, () => {
-        addToast({ message: 'Secret santa modifié avec succès', variant: 'success' });
-        void invalidateSecretSanta();
-        return true;
-      })
-      .with(rejectionPattern, rejection => {
-        addToast({ message: rejectionMessage(rejection), variant: 'error' });
-        return false;
-      })
-      .exhaustive();
-  };
-
-  const { mutateAsync: updateEventMutation, isPending: loadingUpdateEvent } = useAdminUpdateEventMutation();
-
-  const { mutateAsync: deleteEventMutation, isPending: loadingDeleteEvent } = useAdminDeleteEventMutation({
-    onError: error => {
-      addToast({ message: "Impossible de supprimer l'évènement", variant: 'error' });
-      console.error(error);
-    },
-  });
+  const { mutateAsync: deleteEventMutation } = useAdminDeleteEventMutation();
 
   const deleteEvent = async () => {
     const deleted = await settle(deleteEventMutation({ id: eventId }), { success: 'Évènement supprimé avec succès' });
@@ -236,62 +58,11 @@ export const AdminEventPage = ({ eventId }: AdminEventPageProps) => {
     void navigate({ to: '/admin/events', replace: true });
   };
 
-  const creatorName = useMemo(() => {
-    if (!event) return '';
-    const user = event.attendees.find(attendee => attendee.role === AttendeeRole.Creator);
-    if (!user) return '';
-    return `${user.user?.firstName} ${user.user?.lastName}`;
-  }, [event]);
-
-  useEffect(() => {
-    if (event) {
-      setValue('title', event.title);
-      setValue('description', event.description ?? undefined);
-      setValue('eventDate', DateTime.fromISO(event.eventDate));
-      setValue('icon', event.icon ?? undefined);
-    }
-  }, [event, setValue]);
-
-  const onSubmit = async (formValues: FormFields) => {
-    const isoDate = formValues.eventDate!.toISODate()!;
-    const updated = await settle(
-      updateEventMutation({
-        id: eventId,
-        input: {
-          title: formValues.title,
-          description: formValues.description === '' ? undefined : formValues.description,
-          icon: formValues.icon,
-          eventDate: isoDate,
-        },
-      }),
-      { success: 'Évènement modifié avec succès' },
-    );
-    if (!updated) return;
-
-    void invalidateEvent();
-  };
-
-  const loadingEdit =
-    loadingDeleteSecretSanta ||
-    loadingStartSecretSanta ||
-    loadingCancelSecretSanta ||
-    loadingRemoveSecretSantaUser ||
-    loadingUpdateSecretSanta ||
-    loadingDeleteAttendee ||
-    loadingUpdateAttendeeRole ||
-    loadingUpdateEvent ||
-    loadingDeleteEvent;
-
   const eventTitle = event?.title ?? 'Évènement';
-  const eventDateLabel = event?.eventDate
-    ? DateTime.fromISO(event.eventDate).toLocaleString(DateTime.DATE_FULL)
-    : undefined;
-  const createdAtLabel = event?.createdAt
-    ? DateTime.fromISO(event.createdAt).toLocaleString(DateTime.DATETIME_MED)
-    : undefined;
+  const creator = event?.attendees.find(attendee => attendee.role === AttendeeRole.Creator);
 
   return (
-    <Loader loading={loadingEvent}>
+    <Loader loading={isLoading}>
       <AdminPageHeader
         title={eventTitle}
         breadcrumbs={[
@@ -301,138 +72,46 @@ export const AdminEventPage = ({ eventId }: AdminEventPageProps) => {
         ]}
         avatar={<EventIcon icon={event?.icon ?? undefined} size="large" />}
         meta={[
-          eventDateLabel,
-          creatorName ? `créé par ${creatorName}` : null,
-          createdAtLabel ? `le ${createdAtLabel}` : null,
+          event && DateTime.fromISO(event.eventDate).toLocaleString(DateTime.DATE_FULL),
+          creator && `créé par ${attendeeName(creator)}`,
+          event && `le ${DateTime.fromISO(event.createdAt).toLocaleString(DateTime.DATETIME_MED)}`,
         ]
           .filter(Boolean)
           .join(' · ')}
         actions={
-          <ConfirmButton
-            confirmTitle="Supprimer l'évènement"
-            confirmText="Êtes-vous sûr de vouloir supprimer l'évènement ? S'il contient encore des listes, retirez-les d'abord."
-            variant="destructive-outline"
-            size="sm"
-            destructive
-            onClick={() => deleteEvent()}
-          >
-            <Trash2 /> Supprimer
-          </ConfirmButton>
+          event && (
+            <ConfirmButton
+              confirmTitle="Supprimer l'évènement"
+              confirmText="Êtes-vous sûr de vouloir supprimer l'évènement ? S'il contient encore des listes, retirez-les d'abord."
+              variant="destructive-outline"
+              size="sm"
+              destructive
+              onClick={() => deleteEvent()}
+            >
+              <Trash2 /> Supprimer
+            </ConfirmButton>
+          )
         }
       />
 
-      {queryRejection && (
+      {rejection && (
         <Alert severity="error" className="mb-4">
-          {rejectionMessage(queryRejection)}
+          {rejectionMessage(rejection)}
         </Alert>
       )}
 
-      <AdminTabs
-        value={tab}
-        tabs={eventTabs}
-        onChange={newTab => void navigate({ search: { tab: newTab }, replace: true })}
-      >
-        {tab === AdminEventTab.info && (
-          <AdminSection>
-            <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5 md:gap-6">
-              <div className="flex items-end gap-3">
-                <Controller
-                  control={control}
-                  name="icon"
-                  render={({ field }) => (
-                    <EmojiSelector value={field.value} onChange={value => field.onChange(value)} />
-                  )}
-                />
-                <TextField
-                  {...register('title')}
-                  label="Titre"
-                  autoComplete="off"
-                  disabled={loadingEdit}
-                  placeholder="Le titre de votre évènement"
-                  error={!!errors.title}
-                  helperText={errors.title?.message}
-                />
-              </div>
-
-              <Controller
-                control={control}
-                name="description"
-                render={({ field }) => (
-                  <TextareaMarkdown
-                    label="Description"
-                    autoComplete="off"
-                    maxLength={2000}
-                    placeholder="Une petite description  ..."
-                    error={!!errors.description}
-                    helperText={errors.description?.message}
-                    value={field.value}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    ref={field.ref}
-                    disabled={loadingEdit}
-                  />
-                )}
-              />
-
-              <Controller
-                control={control}
-                name="eventDate"
-                render={({ field }) => (
-                  <WishlistDatePicker
-                    label="Date de l'évènement"
-                    format="DDDD"
-                    value={field.value}
-                    inputRef={field.ref}
-                    disabled={loadingEdit}
-                    onChange={date => field.onChange(date)}
-                    disablePast
-                    error={!!errors.eventDate}
-                    helperText={errors.eventDate?.message}
-                  />
-                )}
-              />
-
-              <Button type="submit" loading={loadingEdit} className="md:self-start">
-                <Save /> Mettre à jour
-              </Button>
-            </form>
-          </AdminSection>
-        )}
-
-        {tab === AdminEventTab.secretSanta && (
-          <Loader loading={loadingSecretSanta}>
-            {secretSanta ? (
-              <AdminSecretSanta
-                secretSanta={secretSanta}
-                loading={loadingEdit}
-                startSecretSanta={() => startSecretSanta()}
-                updateSecretSanta={input => updateSecretSanta(input)}
-                cancelSecretSanta={() => cancelSecretSanta()}
-                deleteSecretSanta={() => deleteSecretSanta()}
-                removeSecretSantaUser={secretSantaUserId => removeSecretSantaUser(secretSantaUserId)}
-              />
-            ) : (
-              <AdminSection>
-                <AdminEmptyState
-                  title="Pas de secret santa"
-                  description="Il n'y a pas de secret santa pour cet évènement."
-                />
-              </AdminSection>
-            )}
-          </Loader>
-        )}
-
-        {tab === AdminEventTab.attendees && (
-          <AdminListAttendees
-            attendees={event?.attendees ?? []}
-            loading={loadingEdit}
-            deleteAttendee={deleteAttendee}
-            updateAttendeeRole={updateAttendeeRole}
-          />
-        )}
-
-        {tab === AdminEventTab.wishlists && <AdminListWishlistsForEvent wishlists={event?.wishlists ?? []} />}
-      </AdminTabs>
+      {event && (
+        <AdminTabs
+          value={tab}
+          tabs={eventTabs}
+          onChange={newTab => void navigate({ search: { tab: newTab }, replace: true })}
+        >
+          {tab === AdminEventTab.info && <AdminEventInformations event={event} />}
+          {tab === AdminEventTab.secretSanta && <AdminSecretSantaTab eventId={eventId} />}
+          {tab === AdminEventTab.attendees && <AdminListAttendees eventId={eventId} attendees={event.attendees} />}
+          {tab === AdminEventTab.wishlists && <AdminListWishlistsForEvent wishlists={event.wishlists} />}
+        </AdminTabs>
+      )}
     </Loader>
   );
 };

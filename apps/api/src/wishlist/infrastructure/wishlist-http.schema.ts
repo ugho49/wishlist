@@ -1,4 +1,4 @@
-import { type CreateWishlistHttpRequest, type EventId, MAX_EVENTS_BY_LIST } from '@wishlist/common';
+import { type CreateWishlistHttpRequest, type EventId, INPUT_LIMITS, MAX_EVENTS_BY_LIST } from '@wishlist/common';
 import { z } from 'zod';
 
 /** `data` of `POST /wishlist`, with the messages of the previous class-validator DTO. */
@@ -6,10 +6,13 @@ export const CreateWishlistHttpRequestSchema = z.object({
   title: z
     .string({ error: 'title should not be empty' })
     .min(1, 'title should not be empty')
-    .max(100, 'title must be shorter than or equal to 100 characters'),
+    .max(INPUT_LIMITS.title, `title must be shorter than or equal to ${INPUT_LIMITS.title} characters`),
   description: z
     .string({ error: 'description must be a string' })
-    .max(2000, 'description must be shorter than or equal to 2000 characters')
+    .max(
+      INPUT_LIMITS.description,
+      `description must be shorter than or equal to ${INPUT_LIMITS.description} characters`,
+    )
     .optional(),
   mode: z
     .enum(['SURPRISE', 'SHARED'], { error: 'mode must be one of the following values: SURPRISE, SHARED' })

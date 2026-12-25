@@ -7,10 +7,14 @@ import type {
   UpdateSecretSantaUserInput,
 } from '../../gql/generated-types';
 
-import { type AttendeeId, type EventId, type SecretSantaId, type SecretSantaUserId } from '@wishlist/common';
+import {
+  type AttendeeId,
+  type EventId,
+  INPUT_LIMITS,
+  type SecretSantaId,
+  type SecretSantaUserId,
+} from '@wishlist/common';
 import z from 'zod';
-
-import { MAX_INVITED_ATTENDEES } from '../../event/infrastructure/event.schema';
 
 export const SecretSantaIdSchema = z.string().transform(val => val as SecretSantaId);
 export const SecretSantaUserIdSchema = z.string().transform(val => val as SecretSantaUserId);
@@ -24,22 +28,22 @@ export const CreateSecretSantaInputSchema = z.object({
 }) satisfies z.ZodType<CreateSecretSantaInput>;
 
 const SecretSantaParticipantInputSchema = z.object({
-  email: z.email().max(200).toLowerCase(),
-  name: z.string().trim().max(100).optional(),
+  email: z.email().max(INPUT_LIMITS.email).toLowerCase(),
+  name: z.string().trim().max(INPUT_LIMITS.title).optional(),
 }) satisfies z.ZodType<SecretSantaParticipantInput>;
 
 export const SecretSantaParticipantsSchema = z
   .array(SecretSantaParticipantInputSchema)
   .min(1)
-  .max(MAX_INVITED_ATTENDEES);
+  .max(INPUT_LIMITS.invitedAttendees);
 
 export const CreateStandaloneSecretSantaInputSchema = z.object({
-  title: z.string().trim().nonempty().max(100),
+  title: z.string().trim().nonempty().max(INPUT_LIMITS.title),
   eventDate: z.iso.date({ message: 'eventDate must be in format YYYY-MM-DD' }),
-  description: z.string().max(2000).optional(),
+  description: z.string().max(INPUT_LIMITS.description).optional(),
   budget: z.number().int().positive().optional(),
   organizerParticipates: z.boolean().optional(),
-  participants: z.array(SecretSantaParticipantInputSchema).max(MAX_INVITED_ATTENDEES),
+  participants: z.array(SecretSantaParticipantInputSchema).max(INPUT_LIMITS.invitedAttendees),
 }) satisfies z.ZodType<CreateStandaloneSecretSantaInput>;
 
 /** The secret of a link, as found in the address: anything else than a known token is simply not found. */

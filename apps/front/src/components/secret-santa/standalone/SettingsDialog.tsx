@@ -1,20 +1,20 @@
-import type { SecretSantaForm } from './secret-santa-draft';
+import type { z } from 'zod';
 import type { StandaloneSecretSantaActions } from './useStandaloneSecretSantaActions';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useId } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { FormProvider, useForm } from 'react-hook-form';
 
 import { Button } from '../../ui/button';
 import { Dialog } from '../../ui/dialog';
-import { TextareaField, TextField } from '../../ui/field';
-import { BudgetField } from '../BudgetField';
-import { toBudget } from '../budget';
+import { TextField } from '../../ui/field';
+import { SecretSantaSettingsFields } from '../SecretSantaSettingsFields';
+import { toSettings, toSettingsForm } from '../secret-santa-settings';
 import { secretSantaFormSchema, today } from './secret-santa-draft';
 
 const schema = secretSantaFormSchema.pick({ title: true, eventDate: true, budget: true, description: true });
 
-type SettingsForm = Pick<SecretSantaForm, 'title' | 'eventDate' | 'budget' | 'description'>;
+type SettingsForm = z.infer<typeof schema>;
 
 type SettingsDialogProps = {
   title: string;
@@ -36,29 +36,18 @@ export const SettingsDialog = ({
   actions,
 }: SettingsDialogProps) => {
   const formId = useId();
+  const form = useForm<SettingsForm>({
+    resolver: zodResolver(schema),
+    defaultValues: { title, eventDate: eventDate.slice(0, 10), ...toSettingsForm({ budget, description }) },
+  });
   const {
     register,
-    control,
-    handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<SettingsForm>({
-    resolver: zodResolver(schema),
-    defaultValues: {
-      title,
-      eventDate: eventDate.slice(0, 10),
-      budget: budget ? String(budget) : '',
-      description: description ?? '',
-    },
-  });
+  } = form;
 
-  const onSubmit = async (form: SettingsForm) => {
-    const saved = await actions.updateSettings({
-      title: form.title,
-      eventDate: form.eventDate,
-      icon,
-      budget: toBudget(form.budget),
-      description: form.description || undefined,
-    });
+  const onSubmit = async (values: SettingsForm) => {
+    const { title: newTitle, eventDate: newDate } = values;
+    const saved = await actions.updateSettings({ title: newTitle, eventDate: newDate, icon, ...toSettings(values) });
     if (saved) onClose();
   };
 
@@ -73,7 +62,7 @@ export const SettingsDialog = ({
         </Button>
       }
     >
-      <form id={formId} noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+      <form id={formId} noValidate onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4">
         <TextField {...register('title')} label="Nom" error={!!errors.title} helperText={errors.title?.message} />
         <TextField
           {...register('eventDate')}
@@ -83,19 +72,9 @@ export const SettingsDialog = ({
           error={!!errors.eventDate}
           helperText={errors.eventDate?.message}
         />
-        <Controller
-          control={control}
-          name="budget"
-          render={({ field }) => (
-            <BudgetField value={field.value} onChange={field.onChange} error={errors.budget?.message} />
-          )}
-        />
-        <TextareaField
-          {...register('description')}
-          label="Un mot pour les participants"
-          error={!!errors.description}
-          helperText={errors.description?.message}
-        />
+        <FormProvider {...form}>
+          <SecretSantaSettingsFields />
+        </FormProvider>
       </form>
     </Dialog>
   );

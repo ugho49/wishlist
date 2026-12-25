@@ -22,17 +22,12 @@ import { Alert } from '../../ui/alert';
 import { Avatar } from '../../ui/avatar';
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
-import { AdminUserTab } from '../../user/admin/AdminUserPage';
+import { AdminUserTab } from '../../user/admin/admin-user-tab';
 import { WISHLIST_MODE_LABELS } from '../wishlist-mode';
 import { AdminListEventsForWishlist } from './AdminListEventsForWishlist';
 import { AdminListItemsForWishlist } from './AdminListItemsForWishlist';
 import { AdminWishlistInformations } from './AdminWishlistInformations';
-
-export enum AdminWishlistTab {
-  info = 'info',
-  items = 'items',
-  events = 'events',
-}
+import { AdminWishlistTab } from './admin-wishlist-tab';
 
 type AdminWishlistPageProps = {
   wishlistId: WishlistId;

@@ -4,9 +4,10 @@ import type { EventAttendee } from './event.types';
 import { Link } from '@tanstack/react-router';
 import { MailPlus, UsersRound } from 'lucide-react';
 
-import { TabValues } from '../../routes/_authenticated/_with-layout/events/$eventId/edit';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
+import { attendeeName } from './attendee-name';
+import { EditEventTab } from './edit-event-tab';
 import { AttendeeListItem, ListItemAttendee } from './ListItemAttendee';
 
 export interface EventAttendeesDialogProps {
@@ -42,7 +43,7 @@ export const EventAttendeesDialog = ({
             </Button>
           ) : null}
           <Button asChild variant="secondary">
-            <Link to="/events/$eventId/edit" params={{ eventId }} search={{ tab: TabValues.attendees }}>
+            <Link to="/events/$eventId/edit" params={{ eventId }} search={{ tab: EditEventTab.attendees }}>
               <UsersRound aria-hidden />
               Gérer les participants
             </Link>
@@ -56,7 +57,7 @@ export const EventAttendeesDialog = ({
         <AttendeeListItem key={attendee.id}>
           <ListItemAttendee
             role={attendee.role}
-            userName={`${attendee.user?.firstName} ${attendee.user?.lastName}`}
+            userName={attendeeName(attendee)}
             isPending={!!attendee.pendingEmail}
             email={attendee.pendingEmail ?? attendee.user?.email ?? ''}
             pictureUrl={attendee.user?.pictureUrl ?? undefined}

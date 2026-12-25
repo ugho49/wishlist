@@ -1,6 +1,7 @@
 import type { WishlistItem } from './wishlist.types';
 
-import { applySort, SortType } from './WishlistFilterAndSortItems';
+import { applySort } from './WishlistFilterAndSortItems';
+import { SortType } from './wishlist-items-view';
 
 const item = (overrides: Pick<WishlistItem, 'id' | 'name'> & Partial<WishlistItem>): WishlistItem =>
   ({

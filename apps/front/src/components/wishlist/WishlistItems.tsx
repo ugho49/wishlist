@@ -18,8 +18,10 @@ import { EmptyItemsState } from './EmptyItemsState';
 import { SecretSantaReservationsBanner } from './SecretSantaReservationsBanner';
 import { SharedReservationIntro } from './SharedReservationIntro';
 import { findListSecretSanta } from './secret-santa-list';
-import { applyFilter, applySort, FilterType, filterLabel } from './WishlistFilterAndSortItems';
+import { applyFilter, applySort, filterLabel } from './WishlistFilterAndSortItems';
 import { WishlistImageDialog } from './WishlistImageDialog';
+import { FilterType } from './wishlist-items-view';
+import { canEditWishlist } from './wishlist-permissions';
 
 const SKELETON_KEYS = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'] as const;
 
@@ -59,7 +61,7 @@ const WishlistItemsLoaded = ({
   const navigate = useNavigate({ from: '/wishlists/$wishlistId/' });
   const removeFilter = () => void navigate({ search: prev => ({ ...prev, filter: FilterType.NONE }), replace: true });
   const nbOfItems = useMemo(() => wishlist.items.length, [wishlist.items]);
-  const ownerOrCoOwnerOfTheList = currentUserId === wishlist.owner.id || wishlist.coOwner?.id === currentUserId;
+  const ownerOrCoOwnerOfTheList = canEditWishlist(wishlist, currentUserId);
   const canReserveItems = !ownerOrCoOwnerOfTheList || wishlist.mode === WishlistMode.Shared;
   const [currentItem, setCurrentItem] = useState<WishlistItem>();
   const [openImageDialog, setOpenImageDialog] = useState(false);
@@ -104,12 +106,7 @@ const WishlistItemsLoaded = ({
             {itemsFilteredAndSorted.map(item => (
               <ItemCard
                 key={item.id}
-                wishlist={{
-                  id: wishlist.id,
-                  ownerId: wishlist.owner.id,
-                  coOwnerId: wishlist.coOwner?.id,
-                  mode: wishlist.mode,
-                }}
+                wishlist={wishlist}
                 item={item}
                 onImageClick={() => {
                   setCurrentItem(item);

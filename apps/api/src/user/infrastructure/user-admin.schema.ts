@@ -1,4 +1,4 @@
-import { type EventId, type UserAccountId, type UserId, type WishlistId } from '@wishlist/common';
+import { type EventId, INPUT_LIMITS, type UserAccountId, type UserId, type WishlistId } from '@wishlist/common';
 import { match } from 'ts-pattern';
 import z from 'zod';
 
@@ -8,6 +8,7 @@ import {
   AdminUserMergeSide as GqlAdminUserMergeSide,
 } from '../../gql/generated-types';
 import { UserMergeSide } from '../domain/user-merge-side.enum';
+import { PasswordSchema } from './user.schema';
 
 export const AdminGetAllUsersPaginationFiltersSchema = z.object({
   page: z.number().int().min(1).optional(),
@@ -16,10 +17,10 @@ export const AdminGetAllUsersPaginationFiltersSchema = z.object({
 }) satisfies z.ZodType<AdminGetAllUsersPaginationFilters>;
 
 export const AdminUpdateUserProfileInputSchema = z.object({
-  email: z.email().max(200).toLowerCase().optional(),
-  newPassword: z.string().min(8).max(50).optional(),
-  firstname: z.string().nonempty().max(50).optional(),
-  lastname: z.string().nonempty().max(50).optional(),
+  email: z.email().max(INPUT_LIMITS.email).toLowerCase().optional(),
+  newPassword: PasswordSchema.optional(),
+  firstname: z.string().nonempty().max(INPUT_LIMITS.personName).optional(),
+  lastname: z.string().nonempty().max(INPUT_LIMITS.personName).optional(),
   birthday: z.iso.date({ message: 'must be in format YYYY-MM-DD' }).optional(),
   isEnabled: z.boolean().optional(),
 }) satisfies z.ZodType<AdminUpdateUserProfileInput>;

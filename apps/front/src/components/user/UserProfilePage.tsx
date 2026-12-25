@@ -6,36 +6,30 @@ import { Loader } from '../common/Loader';
 import { InstallAppBanner } from '../pwa/InstallAppBanner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { ProfilePictureButton } from './ProfilePictureButton';
+import { ProfileTab } from './profile-tab';
 import { UserTabConnections } from './UserTabConnections';
 import { UserTabInformations } from './UserTabInformations';
 import { UserTabNotifications } from './UserTabNotifications';
 import { UserTabPassword } from './UserTabPassword';
 
-export enum TabValues {
-  informations = 'informations',
-  connections = 'connections',
-  notifications = 'notifications',
-  password = 'password',
-}
-
 const tabs = [
   {
-    value: TabValues.informations,
+    value: ProfileTab.informations,
     label: 'Informations',
     icon: <IdCard />,
   },
   {
-    value: TabValues.connections,
+    value: ProfileTab.connections,
     label: 'Connexions',
     icon: <MonitorSmartphone />,
   },
   {
-    value: TabValues.notifications,
+    value: ProfileTab.notifications,
     label: 'Notifications',
     icon: <Bell />,
   },
   {
-    value: TabValues.password,
+    value: ProfileTab.password,
     label: 'Mot de passe',
     icon: <Lock />,
   },
@@ -65,7 +59,7 @@ export const UserProfilePage = () => {
 
       <Tabs
         value={tab}
-        onValueChange={newValue => void navigate({ search: { tab: newValue as TabValues }, replace: true })}
+        onValueChange={newValue => void navigate({ search: { tab: newValue as ProfileTab }, replace: true })}
       >
         <TabsList className="mb-5 md:mb-6">
           {tabs.map(tabItem => (
@@ -79,16 +73,16 @@ export const UserProfilePage = () => {
             </TabsTrigger>
           ))}
         </TabsList>
-        <TabsContent value={TabValues.informations}>
+        <TabsContent value={ProfileTab.informations}>
           <UserTabInformations />
         </TabsContent>
-        <TabsContent value={TabValues.connections}>
+        <TabsContent value={ProfileTab.connections}>
           <UserTabConnections />
         </TabsContent>
-        <TabsContent value={TabValues.notifications}>
+        <TabsContent value={ProfileTab.notifications}>
           <UserTabNotifications />
         </TabsContent>
-        <TabsContent value={TabValues.password}>
+        <TabsContent value={ProfileTab.password}>
           <UserTabPassword />
         </TabsContent>
       </Tabs>

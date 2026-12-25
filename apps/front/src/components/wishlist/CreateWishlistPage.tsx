@@ -2,7 +2,7 @@ import type { SelectableEvent } from '../event/SearchEventSelect';
 
 import { useMutation } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { MAX_EVENTS_BY_LIST } from '@wishlist/common';
+import { INPUT_LIMITS, MAX_EVENTS_BY_LIST } from '@wishlist/common';
 import uniq from 'lodash/uniq';
 import { ChevronLeft, ChevronRight, Save, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -158,7 +158,7 @@ export const CreateWishlistPage = () => {
                 autoComplete="off"
                 disabled={loading}
                 value={description}
-                maxLength={2000}
+                maxLength={INPUT_LIMITS.description}
                 placeholder="Une petite description (supporte le markdown) ..."
                 onChange={e => setDescription(e.target.value)}
               />

@@ -1,19 +1,19 @@
 import type { EventId, SecretSantaUserId, UserId } from '@wishlist/common';
 import type { SecretSantaUserItem } from '../secret-santa.types';
-import type { StandaloneSecretSantaActions } from './useStandaloneSecretSantaActions';
+import type { SecretSantaActions } from '../useSecretSantaActions';
 
 import { Link } from '@tanstack/react-router';
 import { EllipsisVertical, UserMinus, UserPlus, UserX } from 'lucide-react';
 import { useState } from 'react';
 
 import { ShareLink } from '../../common/ShareLink';
+import { attendeeInitials, attendeeName } from '../../event/attendee-name';
 import { Avatar } from '../../ui/avatar';
 import { Button } from '../../ui/button';
 import { ConfirmDialog } from '../../ui/confirm-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../../ui/dropdown-menu';
-import { ExclusionsDialog } from './ExclusionsDialog';
+import { ExclusionsDialog } from '../ExclusionsDialog';
 import { InviteDialog } from './InviteDialog';
-import { participantInitials, participantName } from './secret-santa-participant';
 import { findFilledWishlist, type SecretSantaWishlist } from './secret-santa-wishlist';
 
 type ParticipantsCardProps = {
@@ -26,11 +26,11 @@ type ParticipantsCardProps = {
   joinUrl?: string;
   justCreated: boolean;
   /** Undefined for a participant, who only reads. */
-  actions?: StandaloneSecretSantaActions;
+  actions?: SecretSantaActions;
 };
 
 const exclusionsLabel = (user: SecretSantaUserItem, users: SecretSantaUserItem[]) => {
-  const names = users.filter(({ id }) => user.exclusions.includes(id)).map(({ attendee }) => participantName(attendee));
+  const names = users.filter(({ id }) => user.exclusions.includes(id)).map(({ attendee }) => attendeeName(attendee));
   return names.length > 0 ? `Ne tirera pas ${names.join(', ')}` : undefined;
 };
 
@@ -87,13 +87,13 @@ export const ParticipantsCard = ({
         <ul className="-my-2 divide-y">
           {users.map(user => {
             const { attendee } = user;
-            const name = participantName(attendee);
+            const name = attendeeName(attendee);
             const wishlist = findFilledWishlist(wishlists, attendee.user?.id);
             const detail = (editable ? exclusionsLabel(user, users) : undefined) ?? wishesLabel(user, wishlist);
 
             return (
               <li key={user.id} className="flex min-h-15 items-center gap-3 py-2">
-                <Avatar src={attendee.user?.pictureUrl}>{participantInitials(attendee)}</Avatar>
+                <Avatar src={attendee.user?.pictureUrl}>{attendeeInitials(attendee)}</Avatar>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium text-sm">
                     {name}
@@ -147,7 +147,7 @@ export const ParticipantsCard = ({
           {excluding ? (
             <ExclusionsDialog
               user={excluding}
-              others={users.filter(({ id }) => id !== excluding.id)}
+              users={users}
               onClose={() => setExcludingId(undefined)}
               actions={actions}
             />
@@ -160,7 +160,7 @@ export const ParticipantsCard = ({
               setRemoving(undefined);
             }}
             title="Retirer ce participant ?"
-            text={removing ? `${participantName(removing.attendee)} ne participera plus au Secret Santa.` : ''}
+            text={removing ? `${attendeeName(removing.attendee)} ne participera plus au Secret Santa.` : ''}
             confirmLabel="Retirer"
             destructive
           />

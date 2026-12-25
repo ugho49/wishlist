@@ -6,6 +6,7 @@ import { DateTime } from 'luxon';
 import { NotificationChannel } from '../../../gql';
 import { cn } from '../../../utils/cn';
 import { AdminSection } from '../../admin/AdminSection';
+import { IconBadge } from '../../common/IconBadge';
 import { Alert } from '../../ui/alert';
 import { Badge } from '../../ui/badge';
 import { SessionDeviceIcon } from '../../user/SessionDeviceIcon';
@@ -35,14 +36,9 @@ type ReadOnlyRowProps = {
 /** Icon, texts, then the value: on the right on desktop, under the texts on phones. */
 const ReadOnlyRow = ({ icon, tone, title, description, value }: ReadOnlyRowProps) => (
   <li className="grid grid-cols-[2.25rem_minmax(0,1fr)] items-center gap-x-4 gap-y-2 py-3 sm:grid-cols-[2.25rem_minmax(0,1fr)_auto]">
-    <span
-      className={cn(
-        'flex size-9 items-center justify-center rounded-xl [&_svg]:size-4.5',
-        tone === 'brand' ? 'bg-secondary text-primary' : 'bg-muted text-foreground',
-      )}
-    >
+    <IconBadge className={cn('size-9 [&_svg]:size-4.5', tone === 'neutral' && 'bg-muted text-foreground')}>
       {icon}
-    </span>
+    </IconBadge>
     <div className="min-w-0">
       <p className="font-medium text-sm">{title}</p>
       <p className="mt-0.5 text-muted-foreground text-xs">{description}</p>

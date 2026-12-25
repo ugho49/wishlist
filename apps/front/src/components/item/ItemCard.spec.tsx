@@ -87,7 +87,7 @@ const ListOfARelative = () => {
     <ItemCard
       key={item.id}
       item={item}
-      wishlist={{ id: WISHLIST_ID, ownerId: 'relative', mode: WishlistMode.Surprise }}
+      wishlist={{ id: WISHLIST_ID, owner: { id: 'relative' }, mode: WishlistMode.Surprise }}
     />
   ));
 };

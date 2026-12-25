@@ -1,4 +1,4 @@
-import { type EventId, type UserId, type WishlistId } from '@wishlist/common';
+import { type EventId, INPUT_LIMITS, type UserId, type WishlistId } from '@wishlist/common';
 import { match } from 'ts-pattern';
 import z from 'zod';
 
@@ -35,8 +35,8 @@ export const WishlistOccasionSchema = z.enum(GqlWishlistOccasion).transform(occa
 const OccasionDateSchema = z.iso.date({ message: 'occasionDate must be in format YYYY-MM-DD' });
 
 export const CreatePublicWishlistInputSchema = z.object({
-  title: z.string().trim().nonempty().max(100),
-  description: z.string().max(2000).optional(),
+  title: z.string().trim().nonempty().max(INPUT_LIMITS.title),
+  description: z.string().max(INPUT_LIMITS.description).optional(),
   occasion: WishlistOccasionSchema,
   occasionDate: OccasionDateSchema.optional(),
   mode: WishlistModeSchema,
@@ -53,10 +53,10 @@ export const UpdateWishlistInputSchema = z.object({
   title: z
     .string()
     .nonempty()
-    .max(100)
+    .max(INPUT_LIMITS.title)
     .nullish()
     .transform(title => title ?? undefined),
-  description: z.string().max(2000).nullish(),
+  description: z.string().max(INPUT_LIMITS.description).nullish(),
   occasion: WishlistOccasionSchema.nullish(),
   occasionDate: OccasionDateSchema.nullish(),
 });

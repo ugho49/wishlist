@@ -3,7 +3,8 @@ import type { WishlistId } from '@wishlist/common';
 import { createFileRoute } from '@tanstack/react-router';
 import z from 'zod';
 
-import { AdminWishlistPage, AdminWishlistTab } from '../../../../../components/wishlist/admin/AdminWishlistPage';
+import { AdminWishlistPage } from '../../../../../components/wishlist/admin/AdminWishlistPage';
+import { AdminWishlistTab } from '../../../../../components/wishlist/admin/admin-wishlist-tab';
 
 export const Route = createFileRoute('/_authenticated/_with-layout/admin/wishlists/$wishlistId')({
   params: {

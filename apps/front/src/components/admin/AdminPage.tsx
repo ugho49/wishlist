@@ -11,6 +11,7 @@ import {
   useAdminDashboardUsersStatsQuery,
 } from '../../gql';
 import { cn } from '../../utils/cn';
+import { IconBadge } from '../common/IconBadge';
 import { Alert } from '../ui/alert';
 import { AdminDashboardSkeleton } from './AdminDashboardSkeleton';
 import { AdminGrowthChart } from './AdminGrowthChart';
@@ -25,9 +26,7 @@ type DestinationProps = { icon: ReactNode; title: string; description: string; t
 
 const DestinationContent = ({ icon, title, description, trailing }: DestinationProps) => (
   <>
-    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary [&_svg]:size-5">
-      {icon}
-    </span>
+    <IconBadge>{icon}</IconBadge>
     <span className="min-w-0 flex-1">
       <span className="block font-medium text-sm">{title}</span>
       <span className="block text-muted-foreground text-xs">{description}</span>

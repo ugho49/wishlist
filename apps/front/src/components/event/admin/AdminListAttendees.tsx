@@ -1,10 +1,18 @@
-import type { AttendeeId } from '@wishlist/common';
+import type { AttendeeId, EventId } from '@wishlist/common';
 import type { DataTableColumn } from '../../ui/data-table';
 import type { AdminEventAttendee } from './admin.types';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { Trash2 } from 'lucide-react';
 
-import { AttendeeRole } from '../../../gql';
+import {
+  AttendeeRole,
+  useAdminDeleteEventAttendeeMutation,
+  useAdminEventGetEventQuery,
+  useAdminUpdateEventAttendeeRoleMutation,
+  useGetSecretSantaForEventQuery,
+} from '../../../gql';
+import { useSettle } from '../../../hooks';
 import { AdminBoolean } from '../../admin/AdminBoolean';
 import { ADMIN_MAIN_COLUMN, AdminMainCell } from '../../admin/AdminMainCell';
 import { ConfirmIconButton } from '../../common/ConfirmIconButton';
@@ -15,21 +23,39 @@ import { AttendeeRoleChip } from '../AttendeeRoleChip';
 import { getAttendeeRoleLabel } from '../attendee-role';
 
 type AdminListAttendeesProps = {
+  eventId: EventId;
   attendees: AdminEventAttendee[];
-  deleteAttendee: (attendeeId: AttendeeId) => void;
-  updateAttendeeRole: (attendeeId: AttendeeId, role: AttendeeRole) => void;
-  loading?: boolean;
 };
 
 const attendeeName = ({ user }: AdminEventAttendee) => (user ? `${user.firstName} ${user.lastName}` : '-');
 const attendeeEmail = ({ user, pendingEmail }: AdminEventAttendee) => (user ? user.email : pendingEmail);
 
-export const AdminListAttendees = ({
-  attendees,
-  deleteAttendee,
-  updateAttendeeRole,
-  loading = false,
-}: AdminListAttendeesProps) => {
+export const AdminListAttendees = ({ eventId, attendees }: AdminListAttendeesProps) => {
+  const settle = useSettle();
+  const queryClient = useQueryClient();
+
+  // Returned to the mutations, which stay pending until the table shows the change
+  const onSuccess = () =>
+    queryClient.invalidateQueries({ queryKey: useAdminEventGetEventQuery.getKey({ id: eventId }) });
+
+  const { mutateAsync: deleteMutation, isPending: deleting } = useAdminDeleteEventAttendeeMutation({ onSuccess });
+  const { mutateAsync: updateRoleMutation, isPending: updatingRole } = useAdminUpdateEventAttendeeRoleMutation({
+    onSuccess,
+  });
+  const loading = deleting || updatingRole;
+
+  const deleteAttendee = async (attendeeId: AttendeeId) => {
+    const deleted = await settle(deleteMutation({ eventId, attendeeId }), {
+      success: 'Participant supprimé avec succès',
+    });
+    if (!deleted) return;
+
+    void queryClient.invalidateQueries({ queryKey: useGetSecretSantaForEventQuery.getKey({ eventId }) });
+  };
+
+  const updateAttendeeRole = (attendeeId: AttendeeId, role: AttendeeRole) =>
+    settle(updateRoleMutation({ eventId, attendeeId, role }), { success: 'Rôle mis à jour' });
+
   const columns: DataTableColumn<AdminEventAttendee>[] = [
     {
       id: 'picture_url',
@@ -70,7 +96,7 @@ export const AdminListAttendees = ({
           role={attendee.role}
           editable={attendee.role !== AttendeeRole.Creator}
           disabled={loading}
-          onRoleChange={role => updateAttendeeRole(attendee.id, role)}
+          onRoleChange={role => void updateAttendeeRole(attendee.id, role)}
         />
       ),
     },

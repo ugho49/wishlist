@@ -6,7 +6,7 @@ import { ChevronRight } from 'lucide-react';
 
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
-import { TabValues } from './EditWishlistPage';
+import { EditWishlistTab } from './edit-wishlist-tab';
 import { WishlistEventSummary } from './WishlistEventSummary';
 
 export interface EventDialogProps {
@@ -32,7 +32,7 @@ export const WishlistEventsDialog = ({
     footer={
       currentUserCanEdit ? (
         <Button asChild variant="ghost">
-          <Link to="/wishlists/$wishlistId/edit" params={{ wishlistId }} search={{ tab: TabValues.events }}>
+          <Link to="/wishlists/$wishlistId/edit" params={{ wishlistId }} search={{ tab: EditWishlistTab.events }}>
             Gérer les évènements
           </Link>
         </Button>

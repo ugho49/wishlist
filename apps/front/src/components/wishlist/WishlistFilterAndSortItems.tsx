@@ -13,28 +13,13 @@ import {
   UserRound,
 } from 'lucide-react';
 
+import { FilterType, SortType } from './wishlist-items-view';
+
 type SelectOption<T> = {
   value: T;
   label: string;
   icon?: React.ReactNode;
 };
-
-export enum FilterType {
-  NONE = '',
-  CHECKED = 'checked',
-  UNCHECKED = 'unchecked',
-  SUGGESTED = 'suggested',
-  NOT_SUGGESTED = 'not_suggested',
-}
-
-export enum SortType {
-  NAME_ASC = 'name_asc',
-  NAME_DESC = 'name_desc',
-  CREATED_AT_DESC = 'created_at_desc',
-  CREATED_AT_ASC = 'created_at_asc',
-  SCORE_DESC = 'score_desc',
-  SCORE_ASC = 'score_asc',
-}
 
 export const filterOptions: SelectOption<FilterType>[] = [
   {

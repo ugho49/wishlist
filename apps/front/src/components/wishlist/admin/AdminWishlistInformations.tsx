@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { AdminWishlistDetail } from '../wishlist.types';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { INPUT_LIMITS } from '@wishlist/common';
 import { Eye, EyeOff, List, Pencil, Save } from 'lucide-react';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -14,7 +15,7 @@ import {
   WishlistMode,
 } from '../../../gql';
 import { useSettle } from '../../../hooks';
-import { zodRequiredString } from '../../../utils/validation';
+import { zodRequiredString, zodText } from '../../../utils/validation';
 import { AdminSection } from '../../admin/AdminSection';
 import { ConfirmButton } from '../../common/ConfirmButton';
 import { RouterLink } from '../../common/RouterLink';
@@ -48,8 +49,8 @@ const RowHint = ({ children }: { children: ReactNode }) => (
 );
 
 const schema = z.object({
-  title: zodRequiredString().max(100, '100 caractères maximum'),
-  description: z.string().max(2000, '2000 caractères maximum').optional(),
+  title: zodRequiredString(INPUT_LIMITS.title),
+  description: zodText(INPUT_LIMITS.description).optional(),
 });
 
 type FormFields = z.infer<typeof schema>;
@@ -146,7 +147,7 @@ export const AdminWishlistInformations = ({ wishlist, onChanged }: AdminWishlist
               <TextareaMarkdown
                 label="Description"
                 autoComplete="off"
-                maxLength={2000}
+                maxLength={INPUT_LIMITS.description}
                 placeholder="Une petite description ..."
                 error={!!errors.description}
                 helperText={errors.description?.message}

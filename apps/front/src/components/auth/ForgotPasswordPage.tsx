@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import { BusinessRuleCode, useAuthSendResetPasswordEmailMutation } from '../../gql';
 import { useSettle } from '../../hooks/useSettle';
+import { zodEmail } from '../../utils/validation';
 import { RouterLink } from '../common/RouterLink';
 import { Button } from '../ui/button';
 import { TextField } from '../ui/field';
@@ -13,7 +14,7 @@ import { AuthLinkRow, AuthLinks, AuthTitle } from './AuthLayout';
 import { RESET_PASSWORD_EMAIL_SENT_MESSAGE, RESET_PASSWORD_RATE_LIMITED_MESSAGE } from './auth.messages';
 
 const schema = z.object({
-  email: z.email('Email invalide').max(200, '200 caractères maximum'),
+  email: zodEmail(),
 });
 
 type FormFields = z.infer<typeof schema>;

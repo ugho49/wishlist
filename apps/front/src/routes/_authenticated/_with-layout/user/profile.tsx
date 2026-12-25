@@ -2,7 +2,8 @@ import { createFileRoute } from '@tanstack/react-router';
 import { SEO } from '@wishlist/front-components/SEO';
 import z from 'zod';
 
-import { TabValues, UserProfilePage } from '../../../../components/user/UserProfilePage';
+import { ProfileTab } from '../../../../components/user/profile-tab';
+import { UserProfilePage } from '../../../../components/user/UserProfilePage';
 
 export const Route = createFileRoute('/_authenticated/_with-layout/user/profile')({
   component: () => (
@@ -16,6 +17,6 @@ export const Route = createFileRoute('/_authenticated/_with-layout/user/profile'
     </>
   ),
   validateSearch: z.object({
-    tab: z.enum(TabValues).optional().catch(TabValues.informations).default(TabValues.informations),
+    tab: z.enum(ProfileTab).optional().catch(ProfileTab.informations).default(ProfileTab.informations),
   }),
 });

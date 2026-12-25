@@ -7,7 +7,7 @@ import type {
   UpdateItemInput,
 } from '../../gql/generated-types';
 
-import { type ItemId, type WishlistId } from '@wishlist/common';
+import { INPUT_LIMITS, type ItemId, type WishlistId } from '@wishlist/common';
 import z from 'zod';
 
 import { PaginationFiltersSchema } from '../../core/graphql/common-type.schema';
@@ -18,23 +18,23 @@ export const WishlistIdSchema = z.string().transform(val => val as WishlistId);
 
 export const CreateItemInputSchema = z.object({
   wishlistId: WishlistIdSchema,
-  name: z.string().nonempty().max(40),
-  description: z.string().max(120).optional(),
-  url: z.url().max(1000).optional(),
+  name: z.string().nonempty().max(INPUT_LIMITS.itemName),
+  description: z.string().max(INPUT_LIMITS.itemDescription).optional(),
+  url: z.url().max(INPUT_LIMITS.url).optional(),
   score: z.number().int().min(0).max(5).optional(),
-  pictureUrl: z.url().max(1000).optional(),
+  pictureUrl: z.url().max(INPUT_LIMITS.url).optional(),
 }) satisfies z.ZodType<CreateItemInput>;
 
 export const UpdateItemInputSchema = z.object({
-  name: z.string().nonempty().max(40),
-  description: z.string().max(120).optional(),
-  url: z.url().max(1000).optional(),
+  name: z.string().nonempty().max(INPUT_LIMITS.itemName),
+  description: z.string().max(INPUT_LIMITS.itemDescription).optional(),
+  url: z.url().max(INPUT_LIMITS.url).optional(),
   score: z.number().int().min(0).max(5).optional(),
-  pictureUrl: z.url().max(1000).optional(),
+  pictureUrl: z.url().max(INPUT_LIMITS.url).optional(),
 }) satisfies z.ZodType<UpdateItemInput>;
 
 export const ScanItemUrlInputSchema = z.object({
-  url: z.url({ protocol: /^https?$/ }).max(1000),
+  url: z.url({ protocol: /^https?$/ }).max(INPUT_LIMITS.url),
 }) satisfies z.ZodType<ScanItemUrlInput>;
 
 export const MyReservedItemsFiltersSchema = PaginationFiltersSchema.extend({

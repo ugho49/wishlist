@@ -1,7 +1,7 @@
 import type { SecretSantaUserItem } from '../secret-santa.types';
-import type { StandaloneSecretSantaActions } from './useStandaloneSecretSantaActions';
+import type { SecretSantaActions } from '../useSecretSantaActions';
 
-import { FeatureFlags, SecretSantaDrawService } from '@wishlist/common';
+import { FeatureFlags } from '@wishlist/common';
 import { EyeOff, RotateCcw, Sparkles } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
@@ -9,29 +9,20 @@ import { useFeatureFlag } from '../../../hooks/useFeatureFlag';
 import { Button } from '../../ui/button';
 import { ConfirmDialog } from '../../ui/confirm-dialog';
 import { ANONYMOUS_RESERVATIONS_TEXT } from '../anonymous-reservations-text';
-
-const MIN_PARTICIPANTS = 2;
-
-const getBlockedReason = (users: SecretSantaUserItem[], isPast: boolean) => {
-  if (isPast) return "La date de l'échange est passée : changez-la pour lancer le tirage.";
-  if (users.length < MIN_PARTICIPANTS)
-    return `Il faut au moins ${MIN_PARTICIPANTS} participants pour lancer le tirage.`;
-  const { isPossible, reason } = new SecretSantaDrawService(users).isDrawPossible();
-  return isPossible ? undefined : reason;
-};
+import { drawBlockedReason } from '../draw-blocked-reason';
 
 type DrawCardProps = {
   users: SecretSantaUserItem[];
   started: boolean;
   isPast: boolean;
-  actions: StandaloneSecretSantaActions;
+  actions: SecretSantaActions;
 };
 
 /** The organizer launches the draw here, or cancels it. */
 export const DrawCard = ({ users, started, isPast, actions }: DrawCardProps) => {
   const [confirming, setConfirming] = useState(false);
   const blockedReason = useMemo(
-    () => (started ? undefined : getBlockedReason(users, isPast)),
+    () => (started ? undefined : drawBlockedReason(users, { isPast })),
     [users, started, isPast],
   );
 

@@ -12,13 +12,13 @@ import {
 } from '../../gql';
 import { useSettle } from '../../hooks/useSettle';
 import { Card } from '../common/Card';
+import { IconBadge } from '../common/IconBadge';
 import { Loader } from '../common/Loader';
 import { Subtitle } from '../common/Subtitle';
 import { ChannelPicker } from '../notifications/ChannelPicker';
 import { includesPush, NOTIFICATION_COPY } from '../notifications/notification-copy';
 import { PushDeviceCard } from '../notifications/PushDeviceCard';
 import { Alert } from '../ui/alert';
-import { IconBadge } from './IconBadge';
 
 const QUERY_KEY = [useNotificationSettingsQuery.rootKey];
 

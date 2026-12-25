@@ -1,10 +1,12 @@
 import type { UserId } from '@wishlist/common';
 import type { FormEvent } from 'react';
 
+import { INPUT_LIMITS } from '@wishlist/common';
 import { useState } from 'react';
 
 import { useAdminUpdateUserProfileMutation } from '../../../gql';
 import { useSettle } from '../../../hooks/useSettle';
+import { PASSWORD_HINT } from '../../../utils/validation';
 import { Button } from '../../ui/button';
 import { Dialog } from '../../ui/dialog';
 import { TextField } from '../../ui/field';
@@ -62,11 +64,11 @@ export const UpdatePasswordModal = ({ onClose, open, userId }: UpdatePasswordMod
           onChange={e => setNewPassword(e.target.value)}
           disabled={loading}
           required
-          minLength={8}
-          maxLength={50}
+          minLength={INPUT_LIMITS.passwordMin}
+          maxLength={INPUT_LIMITS.passwordMax}
           placeholder="********"
-          error={newPassword.length > 0 && newPassword.length < 8}
-          helperText="8 caractères minimum"
+          error={newPassword.length > 0 && newPassword.length < INPUT_LIMITS.passwordMin}
+          helperText={PASSWORD_HINT}
         />
       </form>
     </Dialog>

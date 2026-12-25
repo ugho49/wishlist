@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { OPTIONAL_QUERY } from '../../core/query-client';
 import { useRequestUserEmailChangeMutation, useUserPendingEmailChangeQuery } from '../../gql';
 import { useSettle } from '../../hooks/useSettle';
+import { zodEmail } from '../../utils/validation';
 import { Loader } from '../common/Loader';
 import { QueryErrorAlert } from '../common/QueryErrorAlert';
 import { Subtitle } from '../common/Subtitle';
@@ -15,7 +16,7 @@ import { Button } from '../ui/button';
 import { TextField } from '../ui/field';
 
 const schema = z.object({
-  newEmail: z.email('Email invalide').min(1, 'Email requis').max(200, '200 caractères maximum'),
+  newEmail: zodEmail(),
 });
 
 type FormFields = z.infer<typeof schema>;

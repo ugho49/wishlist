@@ -1,10 +1,10 @@
 import type { EventId, WishlistId } from '@wishlist/common';
 
 import { createFileRoute } from '@tanstack/react-router';
-import { FilterType, SortType } from '@wishlist/front-components/wishlist/WishlistFilterAndSortItems';
 import z from 'zod';
 
 import { WishlistPage } from '../../../../../components/wishlist/WishlistPage';
+import { FilterType, SortType } from '../../../../../components/wishlist/wishlist-items-view';
 
 export const Route = createFileRoute('/_authenticated/_with-layout/wishlists/$wishlistId/')({
   params: {

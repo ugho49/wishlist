@@ -1,5 +1,5 @@
 import type { EventId, UserId, WishlistId } from '@wishlist/common';
-import type { AdminUserTab } from '../user/admin/AdminUserPage';
+import type { AdminUserTab } from '../user/admin/admin-user-tab';
 
 import { ChevronRight } from 'lucide-react';
 

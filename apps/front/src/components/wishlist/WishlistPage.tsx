@@ -18,6 +18,7 @@ import { WishlistHeaderSkeleton } from './WishlistHeaderSkeleton';
 import { WishlistItems } from './WishlistItems';
 import { WishlistItemsToolbar } from './WishlistItemsToolbar';
 import { WishlistNotFound } from './WishlistNotFound';
+import { canEditWishlist } from './wishlist-permissions';
 
 interface WishlistPageProps {
   wishlistId: WishlistId;
@@ -37,10 +38,7 @@ export const WishlistPage = ({ wishlistId }: WishlistPageProps) => {
   const wishlist = data?.__typename === 'Wishlist' ? data : undefined;
   const queryRejection = data && isRejection(data) && data.__typename !== 'NotFoundRejection' ? data : undefined;
 
-  const currentUserCanEdit = useMemo(
-    () => !!wishlist && (wishlist.owner.id === currentUserId || wishlist.coOwner?.id === currentUserId),
-    [wishlist, currentUserId],
-  );
+  const currentUserCanEdit = canEditWishlist(wishlist, currentUserId);
   const isShared = useMemo(() => wishlist?.mode === WishlistMode.Shared, [wishlist]);
 
   const { data: importableItems = [] } = useImportableItemsQuery(

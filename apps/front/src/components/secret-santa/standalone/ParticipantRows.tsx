@@ -1,11 +1,12 @@
 import type { FieldErrors, UseFormRegister } from 'react-hook-form';
 import type { SecretSantaForm } from './secret-santa-draft';
 
+import { INPUT_LIMITS } from '@wishlist/common';
 import { Plus, X } from 'lucide-react';
 
 import { Button } from '../../ui/button';
 import { TextField } from '../../ui/field';
-import { emptyParticipant, MAX_PARTICIPANTS } from './secret-santa-draft';
+import { emptyParticipant } from './secret-santa-draft';
 
 type ParticipantsForm = Pick<SecretSantaForm, 'participants'>;
 
@@ -60,7 +61,7 @@ export const ParticipantRows = ({ rows, register, errors, onAdd, onRemove }: Par
         );
       })}
     </ul>
-    {rows.length < MAX_PARTICIPANTS ? (
+    {rows.length < INPUT_LIMITS.invitedAttendees ? (
       <Button variant="secondary" size="sm" className="self-start" onClick={() => onAdd(emptyParticipant())}>
         <Plus />
         Ajouter une personne

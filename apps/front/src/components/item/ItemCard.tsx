@@ -1,6 +1,6 @@
-import type { WishlistId } from '@wishlist/common';
 import type { WishlistPageQuery } from '../../gql';
-import type { WishlistItem } from '../wishlist/wishlist.types';
+import type { DetailedWishlist, WishlistItem } from '../wishlist/wishlist.types';
+import type { ManagedWishlist } from '../wishlist/wishlist-permissions';
 
 import { useQueryClient } from '@tanstack/react-query';
 import { FeatureFlags } from '@wishlist/common';
@@ -18,6 +18,7 @@ import { Rating } from '../common/Rating';
 import { Avatar } from '../ui/avatar';
 import { Button } from '../ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
+import { canEditWishlist } from '../wishlist/wishlist-permissions';
 import { AnonymousReserverAvatar } from './AnonymousReserver';
 import { ItemFormDialog } from './ItemFormDialog';
 import { ItemPicture } from './ItemPicture';
@@ -38,12 +39,7 @@ import {
 } from './item-card-parts';
 
 export type ItemCardProps = {
-  wishlist: {
-    id: WishlistId;
-    ownerId: string;
-    coOwnerId?: string;
-    mode: WishlistMode;
-  };
+  wishlist: Pick<DetailedWishlist, 'id' | 'mode'> & ManagedWishlist;
   item: WishlistItem;
   onImageClick?: () => void;
 };
@@ -78,7 +74,7 @@ export const ItemCard = ({ item, wishlist, onImageClick }: ItemCardProps) => {
   const badgeTakers = [...takers.filter(taker => !isShownAsAnonymous(taker)), ...takers.filter(isShownAsAnonymous)];
 
   const isTaken = takers.length > 0;
-  const isOwnerOrCoOwner = currentUserId === wishlist.ownerId || wishlist.coOwnerId === currentUserId;
+  const isOwnerOrCoOwner = canEditWishlist(wishlist, currentUserId);
   const canReserve = !isOwnerOrCoOwner || wishlist.mode === WishlistMode.Shared;
   const canEdit = (isOwnerOrCoOwner || item.isSuggested) && !isTaken;
   const isReservedByCurrentUser = takers.some(taker => taker.id === currentUserId);

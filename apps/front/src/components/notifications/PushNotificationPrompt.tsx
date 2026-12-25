@@ -8,9 +8,9 @@ import { useCurrentUserId } from '../../hooks/useCurrentUserId';
 import { usePushNotifications } from '../../hooks/usePushNotifications';
 import { useToast } from '../../hooks/useToast';
 import { cn } from '../../utils/cn';
+import { IconBadge } from '../common/IconBadge';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
-import { IconBadge } from '../user/IconBadge';
 import { NotificationPreview } from './NotificationPreview';
 
 /** Lets the page settle (and the profile picture prompt go first) before asking. */
