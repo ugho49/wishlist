@@ -28,4 +28,4 @@ From the repo root: `bun mail:preview` (`bun nx run mail:preview`).
 
 ## Images
 
-In `apps/front/public/email`, served from `https://wishlistapp.fr/email`: a new image shows only once the front is deployed. **Never rename, replace or delete one that was sent** (`genie-*.png`, `wordmark.png` included, though no template uses them now): the emails already in the inboxes still load it.
+In `apps/front/public/email`, served from `https://wishlistapp.fr/email`: a new image shows only once the front is deployed. **Never rename, replace or delete one that was sent** (`genie-*.png`, `wordmark.png` included, though no template uses them now): the emails already in the inboxes still load it. The same goes for the fonts, in `apps/front/public/fonts`.

@@ -1,4 +1,3 @@
-import { GoogleOAuthProvider } from '@react-oauth/google';
 import { createRootRoute, Outlet } from '@tanstack/react-router';
 import { FeatureFlags } from '@wishlist/common';
 import { useLDClient } from 'launchdarkly-react-client-sdk';
@@ -11,7 +10,6 @@ import { SkipLink } from '../components/common/PageMain';
 import { ScrollToTop } from '../components/common/ScrollToTop';
 import { SEO } from '../components/SEO';
 import { SessionWatcher } from '../core/router/SessionWatcher';
-import { environment } from '../environment';
 import { useCurrentUser } from '../hooks/useCurrentUser';
 import { useFeatureFlag } from '../hooks/useFeatureFlag';
 
@@ -39,9 +37,7 @@ export const Route = createRootRoute({
         <ScrollToTop />
         <PageFocus />
         <SessionWatcher />
-        <GoogleOAuthProvider clientId={environment.googleClientId}>
-          <Outlet />
-        </GoogleOAuthProvider>
+        <Outlet />
       </>
     );
   },

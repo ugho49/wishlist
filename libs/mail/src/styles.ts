@@ -37,7 +37,17 @@ const dark = {
   goldForeground: '#fcd673',
 } as const;
 
-/** Inter and Fredoka load where the client allows web fonts; Gmail and Outlook show the fallbacks. */
+/**
+ * Inter and Fredoka load where the client allows web fonts; Gmail and Outlook show the fallbacks. The files are those of
+ * the front (apps/front/public/fonts). Inside of a media query, because Outlook on Windows would otherwise read the rule
+ * and show Times New Roman instead of the fallbacks.
+ */
+export const fontStyles = `
+@media screen {
+  @font-face { font-family: 'Inter'; font-weight: 100 900; src: url('https://wishlistapp.fr/fonts/inter-latin.woff2') format('woff2'); }
+  @font-face { font-family: 'Fredoka'; font-weight: 300 700; src: url('https://wishlistapp.fr/fonts/fredoka-latin.woff2') format('woff2'); }
+}
+`;
 export const fontFamily = "'Inter', -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
 export const headingFontFamily = "'Fredoka', 'Trebuchet MS', 'Segoe UI', Arial, sans-serif";
 
