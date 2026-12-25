@@ -52,7 +52,7 @@ export const AdminListUserSessions = ({ userId, sessions, readOnly }: AdminListU
   const columns: DataTableColumn<AdminUserSession>[] = [
     {
       id: 'device',
-      header: '',
+      header: <span className="sr-only">Type</span>,
       className: 'w-10 pr-0 text-muted-foreground [&_svg]:size-5',
       cell: session => <SessionDeviceIcon type={session.device.type} />,
     },
@@ -105,7 +105,7 @@ export const AdminListUserSessions = ({ userId, sessions, readOnly }: AdminListU
     },
     {
       id: 'actions',
-      header: '',
+      header: <span className="sr-only">Actions</span>,
       align: 'right',
       className: 'w-14 pl-0',
       cell: session => (

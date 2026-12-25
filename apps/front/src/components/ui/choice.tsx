@@ -26,7 +26,7 @@ export const Checkbox = ({ className, ...props }: ComponentProps<typeof Checkbox
 export const Switch = ({ className, ...props }: ComponentProps<typeof SwitchPrimitive.Root>) => (
   <SwitchPrimitive.Root
     className={cn(
-      'inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full bg-input/50 p-0.5 transition-colors disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-primary',
+      'inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full bg-input p-0.5 transition-colors disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-primary',
       focusRing,
       className,
     )}

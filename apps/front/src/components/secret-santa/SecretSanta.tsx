@@ -13,7 +13,7 @@ import { AddSecretSantaUsersFormDialog } from './AddSecretSantaUsersFormDialog';
 import { drawBlockedReason, MIN_PARTICIPANTS } from './draw-blocked-reason';
 import { EditSecretSantaFormDialog } from './EditSecretSantaFormDialog';
 import { ExclusionsDialog } from './ExclusionsDialog';
-import { ManageStack } from './SecretSantaManageCard';
+import { ManageStack } from './manage-parts';
 import { SecretSantaParticipantsCard } from './SecretSantaParticipantsCard';
 import { SecretSantaSettingsCard } from './SecretSantaSettingsCard';
 import { SecretSantaStatusCard } from './SecretSantaStatusCard';

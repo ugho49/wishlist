@@ -49,7 +49,7 @@ const PushDevices = ({ count }: { count: number }) =>
 const columns: DataTableColumn<AdminUserRow>[] = [
   {
     id: 'pictureUrl',
-    header: '',
+    header: <span className="sr-only">Photo</span>,
     className: 'w-12 pr-0',
     cell: user => (
       <Avatar src={user.pictureUrl} className="size-8 align-middle text-xs">

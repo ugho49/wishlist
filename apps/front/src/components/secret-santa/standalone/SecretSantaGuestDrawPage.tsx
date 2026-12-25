@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { isRejection, useSecretSantaGuestDrawQuery } from '../../../gql';
 import { useIsSignedIn } from '../../../hooks/useIsSignedIn';
+import { Card } from '../../common/Card';
 import { Genie } from '../../common/Genie';
 import { PublicPage } from '../../common/PublicPage';
 import { SEO } from '../../SEO';
@@ -57,18 +58,20 @@ export const SecretSantaGuestDrawPage = ({ token }: { token: string }) => {
         <p className="text-muted-foreground text-sm">Gardez le secret, et cet email pour le retrouver.</p>
 
         {isSignedIn ? null : (
-          <section className="mt-2 flex w-full flex-col items-center gap-3 rounded-2xl border bg-card p-5 shadow-soft">
-            <h2 className="text-lg">Et vous, qu'est-ce qui vous ferait plaisir ?</h2>
-            <p className="text-muted-foreground text-sm">
-              Créez votre compte avec l'adresse où vous avez reçu cet email : votre liste vous attend dans le Secret
-              Santa, et la personne qui a tiré votre nom y piochera une idée.
-            </p>
-            <Button asChild variant="secondary">
-              <Link to="/register" search={{ redirectUrl: '/secret-santas' }}>
-                Ajouter mes souhaits
-              </Link>
-            </Button>
-          </section>
+          <Card asChild className="mt-2 flex flex-col items-center gap-3">
+            <section>
+              <h2 className="text-lg">Et vous, qu'est-ce qui vous ferait plaisir ?</h2>
+              <p className="text-muted-foreground text-sm">
+                Créez votre compte avec l'adresse où vous avez reçu cet email : votre liste vous attend dans le Secret
+                Santa, et la personne qui a tiré votre nom y piochera une idée.
+              </p>
+              <Button asChild variant="secondary">
+                <Link to="/register" search={{ redirectUrl: '/secret-santas' }}>
+                  Ajouter mes souhaits
+                </Link>
+              </Button>
+            </section>
+          </Card>
         )}
       </div>
     </PublicPage>

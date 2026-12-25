@@ -5,6 +5,7 @@ import { Gift, Hourglass } from 'lucide-react';
 import { useState } from 'react';
 
 import { useMarkDrawRevealed, useMySecretSantaDraw } from '../../../hooks';
+import { Card } from '../../common/Card';
 import { attendeeInitials, attendeeName } from '../../event/attendee-name';
 import { Avatar } from '../../ui/avatar';
 import { Button } from '../../ui/button';
@@ -27,13 +28,15 @@ export const MyDrawCard = ({ eventId, eventTitle, started, wishlists }: MyDrawCa
 
   if (!started) {
     return (
-      <section className="flex items-center gap-3 rounded-2xl border bg-card p-4 shadow-soft">
-        <Hourglass className="size-6 shrink-0 text-gold" aria-hidden />
-        <div>
-          <h2 className="text-base">Le tirage n'est pas encore fait</h2>
-          <p className="text-muted-foreground text-sm">Vous recevrez un message dès que vous saurez à qui offrir.</p>
-        </div>
-      </section>
+      <Card asChild className="flex items-center gap-3">
+        <section>
+          <Hourglass className="size-6 shrink-0 text-gold" aria-hidden />
+          <div>
+            <h2 className="text-base">Le tirage n'est pas encore fait</h2>
+            <p className="text-muted-foreground text-sm">Vous recevrez un message dès que vous saurez à qui offrir.</p>
+          </div>
+        </section>
+      </Card>
     );
   }
 

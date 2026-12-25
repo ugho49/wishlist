@@ -23,7 +23,7 @@ const getRole = (userId: UserId, wishlist: AdminUserWishlistRow) =>
 const getColumns = (userId: UserId): DataTableColumn<AdminUserWishlistRow>[] => [
   {
     id: 'logoUrl',
-    header: '',
+    header: <span className="sr-only">Logo</span>,
     className: 'w-12 pr-0',
     cell: wishlist => (
       <Avatar src={wishlist.logoUrl} className="size-8 align-middle">

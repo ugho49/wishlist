@@ -1,6 +1,7 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
 import { isRejection, ReservedItemPeriod, rejectionMessage, useReservedItemsListPageQuery } from '../../gql';
+import { Card } from '../common/Card';
 import { Pagination } from '../common/Pagination';
 import { Title } from '../common/Title';
 import { Alert } from '../ui/alert';
@@ -34,8 +35,6 @@ const PERIOD_TO_GQL: Record<ReservedItemsPeriod, ReservedItemPeriod> = {
   reserved: ReservedItemPeriod.Reserved,
   past: ReservedItemPeriod.Past,
 };
-
-const LIST = 'divide-y overflow-hidden rounded-2xl border bg-card shadow-soft';
 
 const progressLabel = (purchasedCount: number, totalElements: number) =>
   purchasedCount === totalElements
@@ -74,11 +73,13 @@ export const ReservedItemsListPage = () => {
       {queryRejection && <Alert severity="error">{rejectionMessage(queryRejection)}</Alert>}
 
       {loading && (
-        <ul aria-busy className={LIST}>
-          {SKELETON_KEYS.map(key => (
-            <ReservedItemRowSkeleton key={key} />
-          ))}
-        </ul>
+        <Card asChild className="divide-y overflow-hidden p-0 md:p-0">
+          <ul aria-busy>
+            {SKELETON_KEYS.map(key => (
+              <ReservedItemRowSkeleton key={key} />
+            ))}
+          </ul>
+        </Card>
       )}
 
       {!loading && items.length > 0 && (
@@ -100,20 +101,23 @@ export const ReservedItemsListPage = () => {
             <div className="flex items-center gap-3 whitespace-nowrap text-muted-foreground text-sm max-sm:w-full max-sm:px-3">
               <span>{progressLabel(purchasedCount, totalElements)}</span>
               <Progress
+                aria-label="Cadeaux achetés"
                 value={totalElements > 0 ? (purchasedCount / totalElements) * 100 : 0}
                 className="max-sm:flex-1 sm:w-40"
               />
             </div>
           </div>
-          <ul className={LIST}>
-            {items.map(item => (
-              <ReservedItemRow
-                key={item.id}
-                item={item}
-                onPurchasedChange={purchased => setPurchased({ itemIds: [item.id], purchased })}
-              />
-            ))}
-          </ul>
+          <Card asChild className="divide-y overflow-hidden p-0 md:p-0">
+            <ul>
+              {items.map(item => (
+                <ReservedItemRow
+                  key={item.id}
+                  item={item}
+                  onPurchasedChange={purchased => setPurchased({ itemIds: [item.id], purchased })}
+                />
+              ))}
+            </ul>
+          </Card>
         </>
       )}
 

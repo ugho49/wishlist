@@ -5,6 +5,7 @@ import { CalendarX, Check, CircleCheck, EyeOff, Play, RotateCcw, TreePine } from
 
 import { useFeatureFlag } from '../../hooks/useFeatureFlag';
 import { cn } from '../../utils/cn';
+import { Card } from '../common/Card';
 import { ConfirmButton } from '../common/ConfirmButton';
 import { ANONYMOUS_RESERVATIONS_TEXT } from './anonymous-reservations-text';
 
@@ -97,92 +98,91 @@ export const SecretSantaStatusCard = ({
   const Icon = content.icon;
 
   return (
-    <section
-      aria-label="Statut du Secret Santa"
-      className="grid gap-5 rounded-2xl border bg-card p-4 shadow-soft sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-x-6 md:p-6"
-    >
-      <div className="flex min-w-0 items-start gap-3.5">
-        <span
-          className={cn(
-            'flex size-12 shrink-0 items-center justify-center rounded-2xl',
-            content.muted ? 'bg-muted text-muted-foreground' : 'bg-success-soft text-success',
-          )}
-        >
-          <Icon aria-hidden className="size-6" />
-        </span>
-        <div className="min-w-0">
-          <p className={cn('font-medium text-xs', content.muted ? 'text-muted-foreground' : 'text-success')}>
-            {content.eyebrow}
-          </p>
-          <h2 className="text-xl leading-snug">{content.title}</h2>
-          <p className="mt-1 text-muted-foreground text-sm leading-relaxed">{content.subtitle}</p>
-          {showAnonymousReservationsNote ? (
-            <p className="mt-2 flex items-start gap-2 text-muted-foreground text-sm leading-relaxed">
-              <EyeOff aria-hidden className="mt-1 size-4 shrink-0 text-success" />
-              {ANONYMOUS_RESERVATIONS_TEXT}
-            </p>
-          ) : null}
-        </div>
-      </div>
-
-      <div className="max-sm:order-last">
-        {started ? (
-          <ConfirmButton
-            confirmTitle="Annuler le tirage ?"
-            confirmText="Le tirage actuel sera perdu. Vous pourrez modifier les participants puis relancer un nouveau tirage."
-            confirmButton="Annuler le tirage"
-            cancelButton="Garder le tirage"
-            destructive
-            variant="outline"
-            className={ACTION_CLASSES}
-            loading={loading}
-            disabled={loading}
-            onClick={onCancel}
-          >
-            <RotateCcw />
-            Annuler le tirage
-          </ConfirmButton>
-        ) : (
-          <ConfirmButton
-            confirmTitle="Lancer le tirage ?"
-            confirmText={
-              hideReservedByEnabled ? `${LAUNCH_CONFIRM_TEXT} ${ANONYMOUS_RESERVATIONS_TEXT}` : LAUNCH_CONFIRM_TEXT
-            }
-            confirmButton="Lancer le tirage"
-            className={ACTION_CLASSES}
-            loading={loading}
-            disabled={loading || eventInPast || Boolean(drawBlockedReason)}
-            onClick={onStart}
-          >
-            <Play />
-            Lancer le tirage
-          </ConfirmButton>
-        )}
-      </div>
-
-      <ol aria-label="Étapes du Secret Santa" className="grid grid-cols-3 border-t pt-5 sm:col-span-2">
-        {steps.map((step, index) => (
-          <li
-            key={step.label}
-            aria-current={step.state === 'current' ? 'step' : undefined}
+    <Card asChild className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-x-6">
+      <section aria-label="Statut du Secret Santa">
+        <div className="flex min-w-0 items-start gap-3.5">
+          <span
             className={cn(
-              'relative flex flex-col items-center text-center after:absolute after:top-3.5 after:right-[calc(-50%+1.5rem)] after:left-[calc(50%+1.5rem)] after:h-0.5 after:rounded-full last:after:hidden',
-              step.state === 'done' ? 'after:bg-success/50' : 'after:bg-border',
+              'flex size-12 shrink-0 items-center justify-center rounded-2xl',
+              content.muted ? 'bg-muted text-muted-foreground' : 'bg-success-soft text-success',
             )}
           >
-            <span
+            <Icon aria-hidden className="size-6" />
+          </span>
+          <div className="min-w-0">
+            <p className={cn('font-medium text-xs', content.muted ? 'text-muted-foreground' : 'text-success')}>
+              {content.eyebrow}
+            </p>
+            <h2 className="text-xl leading-snug">{content.title}</h2>
+            <p className="mt-1 text-muted-foreground text-sm leading-relaxed">{content.subtitle}</p>
+            {showAnonymousReservationsNote ? (
+              <p className="mt-2 flex items-start gap-2 text-muted-foreground text-sm leading-relaxed">
+                <EyeOff aria-hidden className="mt-1 size-4 shrink-0 text-success" />
+                {ANONYMOUS_RESERVATIONS_TEXT}
+              </p>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="max-sm:order-last">
+          {started ? (
+            <ConfirmButton
+              confirmTitle="Annuler le tirage ?"
+              confirmText="Le tirage actuel sera perdu. Vous pourrez modifier les participants puis relancer un nouveau tirage."
+              confirmButton="Annuler le tirage"
+              cancelButton="Garder le tirage"
+              destructive
+              variant="outline"
+              className={ACTION_CLASSES}
+              loading={loading}
+              disabled={loading}
+              onClick={onCancel}
+            >
+              <RotateCcw />
+              Annuler le tirage
+            </ConfirmButton>
+          ) : (
+            <ConfirmButton
+              confirmTitle="Lancer le tirage ?"
+              confirmText={
+                hideReservedByEnabled ? `${LAUNCH_CONFIRM_TEXT} ${ANONYMOUS_RESERVATIONS_TEXT}` : LAUNCH_CONFIRM_TEXT
+              }
+              confirmButton="Lancer le tirage"
+              className={ACTION_CLASSES}
+              loading={loading}
+              disabled={loading || eventInPast || Boolean(drawBlockedReason)}
+              onClick={onStart}
+            >
+              <Play />
+              Lancer le tirage
+            </ConfirmButton>
+          )}
+        </div>
+
+        <ol aria-label="Étapes du Secret Santa" className="grid grid-cols-3 border-t pt-5 sm:col-span-2">
+          {steps.map((step, index) => (
+            <li
+              key={step.label}
+              aria-current={step.state === 'current' ? 'step' : undefined}
               className={cn(
-                'mb-1.5 flex size-7 items-center justify-center rounded-full border-2 font-semibold text-xs',
-                STEP_DOT[step.state],
+                'relative flex flex-col items-center text-center after:absolute after:top-3.5 after:right-[calc(-50%+1.5rem)] after:left-[calc(50%+1.5rem)] after:h-0.5 after:rounded-full last:after:hidden',
+                step.state === 'done' ? 'after:bg-success/50' : 'after:bg-border',
               )}
             >
-              {step.state === 'done' ? <Check aria-hidden className="size-4" strokeWidth={3} /> : index + 1}
-            </span>
-            <span className="font-medium text-sm">{step.label}</span>
-            <span className="text-muted-foreground text-xs">{step.hint}</span>
-          </li>
-        ))}
-      </ol>
-    </section>
+              <span
+                className={cn(
+                  'mb-1.5 flex size-7 items-center justify-center rounded-full border-2 font-semibold text-xs',
+                  STEP_DOT[step.state],
+                )}
+              >
+                {step.state === 'done' ? <Check aria-hidden className="size-4" strokeWidth={3} /> : index + 1}
+              </span>
+              <span className="font-medium text-sm">{step.label}</span>
+              <span className="text-muted-foreground text-xs">{step.hint}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </Card>
   );
 };

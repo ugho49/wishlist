@@ -214,11 +214,11 @@ export const ItemCard = ({ item, wishlist, onImageClick }: ItemCardProps) => {
           <ReservedIndicator
             isReservedByMe={isReservedByCurrentUser}
             aria-haspopup="dialog"
-            aria-label={`Voir les réservations de ${item.name}`}
             onClick={() => setTakersDialogOpen(true)}
           >
             <Gift aria-hidden />
-            <span className="@max-[9.5rem]:hidden">Réservé</span>
+            <span className="@max-[9.5rem]:sr-only">Réservé</span>
+            <span className="sr-only"> : voir les réservations de {item.name}</span>
             <ReservedAvatarGroup max={3}>
               {badgeTakers.map(taker =>
                 isShownAsAnonymous(taker) ? (
@@ -276,13 +276,19 @@ export const ItemCard = ({ item, wishlist, onImageClick }: ItemCardProps) => {
           {canReserve && (
             <ActionsContainer>
               {isReservedByCurrentUser ? (
-                <ReservedButton variant="outline" onClick={() => void toggleItem()} loading={loading}>
+                <ReservedButton
+                  variant="outline"
+                  aria-label={`Libérer : ${item.name}`}
+                  onClick={() => void toggleItem()}
+                  loading={loading}
+                >
                   <Undo2 />
                   Libérer
                 </ReservedButton>
               ) : (
                 <ReservedButton
                   variant={isTaken ? 'secondary' : 'primary'}
+                  aria-label={`${isTaken ? 'Participer' : 'Réserver'} : ${item.name}`}
                   onClick={() => void toggleItem()}
                   loading={loading}
                 >

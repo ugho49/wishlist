@@ -5,7 +5,7 @@ import { ChevronDown, LoaderCircle } from 'lucide-react';
 import { Popover as PopoverPrimitive } from 'radix-ui';
 import { Fragment, useId, useRef, useState } from 'react';
 
-import { cn } from '../../utils/cn';
+import { cn, hasContent } from '../../utils/cn';
 import { FieldHelper, Label } from './field';
 import { inputClasses } from './input';
 
@@ -22,7 +22,7 @@ export type ComboboxProps<T> = {
   loading?: boolean;
   /** Shown when there is no option. */
   emptyText?: ReactNode;
-  label?: ReactNode;
+  label?: string;
   placeholder?: string;
   helperText?: ReactNode;
   error?: boolean;
@@ -67,7 +67,7 @@ export const Combobox = <T,>({
 }: ComboboxProps<T>) => {
   const [open, setOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const id = useId();
+  const helperId = useId();
 
   const handleKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'Escape' && open) {
@@ -79,14 +79,31 @@ export const Combobox = <T,>({
     }
   };
 
+  const resultsStatus = () => {
+    if (!open || loading) return null;
+    if (options.length === 0) return emptyText;
+    return `${options.length} résultat${options.length > 1 ? 's' : ''}`;
+  };
+
   return (
-    <Command shouldFilter={false} className={cn('flex w-full min-w-0 flex-col gap-1.5', className)}>
-      {label ? <Label htmlFor={id}>{label}</Label> : null}
+    // `label` names the field: cmdk gives the input its own id, that `htmlFor` could not reach
+    <Command
+      shouldFilter={false}
+      label={label ?? placeholder}
+      className={cn('flex w-full min-w-0 flex-col gap-1.5', className)}
+    >
+      {label ? (
+        <Label aria-hidden onClick={() => inputRef.current?.focus()}>
+          {label}
+        </Label>
+      ) : null}
+      <p role="status" className="sr-only">
+        {resultsStatus()}
+      </p>
       <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
         <PopoverPrimitive.Anchor className="relative">
           <Command.Input
             ref={inputRef}
-            id={id}
             value={inputValue}
             onValueChange={value => {
               onInputChange(value);
@@ -99,6 +116,7 @@ export const Combobox = <T,>({
             disabled={disabled}
             autoFocus={autoFocus}
             aria-invalid={error || undefined}
+            aria-describedby={hasContent(helperText) ? helperId : undefined}
             className={cn(inputClasses, 'h-11 pr-10')}
           />
           <span className="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-muted-foreground">
@@ -137,7 +155,7 @@ export const Combobox = <T,>({
                       onSelect(option);
                       if (!keepOpenOnSelect) setOpen(false);
                     }}
-                    className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm data-[disabled=true]:pointer-events-none data-[selected=true]:bg-accent data-[disabled=true]:opacity-50"
+                    className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm data-[disabled=true]:pointer-events-none data-[selected=true]:bg-accent data-[disabled=true]:opacity-50 data-[selected=true]:ring-1 data-[selected=true]:ring-ring data-[selected=true]:ring-inset"
                   >
                     {renderOption(option)}
                   </Command.Item>
@@ -147,7 +165,11 @@ export const Combobox = <T,>({
           </Command.List>
         </PopoverPrimitive.Content>
       </PopoverPrimitive.Root>
-      {helperText ? <FieldHelper error={error}>{helperText}</FieldHelper> : null}
+      {hasContent(helperText) ? (
+        <FieldHelper id={helperId} error={error}>
+          {helperText}
+        </FieldHelper>
+      ) : null}
     </Command>
   );
 };

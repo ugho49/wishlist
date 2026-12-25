@@ -7,6 +7,7 @@ import { Controller, useFieldArray } from 'react-hook-form';
 
 import { useDraftedForm } from '../../../hooks/useDraftedForm';
 import { useIsSignedIn } from '../../../hooks/useIsSignedIn';
+import { Card } from '../../common/Card';
 import { Genie } from '../../common/Genie';
 import { PublicPage } from '../../common/PublicPage';
 import { RouterLink } from '../../common/RouterLink';
@@ -19,8 +20,6 @@ import { CreateSecretSantaFromEventDialog } from '../CreateSecretSantaFromEventD
 import { ParticipantRows } from './ParticipantRows';
 import { emptySecretSantaForm, secretSantaDrafts, secretSantaFormSchema, today } from './secret-santa-draft';
 import { useCreateStandaloneSecretSanta } from './useCreateStandaloneSecretSanta';
-
-const CARD_CLASSES = 'flex flex-col gap-4 rounded-2xl border bg-card p-4 shadow-soft sm:p-6';
 
 /**
  * Everything a Secret Santa needs on one screen, open to people without an account: they fill it first, sign up
@@ -81,80 +80,84 @@ export const CreateStandaloneSecretSantaPage = () => {
       </div>
 
       <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-        <section className={CARD_CLASSES}>
-          <TextField
-            {...register('title')}
-            label="Nom"
-            error={!!errors.title}
-            helperText={errors.title?.message}
-            autoComplete="off"
-          />
-          <TextField
-            {...register('eventDate')}
-            type="date"
-            min={today()}
-            label="Jour de l'échange des cadeaux"
-            error={!!errors.eventDate}
-            helperText={errors.eventDate?.message}
-          />
-          <Controller
-            control={control}
-            name="budget"
-            render={({ field }) => (
-              <BudgetField value={field.value} onChange={field.onChange} error={errors.budget?.message} />
-            )}
-          />
-          {noteShown ? (
-            <TextareaField
-              {...register('description')}
-              label="Un mot pour les participants"
-              placeholder="Rendez-vous chez Mamie à 19 h, cadeaux faits main bienvenus !"
-              error={!!errors.description}
-              helperText={errors.description?.message}
+        <Card asChild className="flex flex-col gap-4">
+          <section>
+            <TextField
+              {...register('title')}
+              label="Nom"
+              error={!!errors.title}
+              helperText={errors.title?.message}
+              autoComplete="off"
             />
-          ) : (
-            <Button variant="link" className="self-start" onClick={() => setNoteShown(true)}>
-              <MessageSquareText />
-              Ajouter un mot pour les participants
-            </Button>
-          )}
-        </section>
-
-        <section className={CARD_CLASSES}>
-          <div>
-            <h2 className="text-lg">Qui participe ?</h2>
-            <p className="mt-1 text-muted-foreground text-sm">
-              Ils recevront leur tirage par email, sans avoir à s'inscrire. Vous pouvez aussi passer cette étape&nbsp;:
-              vous aurez un lien à partager à l'écran suivant.
-            </p>
-          </div>
-          <Controller
-            control={control}
-            name="organizerParticipates"
-            render={({ field }) => (
-              <ChoiceLabel
-                control={<Switch checked={field.value} onCheckedChange={field.onChange} />}
-                className="rounded-xl bg-muted px-3.5 py-2"
-              >
-                Je participe au tirage
-              </ChoiceLabel>
+            <TextField
+              {...register('eventDate')}
+              type="date"
+              min={today()}
+              label="Jour de l'échange des cadeaux"
+              error={!!errors.eventDate}
+              helperText={errors.eventDate?.message}
+            />
+            <Controller
+              control={control}
+              name="budget"
+              render={({ field }) => (
+                <BudgetField value={field.value} onChange={field.onChange} error={errors.budget?.message} />
+              )}
+            />
+            {noteShown ? (
+              <TextareaField
+                {...register('description')}
+                label="Un mot pour les participants"
+                placeholder="Rendez-vous chez Mamie à 19 h, cadeaux faits main bienvenus !"
+                error={!!errors.description}
+                helperText={errors.description?.message}
+              />
+            ) : (
+              <Button variant="link" className="self-start" onClick={() => setNoteShown(true)}>
+                <MessageSquareText />
+                Ajouter un mot pour les participants
+              </Button>
             )}
-          />
-          <ParticipantRows
-            rows={participants.fields}
-            register={register as never}
-            errors={errors}
-            onAdd={participants.append}
-            onRemove={participants.remove}
-          />
-        </section>
+          </section>
+        </Card>
+
+        <Card asChild className="flex flex-col gap-4">
+          <section>
+            <div>
+              <h2 className="text-lg">Qui participe ?</h2>
+              <p className="mt-1 text-muted-foreground text-sm">
+                Ils recevront leur tirage par email, sans avoir à s'inscrire. Vous pouvez aussi passer cette
+                étape&nbsp;: vous aurez un lien à partager à l'écran suivant.
+              </p>
+            </div>
+            <Controller
+              control={control}
+              name="organizerParticipates"
+              render={({ field }) => (
+                <ChoiceLabel
+                  control={<Switch checked={field.value} onCheckedChange={field.onChange} />}
+                  className="rounded-xl bg-muted px-3.5 py-2"
+                >
+                  Je participe au tirage
+                </ChoiceLabel>
+              )}
+            />
+            <ParticipantRows
+              rows={participants.fields}
+              register={register as never}
+              errors={errors}
+              onAdd={participants.append}
+              onRemove={participants.remove}
+            />
+          </section>
+        </Card>
 
         <Button type="submit" size="lg" fullWidth loading={isPending || isSubmitting}>
           {isSignedIn ? 'Créer le Secret Santa' : 'Continuer'}
         </Button>
         <p className="text-center text-muted-foreground text-sm">
           {isSignedIn ? (
-            <Button variant="link" onClick={() => setFromEventOpen(true)}>
+            <Button variant="link" className="shrink whitespace-normal" onClick={() => setFromEventOpen(true)}>
               L'organiser plutôt dans un évènement existant
             </Button>
           ) : (

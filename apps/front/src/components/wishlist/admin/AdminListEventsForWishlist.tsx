@@ -11,7 +11,7 @@ import { DataTable } from '../../ui/data-table';
 const columns: DataTableColumn<AdminWishlistEvent>[] = [
   {
     id: 'icon',
-    header: '',
+    header: <span className="sr-only">Emoji</span>,
     className: 'w-10 pr-0',
     cell: event => (
       <span className="flex w-6 justify-center">

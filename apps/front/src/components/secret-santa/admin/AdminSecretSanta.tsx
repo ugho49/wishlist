@@ -53,7 +53,7 @@ export const AdminSecretSanta = ({ eventId, secretSanta }: AdminSecretSantaProps
   const columns: DataTableColumn<SecretSantaUser>[] = [
     {
       id: 'pictureUrl',
-      header: '',
+      header: <span className="sr-only">Photo</span>,
       className: 'w-12 pr-0',
       cell: ({ attendee }) => <Avatar src={attendee.user?.pictureUrl} className="size-8 align-middle" />,
     },

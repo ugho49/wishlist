@@ -32,7 +32,7 @@ const formatDate = (event: AdminEventListItem) => DateTime.fromISO(event.eventDa
 const columns: DataTableColumn<AdminEventListItem>[] = [
   {
     id: 'icon',
-    header: '',
+    header: <span className="sr-only">Emoji</span>,
     className: 'w-10 pr-0',
     cell: event => (
       <span className="flex w-6 justify-center">

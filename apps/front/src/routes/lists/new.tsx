@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { SEO } from '@wishlist/front-components/SEO';
 import z from 'zod';
 
+import { PublicRouteErrorScreen } from '../../components/common/PublicRouteErrorScreen';
 import { CreatePublicWishlistPage } from '../../components/wishlist/public/CreatePublicWishlistPage';
 import { WishlistOccasion } from '../../gql';
 
@@ -11,6 +12,7 @@ export const Route = createFileRoute('/lists/new')({
     resume: z.boolean().optional().catch(undefined),
     occasion: z.enum(WishlistOccasion).optional().catch(undefined),
   }),
+  errorComponent: PublicRouteErrorScreen,
   component: () => (
     <>
       <SEO

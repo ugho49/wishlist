@@ -112,6 +112,17 @@ A refused picture throws a `UserFacingError`, whose message is for the user (`er
 - Icons: `lucide-react`. An icon alone needs an `aria-label` on its button
 - Layers: bars 30, sheet 40, dialog 50, popover and confirm 60, tooltip 70
 - `ReactNode` tests: use `hasContent()` rather than `node &&`
+- `Card` is the only bordered block: `<Card asChild><section>` for a part of the page, `<Card asChild interactive><Link>` for a card that opens something. Never a `div` with an `onClick`: a link opens in a new tab
+
+### Accessibility
+
+- A page has one `PageMain`: `SkipLink` and `PageFocus` (in the root route) move the focus there, after the menus and at each change of page
+- `Dialog`, `ConfirmDialog` and the date picker give the focus back to what opened them (`useReturnFocus`). A new kind of window uses the same hook
+- The title of a step in a form in several steps takes the focus with `useStepFocus`
+- Buttons repeated in a list say what they act on: `aria-label={`Réserver : ${item.name}`}`, starting with the visible text
+- A `Button` that is `loading` is not `disabled`, so that it keeps the focus: it ignores the taps by itself
+- The messages of `useToast` live outside of `#root` (`Notifications`): an open dialog hides the app to screen readers
+- No opacity on the text, the border of a field or an icon that means something: the tokens alone reach the contrasts
 
 ### Dark mode
 
@@ -140,7 +151,7 @@ Nested containers are fine when they differ by semantics (`<section><ul>`), anim
 
 ## Pages open without an account
 
-- The pages opened from a link (`routes/lists`, `routes/secret-santas/new`, `join/$token`, `draw/$token`) are outside `_authenticated` and use `PublicPage` (header, « Se connecter » or « Mon espace »)
+- The pages opened from a link (`routes/lists`, `routes/secret-santas/new`, `join/$token`, `draw/$token`) are outside `_authenticated` and use `PublicPage` (header, « Se connecter » or « Mon espace »), with `errorComponent: PublicRouteErrorScreen`
 - **Fill first, sign up next**: a form filled without an account is saved on the device as it is typed (`useDraftedForm`, over `DraftService`), then `/register?redirectUrl=…` brings back to the page with a search param (`resume`, `join`, `reserve`) that finishes the action, once (`useResumeAfterSignIn`). The schema of a draft only checks types: a form half filled is a good draft. `redirectUrl` always goes through `safeRedirectUrl`
 - Profile picture and push prompts wait while the user is in the middle of such a flow (`MID_FLOW_PATH` in `AuthenticatedContainerOutlet`)
 - A Secret Santa made on its own lives in an event of kind `SECRET_SANTA`: its page is `/secret-santas/$eventId` (`components/secret-santa/standalone`), and the lists of events ask for `EventKind.Event`. The participant's own list opens by itself there (`useMySecretSantaWishlist`): never ask to create or link one. It is read and edited on the page of any other list (`/wishlists/$wishlistId`), which `findListSecretSanta` adapts: way back to the Secret Santa, no events, no public link

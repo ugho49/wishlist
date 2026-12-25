@@ -84,10 +84,8 @@ export const TermsOfServicePage = () => (
     <LegalSection title="6. Protection des données">
       <p>
         Le traitement de vos données personnelles est régi par notre{' '}
-        <RouterLink to="/privacy" className="underline">
-          Politique de Confidentialité
-        </RouterLink>
-        . Nous nous engageons à protéger votre vie privée conformément au RGPD.
+        <RouterLink to="/privacy">Politique de Confidentialité</RouterLink>. Nous nous engageons à protéger votre vie
+        privée conformément au RGPD.
       </p>
     </LegalSection>
 

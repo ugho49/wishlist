@@ -102,19 +102,20 @@ const WishlistItemsLoaded = ({
               }
             />
           )}
-          <div className={GRID}>
+          <ul className={GRID}>
             {itemsFilteredAndSorted.map(item => (
-              <ItemCard
-                key={item.id}
-                wishlist={wishlist}
-                item={item}
-                onImageClick={() => {
-                  setCurrentItem(item);
-                  setOpenImageDialog(true);
-                }}
-              />
+              <li key={item.id}>
+                <ItemCard
+                  wishlist={wishlist}
+                  item={item}
+                  onImageClick={() => {
+                    setCurrentItem(item);
+                    setOpenImageDialog(true);
+                  }}
+                />
+              </li>
             ))}
-          </div>
+          </ul>
 
           <FabAutoGrow
             label={ownerOrCoOwnerOfTheList ? 'Ajouter un souhait' : 'Suggérer un souhait'}

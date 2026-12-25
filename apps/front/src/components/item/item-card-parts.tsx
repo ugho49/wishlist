@@ -80,11 +80,13 @@ export const ItemContent = ({ className, ...props }: ComponentProps<'div'>) => (
   <div className={cn('relative flex grow flex-col gap-1 p-3 @3xs:p-4', className)} {...props} />
 );
 
-export const ItemTitle = ({ className, ...props }: ComponentProps<'div'>) => (
-  <div
+export const ItemTitle = ({ className, children, ...props }: ComponentProps<'h3'>) => (
+  <h3
     className={cn('wrap-anywhere line-clamp-2 font-heading font-medium text-base leading-snug @3xs:text-lg', className)}
     {...props}
-  />
+  >
+    {children}
+  </h3>
 );
 
 export const ItemDescription = ({ className, ...props }: ComponentProps<'p'>) => (

@@ -33,7 +33,7 @@ export const Rating = ({ value, disabled = false, onChange, size = 'medium', rea
   const shown = hovered ?? value ?? 0;
 
   const heartClasses = (score: number) =>
-    cn(SIZES[size], score <= shown ? 'fill-current text-primary' : 'text-muted-foreground/60');
+    cn(SIZES[size], score <= shown ? 'fill-current text-primary' : 'text-muted-foreground');
 
   if (readOnly) {
     return (

@@ -56,7 +56,7 @@ export const SecretSantaListPage = () => {
       ) : (
         <ul className={LIST_CLASSES}>
           {secretSantas.map(secretSanta => (
-            <li key={secretSanta.id}>
+            <li key={secretSanta.id} className="min-w-0">
               <SecretSantaCard secretSanta={secretSanta} />
             </li>
           ))}

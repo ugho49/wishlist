@@ -125,42 +125,42 @@ describe('ItemCard', () => {
 
   it('should still show my reservation when I leave the list and come back', async () => {
     const list = openList();
-    fireEvent.click(await screen.findByRole('button', { name: 'Réserver' }));
-    await screen.findByRole('button', { name: 'Libérer' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Réserver : Un livre' }));
+    await screen.findByRole('button', { name: 'Libérer : Un livre' });
 
     list.unmount();
     openList();
 
     // Straight from the cache, before any answer from the API
-    expect(screen.getByRole('button', { name: 'Libérer' })).toBeDefined();
-    expect(screen.queryByRole('button', { name: 'Réserver' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Libérer : Un livre' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Réserver : Un livre' })).toBeNull();
     await waitFor(() => expect(queryClient.isFetching()).toBe(0));
-    expect(screen.getByRole('button', { name: 'Libérer' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Libérer : Un livre' })).toBeDefined();
     expect(api.getTakers()).toEqual([ME]);
   });
 
   it('should show the reservation someone else made while the list was open', async () => {
     openList();
-    await screen.findByRole('button', { name: 'Réserver' });
+    await screen.findByRole('button', { name: 'Réserver : Un livre' });
 
     api.setTakers([SOMEONE_ELSE]);
     await queryClient.refetchQueries({ queryKey: ['WishlistPage'] });
 
-    expect(await screen.findByRole('button', { name: 'Participer' })).toBeDefined();
+    expect(await screen.findByRole('button', { name: 'Participer : Un livre' })).toBeDefined();
   });
 
   it('should keep my reservation when an older answer of the API arrives after it', async () => {
     openList();
-    const reserve = await screen.findByRole('button', { name: 'Réserver' });
+    const reserve = await screen.findByRole('button', { name: 'Réserver : Un livre' });
 
     const releaseOldAnswer = api.holdNextRead();
     const oldRead = queryClient.refetchQueries({ queryKey: ['WishlistPage'] });
     fireEvent.click(reserve);
-    await screen.findByRole('button', { name: 'Libérer' });
+    await screen.findByRole('button', { name: 'Libérer : Un livre' });
     releaseOldAnswer();
     await oldRead;
     await waitFor(() => expect(queryClient.isFetching()).toBe(0));
 
-    expect(screen.getByRole('button', { name: 'Libérer' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Libérer : Un livre' })).toBeDefined();
   });
 });
