@@ -916,7 +916,7 @@ describe('UserResolver (GraphQL)', () => {
         }
       }
     `;
-    const resetEmailSubject = 'Reinitialiser le mot de passe';
+    const resetEmailSubject = 'Réinitialisez votre mot de passe';
 
     beforeEach(async () => {
       // Earlier tests may have sent emails without checking them: count only the ones of this test
