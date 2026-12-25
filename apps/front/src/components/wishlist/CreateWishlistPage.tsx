@@ -6,6 +6,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import Diversity1TwoToneIcon from '@mui/icons-material/Diversity1TwoTone';
 import KeyboardArrowLeftIcon from '@mui/icons-material/KeyboardArrowLeft';
 import KeyboardArrowRightIcon from '@mui/icons-material/KeyboardArrowRight';
+import LinkIcon from '@mui/icons-material/Link';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import PersonAddAltOutlinedIcon from '@mui/icons-material/PersonAddAltOutlined';
 import SaveIcon from '@mui/icons-material/Save';
@@ -332,6 +333,27 @@ export const CreateWishlistPage = () => {
                       </OptionFacts>
                     </OptionBody>
                   </OptionCard>
+
+                  {!fromEvent && (
+                    <OptionCard onClick={() => navigate({ to: '/lists/new' })}>
+                      <IconWrapper>
+                        <LinkIcon />
+                      </IconWrapper>
+                      <OptionBody>
+                        <OptionHeader>
+                          <OptionTitle>Un mariage, une naissance…</OptionTitle>
+                          <ModeBadge>Lien public</ModeBadge>
+                        </OptionHeader>
+                        <OptionDescription>Une liste à partager avec un simple lien, sans évènement.</OptionDescription>
+                        <OptionFacts>
+                          <span>
+                            <VisibilityOutlinedIcon />
+                            Vos proches la voient sans créer de compte
+                          </span>
+                        </OptionFacts>
+                      </OptionBody>
+                    </OptionCard>
+                  )}
 
                   <LockedHint>
                     <LockOutlinedIcon />

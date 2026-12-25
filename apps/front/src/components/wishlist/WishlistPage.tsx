@@ -11,6 +11,7 @@ import { isRejection, rejectionMessage, useImportableItemsQuery, useWishlistPage
 import { useFeatureFlag } from '../../hooks/useFeatureFlag';
 import { ImportItemsDialog } from '../item/ImportItemsDialog';
 import { SEO } from '../SEO';
+import { PublicLinkCard } from './public/PublicLinkCard';
 import { WishlistEventsDialog } from './WishlistEventsDialog';
 import { WishlistHeader } from './WishlistHeader';
 import { WishlistHeaderSkeleton } from './WishlistHeaderSkeleton';
@@ -116,6 +117,13 @@ export const WishlistPage = ({ wishlistId }: WishlistPageProps) => {
 
             <Container maxWidth="lg">
               <PageBody>
+                {currentUserCanEdit && wishlist.publicToken ? (
+                  <PublicLinkCard
+                    title={wishlist.title}
+                    publicToken={wishlist.publicToken}
+                    isEmpty={wishlist.items.length === 0}
+                  />
+                ) : null}
                 <WishlistItemsToolbar
                   itemsCount={wishlist.items.length}
                   canFilter={!currentUserCanEdit}

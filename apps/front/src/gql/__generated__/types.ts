@@ -234,6 +234,7 @@ export enum BusinessRuleCode {
   EmailAlreadyTaken = 'EMAIL_ALREADY_TAKEN',
   InvalidUserMerge = 'INVALID_USER_MERGE',
   InvalidWishlistManagement = 'INVALID_WISHLIST_MANAGEMENT',
+  ItemAlreadyReserved = 'ITEM_ALREADY_RESERVED',
   NotificationCannotBeDisabled = 'NOTIFICATION_CANNOT_BE_DISABLED',
   PushNotConfigured = 'PUSH_NOT_CONFIGURED',
   RateLimited = 'RATE_LIMITED',
@@ -296,6 +297,18 @@ export type CreateItemInput = {
 };
 
 export type CreateItemResult = ForbiddenRejection | InternalErrorRejection | Item | UnauthorizedRejection | ValidationRejection;
+
+/** A list without an event, open to anyone holding its link. */
+export type CreatePublicWishlistInput = {
+  description?: InputMaybe<Scalars['String']['input']>;
+  mode: WishlistMode;
+  occasion: WishlistOccasion;
+  /** YYYY-MM-DD */
+  occasionDate?: InputMaybe<Scalars['String']['input']>;
+  title: Scalars['String']['input'];
+};
+
+export type CreatePublicWishlistResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | Wishlist;
 
 export type CreateSecretSantaInput = {
   budget?: InputMaybe<Scalars['Int']['input']>;
@@ -435,6 +448,8 @@ export type GetMyWishlistsResult = ForbiddenRejection | GetWishlistsPagedRespons
 export type GetNotificationSettingsResult = ForbiddenRejection | InternalErrorRejection | NotificationSettings | UnauthorizedRejection;
 
 export type GetPendingEmailChangeResult = ForbiddenRejection | InternalErrorRejection | PendingEmailChange | UnauthorizedRejection;
+
+export type GetPublicWishlistResult = InternalErrorRejection | NotFoundRejection | PublicWishlist;
 
 export type GetReservedItemsPagedResponse = {
   __typename?: 'GetReservedItemsPagedResponse';
@@ -604,6 +619,7 @@ export type Mutation = {
   confirmEmailChange: ConfirmEmailChangeResult;
   createEvent: CreateEventResult;
   createItem: CreateItemResult;
+  createPublicWishlist: CreatePublicWishlistResult;
   createSecretSanta: CreateSecretSantaResult;
   createStandaloneSecretSanta: CreateStandaloneSecretSantaResult;
   deleteEvent: DeleteEventResult;
@@ -642,7 +658,11 @@ export type Mutation = {
   sendTestPushNotification: SendTestPushNotificationResult;
   /** Marks or unmarks as bought gifts the current user reserved. All or nothing: one unknown or unreserved gift rejects the whole call. */
   setItemsPurchased: SetItemsPurchasedResult;
+  /** Reserves an item of a public list, or gives it back. Asking twice for the same thing changes nothing. */
+  setPublicItemReservation: SetPublicItemReservationResult;
   setSignupSource: SetSignupSourceResult;
+  /** Opens or closes the public link. Reopening gives the same link again. */
+  setWishlistPublic: SetWishlistPublicResult;
   startSecretSanta: StartSecretSantaResult;
   /**
    * Sent on each visit while push is on: refreshes the keys and the device of a browser the current user
@@ -796,6 +816,11 @@ export type MutationCreateEventArgs = {
 
 export type MutationCreateItemArgs = {
   input: CreateItemInput;
+};
+
+
+export type MutationCreatePublicWishlistArgs = {
+  input: CreatePublicWishlistInput;
 };
 
 
@@ -959,8 +984,21 @@ export type MutationSetItemsPurchasedArgs = {
 };
 
 
+export type MutationSetPublicItemReservationArgs = {
+  itemId: Scalars['ItemId']['input'];
+  reserved: Scalars['Boolean']['input'];
+  token: Scalars['String']['input'];
+};
+
+
 export type MutationSetSignupSourceArgs = {
   input: SetSignupSourceInput;
+};
+
+
+export type MutationSetWishlistPublicArgs = {
+  id: Scalars['WishlistId']['input'];
+  isPublic: Scalars['Boolean']['input'];
 };
 
 
@@ -1128,6 +1166,39 @@ export type PendingEmailChange = {
   newEmail: Scalars['String']['output'];
 };
 
+/** What the public link shows to anyone holding it, signed in or not. */
+export type PublicWishlist = {
+  __typename?: 'PublicWishlist';
+  description?: Maybe<Scalars['String']['output']>;
+  items: Array<PublicWishlistItem>;
+  logoUrl?: Maybe<Scalars['String']['output']>;
+  /** Set for the managers only: the list they edit. */
+  managedWishlistId?: Maybe<Scalars['WishlistId']['output']>;
+  /** In shared mode, the managers see who reserves what: the guests must know it. */
+  mode: WishlistMode;
+  occasion?: Maybe<WishlistOccasion>;
+  occasionDate?: Maybe<Scalars['String']['output']>;
+  /** First names of the managers. */
+  ownerNames: Array<Scalars['String']['output']>;
+  /** True for the managers of a list in surprise mode. */
+  reservationsHidden: Scalars['Boolean']['output'];
+  title: Scalars['String']['output'];
+};
+
+/** An item of a public list. It never says who reserved it. */
+export type PublicWishlistItem = {
+  __typename?: 'PublicWishlistItem';
+  description?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ItemId']['output'];
+  /** Always false for the managers of a list in surprise mode, see PublicWishlist.reservationsHidden. */
+  isReserved: Scalars['Boolean']['output'];
+  isReservedByMe: Scalars['Boolean']['output'];
+  name: Scalars['String']['output'];
+  pictureUrl?: Maybe<Scalars['String']['output']>;
+  score?: Maybe<Scalars['Int']['output']>;
+  url?: Maybe<Scalars['String']['output']>;
+};
+
 /**
  * A browser subscribed to the push notifications of a user, as the user and the admins see it: the
  * endpoint and the keys stay on the server
@@ -1179,6 +1250,8 @@ export type Query = {
   mySecretSantas: GetMySecretSantasResult;
   notificationSettings: GetNotificationSettingsResult;
   pendingEmailChange?: Maybe<GetPendingEmailChangeResult>;
+  /** Public: the token is the secret of the link. */
+  publicWishlist: GetPublicWishlistResult;
   /** Users of the current user's circle (who attend an event with them) matching the keyword */
   searchUsers: SearchUsersResult;
   secretSanta?: Maybe<GetSecretSantaForEventResult>;
@@ -1261,6 +1334,11 @@ export type QueryMySecretSantaDrawArgs = {
 
 export type QueryMySecretSantasArgs = {
   filters: PaginationFilters;
+};
+
+
+export type QueryPublicWishlistArgs = {
+  token: Scalars['String']['input'];
 };
 
 
@@ -1511,12 +1589,16 @@ export type SetItemsPurchasedOutput = {
 
 export type SetItemsPurchasedResult = InternalErrorRejection | NotFoundRejection | SetItemsPurchasedOutput | UnauthorizedRejection | ValidationRejection;
 
+export type SetPublicItemReservationResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | PublicWishlistItem | UnauthorizedRejection;
+
 export type SetSignupSourceInput = {
   detail?: InputMaybe<Scalars['String']['input']>;
   source: SignupSource;
 };
 
 export type SetSignupSourceResult = CurrentUser | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection;
+
+export type SetWishlistPublicResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | Wishlist;
 
 export enum SignupSource {
   Friends = 'FRIENDS',
@@ -1615,6 +1697,10 @@ export type UpdateUserProfileResult = CurrentUser | ForbiddenRejection | Interna
 
 export type UpdateWishlistInput = {
   description?: InputMaybe<Scalars['String']['input']>;
+  /** Null removes it, left out it does not change. */
+  occasion?: InputMaybe<WishlistOccasion>;
+  /** YYYY-MM-DD. Null removes it, left out it does not change. */
+  occasionDate?: InputMaybe<Scalars['String']['input']>;
   title: Scalars['String']['input'];
 };
 
@@ -1734,11 +1820,18 @@ export type Wishlist = {
   eventIds: Array<Scalars['EventId']['output']>;
   events: Array<Event>;
   id: Scalars['WishlistId']['output'];
+  /** Anyone holding the link can read the list. */
+  isPublic: Scalars['Boolean']['output'];
   items: Array<Item>;
   logoUrl?: Maybe<Scalars['String']['output']>;
   mode: WishlistMode;
+  occasion?: Maybe<WishlistOccasion>;
+  /** YYYY-MM-DD */
+  occasionDate?: Maybe<Scalars['String']['output']>;
   owner: User;
   ownerId: Scalars['UserId']['output'];
+  /** The secret of the public link; null while the list is private. */
+  publicToken?: Maybe<Scalars['String']['output']>;
   title: Scalars['String']['output'];
   updatedAt: Scalars['String']['output'];
 };
@@ -1749,4 +1842,13 @@ export enum WishlistMode {
   Shared = 'SHARED',
   /** The managers do not see who reserved what, nor the items suggested by the others. A list for oneself. */
   Surprise = 'SURPRISE'
+}
+
+/** What a public list is for. */
+export enum WishlistOccasion {
+  Birth = 'BIRTH',
+  Birthday = 'BIRTHDAY',
+  Housewarming = 'HOUSEWARMING',
+  Other = 'OTHER',
+  Wedding = 'WEDDING'
 }
