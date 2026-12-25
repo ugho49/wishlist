@@ -19,6 +19,12 @@ describe('rateLimitRules', () => {
     expect(rateLimitRules('userByEmail', config, {})).toEqual([]);
   });
 
+  it('should count the pages read for an item per user', () => {
+    expect(rateLimitRules('scanItemUrl', new RateLimitConfig(), { userId: 'user-1', ip: '::1' })).toEqual([
+      { key: 'scanItemUrl:user:user-1', limit: 100, windowSeconds: 3600 },
+    ]);
+  });
+
   describe('email subject', () => {
     const jeanSubject = emailSubject('jean@test.fr');
 

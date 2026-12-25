@@ -124,6 +124,7 @@ union ToggleItemResult =
 
 union ScanItemUrlResult =
   | ScanItemUrlOutput
+  | BusinessRuleRejection
   | ValidationRejection
   | UnauthorizedRejection
   | ForbiddenRejection

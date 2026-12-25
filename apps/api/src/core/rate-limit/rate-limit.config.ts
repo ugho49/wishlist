@@ -6,7 +6,7 @@ export const ONE_DAY_IN_SECONDS = 24 * ONE_HOUR_IN_SECONDS;
 
 /**
  * Limits of the operations that reveal who has an account, send emails to any address, create
- * accounts or check a password.
+ * accounts, check a password or read a web page.
  */
 @Config('rateLimit')
 export class RateLimitConfig {
@@ -26,4 +26,6 @@ export class RateLimitConfig {
   resetPasswordEmailPerEmail = 3;
   /** RATE_LIMIT_RESET_PASSWORD_EMAIL_PER_IP: reset password emails asked, per client address and per hour */
   resetPasswordEmailPerIp = 10;
+  /** RATE_LIMIT_SCAN_ITEM_URL_PER_USER: shop pages read to find the picture of an item, per user and per hour */
+  scanItemUrlPerUser = 100;
 }

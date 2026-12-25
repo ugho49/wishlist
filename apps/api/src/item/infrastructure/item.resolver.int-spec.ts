@@ -24,7 +24,7 @@ import { WishlistMode } from '../../wishlist/domain/wishlist-mode.enum';
  *   UnauthorizedRejection (i.e. the operation does NOT succeed).
  */
 describe('ItemResolver (GraphQL)', () => {
-  const { getRequest, getFixtures, expectTable } = useTestApp();
+  const { getRequest, getFixtures, expectTable, fillRateLimit } = useTestApp();
   let fixtures: Fixtures;
 
   beforeEach(() => {
@@ -1343,10 +1343,15 @@ describe('ItemResolver (GraphQL)', () => {
         request = await getRequest({ signedAs: 'BASE_USER' });
       });
 
-      it('should return ValidationRejection when the url is invalid', async () => {
+      it.each([
+        'not-a-valid-url',
+        'file:///etc/hostname',
+        'ftp://example.com/',
+        `https://example.com/${'a'.repeat(1000)}`,
+      ])('should return ValidationRejection when the url is invalid (%s)', async url => {
         const res = await request
           .post('/graphql')
-          .send({ query: mutation, variables: { input: { url: 'not-a-valid-url' } } })
+          .send({ query: mutation, variables: { input: { url } } })
           .expect(200);
 
         expect(res.body.data.scanItemUrl.__typename).toBe('ValidationRejection');
@@ -1355,22 +1360,28 @@ describe('ItemResolver (GraphQL)', () => {
         );
       });
 
-      // Note: the scanner performs an outbound HTTP fetch but swallows ALL errors
-      // (returning null on failure), so for an unreachable host it resolves to a
-      // ScanItemUrlOutput with a null pictureUrl without depending on the network.
-      it('should return a ScanItemUrlOutput (null picture) for an unreachable host', async () => {
+      // Refused before any connection, and swallowed like every other error of the scanner
+      it('should return a ScanItemUrlOutput (null picture) for a host that is not public', async () => {
         const res = await request
           .post('/graphql')
-          .send({
-            query: mutation,
-            variables: { input: { url: 'http://localhost:1/this-host-should-not-respond' } },
-          })
+          .send({ query: mutation, variables: { input: { url: 'http://localhost/' } } })
           .expect(200);
 
         expect(res.body.data.scanItemUrl).toEqual({
           __typename: 'ScanItemUrlOutput',
           pictureUrl: null,
         });
+      });
+
+      it('should limit the number of pages a user can have read', async () => {
+        await fillRateLimit(`scanItemUrl:user:${await getFixtures().getSignedUserId('BASE_USER')}`, 100);
+
+        const res = await request
+          .post('/graphql')
+          .send({ query: mutation, variables: { input: { url: 'http://localhost/' } } })
+          .expect(200);
+
+        expect(res.body.data.scanItemUrl.__typename).toBe('BusinessRuleRejection');
       });
     });
   });
