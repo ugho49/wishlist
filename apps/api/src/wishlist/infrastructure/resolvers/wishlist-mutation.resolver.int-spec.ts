@@ -145,7 +145,7 @@ describe('WishlistMutationResolver (GraphQL)', () => {
         expect(res.body.data.updateWishlist.__typename).toBe('NotFoundRejection');
       });
 
-      it('should return UnauthorizedRejection when user is not owner/co-owner', async () => {
+      it('should return ForbiddenRejection when user is not owner/co-owner', async () => {
         const otherUserId = await fixtures.insertUser({
           email: 'other@test.com',
           firstname: 'Other',
@@ -168,7 +168,7 @@ describe('WishlistMutationResolver (GraphQL)', () => {
           .send({ query: mutation, variables: { id: wishlistId, input: { title: 'Hacked' } } })
           .expect(200);
 
-        expect(res.body.data.updateWishlist.__typename).toBe('UnauthorizedRejection');
+        expect(res.body.data.updateWishlist.__typename).toBe('ForbiddenRejection');
 
         await expectTable(Fixtures.WISHLIST_TABLE).hasNumberOfRows(1).row(0).toMatchObject({
           id: wishlistId,
@@ -246,7 +246,7 @@ describe('WishlistMutationResolver (GraphQL)', () => {
         expect(res.body.data.deleteWishlist.__typename).toBe('NotFoundRejection');
       });
 
-      it('should return UnauthorizedRejection when user is not owner/co-owner and not delete it', async () => {
+      it('should return ForbiddenRejection when user is not owner/co-owner and not delete it', async () => {
         const otherUserId = await fixtures.insertUser({
           email: 'other@test.com',
           firstname: 'Other',
@@ -269,7 +269,7 @@ describe('WishlistMutationResolver (GraphQL)', () => {
           .send({ query: mutation, variables: { id: wishlistId } })
           .expect(200);
 
-        expect(res.body.data.deleteWishlist.__typename).toBe('UnauthorizedRejection');
+        expect(res.body.data.deleteWishlist.__typename).toBe('ForbiddenRejection');
 
         await expectTable(Fixtures.WISHLIST_TABLE).hasNumberOfRows(1);
       });
@@ -354,7 +354,7 @@ describe('WishlistMutationResolver (GraphQL)', () => {
         expect(res.body.data.linkWishlistToEvent.__typename).toBe('NotFoundRejection');
       });
 
-      it('should return UnauthorizedRejection when user is not owner/co-owner', async () => {
+      it('should return ForbiddenRejection when user is not owner/co-owner', async () => {
         const otherUserId = await fixtures.insertUser({
           email: 'other@test.com',
           firstname: 'Other',
@@ -382,7 +382,7 @@ describe('WishlistMutationResolver (GraphQL)', () => {
           .send({ query: mutation, variables: { id: wishlistId, eventId: myEventId } })
           .expect(200);
 
-        expect(res.body.data.linkWishlistToEvent.__typename).toBe('UnauthorizedRejection');
+        expect(res.body.data.linkWishlistToEvent.__typename).toBe('ForbiddenRejection');
 
         await expectTable(Fixtures.EVENT_WISHLIST_TABLE).hasNumberOfRows(1);
       });
@@ -465,7 +465,7 @@ describe('WishlistMutationResolver (GraphQL)', () => {
         expect(res.body.data.unlinkWishlistFromEvent.__typename).toBe('NotFoundRejection');
       });
 
-      it('should return UnauthorizedRejection when user is not owner/co-owner', async () => {
+      it('should return ForbiddenRejection when user is not owner/co-owner', async () => {
         const otherUserId = await fixtures.insertUser({
           email: 'other@test.com',
           firstname: 'Other',
@@ -493,7 +493,7 @@ describe('WishlistMutationResolver (GraphQL)', () => {
           .send({ query: mutation, variables: { id: wishlistId, eventId: secondEventId } })
           .expect(200);
 
-        expect(res.body.data.unlinkWishlistFromEvent.__typename).toBe('UnauthorizedRejection');
+        expect(res.body.data.unlinkWishlistFromEvent.__typename).toBe('ForbiddenRejection');
 
         await expectTable(Fixtures.EVENT_WISHLIST_TABLE).hasNumberOfRows(2);
       });
@@ -584,7 +584,7 @@ describe('WishlistMutationResolver (GraphQL)', () => {
         expect(res.body.data.addWishlistCoOwner.__typename).toBe('NotFoundRejection');
       });
 
-      it('should return UnauthorizedRejection when user is not the owner', async () => {
+      it('should return ForbiddenRejection when user is not the owner', async () => {
         const otherUserId = await fixtures.insertUser({
           email: 'other@test.com',
           firstname: 'Other',
@@ -614,7 +614,7 @@ describe('WishlistMutationResolver (GraphQL)', () => {
           .send({ query: mutation, variables: { id: wishlistId, input: { userId: coOwnerId } } })
           .expect(200);
 
-        expect(res.body.data.addWishlistCoOwner.__typename).toBe('UnauthorizedRejection');
+        expect(res.body.data.addWishlistCoOwner.__typename).toBe('ForbiddenRejection');
 
         await expectTable(Fixtures.WISHLIST_TABLE).hasNumberOfRows(1).row(0).toMatchObject({
           id: wishlistId,
@@ -703,7 +703,7 @@ describe('WishlistMutationResolver (GraphQL)', () => {
         expect(res.body.data.removeWishlistCoOwner.__typename).toBe('NotFoundRejection');
       });
 
-      it('should return UnauthorizedRejection when user is not the owner', async () => {
+      it('should return ForbiddenRejection when user is not the owner', async () => {
         const otherUserId = await fixtures.insertUser({
           email: 'other@test.com',
           firstname: 'Other',
@@ -734,7 +734,7 @@ describe('WishlistMutationResolver (GraphQL)', () => {
           .send({ query: mutation, variables: { id: wishlistId } })
           .expect(200);
 
-        expect(res.body.data.removeWishlistCoOwner.__typename).toBe('UnauthorizedRejection');
+        expect(res.body.data.removeWishlistCoOwner.__typename).toBe('ForbiddenRejection');
 
         await expectTable(Fixtures.WISHLIST_TABLE).hasNumberOfRows(1).row(0).toMatchObject({
           id: wishlistId,
@@ -815,7 +815,7 @@ describe('WishlistMutationResolver (GraphQL)', () => {
         expect(res.body.data.removeWishlistLogo.__typename).toBe('NotFoundRejection');
       });
 
-      it('should return UnauthorizedRejection when user is not owner/co-owner', async () => {
+      it('should return ForbiddenRejection when user is not owner/co-owner', async () => {
         const otherUserId = await fixtures.insertUser({
           email: 'other@test.com',
           firstname: 'Other',
@@ -838,7 +838,7 @@ describe('WishlistMutationResolver (GraphQL)', () => {
           .send({ query: mutation, variables: { id: wishlistId } })
           .expect(200);
 
-        expect(res.body.data.removeWishlistLogo.__typename).toBe('UnauthorizedRejection');
+        expect(res.body.data.removeWishlistLogo.__typename).toBe('ForbiddenRejection');
       });
     });
   });

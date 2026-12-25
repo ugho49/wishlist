@@ -2,7 +2,7 @@ import type { WishlistRepository } from '../../domain/wishlist.repository';
 
 import { type ICurrentUser, type WishlistId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { UnauthorizedException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 export type RemoveCoOwnerInput = {
@@ -21,7 +21,7 @@ export class RemoveCoOwnerUseCase {
     const wishlist = await this.wishlistRepository.findByIdOrFail(command.wishlistId);
 
     if (!wishlist.canRemoveCoOwner(command.currentUser)) {
-      throw new UnauthorizedException('Only the owner can remove the co-owner');
+      throw new ForbiddenException('Only the owner can remove the co-owner');
     }
 
     const updatedWishlist = wishlist.removeCoOwner();

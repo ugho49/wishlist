@@ -1,7 +1,7 @@
 import type { ICurrentUser, UserId, UserSessionId } from '@wishlist/common';
 
 import { Injectable } from '@znight/core';
-import { NotFoundException, UnauthorizedException } from '@znight/http';
+import { ForbiddenException, NotFoundException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { type UserRepository } from '../../domain/repository/user.repository';
@@ -29,7 +29,7 @@ export class AdminRevokeUserSessionUseCase {
     const canManageUser = (input.currentUser.isSuperAdmin && !user.isSuperAdmin()) || !user.isAdmin();
 
     if (input.userId === input.currentUser.id || !canManageUser) {
-      throw new UnauthorizedException('You cannot manage this user');
+      throw new ForbiddenException('You cannot manage this user');
     }
 
     const session = await this.sessionRepository.findById(input.sessionId);

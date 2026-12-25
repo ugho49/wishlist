@@ -271,7 +271,13 @@ export class PostgresWishlistItemRepository implements WishlistItemRepository {
         wishlist: {
           with: {
             owner: true,
-            eventWishlists: { with: { event: true } },
+            eventWishlists: {
+              with: {
+                event: {
+                  with: { attendees: { columns: { id: true }, where: eq(schema.eventAttendee.userId, params.userId) } },
+                },
+              },
+            },
           },
         },
       },
@@ -281,6 +287,13 @@ export class PostgresWishlistItemRepository implements WishlistItemRepository {
     const items = orderedRows.flatMap(ordered => {
       const row = detailsById.get(ordered.id);
       if (!row?.wishlist?.owner) return [];
+
+      const { wishlist } = row;
+      const attendedEvents = wishlist.eventWishlists
+        .map(link => link.event)
+        .filter(event => event != null && event.attendees.length > 0);
+      const isManager = wishlist.ownerId === params.userId || wishlist.coOwnerId === params.userId;
+      const hasWishlistAccess = isManager || attendedEvents.length > 0;
 
       return [
         {
@@ -292,13 +305,17 @@ export class PostgresWishlistItemRepository implements WishlistItemRepository {
           pictureUrl: row.pictureUrl ?? undefined,
           takenAt: ordered.takenAt,
           purchasedAt: ordered.purchasedAt ?? undefined,
-          wishlistId: row.wishlist.id,
-          wishlistTitle: row.wishlist.title,
+          wishlistId: wishlist.id,
+          wishlistTitle: wishlist.title,
+          hasWishlistAccess,
+          wishlistPublicToken: wishlist.isPublic ? (wishlist.publicToken ?? undefined) : undefined,
           ownerFirstName: row.wishlist.owner.firstName,
           ownerLastName: row.wishlist.owner.lastName,
           takers: row.takers
             .flatMap(taker => {
               if (!taker.user) return [];
+              // A public list never says who else reserved.
+              if (!hasWishlistAccess && taker.userId !== params.userId) return [];
               return [
                 {
                   userId: taker.userId,
@@ -311,9 +328,7 @@ export class PostgresWishlistItemRepository implements WishlistItemRepository {
               ];
             })
             .toSorted((left, right) => left.takenAt.getTime() - right.takenAt.getTime()),
-          events: row.wishlist.eventWishlists
-            .map(link => link.event)
-            .filter(event => event != null)
+          events: attendedEvents
             .map(event => ({
               id: event.id,
               title: event.title,

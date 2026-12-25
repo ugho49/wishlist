@@ -1,6 +1,6 @@
 import type { WishlistRepository } from '../../domain/wishlist.repository';
 
-import { UnauthorizedException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builder';
@@ -36,7 +36,7 @@ describe('RemoveCoOwnerUseCase', () => {
         currentUser: toCurrentUser(coOwner),
         wishlistId: wishlist.id,
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(ForbiddenException);
     expect(wishlistRepository.save).not.toHaveBeenCalled();
   });
 

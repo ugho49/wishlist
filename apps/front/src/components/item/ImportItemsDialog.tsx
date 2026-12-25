@@ -51,6 +51,7 @@ export const ImportItemsDialog = ({
         addToast({ message, variant: 'success' });
         void queryClient.invalidateQueries({ queryKey: ['WishlistPage', { wishlistId }] });
         void queryClient.invalidateQueries({ queryKey: ['ImportableItems', { wishlistId }] });
+        setSelectedItemIds(new Set());
         onComplete();
       })
       .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))

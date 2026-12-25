@@ -3,8 +3,6 @@ import type { UserAccountRepository } from '../../domain/repository/user-account
 import type { UserPasswordVerificationRepository } from '../../domain/repository/user-password-verification.repository';
 import type { UserSessionRepository } from '../../domain/repository/user-session.repository';
 
-import { NotFoundException, UnauthorizedException } from '@znight/http';
-
 import { UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { UserAccountBuilder } from '../../../../test-utils/builders/user-account.builder';
 import { UserPasswordVerificationBuilder } from '../../../../test-utils/builders/user-password-verification.builder';
@@ -54,14 +52,14 @@ describe('ResetUserPasswordUseCase', () => {
 
     await expect(
       useCase.execute({ email: 'unknown@test.fr', token: 'valid-token', newPassword: 'Secret123!' }),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({ code: 'INVALID_VERIFICATION_LINK' });
     expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
   });
 
   it('should reject when the reset token is not valid', async () => {
     await expect(
       useCase.execute({ email: user.email, token: 'wrong-token', newPassword: 'Secret123!' }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toMatchObject({ code: 'INVALID_VERIFICATION_LINK' });
     expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
   });
 
@@ -72,7 +70,7 @@ describe('ResetUserPasswordUseCase', () => {
 
     await expect(
       useCase.execute({ email: user.email, token: 'valid-token', newPassword: 'Secret123!' }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toMatchObject({ code: 'INVALID_VERIFICATION_LINK' });
     expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
   });
 

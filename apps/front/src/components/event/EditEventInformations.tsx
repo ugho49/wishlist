@@ -93,7 +93,7 @@ export const EditEventInformations = ({ event }: EditEventInformationsProps) => 
     match(res.deleteEvent)
       .with({ __typename: 'VoidOutput' }, () => {
         void queryClient.invalidateQueries({ queryKey: ['EventListPageGetEvents'] });
-        addToast({ message: "L'évènement à bien été supprimée", variant: 'success' });
+        addToast({ message: "L'évènement a bien été supprimé", variant: 'success' });
         void navigate({ to: '/events' });
       })
       .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
@@ -172,7 +172,8 @@ export const EditEventInformations = ({ event }: EditEventInformationsProps) => 
         confirmTitle="Supprimer l'évènement"
         confirmText={
           <span>
-            Etes vous sûr de supprimer l'évènement <b>{event.title}</b> ? Cela supprimera toutes les listes associés !
+            Êtes-vous sûr de vouloir supprimer l'évènement <b>{event.title}</b> ? S'il contient encore des listes,
+            retirez-les d'abord.
           </span>
         }
         variant="destructive-ghost"

@@ -10,7 +10,7 @@ import type {
 } from '../../domain/repository/user-merge.repository';
 
 import { uuid } from '@wishlist/common';
-import { NotFoundException, UnauthorizedException } from '@znight/http';
+import { ForbiddenException, NotFoundException } from '@znight/http';
 
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { UserAccountBuilder } from '../../../../test-utils/builders/user-account.builder';
@@ -134,9 +134,7 @@ describe('MergeUsersUseCase', () => {
     });
 
     it('should reject when the current admin is one of the users', async () => {
-      await expect(useCase.execute(input({ currentUser: toCurrentUser(source) }))).rejects.toThrow(
-        UnauthorizedException,
-      );
+      await expect(useCase.execute(input({ currentUser: toCurrentUser(source) }))).rejects.toThrow(ForbiddenException);
       expect(userRepository.findByIdOrFail).not.toHaveBeenCalled();
     });
 
@@ -150,7 +148,7 @@ describe('MergeUsersUseCase', () => {
     it('should reject when an admin merges another admin', async () => {
       source = new UserBuilder().asAdmin().build();
 
-      await expect(useCase.execute(input())).rejects.toThrow(UnauthorizedException);
+      await expect(useCase.execute(input())).rejects.toThrow(ForbiddenException);
       expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
     });
 
@@ -167,7 +165,7 @@ describe('MergeUsersUseCase', () => {
       admin = new UserBuilder().asSuperAdmin().build();
       source = new UserBuilder().asSuperAdmin().build();
 
-      await expect(useCase.execute(input())).rejects.toThrow(UnauthorizedException);
+      await expect(useCase.execute(input())).rejects.toThrow(ForbiddenException);
       expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
     });
   });

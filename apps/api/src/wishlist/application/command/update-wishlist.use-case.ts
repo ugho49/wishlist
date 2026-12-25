@@ -2,7 +2,7 @@ import type { WishlistRepository } from '../../domain/wishlist.repository';
 
 import { type ICurrentUser, type WishlistId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { UnauthorizedException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { WishlistOccasion } from '../../domain/wishlist-occasion.enum';
@@ -30,7 +30,7 @@ export class UpdateWishlistUseCase {
     const wishlist = await this.wishlistRepository.findByIdOrFail(command.wishlistId);
 
     if (!wishlist.canBeModifiedBy(command.currentUser)) {
-      throw new UnauthorizedException('You cannot modify this wishlist');
+      throw new ForbiddenException('You cannot modify this wishlist');
     }
 
     const { title, description, occasion, occasionDate } = command.updateWishlist;

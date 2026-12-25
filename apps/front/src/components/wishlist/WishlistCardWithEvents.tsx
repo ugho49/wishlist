@@ -8,6 +8,7 @@ import { useSelector } from 'react-redux';
 
 import { WishlistMode, WishlistOccasion } from '../../gql';
 import { cn } from '../../utils/cn';
+import { isPastDay } from '../../utils/date.utils';
 import { getAvatarUrl } from '../../utils/wishlist.utils';
 import { Card } from '../common/Card';
 import { EventIcon } from '../event/EventIcon';
@@ -29,10 +30,7 @@ const withoutEventLabel = ({ isPublic, occasion }: WishlistListItem) => {
 export const WishlistCardWithEvents = ({ wishlist }: WishlistCardWithEventsProps) => {
   const userProfile = useSelector((state: RootState) => state.userProfile);
   const navigate = useNavigate();
-  const past =
-    wishlist.events.length > 0 &&
-    wishlist.events.filter(e => DateTime.fromISO(e.eventDate) < DateTime.now().minus({ days: 1 })).length ===
-      wishlist.events.length;
+  const past = wishlist.events.length > 0 && wishlist.events.every(event => isPastDay(event.eventDate));
 
   const isShared = wishlist.mode === WishlistMode.Shared;
   const maxEventsToShow = 1;

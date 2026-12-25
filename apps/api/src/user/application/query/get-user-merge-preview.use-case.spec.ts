@@ -1,7 +1,7 @@
 import type { UserRepository } from '../../domain/repository/user.repository';
 import type { UserMergeFootprint, UserMergeRepository } from '../../domain/repository/user-merge.repository';
 
-import { UnauthorizedException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { createMock } from '../../../../test-utils/mocks';
@@ -46,7 +46,7 @@ describe('GetUserMergePreviewUseCase', () => {
   it('should reject when the current admin is one of the users', async () => {
     await expect(
       useCase.execute({ currentUser: toCurrentUser(admin), sourceUserId: source.id, targetUserId: admin.id }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(ForbiddenException);
     expect(userMergeRepository.findFootprint).not.toHaveBeenCalled();
   });
 
@@ -55,7 +55,7 @@ describe('GetUserMergePreviewUseCase', () => {
 
     await expect(
       useCase.execute({ currentUser: toCurrentUser(admin), sourceUserId: source.id, targetUserId: target.id }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(ForbiddenException);
     expect(userMergeRepository.findFootprint).not.toHaveBeenCalled();
   });
 

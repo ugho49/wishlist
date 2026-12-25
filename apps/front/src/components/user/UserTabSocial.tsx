@@ -77,6 +77,10 @@ export const UserTabSocial = () => {
         void invalidateCurrentUser();
         addToast({ message: 'Compte Google lié avec succès', variant: 'success' });
       })
+      // Google refused the code: the session of the user is fine
+      .with({ __typename: 'UnauthorizedRejection' }, () =>
+        addToast({ message: 'La connexion à Google a échoué, réessayez', variant: 'error' }),
+      )
       .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
       .exhaustive();
   };

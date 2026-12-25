@@ -2,7 +2,6 @@ import type { UserRepository } from '../../domain/repository/user.repository';
 import type { UserEmailChangeVerificationRepository } from '../../domain/repository/user-email-change-verification.repository';
 
 import { EventPublisher } from '@znight/events';
-import { UnauthorizedException } from '@znight/http';
 
 import { UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { UserEmailChangeVerificationBuilder } from '../../../../test-utils/builders/user-email-change-verification.builder';
@@ -49,9 +48,9 @@ describe('ConfirmEmailChangeUseCase', () => {
   it('should reject when the verification is not found', async () => {
     emailChangeVerificationRepository.findByTokenAndEmail.mockResolvedValueOnce(undefined);
 
-    await expect(useCase.execute({ newEmail: 'new@test.fr', token: 'valid-token' })).rejects.toThrow(
-      UnauthorizedException,
-    );
+    await expect(useCase.execute({ newEmail: 'new@test.fr', token: 'valid-token' })).rejects.toMatchObject({
+      code: 'INVALID_VERIFICATION_LINK',
+    });
     expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
     expect(eventBus.publish).not.toHaveBeenCalled();
   });
@@ -66,18 +65,18 @@ describe('ConfirmEmailChangeUseCase', () => {
         .build(),
     );
 
-    await expect(useCase.execute({ newEmail: 'new@test.fr', token: 'valid-token' })).rejects.toThrow(
-      UnauthorizedException,
-    );
+    await expect(useCase.execute({ newEmail: 'new@test.fr', token: 'valid-token' })).rejects.toMatchObject({
+      code: 'INVALID_VERIFICATION_LINK',
+    });
     expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
   });
 
   it('should reject when the new email is already used by another user', async () => {
     userRepository.findByEmail.mockResolvedValueOnce(new UserBuilder().withEmail('new@test.fr').build());
 
-    await expect(useCase.execute({ newEmail: 'new@test.fr', token: 'valid-token' })).rejects.toThrow(
-      UnauthorizedException,
-    );
+    await expect(useCase.execute({ newEmail: 'new@test.fr', token: 'valid-token' })).rejects.toMatchObject({
+      code: 'EMAIL_ALREADY_TAKEN',
+    });
     expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
   });
 

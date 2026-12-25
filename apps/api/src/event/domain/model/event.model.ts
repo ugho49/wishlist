@@ -2,6 +2,7 @@ import type { EventId, ICurrentUser, UserId, WishlistId } from '@wishlist/common
 import type { Wishlist } from '../../../wishlist/domain/wishlist.model';
 import type { EventAttendee } from './event-attendee.model';
 
+import { isPastDay } from '../../../core/common/calendar-day';
 import { AttendeeRole } from '../attendee-role.enum';
 import { EventKind } from '../event-kind.enum';
 
@@ -93,8 +94,9 @@ export class Event {
     return this.kind === EventKind.SECRET_SANTA;
   }
 
+  /** The day of the event still counts: a Secret Santa can be drawn, and attendees reminded, until it ends. */
   isFinished(): boolean {
-    return this.eventDate < new Date();
+    return isPastDay(this.eventDate);
   }
 
   canEdit(currentUser: ICurrentUser): boolean {

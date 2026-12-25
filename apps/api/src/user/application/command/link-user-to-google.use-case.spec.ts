@@ -3,7 +3,7 @@ import type { UserRepository } from '../../domain/repository/user.repository';
 import type { UserAccountRepository } from '../../domain/repository/user-account.repository';
 
 import { uuid } from '@wishlist/common';
-import { BadRequestException, UnauthorizedException } from '@znight/http';
+import { BadRequestException } from '@znight/http';
 
 import { UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { UserAccountBuilder } from '../../../../test-utils/builders/user-account.builder';
@@ -51,7 +51,9 @@ describe('LinkUserToGoogleUseCase', () => {
       new UserAccountBuilder().withUser(user).withGoogle('existing').build(),
     ]);
 
-    await expect(useCase.execute({ code: 'code', userId: user.id })).rejects.toThrow(BadRequestException);
+    await expect(useCase.execute({ code: 'code', userId: user.id })).rejects.toMatchObject({
+      code: 'GOOGLE_ACCOUNT_ALREADY_LINKED',
+    });
   });
 
   it('should reject when the Google account is already linked to another user', async () => {
@@ -63,13 +65,17 @@ describe('LinkUserToGoogleUseCase', () => {
         .build(),
     );
 
-    await expect(useCase.execute({ code: 'code', userId: user.id })).rejects.toThrow(BadRequestException);
+    await expect(useCase.execute({ code: 'code', userId: user.id })).rejects.toMatchObject({
+      code: 'GOOGLE_ACCOUNT_ALREADY_LINKED',
+    });
   });
 
   it('should reject when the Google email is not verified', async () => {
     googleAuthService.getGoogleAccountFromCode.mockResolvedValueOnce({ ...googlePayload, email_verified: false });
 
-    await expect(useCase.execute({ code: 'code', userId: user.id })).rejects.toThrow(UnauthorizedException);
+    await expect(useCase.execute({ code: 'code', userId: user.id })).rejects.toMatchObject({
+      code: 'GOOGLE_EMAIL_NOT_VERIFIED',
+    });
   });
 
   it('should reject when Google does not provide an email', async () => {

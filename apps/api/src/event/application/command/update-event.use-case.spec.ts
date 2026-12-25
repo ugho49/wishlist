@@ -1,6 +1,6 @@
 import type { EventRepository } from '../../domain/repository/event.repository';
 
-import { UnauthorizedException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 
 import { EventBuilder } from '../../../../test-utils/builders/event.builder';
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
@@ -37,7 +37,7 @@ describe('UpdateEventUseCase', () => {
         eventId: event.id,
         updateEvent: { title: 'Nouveau titre', eventDate: event.eventDate },
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(ForbiddenException);
     expect(eventRepository.save).not.toHaveBeenCalled();
   });
 

@@ -7,9 +7,10 @@ import type { EventAttendeeRepository } from '../../domain/repository/event-atte
 import { type AttendeeId, type EventId, type ICurrentUser } from '@wishlist/common';
 import { Injectable } from '@znight/core';
 import { EventPublisher } from '@znight/events';
-import { BadRequestException, NotFoundException, UnauthorizedException } from '@znight/http';
+import { ForbiddenException, NotFoundException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
+import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { RateLimitConfig } from '../../../core/rate-limit/rate-limit.config';
 import { AttendeeRemindedEvent } from '../../domain/event/attendee-reminded.event';
@@ -52,11 +53,11 @@ export class RemindAttendeesUseCase {
     const event = await this.eventRepository.findByIdOrFail(eventId);
 
     if (!event.canEdit(currentUser)) {
-      throw new UnauthorizedException('Only creators and admins of the event can remind attendees');
+      throw new ForbiddenException('Only creators and admins of the event can remind attendees');
     }
 
     if (event.isFinished()) {
-      throw new BadRequestException('Event is already finished');
+      throw new BusinessRuleException('EVENT_FINISHED', 'Event is already finished');
     }
 
     const selectedAttendees = [...new Set(input.attendeeIds)].map(attendeeId => {

@@ -1,7 +1,7 @@
 import type { UserRepository } from '../../../user/domain/repository/user.repository';
 import type { WishlistRepository } from '../../domain/wishlist.repository';
 
-import { NotFoundException, UnauthorizedException } from '@znight/http';
+import { ForbiddenException, NotFoundException } from '@znight/http';
 
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builder';
@@ -46,7 +46,7 @@ describe('UpdateWishlistManagementUseCase', () => {
         wishlistId: wishlist.id,
         management: { ownerId: newOwner.id, mode: WishlistMode.SHARED },
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(ForbiddenException);
     expect(wishlistRepository.save).not.toHaveBeenCalled();
   });
 

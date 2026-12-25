@@ -3,7 +3,7 @@ import type { WishlistRepository } from '../../domain/wishlist.repository';
 import { type ICurrentUser, type UserId, type WishlistId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
 import { EventPublisher } from '@znight/events';
-import { BadRequestException, UnauthorizedException } from '@znight/http';
+import { BadRequestException, ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { type UserRepository } from '../../../user/domain/repository/user.repository';
@@ -31,7 +31,7 @@ export class AddCoOwnerUseCase {
 
     // Only the owner can add a co-owner
     if (!wishlist.isOwner(command.currentUser.id)) {
-      throw new UnauthorizedException('Only the owner can add a co-owner');
+      throw new ForbiddenException('Only the owner can add a co-owner');
     }
 
     // A list in surprise mode is for its owner only

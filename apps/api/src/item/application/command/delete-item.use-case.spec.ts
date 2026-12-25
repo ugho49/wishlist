@@ -1,7 +1,7 @@
 import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
 import type { WishlistItemRepository } from '../../domain/wishlist-item.repository';
 
-import { UnauthorizedException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builder';
@@ -43,7 +43,7 @@ describe('DeleteItemUseCase', () => {
     wishlistRepository.hasAccess.mockResolvedValueOnce(false);
 
     await expect(useCase.execute({ currentUser: toCurrentUser(participant), itemId: item.id })).rejects.toThrow(
-      UnauthorizedException,
+      ForbiddenException,
     );
     expect(itemRepository.delete).not.toHaveBeenCalled();
     expect(itemRepository.save).not.toHaveBeenCalled();
@@ -55,7 +55,7 @@ describe('DeleteItemUseCase', () => {
     );
 
     await expect(useCase.execute({ currentUser: toCurrentUser(owner), itemId: item.id })).rejects.toThrow(
-      UnauthorizedException,
+      ForbiddenException,
     );
     expect(itemRepository.delete).not.toHaveBeenCalled();
   });
@@ -65,15 +65,15 @@ describe('DeleteItemUseCase', () => {
       new WishlistItemBuilder().withWishlistId(wishlist.id).asSuggested().takenBy(owner).build(),
     );
 
-    await expect(useCase.execute({ currentUser: toCurrentUser(participant), itemId: item.id })).rejects.toThrow(
-      UnauthorizedException,
-    );
+    await expect(useCase.execute({ currentUser: toCurrentUser(participant), itemId: item.id })).rejects.toMatchObject({
+      code: 'ITEM_ALREADY_RESERVED',
+    });
     expect(itemRepository.delete).not.toHaveBeenCalled();
   });
 
   it('should reject when a participant tries to delete a non-suggested item', async () => {
     await expect(useCase.execute({ currentUser: toCurrentUser(participant), itemId: item.id })).rejects.toThrow(
-      UnauthorizedException,
+      ForbiddenException,
     );
     expect(itemRepository.delete).not.toHaveBeenCalled();
   });

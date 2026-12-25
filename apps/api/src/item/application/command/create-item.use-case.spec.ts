@@ -3,7 +3,7 @@ import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repos
 import type { WishlistItemRepository } from '../../domain/wishlist-item.repository';
 
 import { uuid } from '@wishlist/common';
-import { UnauthorizedException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builder';
@@ -46,7 +46,7 @@ describe('CreateItemUseCase', () => {
         wishlistId: wishlist.id,
         newItem: { name: 'Un livre' },
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(ForbiddenException);
     expect(itemRepository.save).not.toHaveBeenCalled();
   });
 

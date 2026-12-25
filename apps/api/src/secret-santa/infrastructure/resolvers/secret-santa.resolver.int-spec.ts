@@ -581,6 +581,31 @@ describe('SecretSantaResolver (GraphQL)', () => {
       });
     });
 
+    it('should clear the description and the budget left empty', async () => {
+      const { eventId } = await fixtures.insertEventWithMaintainer({
+        title: 'Test Event',
+        maintainerId: currentUserId,
+      });
+      const secretSantaId = await fixtures.insertSecretSanta({
+        eventId,
+        description: 'Original Description',
+        budget: 50,
+        status: SecretSantaStatus.CREATED,
+      });
+
+      const res = await request
+        .post('/graphql')
+        .send({ query, variables: { id: secretSantaId, input: {} } })
+        .expect(200);
+
+      expect(res.body.data.updateSecretSanta).toMatchObject({ __typename: 'VoidOutput', success: true });
+      await expectTable(Fixtures.SECRET_SANTA_TABLE).hasNumberOfRows(1).row(0).toMatchObject({
+        id: secretSantaId,
+        description: null,
+        budget: null,
+      });
+    });
+
     it('should return ForbiddenRejection and not change db when user is not maintainer', async () => {
       const otherUserId = await fixtures.insertUser({
         email: 'other@test.fr',
@@ -746,6 +771,9 @@ describe('SecretSantaResolver (GraphQL)', () => {
           ... on ForbiddenRejection {
             message
           }
+          ... on BusinessRuleRejection {
+            code
+          }
         }
       }
     `;
@@ -875,7 +903,10 @@ describe('SecretSantaResolver (GraphQL)', () => {
         .send({ query, variables: { id: secretSantaId } })
         .expect(200);
 
-      expectNotSuccess(res, 'startSecretSanta');
+      expect(res.body.data.startSecretSanta).toEqual({
+        __typename: 'BusinessRuleRejection',
+        code: 'SECRET_SANTA_DRAW_IMPOSSIBLE',
+      });
       await expectTable(Fixtures.SECRET_SANTA_TABLE).hasNumberOfRows(1).row(0).toMatchObject({
         id: secretSantaId,
         status: 'created',

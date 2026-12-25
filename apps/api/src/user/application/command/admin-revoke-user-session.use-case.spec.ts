@@ -1,7 +1,7 @@
 import type { UserRepository } from '../../domain/repository/user.repository';
 import type { UserSessionRepository } from '../../domain/repository/user-session.repository';
 
-import { NotFoundException, UnauthorizedException } from '@znight/http';
+import { ForbiddenException, NotFoundException } from '@znight/http';
 
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { UserSessionBuilder } from '../../../../test-utils/builders/user-session.builder';
@@ -33,7 +33,7 @@ describe('AdminRevokeUserSessionUseCase', () => {
         userId: admin.id,
         sessionId: crypto.randomUUID() as never,
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(ForbiddenException);
     expect(sessionRepository.save).not.toHaveBeenCalled();
   });
 
@@ -47,7 +47,7 @@ describe('AdminRevokeUserSessionUseCase', () => {
         userId: otherAdmin.id,
         sessionId: crypto.randomUUID() as never,
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(ForbiddenException);
   });
 
   it('should reject when the session does not belong to the user', async () => {

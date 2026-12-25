@@ -2,7 +2,7 @@ import type { WishlistRepository } from '../../domain/wishlist.repository';
 
 import { type EventId, type ICurrentUser } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { BadRequestException, NotFoundException, UnauthorizedException } from '@znight/http';
+import { BadRequestException, ForbiddenException, NotFoundException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 import { uniq } from 'lodash';
 
@@ -46,7 +46,7 @@ export class CreateWishlistUseCase {
 
     for (const event of events) {
       if (!event.canAddWishlist(command.currentUser.id)) {
-        throw new UnauthorizedException(`You cannot add the wishlist to the event ${event.id}`);
+        throw new ForbiddenException(`You cannot add the wishlist to the event ${event.id}`);
       }
     }
 

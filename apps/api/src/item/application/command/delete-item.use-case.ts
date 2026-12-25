@@ -2,9 +2,10 @@ import type { WishlistItemRepository } from '../../domain/wishlist-item.reposito
 
 import { type ICurrentUser, type ItemId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { UnauthorizedException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
+import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { type WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
 
 export type DeleteItemInput = {
@@ -30,24 +31,22 @@ export class DeleteItemUseCase {
     });
 
     if (!hasAccess) {
-      throw new UnauthorizedException(
-        'You cannot delete this item, you are not the owner of the list or a participant',
-      );
+      throw new ForbiddenException('You cannot delete this item, you are not the owner of the list or a participant');
     }
 
     const wishlist = await this.wishlistRepository.findByIdOrFail(item.wishlistId);
     const isOwnerOrCoOwnerOfList = wishlist.isOwnerOrCoOwner(command.currentUser.id);
 
     if (item.isSuggested && wishlist.isSurpriseFor(command.currentUser.id)) {
-      throw new UnauthorizedException('You cannot delete this item');
+      throw new ForbiddenException('You cannot delete this item');
     }
 
     if (item.isSuggested && item.isTakenBySomeone() && !item.isTakenBy(command.currentUser.id)) {
-      throw new UnauthorizedException('You cannot delete this item, is already taken');
+      throw new BusinessRuleException('ITEM_ALREADY_RESERVED', 'You cannot delete this item, is already taken');
     }
 
     if (!item.isSuggested && !isOwnerOrCoOwnerOfList) {
-      throw new UnauthorizedException('You cannot delete this item, only the creator of the list can');
+      throw new ForbiddenException('You cannot delete this item, only the creator of the list can');
     }
 
     if (!item.isSuggested && item.isTakenBySomeone()) {

@@ -12,6 +12,7 @@ import {
 } from '../../../gql';
 import { useIsSignedIn } from '../../../hooks/useIsSignedIn';
 import { useToast } from '../../../hooks/useToast';
+import { isPastDay } from '../../../utils/date.utils';
 import { Genie } from '../../common/Genie';
 import { PublicPage } from '../../common/PublicPage';
 import { RouterLink } from '../../common/RouterLink';
@@ -119,8 +120,9 @@ export const SecretSantaInvitationPage = ({ token }: { token: string }) => {
           </>
         ) : (
           <p className="w-full rounded-2xl bg-muted px-4 py-3 text-muted-foreground text-sm">
-            Le tirage est déjà fait, on ne peut plus rejoindre ce Secret Santa. Si vous y participez, votre tirage est
-            dans vos emails.
+            {isPastDay(invitation.eventDate)
+              ? "La date de l'échange est passée, on ne peut plus rejoindre ce Secret Santa."
+              : 'Le tirage est déjà fait, on ne peut plus rejoindre ce Secret Santa. Si vous y participez, votre tirage est dans vos emails.'}
           </p>
         )}
       </div>

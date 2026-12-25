@@ -2,7 +2,7 @@ import type { EventRepository } from '../../domain/repository/event.repository';
 
 import { type EventId, type ICurrentUser } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { UnauthorizedException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 export type UpdateEventInput = {
@@ -27,7 +27,7 @@ export class UpdateEventUseCase {
     const event = await this.eventRepository.findByIdOrFail(input.eventId);
 
     if (!event.canEdit(input.currentUser)) {
-      throw new UnauthorizedException('Only creators and admins of the event can update it');
+      throw new ForbiddenException('Only creators and admins of the event can update it');
     }
 
     const updatedEvent = event.update({

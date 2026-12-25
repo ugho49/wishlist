@@ -6,6 +6,7 @@ import { Injectable } from '@znight/core';
 import { BadRequestException, ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
+import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { type EventRepository } from '../../../event/domain/repository/event.repository';
 import { SecretSantaUser } from '../../domain/model/secret-santa-user.model';
 
@@ -39,7 +40,7 @@ export class AddSecretSantaUsersUseCase {
     }
 
     if (!secretSanta.canBeModified()) {
-      throw new ForbiddenException('Secret santa already started');
+      throw new BusinessRuleException('SECRET_SANTA_ALREADY_STARTED', 'Secret santa already started');
     }
 
     if (!secretSanta.canAddUsers(command.attendeeIds)) {

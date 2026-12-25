@@ -1,7 +1,7 @@
 import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
 import type { WishlistItemRepository } from '../../domain/wishlist-item.repository';
 
-import { UnauthorizedException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 
 import { UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builder';
@@ -43,7 +43,7 @@ describe('GetImportableItemsUseCase', () => {
         userId: stranger.id,
         wishlistId: wishlist.id,
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(ForbiddenException);
     expect(itemRepository.findImportableItems).not.toHaveBeenCalled();
   });
 

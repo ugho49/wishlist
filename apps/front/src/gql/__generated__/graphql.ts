@@ -112,6 +112,7 @@ export type AuthResetPasswordMutationVariables = Exact<{
 
 
 export type AuthResetPasswordMutation = { resetPassword:
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'UnauthorizedRejection' }
@@ -125,6 +126,7 @@ export type AuthConfirmEmailChangeMutationVariables = Exact<{
 
 
 export type AuthConfirmEmailChangeMutation = { confirmEmailChange:
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'UnauthorizedRejection' }
@@ -180,6 +182,7 @@ export type DeleteEventMutationVariables = Exact<{
 
 
 export type DeleteEventMutation = { deleteEvent:
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'NotFoundRejection' }
@@ -348,6 +351,7 @@ export type AdminDeleteEventMutationVariables = Exact<{
 
 
 export type AdminDeleteEventMutation = { adminDeleteEvent:
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'NotFoundRejection' }
@@ -397,6 +401,7 @@ export type ImportableItemsQuery = { importableItems:
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'GetImportableItemsOutput', items: Array<{ id: Ids["ItemId"], name: string, description: string | null, url: string | null, score: number | null, isSuggested: boolean | null, pictureUrl: string | null, createdAt: string, takers: Array<{ userId: Ids["UserId"] | null, takenAt: string, isAnonymous: boolean, user: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } | null }> }> }
     | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotFoundRejection' }
     | { __typename: 'UnauthorizedRejection' }
    };
 
@@ -409,6 +414,7 @@ export type CreateItemMutation = { createItem:
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'Item', id: Ids["ItemId"], name: string, description: string | null, url: string | null, score: number | null, isSuggested: boolean | null, pictureUrl: string | null, createdAt: string, takers: Array<{ userId: Ids["UserId"] | null, takenAt: string, isAnonymous: boolean, user: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } | null }> }
+    | { __typename: 'NotFoundRejection' }
     | { __typename: 'UnauthorizedRejection' }
     | { __typename: 'ValidationRejection', errors: Array<{ field: string, message: string }> }
    };
@@ -420,8 +426,10 @@ export type UpdateItemMutationVariables = Exact<{
 
 
 export type UpdateItemMutation = { updateItem:
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotFoundRejection' }
     | { __typename: 'UnauthorizedRejection' }
     | { __typename: 'ValidationRejection', errors: Array<{ field: string, message: string }> }
     | { __typename: 'VoidOutput', success: boolean }
@@ -433,8 +441,10 @@ export type DeleteItemMutationVariables = Exact<{
 
 
 export type DeleteItemMutation = { deleteItem:
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotFoundRejection' }
     | { __typename: 'UnauthorizedRejection' }
     | { __typename: 'ValidationRejection' }
     | { __typename: 'VoidOutput', success: boolean }
@@ -448,6 +458,7 @@ export type ToggleItemMutationVariables = Exact<{
 export type ToggleItemMutation = { toggleItem:
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotFoundRejection' }
     | { __typename: 'ToggleItemOutput', takers: Array<{ userId: Ids["UserId"] | null, takenAt: string, isAnonymous: boolean, user: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } | null }> }
     | { __typename: 'UnauthorizedRejection' }
     | { __typename: 'ValidationRejection' }
@@ -459,7 +470,7 @@ export type ScanItemUrlMutationVariables = Exact<{
 
 
 export type ScanItemUrlMutation = { scanItemUrl:
-    | { __typename: 'BusinessRuleRejection' }
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'ScanItemUrlOutput', pictureUrl: string | null }
@@ -476,6 +487,7 @@ export type ImportItemsMutation = { importItems:
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'ImportItemsOutput', items: Array<{ id: Ids["ItemId"], name: string, description: string | null, url: string | null, score: number | null, isSuggested: boolean | null, pictureUrl: string | null, createdAt: string, takers: Array<{ userId: Ids["UserId"] | null, takenAt: string, isAnonymous: boolean, user: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } | null }> }> }
     | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotFoundRejection' }
     | { __typename: 'UnauthorizedRejection' }
     | { __typename: 'ValidationRejection', errors: Array<{ field: string, message: string }> }
    };
@@ -487,7 +499,7 @@ export type ReservedItemsListPageQueryVariables = Exact<{
 
 export type ReservedItemsListPageQuery = { myReservedItems:
     | { __typename: 'ForbiddenRejection' }
-    | { __typename: 'GetReservedItemsPagedResponse', purchasedCount: number, data: Array<{ id: Ids["ItemId"], name: string, description: string | null, url: string | null, pictureUrl: string | null, takenAt: string, purchasedAt: string | null, wishlistId: Ids["WishlistId"], wishlistTitle: string, ownerFirstName: string, ownerLastName: string, events: Array<{ id: Ids["EventId"], title: string, eventDate: string }>, takers: Array<{ userId: Ids["UserId"] | null, firstName: string | null, lastName: string | null, pictureUrl: string | null, takenAt: string, purchasedAt: string | null, isAnonymous: boolean }> }>, pagination: { totalPages: number, totalElements: number, pageNumber: number, pageSize: number } }
+    | { __typename: 'GetReservedItemsPagedResponse', purchasedCount: number, data: Array<{ id: Ids["ItemId"], name: string, description: string | null, url: string | null, pictureUrl: string | null, takenAt: string, purchasedAt: string | null, wishlistId: Ids["WishlistId"], wishlistTitle: string, hasWishlistAccess: boolean, wishlistPublicToken: string | null, ownerFirstName: string, ownerLastName: string, events: Array<{ id: Ids["EventId"], title: string, eventDate: string }>, takers: Array<{ userId: Ids["UserId"] | null, firstName: string | null, lastName: string | null, pictureUrl: string | null, takenAt: string, purchasedAt: string | null, isAnonymous: boolean }> }>, pagination: { totalPages: number, totalElements: number, pageNumber: number, pageSize: number } }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'UnauthorizedRejection' }
    };
@@ -592,7 +604,7 @@ export type SendTestPushNotificationMutationVariables = Exact<{
 
 
 export type SendTestPushNotificationMutation = { sendTestPushNotification:
-    | { __typename: 'BusinessRuleRejection' }
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'NotFoundRejection' }
@@ -613,6 +625,7 @@ export type GetSecretSantaForEventQueryVariables = Exact<{
 export type GetSecretSantaForEventQuery = { secretSanta:
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotFoundRejection' }
     | { __typename: 'SecretSanta', id: Ids["SecretSantaId"], eventId: Ids["EventId"], description: string | null, budget: number | null, status: Types.SecretSantaStatus, shareToken: string | null, createdAt: string, updatedAt: string, users: Array<{ id: Ids["SecretSantaUserId"], attendeeId: Ids["AttendeeId"], exclusions: Array<Ids["SecretSantaUserId"]>, attendee: { id: Ids["AttendeeId"], pendingEmail: string | null, pendingName: string | null, role: Types.AttendeeRole, user: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null } }> }
     | { __typename: 'UnauthorizedRejection' }
    | null };
@@ -626,6 +639,7 @@ export type GetMySecretSantaDrawQuery = { mySecretSantaDraw:
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'MySecretSantaDraw', revealed: boolean, attendee: { id: Ids["AttendeeId"], pendingEmail: string | null, pendingName: string | null, role: Types.AttendeeRole, user: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null } }
+    | { __typename: 'NotFoundRejection' }
     | { __typename: 'UnauthorizedRejection' }
    | null };
 
@@ -650,6 +664,7 @@ export type CreateSecretSantaMutationVariables = Exact<{
 export type CreateSecretSantaMutation = { createSecretSanta:
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotFoundRejection' }
     | { __typename: 'SecretSanta', id: Ids["SecretSantaId"], eventId: Ids["EventId"], description: string | null, budget: number | null, status: Types.SecretSantaStatus, shareToken: string | null, createdAt: string, updatedAt: string, users: Array<{ id: Ids["SecretSantaUserId"], attendeeId: Ids["AttendeeId"], exclusions: Array<Ids["SecretSantaUserId"]>, attendee: { id: Ids["AttendeeId"], pendingEmail: string | null, pendingName: string | null, role: Types.AttendeeRole, user: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null } }> }
     | { __typename: 'UnauthorizedRejection' }
     | { __typename: 'ValidationRejection', errors: Array<{ field: string, message: string }> }
@@ -662,8 +677,10 @@ export type UpdateSecretSantaMutationVariables = Exact<{
 
 
 export type UpdateSecretSantaMutation = { updateSecretSanta:
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotFoundRejection' }
     | { __typename: 'UnauthorizedRejection' }
     | { __typename: 'ValidationRejection', errors: Array<{ field: string, message: string }> }
     | { __typename: 'VoidOutput', success: boolean }
@@ -675,8 +692,10 @@ export type DeleteSecretSantaMutationVariables = Exact<{
 
 
 export type DeleteSecretSantaMutation = { deleteSecretSanta:
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotFoundRejection' }
     | { __typename: 'UnauthorizedRejection' }
     | { __typename: 'VoidOutput', success: boolean }
    };
@@ -687,8 +706,10 @@ export type StartSecretSantaMutationVariables = Exact<{
 
 
 export type StartSecretSantaMutation = { startSecretSanta:
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotFoundRejection' }
     | { __typename: 'UnauthorizedRejection' }
     | { __typename: 'ValidationRejection', errors: Array<{ field: string, message: string }> }
     | { __typename: 'VoidOutput', success: boolean }
@@ -702,6 +723,7 @@ export type CancelSecretSantaMutationVariables = Exact<{
 export type CancelSecretSantaMutation = { cancelSecretSanta:
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotFoundRejection' }
     | { __typename: 'UnauthorizedRejection' }
     | { __typename: 'VoidOutput', success: boolean }
    };
@@ -714,8 +736,10 @@ export type AddSecretSantaUsersMutationVariables = Exact<{
 
 export type AddSecretSantaUsersMutation = { addSecretSantaUsers:
     | { __typename: 'AddSecretSantaUsersOutput', users: Array<{ id: Ids["SecretSantaUserId"], attendeeId: Ids["AttendeeId"], exclusions: Array<Ids["SecretSantaUserId"]>, attendee: { id: Ids["AttendeeId"], pendingEmail: string | null, pendingName: string | null, role: Types.AttendeeRole, user: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null } }> }
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotFoundRejection' }
     | { __typename: 'UnauthorizedRejection' }
     | { __typename: 'ValidationRejection', errors: Array<{ field: string, message: string }> }
    };
@@ -728,8 +752,10 @@ export type UpdateSecretSantaUserMutationVariables = Exact<{
 
 
 export type UpdateSecretSantaUserMutation = { updateSecretSantaUser:
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotFoundRejection' }
     | { __typename: 'UnauthorizedRejection' }
     | { __typename: 'ValidationRejection', errors: Array<{ field: string, message: string }> }
     | { __typename: 'VoidOutput', success: boolean }
@@ -742,8 +768,10 @@ export type DeleteSecretSantaUserMutationVariables = Exact<{
 
 
 export type DeleteSecretSantaUserMutation = { deleteSecretSantaUser:
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotFoundRejection' }
     | { __typename: 'UnauthorizedRejection' }
     | { __typename: 'VoidOutput', success: boolean }
    };
@@ -774,6 +802,7 @@ export type StandaloneSecretSantaPageQuery = { event:
    | null, secretSanta:
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotFoundRejection' }
     | { __typename: 'SecretSanta', id: Ids["SecretSantaId"], eventId: Ids["EventId"], description: string | null, budget: number | null, status: Types.SecretSantaStatus, shareToken: string | null, createdAt: string, updatedAt: string, users: Array<{ id: Ids["SecretSantaUserId"], attendeeId: Ids["AttendeeId"], exclusions: Array<Ids["SecretSantaUserId"]>, attendee: { id: Ids["AttendeeId"], pendingEmail: string | null, pendingName: string | null, role: Types.AttendeeRole, user: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null } }> }
     | { __typename: 'UnauthorizedRejection' }
    | null };
@@ -911,6 +940,7 @@ export type AdminUserDetailQueryVariables = Exact<{
 export type AdminUserDetailQuery = { adminUser:
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotFoundRejection' }
     | { __typename: 'UnauthorizedRejection' }
     | { __typename: 'UserFull', id: Ids["UserId"], firstName: string, lastName: string, email: string, birthday: string | null, signupSource: Types.SignupSource | null, signupSourceDetail: string | null, pictureUrl: string | null, isEnabled: boolean, authorities: Array<Types.UserAuthorities>, createdAt: string, accounts: Array<{ id: Ids["UserAccountId"], provider: Types.UserAccountProvider, email: string, pictureUrl: string | null, createdAt: string }>, sessions: Array<{ id: Ids["UserSessionId"], ip: string | null, createdAt: string, lastUsedAt: string, expiresAt: string, current: boolean, device: { browser: string, browserVersion: string | null, os: string, osVersion: string | null, type: Types.UserSessionDeviceType, label: string } }>, pushDevices: Array<{ id: Ids["PushSubscriptionId"], service: Types.PushService, createdAt: string, updatedAt: string, device: { browser: string, browserVersion: string | null, os: string, osVersion: string | null, type: Types.UserSessionDeviceType, vendor: string | null, model: string | null, label: string } }>, notificationPreferences: Array<{ type: Types.NotificationType, channel: Types.NotificationChannel, canBeDisabled: boolean }> }
     | { __typename: 'ValidationRejection' }
@@ -923,8 +953,10 @@ export type AdminUpdateUserProfileMutationVariables = Exact<{
 
 
 export type AdminUpdateUserProfileMutation = { adminUpdateUserProfile:
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotFoundRejection' }
     | { __typename: 'UnauthorizedRejection' }
     | { __typename: 'ValidationRejection', errors: Array<{ field: string, message: string }> }
     | { __typename: 'VoidOutput', success: boolean }
@@ -936,9 +968,10 @@ export type AdminDeleteUserMutationVariables = Exact<{
 
 
 export type AdminDeleteUserMutation = { adminDeleteUser:
-    | { __typename: 'BusinessRuleRejection' }
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotFoundRejection' }
     | { __typename: 'UnauthorizedRejection' }
     | { __typename: 'ValidationRejection' }
     | { __typename: 'VoidOutput', success: boolean }
@@ -952,6 +985,7 @@ export type AdminRemoveUserPictureMutationVariables = Exact<{
 export type AdminRemoveUserPictureMutation = { adminRemoveUserPicture:
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotFoundRejection' }
     | { __typename: 'UnauthorizedRejection' }
     | { __typename: 'ValidationRejection' }
     | { __typename: 'VoidOutput', success: boolean }
@@ -1130,6 +1164,7 @@ export type LinkCurrentUserWithGoogleMutationVariables = Exact<{
 
 
 export type LinkCurrentUserWithGoogleMutation = { linkCurrentUserWithGoogle:
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'UnauthorizedRejection' }
@@ -1180,6 +1215,7 @@ export type RequestUserEmailChangeMutationVariables = Exact<{
 
 
 export type RequestUserEmailChangeMutation = { requestEmailChange:
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'UnauthorizedRejection' }
@@ -1249,6 +1285,7 @@ export type LinkWishlistToEventMutationVariables = Exact<{
 
 
 export type LinkWishlistToEventMutation = { linkWishlistToEvent:
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'NotFoundRejection' }
@@ -1264,6 +1301,7 @@ export type UnlinkWishlistFromEventMutationVariables = Exact<{
 
 
 export type UnlinkWishlistFromEventMutation = { unlinkWishlistFromEvent:
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'NotFoundRejection' }
@@ -1901,6 +1939,9 @@ export const AuthResetPasswordDocument = new TypedDocumentString(`
         message
       }
     }
+    ... on BusinessRuleRejection {
+      code
+    }
   }
 }
     `);
@@ -1930,6 +1971,9 @@ export const AuthConfirmEmailChangeDocument = new TypedDocumentString(`
         field
         message
       }
+    }
+    ... on BusinessRuleRejection {
+      code
     }
   }
 }
@@ -2060,6 +2104,9 @@ export const DeleteEventDocument = new TypedDocumentString(`
     __typename
     ... on VoidOutput {
       success
+    }
+    ... on BusinessRuleRejection {
+      code
     }
   }
 }
@@ -2541,6 +2588,9 @@ export const AdminDeleteEventDocument = new TypedDocumentString(`
     ... on VoidOutput {
       success
     }
+    ... on BusinessRuleRejection {
+      code
+    }
   }
 }
     `);
@@ -2722,6 +2772,9 @@ export const UpdateItemDocument = new TypedDocumentString(`
         message
       }
     }
+    ... on BusinessRuleRejection {
+      code
+    }
   }
 }
     `);
@@ -2745,6 +2798,9 @@ export const DeleteItemDocument = new TypedDocumentString(`
     __typename
     ... on VoidOutput {
       success
+    }
+    ... on BusinessRuleRejection {
+      code
     }
   }
 }
@@ -2803,6 +2859,9 @@ export const ScanItemUrlDocument = new TypedDocumentString(`
     __typename
     ... on ScanItemUrlOutput {
       pictureUrl
+    }
+    ... on BusinessRuleRejection {
+      code
     }
   }
 }
@@ -2886,6 +2945,8 @@ export const ReservedItemsListPageDocument = new TypedDocumentString(`
         purchasedAt
         wishlistId
         wishlistTitle
+        hasWishlistAccess
+        wishlistPublicToken
         ownerFirstName
         ownerLastName
         events {
@@ -3165,6 +3226,9 @@ export const SendTestPushNotificationDocument = new TypedDocumentString(`
     mutation SendTestPushNotification($input: SendTestPushNotificationInput!) {
   sendTestPushNotification(input: $input) {
     __typename
+    ... on BusinessRuleRejection {
+      code
+    }
   }
 }
     `);
@@ -3372,6 +3436,9 @@ export const UpdateSecretSantaDocument = new TypedDocumentString(`
         message
       }
     }
+    ... on BusinessRuleRejection {
+      code
+    }
   }
 }
     `);
@@ -3395,6 +3462,9 @@ export const DeleteSecretSantaDocument = new TypedDocumentString(`
     __typename
     ... on VoidOutput {
       success
+    }
+    ... on BusinessRuleRejection {
+      code
     }
   }
 }
@@ -3425,6 +3495,9 @@ export const StartSecretSantaDocument = new TypedDocumentString(`
         field
         message
       }
+    }
+    ... on BusinessRuleRejection {
+      code
     }
   }
 }
@@ -3482,6 +3555,9 @@ export const AddSecretSantaUsersDocument = new TypedDocumentString(`
         message
       }
     }
+    ... on BusinessRuleRejection {
+      code
+    }
   }
 }
     fragment SecretSantaUserItem on SecretSantaUser {
@@ -3533,6 +3609,9 @@ export const UpdateSecretSantaUserDocument = new TypedDocumentString(`
         message
       }
     }
+    ... on BusinessRuleRejection {
+      code
+    }
   }
 }
     `);
@@ -3556,6 +3635,9 @@ export const DeleteSecretSantaUserDocument = new TypedDocumentString(`
     __typename
     ... on VoidOutput {
       success
+    }
+    ... on BusinessRuleRejection {
+      code
     }
   }
 }
@@ -4162,6 +4244,9 @@ export const AdminUpdateUserProfileDocument = new TypedDocumentString(`
         message
       }
     }
+    ... on BusinessRuleRejection {
+      code
+    }
   }
 }
     `);
@@ -4185,6 +4270,9 @@ export const AdminDeleteUserDocument = new TypedDocumentString(`
     __typename
     ... on VoidOutput {
       success
+    }
+    ... on BusinessRuleRejection {
+      code
     }
   }
 }
@@ -4680,6 +4768,9 @@ export const LinkCurrentUserWithGoogleDocument = new TypedDocumentString(`
         message
       }
     }
+    ... on BusinessRuleRejection {
+      code
+    }
   }
 }
     `);
@@ -4781,6 +4872,9 @@ export const RequestUserEmailChangeDocument = new TypedDocumentString(`
         field
         message
       }
+    }
+    ... on BusinessRuleRejection {
+      code
     }
   }
 }
@@ -4940,6 +5034,9 @@ export const LinkWishlistToEventDocument = new TypedDocumentString(`
         message
       }
     }
+    ... on BusinessRuleRejection {
+      code
+    }
   }
 }
     `);
@@ -4969,6 +5066,9 @@ export const UnlinkWishlistFromEventDocument = new TypedDocumentString(`
         field
         message
       }
+    }
+    ... on BusinessRuleRejection {
+      code
     }
   }
 }

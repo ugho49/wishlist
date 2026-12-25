@@ -6,7 +6,6 @@ import type { SecretSantaEvent, SecretSantaItem } from './secret-santa.types';
 import { useQueryClient } from '@tanstack/react-query';
 import { SecretSantaDrawService } from '@wishlist/common';
 import { Trash2 } from 'lucide-react';
-import { DateTime } from 'luxon';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { match } from 'ts-pattern';
 
@@ -22,6 +21,7 @@ import {
 } from '../../gql';
 import { useToast } from '../../hooks';
 import { wholeEurosFormatter } from '../../utils/currency.utils';
+import { isPastDay } from '../../utils/date.utils';
 import { ConfirmButton } from '../common/ConfirmButton';
 import { AddSecretSantaUsersFormDialog } from './AddSecretSantaUsersFormDialog';
 import { EditSecretSantaFormDialog } from './EditSecretSantaFormDialog';
@@ -60,7 +60,7 @@ export const SecretSanta = ({ secretSanta, event }: SecretSantaProps) => {
   const [secretSantaUsers, setSecretSantaUsers] = useState(secretSanta.users || []);
   const eventAttendees = useMemo(() => event.attendees || [], [event]);
   const eventId = event.id;
-  const eventInPast = DateTime.fromISO(event.eventDate) < DateTime.now();
+  const eventInPast = isPastDay(event.eventDate);
   const started = status === SecretSantaStatus.Started;
 
   useEffect(() => {

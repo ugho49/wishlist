@@ -4,9 +4,9 @@ import type { UserEmailChangeVerificationRepository } from '../../domain/reposit
 import { type ICurrentUser } from '@wishlist/common';
 import { Injectable } from '@znight/core';
 import { EventPublisher } from '@znight/events';
-import { BadRequestException, UnauthorizedException } from '@znight/http';
 import { DateTime } from 'luxon';
 
+import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { EmailChangeVerificationCreatedEvent } from '../../domain/event/email-change-verification-created.event';
 import { UserEmailChangeVerification } from '../../domain/model/user-email-change-verification.model';
 import { UserConfig } from '../../infrastructure/user.config';
@@ -33,13 +33,13 @@ export class CreateEmailChangeVerificationUseCase {
 
     // Check if the new email is the same as the current email
     if (currentUser.email.toLowerCase() === newEmail) {
-      throw new BadRequestException('New email cannot be the same as current email');
+      throw new BusinessRuleException('EMAIL_UNCHANGED', 'New email cannot be the same as current email');
     }
 
     // Check if the new email is already taken by another user
     const existingUser = await this.userRepository.findByEmail(newEmail);
     if (existingUser) {
-      throw new BadRequestException('This email is already in use');
+      throw new BusinessRuleException('EMAIL_ALREADY_TAKEN', 'This email is already in use');
     }
 
     // Check if there's already a pending verification for this user
@@ -47,7 +47,10 @@ export class CreateEmailChangeVerificationUseCase {
     const hasActiveVerification = previousVerifications.some(verification => !verification.isExpired());
 
     if (hasActiveVerification) {
-      throw new UnauthorizedException('An email change request is already pending, please retry later');
+      throw new BusinessRuleException(
+        'EMAIL_CHANGE_ALREADY_PENDING',
+        'An email change request is already pending, please retry later',
+      );
     }
 
     // Create the email change verification

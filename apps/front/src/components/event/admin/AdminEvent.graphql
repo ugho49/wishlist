@@ -109,6 +109,9 @@ mutation AdminDeleteEvent($id: EventId!) {
     ... on VoidOutput {
       success
     }
+    ... on BusinessRuleRejection {
+      code
+    }
   }
 }
 

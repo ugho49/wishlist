@@ -43,6 +43,9 @@ mutation UpdateItem($itemId: ItemId!, $input: UpdateItemInput!) {
         message
       }
     }
+    ... on BusinessRuleRejection {
+      code
+    }
   }
 }
 
@@ -51,6 +54,9 @@ mutation DeleteItem($itemId: ItemId!) {
     __typename
     ... on VoidOutput {
       success
+    }
+    ... on BusinessRuleRejection {
+      code
     }
   }
 }
@@ -79,6 +85,9 @@ mutation ScanItemUrl($input: ScanItemUrlInput!) {
     __typename
     ... on ScanItemUrlOutput {
       pictureUrl
+    }
+    ... on BusinessRuleRejection {
+      code
     }
   }
 }

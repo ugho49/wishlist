@@ -99,6 +99,7 @@ union CreateItemResult =
   | ValidationRejection
   | UnauthorizedRejection
   | ForbiddenRejection
+  | NotFoundRejection
   | InternalErrorRejection
 
 union UpdateItemResult =
@@ -106,6 +107,8 @@ union UpdateItemResult =
   | ValidationRejection
   | UnauthorizedRejection
   | ForbiddenRejection
+  | BusinessRuleRejection
+  | NotFoundRejection
   | InternalErrorRejection
 
 union DeleteItemResult =
@@ -113,6 +116,8 @@ union DeleteItemResult =
   | ValidationRejection
   | UnauthorizedRejection
   | ForbiddenRejection
+  | BusinessRuleRejection
+  | NotFoundRejection
   | InternalErrorRejection
 
 union ToggleItemResult =
@@ -120,6 +125,7 @@ union ToggleItemResult =
   | ValidationRejection
   | UnauthorizedRejection
   | ForbiddenRejection
+  | NotFoundRejection
   | InternalErrorRejection
 
 union ScanItemUrlResult =
@@ -134,6 +140,7 @@ union GetImportableItemsResult =
   | GetImportableItemsOutput
   | UnauthorizedRejection
   | ForbiddenRejection
+  | NotFoundRejection
   | InternalErrorRejection
 
 union ImportItemsResult =
@@ -141,6 +148,7 @@ union ImportItemsResult =
   | ValidationRejection
   | UnauthorizedRejection
   | ForbiddenRejection
+  | NotFoundRejection
   | InternalErrorRejection
 
 union SetItemsPurchasedResult =
@@ -198,8 +206,13 @@ type ReservedItem {
   purchasedAt: String
   wishlistId: WishlistId!
   wishlistTitle: String!
+  "False when the gift was reserved through the public link of a list the current user is not a member of."
+  hasWishlistAccess: Boolean!
+  "The secret of the public link of the list. Null when the list is not public, or no longer."
+  wishlistPublicToken: String
   ownerFirstName: String!
   ownerLastName: String!
+  "Only the events the current user takes part in."
   events: [ReservedItemEvent!]!
   takers: [ReservedItemTaker!]!
 }

@@ -3,7 +3,7 @@ import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repos
 import type { EventRepository } from '../../domain/repository/event.repository';
 import type { EventAttendeeRepository } from '../../domain/repository/event-attendee.repository';
 
-import { BadRequestException, UnauthorizedException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 
 import { EventBuilder } from '../../../../test-utils/builders/event.builder';
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
@@ -41,7 +41,7 @@ describe('DeleteEventUseCase', () => {
     const stranger = new UserBuilder().withEmail('stranger@test.fr').build();
 
     await expect(useCase.execute({ currentUser: toCurrentUser(stranger), eventId: event.id })).rejects.toThrow(
-      UnauthorizedException,
+      ForbiddenException,
     );
     expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
     expect(eventRepository.delete).not.toHaveBeenCalled();
@@ -52,9 +52,9 @@ describe('DeleteEventUseCase', () => {
       new WishlistBuilder().withOwner(creator).withEventIds([event.id]).build(),
     ]);
 
-    await expect(useCase.execute({ currentUser: toCurrentUser(creator), eventId: event.id })).rejects.toThrow(
-      BadRequestException,
-    );
+    await expect(useCase.execute({ currentUser: toCurrentUser(creator), eventId: event.id })).rejects.toMatchObject({
+      code: 'EVENT_HAS_WISHLISTS',
+    });
     expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
     expect(eventRepository.delete).not.toHaveBeenCalled();
   });

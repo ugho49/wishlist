@@ -3,9 +3,9 @@ import type { UserEmailChangeVerificationRepository } from '../../domain/reposit
 
 import { Injectable } from '@znight/core';
 import { EventPublisher } from '@znight/events';
-import { UnauthorizedException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
+import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { EmailChangedEvent } from '../../domain/event/email-changed.event';
 
@@ -34,17 +34,17 @@ export class ConfirmEmailChangeUseCase {
     const verification = await this.emailChangeVerificationRepository.findByTokenAndEmail(input.token, newEmail);
 
     if (!verification) {
-      throw new UnauthorizedException('This email change verification is not valid');
+      throw new BusinessRuleException('INVALID_VERIFICATION_LINK', 'This email change verification is not valid');
     }
 
     if (verification.isExpired()) {
-      throw new UnauthorizedException('This email change verification has expired');
+      throw new BusinessRuleException('INVALID_VERIFICATION_LINK', 'This email change verification has expired');
     }
 
     // Check if the new email is still available
     const existingUser = await this.userRepository.findByEmail(newEmail);
     if (existingUser && existingUser.id !== verification.user.id) {
-      throw new UnauthorizedException('This email is already in use by another user');
+      throw new BusinessRuleException('EMAIL_ALREADY_TAKEN', 'This email is already in use by another user');
     }
 
     const oldEmail = verification.user.email;

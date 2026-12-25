@@ -2,7 +2,7 @@ import type { WishlistRepository } from '../../domain/wishlist.repository';
 
 import { type ICurrentUser, type WishlistId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { UnauthorizedException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { BucketService } from '../../../core/bucket/bucket.service';
@@ -31,7 +31,7 @@ export class UploadWishlistLogoUseCase {
     const wishlist = await this.wishlistRepository.findByIdOrFail(command.wishlistId);
 
     if (!wishlist.isOwnerOrCoOwner(command.currentUser.id)) {
-      throw new UnauthorizedException('You cannot modify this wishlist');
+      throw new ForbiddenException('You cannot modify this wishlist');
     }
 
     const destination = this.bucketService.getLogoDestination(command.wishlistId);

@@ -2,7 +2,7 @@ import type { UserRepository } from '../../domain/repository/user.repository';
 import type { UserAccountRepository } from '../../domain/repository/user-account.repository';
 import type { UserSessionRepository } from '../../domain/repository/user-session.repository';
 
-import { BadRequestException, UnauthorizedException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { createMock } from '../../../../test-utils/mocks';
@@ -45,7 +45,7 @@ describe('UpdateUserFullUseCase', () => {
         userId: admin.id,
         updateUser: { firstname: 'Paul' },
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(ForbiddenException);
     expect(userRepository.findByIdOrFail).not.toHaveBeenCalled();
     expect(userRepository.save).not.toHaveBeenCalled();
   });
@@ -60,7 +60,7 @@ describe('UpdateUserFullUseCase', () => {
         userId: otherAdmin.id,
         updateUser: { firstname: 'Paul' },
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(ForbiddenException);
     expect(userRepository.save).not.toHaveBeenCalled();
   });
 
@@ -75,7 +75,7 @@ describe('UpdateUserFullUseCase', () => {
         userId: otherSuperAdmin.id,
         updateUser: { firstname: 'Paul' },
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(ForbiddenException);
     expect(userRepository.save).not.toHaveBeenCalled();
   });
 
@@ -88,7 +88,7 @@ describe('UpdateUserFullUseCase', () => {
         userId: target.id,
         updateUser: { email: 'taken@test.fr' },
       }),
-    ).rejects.toThrow(BadRequestException);
+    ).rejects.toMatchObject({ code: 'EMAIL_ALREADY_TAKEN' });
     expect(userRepository.save).not.toHaveBeenCalled();
   });
 

@@ -6,7 +6,7 @@ import type { EventAttendeeRepository } from '../../domain/repository/event-atte
 
 import { type AttendeeId, type EventId, type ICurrentUser } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { ConflictException, NotFoundException, UnauthorizedException } from '@znight/http';
+import { ForbiddenException, NotFoundException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
@@ -40,7 +40,7 @@ export class DeleteAttendeeUseCase {
     const event = await this.eventRepository.findByIdOrFail(eventId);
 
     if (!event.canEdit(currentUser)) {
-      throw new UnauthorizedException('Only creators and admins of the event can delete an attendee');
+      throw new ForbiddenException('Only creators and admins of the event can delete an attendee');
     }
 
     const attendee = event.attendees.find(a => a.id === attendeeId);
@@ -50,11 +50,11 @@ export class DeleteAttendeeUseCase {
     }
 
     if (attendee.user?.id === currentUser.id) {
-      throw new ConflictException('You cannot delete yourself from the event');
+      throw new ForbiddenException('You cannot delete yourself from the event');
     }
 
     if (attendee.isCreator()) {
-      throw new ConflictException('You cannot delete the creator of the event');
+      throw new ForbiddenException('You cannot delete the creator of the event');
     }
 
     // A secret santa participation references the attendee without cascade: leave a secret santa that
@@ -108,7 +108,8 @@ export class DeleteAttendeeUseCase {
 
           if (items.length > 0) {
             this.logger.info('The wishlist has items...', { wishlistId: wishlist.id });
-            throw new ConflictException(
+            throw new BusinessRuleException(
+              'ATTENDEE_HAS_WISHLIST',
               'You cannot remove this attendee from the event because he have a list in this event and the list have only this event attached',
             );
           }

@@ -2,7 +2,7 @@ import type { WishlistItemRepository } from '../../domain/wishlist-item.reposito
 
 import { type ICurrentUser, type ItemId, type WishlistId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { UnauthorizedException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { TransactionManager } from '../../../core/database/transaction-manager';
@@ -34,7 +34,7 @@ export class ImportItemsUseCase {
     });
 
     if (!hasAccess) {
-      throw new UnauthorizedException('You cannot import items to this wishlist');
+      throw new ForbiddenException('You cannot import items to this wishlist');
     }
 
     const sourceItems = await this.itemRepository.findByIds(command.sourceItemIds);
@@ -44,13 +44,16 @@ export class ImportItemsUseCase {
     // Verify that all source items belong to the current user
     for (const sourceWishlist of sourceWishlists) {
       if (!sourceWishlist.isOwner(command.currentUser.id)) {
-        throw new UnauthorizedException('You cannot import items from another user wishlist');
+        throw new ForbiddenException('You cannot import items from another user wishlist');
       }
     }
 
-    const itemsToImport = sourceItems.map(item =>
-      item.exportTo({ id: this.itemRepository.newId(), wishlistId: wishlist.id }),
-    );
+    // The list only offers wishes it does not have yet, but the same request may arrive twice.
+    const existingItems = await this.itemRepository.findByWishlist(wishlist.id);
+    const alreadyImportedIds = new Set(existingItems.map(item => item.importSourceId));
+    const itemsToImport = sourceItems
+      .filter(item => !alreadyImportedIds.has(item.id))
+      .map(item => item.exportTo({ id: this.itemRepository.newId(), wishlistId: wishlist.id }));
 
     this.logger.info('Creating items to import...', {
       wishlistId: wishlist.id,

@@ -70,9 +70,9 @@ describe('DeleteSecretSantaUseCase', () => {
         .build(),
     );
 
-    await expect(useCase.execute({ currentUser: toCurrentUser(creator), secretSantaId: santa.id })).rejects.toThrow(
-      ForbiddenException,
-    );
+    await expect(
+      useCase.execute({ currentUser: toCurrentUser(creator), secretSantaId: santa.id }),
+    ).rejects.toMatchObject({ code: 'SECRET_SANTA_ALREADY_STARTED' });
     expect(secretSantaRepository.delete).not.toHaveBeenCalled();
   });
 

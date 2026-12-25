@@ -276,7 +276,7 @@ describe('EventMutationResolver (GraphQL)', () => {
         expect(res.body.data.updateEvent.__typename).toBe('NotFoundRejection');
       });
 
-      it('should return UnauthorizedRejection when the user is not a maintainer', async () => {
+      it('should return ForbiddenRejection when the user is not a maintainer', async () => {
         const otherUserId = await fixtures.insertUser({
           email: 'other@test.com',
           firstname: 'Other',
@@ -293,7 +293,7 @@ describe('EventMutationResolver (GraphQL)', () => {
           .send({ query: mutation, variables: { id: eventId, input: { title: 'Hacked', eventDate: futureDate() } } })
           .expect(200);
 
-        expect(res.body.data.updateEvent.__typename).toBe('UnauthorizedRejection');
+        expect(res.body.data.updateEvent.__typename).toBe('ForbiddenRejection');
 
         await expectTable(Fixtures.EVENT_TABLE).hasNumberOfRows(1).row(0).toMatchObject({ title: 'Original' });
       });
@@ -310,6 +310,9 @@ describe('EventMutationResolver (GraphQL)', () => {
           }
           ... on UnauthorizedRejection {
             message
+          }
+          ... on BusinessRuleRejection {
+            code
           }
         }
       }
@@ -351,6 +354,22 @@ describe('EventMutationResolver (GraphQL)', () => {
         await expectTable(Fixtures.EVENT_ATTENDEE_TABLE).hasNumberOfRows(0);
       });
 
+      it('should return BusinessRuleRejection and keep the event while it has wishlists', async () => {
+        const { eventId } = await fixtures.insertEventWithMaintainer({
+          title: 'With a list',
+          maintainerId: currentUserId,
+        });
+        await fixtures.insertWishlist({ eventIds: [eventId], userId: currentUserId, title: 'Ma liste' });
+
+        const res = await request
+          .post(GRAPHQL_PATH)
+          .send({ query: mutation, variables: { id: eventId } })
+          .expect(200);
+
+        expect(res.body.data.deleteEvent).toEqual({ __typename: 'BusinessRuleRejection', code: 'EVENT_HAS_WISHLISTS' });
+        await expectTable(Fixtures.EVENT_TABLE).hasNumberOfRows(1);
+      });
+
       it('should return NotFoundRejection when the event does not exist', async () => {
         const res = await request
           .post(GRAPHQL_PATH)
@@ -360,7 +379,7 @@ describe('EventMutationResolver (GraphQL)', () => {
         expect(res.body.data.deleteEvent.__typename).toBe('NotFoundRejection');
       });
 
-      it('should return UnauthorizedRejection when the user is not a maintainer', async () => {
+      it('should return ForbiddenRejection when the user is not a maintainer', async () => {
         const otherUserId = await fixtures.insertUser({
           email: 'other@test.com',
           firstname: 'Other',
@@ -377,7 +396,7 @@ describe('EventMutationResolver (GraphQL)', () => {
           .send({ query: mutation, variables: { id: eventId } })
           .expect(200);
 
-        expect(res.body.data.deleteEvent.__typename).toBe('UnauthorizedRejection');
+        expect(res.body.data.deleteEvent.__typename).toBe('ForbiddenRejection');
 
         await expectTable(Fixtures.EVENT_TABLE).hasNumberOfRows(1);
       });
@@ -498,7 +517,7 @@ describe('EventMutationResolver (GraphQL)', () => {
         expect(res.body.data.addEventAttendee.__typename).toBe('NotFoundRejection');
       });
 
-      it('should return UnauthorizedRejection when the user is not a maintainer', async () => {
+      it('should return ForbiddenRejection when the user is not a maintainer', async () => {
         const otherUserId = await fixtures.insertUser({
           email: 'other@test.com',
           firstname: 'Other',
@@ -515,7 +534,7 @@ describe('EventMutationResolver (GraphQL)', () => {
           .send({ query: mutation, variables: { eventId, input: { email: 'invited@test.com' } } })
           .expect(200);
 
-        expect(res.body.data.addEventAttendee.__typename).toBe('UnauthorizedRejection');
+        expect(res.body.data.addEventAttendee.__typename).toBe('ForbiddenRejection');
 
         await expectTable(Fixtures.EVENT_ATTENDEE_TABLE).hasNumberOfRows(1);
       });
@@ -657,7 +676,7 @@ describe('EventMutationResolver (GraphQL)', () => {
         expect(res.body.data.removeEventAttendee.__typename).toBe('NotFoundRejection');
       });
 
-      it('should return UnauthorizedRejection when the user is not a maintainer', async () => {
+      it('should return ForbiddenRejection when the user is not a maintainer', async () => {
         const otherUserId = await fixtures.insertUser({
           email: 'other@test.com',
           firstname: 'Other',
@@ -679,7 +698,7 @@ describe('EventMutationResolver (GraphQL)', () => {
           .send({ query: mutation, variables: { eventId, attendeeId } })
           .expect(200);
 
-        expect(res.body.data.removeEventAttendee.__typename).toBe('UnauthorizedRejection');
+        expect(res.body.data.removeEventAttendee.__typename).toBe('ForbiddenRejection');
 
         await expectTable(Fixtures.EVENT_ATTENDEE_TABLE).hasNumberOfRows(2);
       });
@@ -743,7 +762,7 @@ describe('EventMutationResolver (GraphQL)', () => {
         });
       });
 
-      it('should return UnauthorizedRejection when the user is not a creator or admin', async () => {
+      it('should return ForbiddenRejection when the user is not a creator or admin', async () => {
         const otherUserId = await fixtures.insertUser({
           email: 'other@test.com',
           firstname: 'Other',
@@ -765,7 +784,7 @@ describe('EventMutationResolver (GraphQL)', () => {
           .send({ query: mutation, variables: { eventId, attendeeId, role: 'ADMIN' } })
           .expect(200);
 
-        expect(res.body.data.updateEventAttendeeRole.__typename).toBe('UnauthorizedRejection');
+        expect(res.body.data.updateEventAttendeeRole.__typename).toBe('ForbiddenRejection');
       });
     });
   });
@@ -854,7 +873,7 @@ describe('EventMutationResolver (GraphQL)', () => {
         expect(res.body.data.remindEventAttendees.__typename).toBe('NotFoundRejection');
       });
 
-      it('should return UnauthorizedRejection when the user is a simple participant', async () => {
+      it('should return ForbiddenRejection when the user is a simple participant', async () => {
         const { eventId: otherEventId } = await fixtures.insertEventWithMaintainer({
           title: 'Not mine',
           maintainerId: await fixtures.insertUser({ email: 'owner@test.fr', firstname: 'Event', lastname: 'Owner' }),
@@ -870,7 +889,7 @@ describe('EventMutationResolver (GraphQL)', () => {
           .send({ query: mutation, variables: { eventId: otherEventId, attendeeIds: [otherPendingAttendeeId] } })
           .expect(200);
 
-        expect(res.body.data.remindEventAttendees.__typename).toBe('UnauthorizedRejection');
+        expect(res.body.data.remindEventAttendees.__typename).toBe('ForbiddenRejection');
         await expectTable(Fixtures.EVENT_ATTENDEE_TABLE, { last_reminded_at: 'ASC' })
           .row(0)
           .toMatchObject({ last_reminded_at: null });

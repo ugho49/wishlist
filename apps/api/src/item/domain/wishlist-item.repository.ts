@@ -45,8 +45,13 @@ export type ReservedItem = {
   purchasedAt?: Date;
   wishlistId: WishlistId;
   wishlistTitle: string;
+  /** False when the gift was reserved through the public link of a list the user is not a member of. */
+  hasWishlistAccess: boolean;
+  /** The public link of the list, while it is open. */
+  wishlistPublicToken?: string;
   ownerFirstName: string;
   ownerLastName: string;
+  /** Only the events the user takes part in: the public page of a list does not show the others either. */
   events: ReservedItemEvent[];
   takers: ReservedItemTaker[];
 };

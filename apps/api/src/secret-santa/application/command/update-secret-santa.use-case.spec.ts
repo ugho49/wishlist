@@ -1,7 +1,7 @@
 import type { EventRepository } from '../../../event/domain/repository/event.repository';
 import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
 
-import { ConflictException, ForbiddenException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 
 import { EventBuilder } from '../../../../test-utils/builders/event.builder';
 import { SecretSantaBuilder } from '../../../../test-utils/builders/secret-santa.builder';
@@ -65,7 +65,7 @@ describe('UpdateSecretSantaUseCase', () => {
         secretSantaId: santa.id,
         budget: 40,
       }),
-    ).rejects.toThrow(ConflictException);
+    ).rejects.toMatchObject({ code: 'SECRET_SANTA_ALREADY_STARTED' });
     expect(secretSantaRepository.save).not.toHaveBeenCalled();
   });
 

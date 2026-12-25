@@ -2,7 +2,7 @@ import type { WishlistItemRepository } from '../../domain/wishlist-item.reposito
 
 import { type UserId, type WishlistId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { UnauthorizedException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 
 import { type WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
 import { WishlistItem } from '../../domain/wishlist-item.model';
@@ -24,7 +24,7 @@ export class GetImportableItemsUseCase {
     const wishlist = await this.wishlistRepository.findByIdOrFail(wishlistId);
 
     if (!wishlist.isOwner(userId)) {
-      throw new UnauthorizedException('You are not the owner of this wishlist');
+      throw new ForbiddenException('You are not the owner of this wishlist');
     }
 
     return this.itemRepository.findImportableItems({ userId, wishlistId });

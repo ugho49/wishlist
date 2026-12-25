@@ -2,7 +2,7 @@ import type { UserRepository } from '../../../user/domain/repository/user.reposi
 import type { WishlistRepository } from '../../domain/wishlist.repository';
 
 import { EventPublisher } from '@znight/events';
-import { BadRequestException, UnauthorizedException } from '@znight/http';
+import { BadRequestException, ForbiddenException } from '@znight/http';
 
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builder';
@@ -44,7 +44,7 @@ describe('AddCoOwnerUseCase', () => {
         wishlistId: wishlist.id,
         coOwnerId: coOwner.id,
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(ForbiddenException);
     expect(wishlistRepository.save).not.toHaveBeenCalled();
     expect(eventBus.publish).not.toHaveBeenCalled();
   });

@@ -89,6 +89,9 @@ mutation AdminUpdateUserProfile($userId: UserId!, $input: AdminUpdateUserProfile
         message
       }
     }
+    ... on BusinessRuleRejection {
+      code
+    }
   }
 }
 
@@ -97,6 +100,9 @@ mutation AdminDeleteUser($userId: UserId!) {
     __typename
     ... on VoidOutput {
       success
+    }
+    ... on BusinessRuleRejection {
+      code
     }
   }
 }

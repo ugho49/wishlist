@@ -4,10 +4,11 @@ import type { UserSessionRepository } from '../../domain/repository/user-session
 
 import { type ICurrentUser, type UserId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { BadRequestException, UnauthorizedException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { PasswordManager } from '../../../auth/infrastructure/util/password-manager';
+import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { UserAccount } from '../../domain/model/user-account.model';
 import { UserAccountProvider } from '../../domain/user-account-provider.enum';
@@ -41,14 +42,14 @@ export class UpdateUserFullUseCase {
     const { userId, currentUser, updateUser } = input;
 
     if (userId === currentUser.id) {
-      throw new UnauthorizedException('You cannot update yourself');
+      throw new ForbiddenException('You cannot update yourself');
     }
 
     let user = await this.userRepository.findByIdOrFail(userId);
     const canUpdateUser = (currentUser.isSuperAdmin && !user.isSuperAdmin()) || !user.isAdmin();
 
     if (!canUpdateUser) {
-      throw new UnauthorizedException('You cannot update this user');
+      throw new ForbiddenException('You cannot update this user');
     }
 
     const updatedFields: string[] = [];
@@ -58,7 +59,7 @@ export class UpdateUserFullUseCase {
       const userWithSameEmail = await this.userRepository.findByEmail(updateUser.email);
 
       if (userWithSameEmail) {
-        throw new BadRequestException('A user already exist with this email');
+        throw new BusinessRuleException('EMAIL_ALREADY_TAKEN', 'A user already exist with this email');
       }
 
       user = user.updateEmail(updateUser.email);

@@ -4,7 +4,7 @@ import type { UserRepository } from '../../domain/repository/user.repository';
 
 import { type ICurrentUser, type UserId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { UnauthorizedException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
@@ -31,7 +31,7 @@ export class DeleteUserUseCase {
     const { userId, currentUser } = input;
 
     if (userId === currentUser.id) {
-      throw new UnauthorizedException('You cannot delete yourself');
+      throw new ForbiddenException('You cannot delete yourself');
     }
 
     const userToDelete = await this.userRepository.findByIdOrFail(userId);
@@ -39,7 +39,7 @@ export class DeleteUserUseCase {
     const canDeleteUser = (currentUser.isSuperAdmin && !userToDelete.isSuperAdmin()) || !userToDelete.isAdmin();
 
     if (!canDeleteUser) {
-      throw new UnauthorizedException('You cannot delete this user');
+      throw new ForbiddenException('You cannot delete this user');
     }
 
     // A secret santa participation references the user's attendee without cascade: leave the secret

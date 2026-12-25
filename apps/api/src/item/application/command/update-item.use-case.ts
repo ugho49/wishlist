@@ -2,10 +2,11 @@ import type { WishlistItemRepository } from '../../domain/wishlist-item.reposito
 
 import { type ICurrentUser, type ItemId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { NotFoundException, UnauthorizedException } from '@znight/http';
+import { ForbiddenException, NotFoundException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 import { TidyURL } from 'tidy-url';
 
+import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { type WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
 
 export type UpdateItemInput = {
@@ -38,9 +39,7 @@ export class UpdateItemUseCase {
     });
 
     if (!hasAccess) {
-      throw new UnauthorizedException(
-        'You cannot update this item, you are not the owner of the list or a participant',
-      );
+      throw new ForbiddenException('You cannot update this item, you are not the owner of the list or a participant');
     }
 
     const wishlist = await this.wishlistRepository.findByIdOrFail(item.wishlistId);
@@ -51,11 +50,14 @@ export class UpdateItemUseCase {
     }
 
     if (item.isSuggested && item.isTakenBySomeone() && !item.isTakenBy(command.currentUser.id)) {
-      throw new UnauthorizedException('You cannot update this item, is already take by someone else');
+      throw new BusinessRuleException(
+        'ITEM_ALREADY_RESERVED',
+        'You cannot update this item, is already take by someone else',
+      );
     }
 
     if (!item.isSuggested && !isOwnerOrCoOwnerOfList) {
-      throw new UnauthorizedException('You cannot update this item, only the creator of the list can');
+      throw new ForbiddenException('You cannot update this item, only the creator of the list can');
     }
 
     const updatedItem = item.update({

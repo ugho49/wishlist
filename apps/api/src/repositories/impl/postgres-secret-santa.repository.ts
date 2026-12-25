@@ -41,8 +41,8 @@ export class PostgresSecretSantaRepository implements SecretSantaRepository {
       .onConflictDoUpdate({
         target: schema.secretSanta.id,
         set: {
-          description: secretSanta.description,
-          budget: secretSanta.budget,
+          description: secretSanta.description ?? null,
+          budget: secretSanta.budget ?? null,
           status: secretSanta.status,
           shareToken: secretSanta.shareToken ?? null,
           updatedAt: secretSanta.updatedAt,
