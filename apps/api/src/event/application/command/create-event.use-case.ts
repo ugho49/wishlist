@@ -115,7 +115,7 @@ export class CreateEventUseCase {
     });
 
     this.logger.info('Saving event...', { event });
-    await this.eventRepository.save(event);
+    await this.eventRepository.create(event);
 
     for (const attendee of attendees.filter(a => a.user?.id !== currentUser.id)) {
       await this.eventBus.publish(new AttendeeAddedEvent({ event, newAttendee: attendee, invitedBy: currentUser }));

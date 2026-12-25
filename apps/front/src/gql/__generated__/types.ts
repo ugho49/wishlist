@@ -248,6 +248,7 @@ export enum BusinessRuleCode {
   EmailNotVerified = 'EMAIL_NOT_VERIFIED',
   EmailUnchanged = 'EMAIL_UNCHANGED',
   EventFinished = 'EVENT_FINISHED',
+  EventHasStartedSecretSanta = 'EVENT_HAS_STARTED_SECRET_SANTA',
   EventHasWishlists = 'EVENT_HAS_WISHLISTS',
   GoogleAccountAlreadyLinked = 'GOOGLE_ACCOUNT_ALREADY_LINKED',
   GoogleEmailNotVerified = 'GOOGLE_EMAIL_NOT_VERIFIED',

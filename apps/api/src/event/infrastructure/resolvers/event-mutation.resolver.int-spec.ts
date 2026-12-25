@@ -252,6 +252,28 @@ describe('EventMutationResolver (GraphQL)', () => {
         });
       });
 
+      it('should keep the people invited while the event is edited', async () => {
+        const { eventId } = await fixtures.insertEventWithMaintainer({ title: 'Noël', maintainerId: currentUserId });
+        const invite = (email: string) =>
+          request.post(GRAPHQL_PATH).send({
+            query:
+              'mutation A($eventId: EventId!, $input: AddEventAttendeeInput!) { addEventAttendee(eventId: $eventId, input: $input) { __typename } }',
+            variables: { eventId, input: { email } },
+          });
+        const edit = () =>
+          request.post(GRAPHQL_PATH).send({
+            query: mutation,
+            variables: { id: eventId, input: { title: 'Réveillon', eventDate: futureDate() } },
+          });
+
+        await Promise.all(
+          ['a@test.fr', 'b@test.fr', 'c@test.fr', 'd@test.fr'].flatMap(email => [edit(), invite(email), edit()]),
+        );
+
+        await expectTable(Fixtures.EVENT_TABLE).row(0).toMatchObject({ title: 'Réveillon' });
+        await expectTable(Fixtures.EVENT_ATTENDEE_TABLE).hasNumberOfRows(5);
+      });
+
       it('should return ValidationRejection when title is empty', async () => {
         const { eventId } = await fixtures.insertEventWithMaintainer({
           title: 'Original',
@@ -353,6 +375,57 @@ describe('EventMutationResolver (GraphQL)', () => {
 
         await expectTable(Fixtures.EVENT_TABLE).hasNumberOfRows(0);
         await expectTable(Fixtures.EVENT_ATTENDEE_TABLE).hasNumberOfRows(0);
+      });
+
+      describe('with a secret santa', () => {
+        const insertDraw = async (parameters: { status: SecretSantaStatus; eventDate?: Date }) => {
+          const { eventId, attendeeId } = await fixtures.insertEventWithMaintainer({
+            title: 'Noël',
+            maintainerId: currentUserId,
+            eventDate: parameters.eventDate,
+          });
+          const secretSantaId = await fixtures.insertSecretSanta({ eventId, status: parameters.status });
+          await fixtures.insertSecretSantaUser({ secretSantaId, attendeeId });
+          return eventId;
+        };
+
+        it.each([
+          { name: 'not drawn yet', status: SecretSantaStatus.CREATED, eventDate: undefined },
+          {
+            name: 'whose day has passed',
+            status: SecretSantaStatus.STARTED,
+            eventDate: DateTime.now().minus({ days: 2 }).toJSDate(),
+          },
+        ])('should delete it with its event when it is $name', async ({ status, eventDate }) => {
+          const eventId = await insertDraw({ status, eventDate });
+
+          const res = await request
+            .post(GRAPHQL_PATH)
+            .send({ query: mutation, variables: { id: eventId } })
+            .expect(200);
+
+          expect(res.body.data.deleteEvent).toEqual({ __typename: 'VoidOutput', success: true });
+          await expectTable(Fixtures.EVENT_TABLE).hasNumberOfRows(0);
+          await expectTable(Fixtures.EVENT_ATTENDEE_TABLE).hasNumberOfRows(0);
+          await expectTable(Fixtures.SECRET_SANTA_TABLE).hasNumberOfRows(0);
+          await expectTable(Fixtures.SECRET_SANTA_USER_TABLE).hasNumberOfRows(0);
+        });
+
+        it('should keep the event while the participants of the draw prepare their gift', async () => {
+          const eventId = await insertDraw({ status: SecretSantaStatus.STARTED });
+
+          const res = await request
+            .post(GRAPHQL_PATH)
+            .send({ query: mutation, variables: { id: eventId } })
+            .expect(200);
+
+          expect(res.body.data.deleteEvent).toEqual({
+            __typename: 'BusinessRuleRejection',
+            code: 'EVENT_HAS_STARTED_SECRET_SANTA',
+          });
+          await expectTable(Fixtures.EVENT_TABLE).hasNumberOfRows(1);
+          await expectTable(Fixtures.SECRET_SANTA_USER_TABLE).hasNumberOfRows(1);
+        });
       });
 
       it('should return BusinessRuleRejection and keep the event while it has wishlists', async () => {
@@ -975,6 +1048,21 @@ describe('EventMutationResolver (GraphQL)', () => {
           .hasNumberOfEmails(2)
           .hasSubject(reminderSubject)
           .hasReceivers(['lazy@test.fr', 'pending@test.fr']);
+      });
+
+      it('should send one reminder when it is asked several times at the same time', async () => {
+        await clearMails();
+
+        const answers = await Promise.all(
+          [1, 2, 3].map(() =>
+            request
+              .post(GRAPHQL_PATH)
+              .send({ query: mutation, variables: { eventId, attendeeIds: [pendingAttendeeId] } }),
+          ),
+        );
+
+        expect(answers.map(res => res.body.data.remindEventAttendees.remindedCount).sort()).toEqual([0, 0, 1]);
+        await expectMail().hasNumberOfEmails(1).hasReceivers(['pending@test.fr']);
       });
 
       it('should not remind the same attendees twice in a row', async () => {

@@ -75,6 +75,13 @@ export class PostgresEventRepository implements EventRepository {
 
   async lockByIdOrFail(id: EventId, tx: DrizzleTransaction): Promise<Event> {
     await tx.select({ id: schema.event.id }).from(schema.event).where(eq(schema.event.id, id)).for('update');
+    // An invitation can be linked to an account without a lock on its event
+    await tx
+      .select({ id: schema.eventAttendee.id })
+      .from(schema.eventAttendee)
+      .where(eq(schema.eventAttendee.eventId, id))
+      .orderBy(schema.eventAttendee.id)
+      .for('update');
 
     return this.findByIdOrFail(id, tx);
   }
@@ -185,56 +192,43 @@ export class PostgresEventRepository implements EventRepository {
     return { events, totalCount };
   }
 
-  async save(event: Event, tx?: DrizzleTransaction): Promise<void> {
+  async create(event: Event, tx?: DrizzleTransaction): Promise<void> {
     const client = tx ?? this.db;
 
     await client.transaction(async subTx => {
-      await subTx
-        .insert(schema.event)
-        .values({
-          id: event.id,
-          title: event.title,
-          description: event.description,
-          icon: event.icon,
-          eventDate: event.eventDate.toISOString().split('T')[0] as string, // Convert to YYYY-MM-DD format
-          kind: event.kind,
-          createdAt: event.createdAt,
-          updatedAt: event.updatedAt,
-        })
-        .onConflictDoUpdate({
-          target: schema.event.id,
-          set: {
-            title: event.title,
-            description: event.description ?? null,
-            icon: event.icon ?? null,
-            eventDate: event.eventDate.toISOString().split('T')[0] as string, // Convert to YYYY-MM-DD format
-            updatedAt: event.updatedAt,
-          },
-        });
-
-      // Get existing attendees
-      const existingAttendees = await subTx.query.eventAttendee.findMany({
-        where: eq(schema.eventAttendee.eventId, event.id),
+      await subTx.insert(schema.event).values({
+        id: event.id,
+        kind: event.kind,
+        createdAt: event.createdAt,
+        ...PostgresEventRepository.toRow(event),
       });
 
-      // Delete attendees that are not in the new list
-      const attendeeIdsToDelete = existingAttendees
-        .filter(attendee => !event.attendees.some(a => a.id === attendee.id))
-        .map(a => a.id);
-
-      await subTx.delete(schema.eventAttendee).where(inArray(schema.eventAttendee.id, attendeeIdsToDelete));
-
-      // Save others
       for (const attendee of event.attendees) {
         await this.attendeeRepository.save(attendee, subTx);
       }
     });
   }
 
+  async save(event: Event, tx?: DrizzleTransaction): Promise<void> {
+    const client = tx ?? this.db;
+
+    await client.update(schema.event).set(PostgresEventRepository.toRow(event)).where(eq(schema.event.id, event.id));
+  }
+
   async delete(id: EventId, tx?: DrizzleTransaction): Promise<void> {
     const client = tx ?? this.db;
 
     await client.delete(schema.event).where(eq(schema.event.id, id));
+  }
+
+  private static toRow(event: Event) {
+    return {
+      title: event.title,
+      description: event.description ?? null,
+      icon: event.icon ?? null,
+      eventDate: event.eventDate.toISOString().split('T')[0] as string, // Convert to YYYY-MM-DD format
+      updatedAt: event.updatedAt,
+    };
   }
 
   static toModel(row: RowType): Event {

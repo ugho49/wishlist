@@ -50,52 +50,59 @@ export class RemindAttendeesUseCase {
     const { currentUser, eventId } = input;
     this.logger.info('Remind attendees request received', { eventId, currentUser });
 
-    const event = await this.eventRepository.findByIdOrFail(eventId);
+    // Two organizers clicking at once send one reminder
+    const reminded = await this.transactionManager.runInTransaction(async tx => {
+      const event = await this.eventRepository.lockByIdOrFail(eventId, tx);
 
-    if (!event.canEdit(currentUser)) {
-      throw new ForbiddenException('Only creators and admins of the event can remind attendees');
-    }
+      if (!event.canEdit(currentUser)) {
+        throw new ForbiddenException('Only creators and admins of the event can remind attendees');
+      }
 
-    if (event.isFinished()) {
-      throw new BusinessRuleException('EVENT_FINISHED', 'Event is already finished');
-    }
+      if (event.isFinished()) {
+        throw new BusinessRuleException('EVENT_FINISHED', 'Event is already finished');
+      }
 
-    const selectedAttendees = [...new Set(input.attendeeIds)].map(attendeeId => {
-      const attendee = event.attendees.find(a => a.id === attendeeId);
-      if (!attendee) throw new NotFoundException('Attendee not found');
-      return attendee;
-    });
+      const selectedAttendees = [...new Set(input.attendeeIds)].map(attendeeId => {
+        const attendee = event.attendees.find(a => a.id === attendeeId);
+        if (!attendee) throw new NotFoundException('Attendee not found');
+        return attendee;
+      });
 
-    const filledWishlists = await this.wishlistRepository.findFilledByEventIds([event.id]);
-    const attendeeIdsWithoutWishlist = new Set(event.attendeesWithoutWishlist(filledWishlists).map(a => a.id));
-    const now = new Date();
+      const filledWishlists = await this.wishlistRepository.findFilledByEventIds([event.id], tx);
+      const attendeeIdsWithoutWishlist = new Set(event.attendeesWithoutWishlist(filledWishlists).map(a => a.id));
+      const now = new Date();
 
-    const attendeesToRemind = selectedAttendees.filter(
-      attendee =>
-        attendeeIdsWithoutWishlist.has(attendee.id) &&
-        attendee.user?.id !== currentUser.id &&
-        attendee.canBeRemindedAt(now),
-    );
+      const remindedAttendees = selectedAttendees
+        .filter(
+          attendee =>
+            attendeeIdsWithoutWishlist.has(attendee.id) &&
+            attendee.user?.id !== currentUser.id &&
+            attendee.canBeRemindedAt(now),
+        )
+        .map(attendee => attendee.remind(now));
 
-    if (attendeesToRemind.length === 0) {
-      this.logger.info('No attendee to remind', { eventId });
-      return { remindedAttendees: [] };
-    }
+      if (remindedAttendees.length === 0) return { event, remindedAttendees };
 
-    // Every reminder is an email to any address: it counts against the same daily quota as the invitations.
-    await this.rateLimiter.consume(
-      [invitationRateLimitRule(currentUser.id, this.rateLimitConfig)],
-      attendeesToRemind.length,
-    );
+      // Every reminder is an email to any address: it counts against the same daily quota as the invitations.
+      await this.rateLimiter.consume(
+        [invitationRateLimitRule(currentUser.id, this.rateLimitConfig)],
+        remindedAttendees.length,
+      );
 
-    const remindedAttendees = attendeesToRemind.map(attendee => attendee.remind(now));
-
-    this.logger.info('Saving reminded attendees...', { eventId, attendeeIds: remindedAttendees.map(a => a.id) });
-    await this.transactionManager.runInTransaction(async tx => {
+      this.logger.info('Saving reminded attendees...', { eventId, attendeeIds: remindedAttendees.map(a => a.id) });
       for (const attendee of remindedAttendees) {
         await this.attendeeRepository.save(attendee, tx);
       }
+
+      return { event, remindedAttendees };
     });
+
+    const { event, remindedAttendees } = reminded;
+
+    if (remindedAttendees.length === 0) {
+      this.logger.info('No attendee to remind', { eventId });
+      return { remindedAttendees };
+    }
 
     const remindedBy = await this.userRepository.findByIdOrFail(currentUser.id);
 

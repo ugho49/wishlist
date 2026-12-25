@@ -14,7 +14,7 @@ import { sortBy } from 'lodash';
 
 export type EventWithDraw = { event: Event; secretSanta?: SecretSanta };
 
-/** Takes someone whose data is erased out of their events, without breaking the draws already made for the others. */
+/** Ends an event, or takes someone whose data is erased out of theirs, without breaking the draws made for the others. */
 @Injectable()
 export class EventDeparture {
   private readonly logger = getLogger(EventDeparture.name);
@@ -43,6 +43,12 @@ export class EventDeparture {
     return locked;
   }
 
+  /** Like {@link lock}, for a single event. */
+  async lockOne(eventId: EventId, tx: DrizzleTransaction): Promise<EventWithDraw> {
+    const [locked] = await this.lock([eventId], tx);
+    return locked as EventWithDraw;
+  }
+
   /** In a draw already made, their place stays, with nothing about them: somebody has to offer them a gift. */
   async leave(attendee: EventAttendee, { secretSanta }: EventWithDraw, tx: DrizzleTransaction): Promise<void> {
     const participation = secretSanta?.users.find(user => user.attendeeId === attendee.id);
@@ -61,8 +67,9 @@ export class EventDeparture {
     await this.attendeeRepository.delete(attendee.id, tx);
   }
 
+  /** The Secret Santa goes first: its participants reference the attendees, which go with the event. */
   async deleteEvent({ event, secretSanta }: EventWithDraw, tx: DrizzleTransaction): Promise<void> {
-    this.logger.info('Deleting the event nobody else can open...', { eventId: event.id });
+    this.logger.info('Deleting event...', { eventId: event.id, secretSantaId: secretSanta?.id });
     if (secretSanta) await this.secretSantaRepository.delete(secretSanta.id, tx);
     await this.eventRepository.delete(event.id, tx);
   }

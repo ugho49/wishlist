@@ -113,7 +113,7 @@ export class CreateStandaloneSecretSantaUseCase {
     });
 
     await this.transactionManager.runInTransaction(async tx => {
-      await this.eventRepository.save(event, tx);
+      await this.eventRepository.create(event, tx);
       await this.secretSantaRepository.save(secretSanta, tx);
       await this.secretSantaUserRepository.saveAll(secretSanta.users, tx);
     });

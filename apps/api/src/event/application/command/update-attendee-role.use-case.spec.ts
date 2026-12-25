@@ -1,4 +1,5 @@
 import type { AttendeeId } from '@wishlist/common';
+import type { TransactionManager } from '../../../core/database/transaction-manager';
 import type { User } from '../../../user/domain/model/user.model';
 import type { Event } from '../../domain/model/event.model';
 import type { EventAttendee } from '../../domain/model/event-attendee.model';
@@ -34,6 +35,7 @@ function creatorAttendeeOf(event: Event): EventAttendee {
 describe('UpdateAttendeeRoleUseCase', () => {
   const eventRepository = createMock<EventRepository>();
   const attendeeRepository = createMock<EventAttendeeRepository>();
+  const transactionManager = createMock<TransactionManager>();
 
   let useCase: UpdateAttendeeRoleUseCase;
   let creator: User;
@@ -49,9 +51,11 @@ describe('UpdateAttendeeRoleUseCase', () => {
     event = new EventBuilder().withCreator(creator).withAttendee(participant).build();
     participantAttendee = attendeeForUser(event, participant);
 
-    eventRepository.findByIdOrFail.mockResolvedValue(event);
+    eventRepository.lockByIdOrFail.mockResolvedValue(event);
 
-    useCase = new UpdateAttendeeRoleUseCase(eventRepository, attendeeRepository);
+    transactionManager.runInTransaction.mockImplementation(async callback => callback(undefined as never));
+
+    useCase = new UpdateAttendeeRoleUseCase(eventRepository, attendeeRepository, transactionManager);
   });
 
   it('should reject when the current user cannot edit the event', async () => {
@@ -81,7 +85,7 @@ describe('UpdateAttendeeRoleUseCase', () => {
   it('should reject when changing your own role', async () => {
     const admin = new UserBuilder().withEmail('admin@test.fr').build();
     event = new EventBuilder().withCreator(creator).withAttendee(admin, AttendeeRole.ADMIN).build();
-    eventRepository.findByIdOrFail.mockResolvedValueOnce(event);
+    eventRepository.lockByIdOrFail.mockResolvedValueOnce(event);
 
     await expect(
       useCase.execute({
@@ -97,7 +101,7 @@ describe('UpdateAttendeeRoleUseCase', () => {
   it('should allow a platform admin to change their own attendee role', async () => {
     const platformAdmin = new UserBuilder().withEmail('platform-admin@test.fr').asAdmin().build();
     event = new EventBuilder().withCreator(creator).withAttendee(platformAdmin).build();
-    eventRepository.findByIdOrFail.mockResolvedValueOnce(event);
+    eventRepository.lockByIdOrFail.mockResolvedValueOnce(event);
 
     await useCase.execute({
       currentUser: toCurrentUser(platformAdmin),
@@ -127,7 +131,7 @@ describe('UpdateAttendeeRoleUseCase', () => {
   it('should reject when changing the creator role', async () => {
     const admin = new UserBuilder().withEmail('admin@test.fr').build();
     event = new EventBuilder().withCreator(creator).withAttendee(admin, AttendeeRole.ADMIN).build();
-    eventRepository.findByIdOrFail.mockResolvedValueOnce(event);
+    eventRepository.lockByIdOrFail.mockResolvedValueOnce(event);
     await expect(
       useCase.execute({
         currentUser: toCurrentUser(admin),
