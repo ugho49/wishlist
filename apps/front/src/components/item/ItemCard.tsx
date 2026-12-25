@@ -1,5 +1,6 @@
 import type { WishlistId } from '@wishlist/common';
 import type { RootState } from '../../core/store';
+import type { WishlistPageQuery } from '../../gql';
 import type { WishlistItem } from '../wishlist/wishlist.types';
 
 import { useQueryClient } from '@tanstack/react-query';
@@ -55,19 +56,7 @@ export type ItemCardProps = {
   onImageClick?: () => void;
 };
 
-const toTakers = (
-  takers: Array<{
-    takenAt: string;
-    isAnonymous: boolean;
-    /** Null when the reserver is anonymous. */
-    user: {
-      id: string;
-      firstName?: string | null;
-      lastName?: string | null;
-      pictureUrl?: string | null;
-    } | null;
-  }>,
-): ItemTakerDetails[] =>
+const toTakers = (takers: WishlistItem['takers']): ItemTakerDetails[] =>
   takers.map(taker => ({
     id: taker.user?.id ?? null,
     firstName: taker.user?.firstName,
@@ -88,10 +77,11 @@ export const ItemCard = ({ item, wishlist, onImageClick }: ItemCardProps) => {
   const currentUserId = useSelector(mapState);
   const { addToast } = useToast();
   const queryClient = useQueryClient();
-  const [takers, setTakers] = useState<ItemTakerDetails[]>(() => toTakers(item.takers));
   const [takersDialogOpen, setTakersDialogOpen] = useState(false);
   const [isDialogOpen, setDialogOpen] = useState(false);
   const hideReservedByEnabled = useFeatureFlag(FeatureFlags.HIDE_RESERVED_BY_WHEN_SECRET_SANTA_IS_ON);
+  const wishlistQueryKey = ['WishlistPage', { wishlistId: wishlist.id }];
+  const takers = toTakers(item.takers);
   const isShownAsAnonymous = (taker: ItemTakerDetails) => hideReservedByEnabled && taker.isAnonymous;
   // The avatar group stacks the first avatar on top: a letter behind the Santa genie can't be read, the genie can
   const badgeTakers = [...takers.filter(taker => !isShownAsAnonymous(taker)), ...takers.filter(isShownAsAnonymous)];
@@ -110,7 +100,7 @@ export const ItemCard = ({ item, wishlist, onImageClick }: ItemCardProps) => {
     match(res.deleteItem)
       .with({ __typename: 'VoidOutput' }, () => {
         addToast({ message: 'Le souhait à bien été supprimé', variant: 'success' });
-        void queryClient.invalidateQueries({ queryKey: ['WishlistPage', { wishlistId: wishlist.id }] });
+        void queryClient.invalidateQueries({ queryKey: wishlistQueryKey });
       })
       .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
       .exhaustive();
@@ -119,13 +109,31 @@ export const ItemCard = ({ item, wishlist, onImageClick }: ItemCardProps) => {
   const { mutateAsync: toggleItemMutation, isPending: toggleItemPending } = useToggleItemMutation({
     onError: () => addToast({ message: "Une erreur s'est produite", variant: 'error' }),
   });
+  /** Right away in the cached list, so that the card never offers to reserve a gift the user just reserved. */
+  const updateCachedTakers = (updatedTakers: WishlistItem['takers']) => {
+    queryClient.setQueryData<WishlistPageQuery>(wishlistQueryKey, current =>
+      current?.wishlist?.__typename === 'Wishlist'
+        ? {
+            wishlist: {
+              ...current.wishlist,
+              items: current.wishlist.items.map(cachedItem =>
+                cachedItem.id === item.id ? { ...cachedItem, takers: updatedTakers } : cachedItem,
+              ),
+            },
+          }
+        : current,
+    );
+    // Also drops a refetch started before the reservation, whose answer would undo it on screen
+    void queryClient.invalidateQueries({ queryKey: wishlistQueryKey });
+  };
+
   const toggleItem = async () => {
     const res = await toggleItemMutation({ itemId: item.id });
     match(res.toggleItem)
       .with({ __typename: 'ToggleItemOutput' }, output => {
         const nextTakers = toTakers(output.takers);
         const action = nextTakers.some(taker => taker.id === currentUserId) ? 'check' : 'uncheck';
-        setTakers(nextTakers);
+        updateCachedTakers(output.takers);
 
         if (action === 'check') {
           addToast({
