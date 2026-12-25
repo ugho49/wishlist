@@ -159,6 +159,7 @@ Nested containers are fine when they differ by semantics (`<section><ul>`), anim
 - A Secret Santa made on its own lives in an event of kind `SECRET_SANTA`: its page is `/secret-santas/$eventId` (`components/secret-santa/standalone`), and the lists of events ask for `EventKind.Event`. The participant's own list opens by itself there (`useMySecretSantaWishlist`): never ask to create or link one. It is read and edited on the page of any other list (`/wishlists/$wishlistId`), which `findListSecretSanta` adapts: way back to the Secret Santa, no events, no public link
 - The draw is revealed by `components/secret-santa/reveal` (`DrawReveal`): a full-screen illustration, at night in both themes, so its colors are fixed. One animation loop (`reveal-scene.ts`) draws the WebGL bauble and the snow, and sets the CSS variables the styles follow. Without WebGL the bauble is a gradient; with reduced motion it opens on a tap
 - **Public lists** (`components/wishlist/public`): `/lists/new` creates a list without an event, `/lists/$token` is what the link opens, with `reserve` as its return param. Their occasions (label, icon, colors, default of « Garder la surprise ») are in `wishlist-occasion.ts`. A list may have no event: never assume `events[0]`
+- **Legal pages** (`components/legal`: `/privacy`, `/terms`, `/legal`) say what the app really does: a new kind of data, provider, tracker or who sees what changes the privacy policy in the same pull request, with its date
 
 ## Onboarding
 

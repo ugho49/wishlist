@@ -4,7 +4,8 @@ import { createLink } from '@tanstack/react-router';
 
 import { cn } from '../../utils/cn';
 
-const StyledAnchor = ({ className, ...props }: ComponentProps<'a'>) => (
+/** Text link to another site or to a mailbox. For a route, use `RouterLink`. */
+export const TextLink = ({ className, ...props }: ComponentProps<'a'>) => (
   <a
     className={cn(
       'rounded-sm text-primary underline decoration-primary/50 underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
@@ -21,4 +22,4 @@ const StyledAnchor = ({ className, ...props }: ComponentProps<'a'>) => (
  * @example
  * <RouterLink to="/events/$eventId" params={{ eventId }}>Voir l'évènement</RouterLink>
  */
-export const RouterLink = createLink(StyledAnchor);
+export const RouterLink = createLink(TextLink);

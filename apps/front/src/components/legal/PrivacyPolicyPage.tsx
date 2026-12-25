@@ -1,111 +1,232 @@
-import { LegalContact, LegalPage, LegalSection } from './LegalPage';
+import { RouterLink, TextLink } from '../common/RouterLink';
+import { LegalContact, LegalContactLink, LegalPage, LegalSection } from './LegalPage';
 
+/** Everything here must match what the app does: change it with the code, and its date too. */
 export const PrivacyPolicyPage = () => (
-  <LegalPage title="Politique de Confidentialité" updatedAt="25 juillet 2025">
+  <LegalPage title="Politique de confidentialité" updatedAt="25 décembre 2026">
     <p>
-      Chez Wishlist, nous nous engageons à protéger votre vie privée et vos données personnelles. Cette politique de
-      confidentialité explique comment nous collectons, utilisons, stockons et protégeons vos informations lorsque vous
-      utilisez notre plateforme.
+      Cette page dit quelles données Wishlist garde, à quoi elles servent, qui les voit et comment les faire effacer.
+      Wishlist ne les vend pas et n'affiche pas de publicité.
     </p>
 
-    <LegalSection title="1. Informations que nous collectons">
+    <LegalSection title="1. Qui est responsable de vos données">
       <p>
-        <strong>Informations d'identification :</strong> Nom, prénom, adresse e-mail, photo de profil (optionnelle).
-      </p>
-
-      <p>
-        <strong>Informations de contenu :</strong> Listes de souhaits, descriptions d'articles, commentaires et
-        informations relatives aux événements que vous créez ou auxquels vous participez.
-      </p>
-
-      <p>
-        <strong>Informations techniques :</strong> Adresse IP, type de navigateur, système d'exploitation, données de
-        connexion et d'utilisation du service.
+        La personne qui édite Wishlist, un particulier. Elle répond à l'adresse <LegalContactLink />. Les hébergeurs
+        sont nommés dans les <RouterLink to="/legal">mentions légales</RouterLink>.
       </p>
     </LegalSection>
 
-    <LegalSection title="2. Comment nous utilisons vos informations">
-      <p>Nous utilisons vos données personnelles pour :</p>
-
+    <LegalSection title="2. Les données que nous gardons">
       <ul>
-        <li>Fournir et améliorer nos services</li>
-        <li>Créer et gérer votre compte utilisateur</li>
-        <li>Faciliter le partage de listes de souhaits avec vos proches</li>
-        <li>Organiser les événements et le système de Secret Santa</li>
-        <li>Vous envoyer des notifications importantes concernant votre compte</li>
-        <li>Assurer la sécurité de la plateforme</li>
+        <li>
+          <strong>Votre compte&nbsp;:</strong> prénom, nom, adresse email, et mot de passe sous une forme qui ne permet
+          pas de le relire. Si vous les donnez&nbsp;: photo, date de naissance et comment vous avez connu Wishlist.
+        </li>
+        <li>
+          <strong>La connexion avec Google</strong>, si vous l'utilisez&nbsp;: l'identifiant, le nom, l'adresse email et
+          la photo de votre compte Google.
+        </li>
+        <li>
+          <strong>Ce que vous créez&nbsp;:</strong> listes, souhaits, images, évènements, réservations et tirages de
+          Secret Santa.
+        </li>
+        <li>
+          <strong>Vos appareils&nbsp;:</strong> à chaque connexion, l'adresse IP, le navigateur, le système et le modèle
+          de l'appareil, et l'abonnement aux notifications si vous l'activez.
+        </li>
+        <li>
+          <strong>Les journaux techniques&nbsp;:</strong> les demandes reçues par notre serveur, avec leur date,
+          l'adresse IP et, si vous êtes connecté, l'identifiant et l'adresse email de votre compte.
+        </li>
+      </ul>
+      <p>
+        Une partie peut venir de quelqu'un d'autre&nbsp;: la personne qui vous invite saisit votre adresse email, et
+        parfois votre prénom.
+      </p>
+    </LegalSection>
+
+    <LegalSection title="3. À quoi elles servent">
+      <ul>
+        <li>
+          <strong>Faire fonctionner Wishlist</strong> (compte, listes, évènements, tirages, emails et
+          notifications)&nbsp;: c'est le service prévu par nos{' '}
+          <RouterLink to="/terms">conditions d'utilisation</RouterLink>.
+        </li>
+        <li>
+          <strong>Transmettre les invitations</strong> envoyées à quelqu'un qui n'a pas de compte&nbsp;: c'est l'intérêt
+          légitime de la personne qui invite.
+        </li>
+        <li>
+          <strong>Protéger les comptes et réparer les pannes</strong> (appareils connectés, journaux techniques)&nbsp;:
+          c'est notre intérêt légitime.
+        </li>
+        <li>
+          <strong>Savoir comment le site est utilisé et l'améliorer</strong> (mesure d'audience, activation progressive
+          des nouveautés)&nbsp;: c'est notre intérêt légitime.
+        </li>
+      </ul>
+      <p>
+        Votre photo, votre date de naissance et la question sur la façon dont vous nous avez connus sont facultatives.
+        La date de naissance sert à vous écrire 30 jours avant votre anniversaire.
+      </p>
+    </LegalSection>
+
+    <LegalSection title="4. Qui voit quoi dans Wishlist">
+      <ul>
+        <li>
+          <strong>Les participants de vos évènements</strong> voient votre nom, votre photo et les listes que vous y
+          partagez. Ils peuvent retrouver votre nom pour vous inviter à un autre évènement.
+        </li>
+        <li>
+          <strong>Votre adresse email</strong> n'est montrée qu'aux organisateurs des évènements auxquels vous
+          participez.
+        </li>
+        <li>
+          <strong>Une liste publique</strong> est lisible par toute personne qui a son lien, même sans compte&nbsp;:
+          elle y voit les souhaits et le prénom de ceux qui gèrent la liste, jamais qui a réservé.
+        </li>
+        <li>
+          <strong>Vos réservations</strong> sont visibles des autres participants, mais cachées à ceux qui gèrent une
+          liste en mode surprise. Sans ce mode, ils voient aussi qui offre quoi.
+        </li>
+        <li>
+          <strong>La personne qui administre le site</strong> peut consulter les comptes et leur contenu, pour vous
+          aider ou traiter un abus.
+        </li>
       </ul>
     </LegalSection>
 
-    <LegalSection title="3. Partage des informations">
-      <p>
-        Nous ne vendons jamais vos données personnelles. Nous pouvons partager vos informations uniquement dans les cas
-        suivants :
-      </p>
-
+    <LegalSection title="5. Les prestataires qui les reçoivent">
       <ul>
-        <li>Avec les utilisateurs que vous invitez à vos événements (nom, listes de souhaits partagées)</li>
-        <li>Avec nos prestataires de services techniques (hébergement, analytics)</li>
-        <li>Si la loi l'exige ou pour protéger nos droits légaux</li>
+        <li>
+          <strong>OVH</strong> (France)&nbsp;: le serveur de l'application.
+        </li>
+        <li>
+          <strong>Google Firebase</strong>&nbsp;: le site, les photos de profil et les images que vous envoyez.
+        </li>
+        <li>
+          <strong>Google</strong>&nbsp;: le bouton «&nbsp;Se connecter avec Google&nbsp;», chargé sur les pages de
+          connexion, d'inscription et de profil.
+        </li>
+        <li>
+          <strong>Google Analytics</strong>&nbsp;: la mesure d'audience (pages vues, appareil, région approximative).
+        </li>
+        <li>
+          <strong>Resend</strong> (États-Unis)&nbsp;: l'envoi des emails, donc votre adresse et le contenu du message.
+        </li>
+        <li>
+          <strong>LaunchDarkly</strong> (États-Unis)&nbsp;: l'activation progressive des nouveautés. Si vous êtes
+          connecté, il reçoit l'identifiant, le nom et l'adresse email de votre compte.
+        </li>
+        <li>
+          <strong>Datadog</strong> (États-Unis)&nbsp;: les journaux techniques.
+        </li>
+        <li>
+          <strong>L'éditeur de votre navigateur</strong> (Google, Apple, Mozilla ou Microsoft)&nbsp;: la livraison des
+          notifications push, dont il ne peut pas lire le contenu.
+        </li>
+      </ul>
+      <p>
+        L'image d'un souhait peut venir du site du marchand. Votre navigateur la charge alors depuis ce site, qui voit
+        votre adresse IP mais pas la page que vous regardez.
+      </p>
+      <p>
+        Certaines de ces entreprises traitent des données hors de l'Union européenne, surtout aux États-Unis. Ces
+        transferts s'appuient sur le cadre de protection des données UE-États-Unis (Data Privacy Framework) ou sur les
+        clauses contractuelles types de la Commission européenne.
+      </p>
+    </LegalSection>
+
+    <LegalSection title="6. Combien de temps elles sont gardées">
+      <ul>
+        <li>
+          <strong>Votre compte et vos contenus&nbsp;:</strong> jusqu'à ce que vous les supprimiez. Un compte inactif
+          n'est pas effacé automatiquement.
+        </li>
+        <li>
+          <strong>Vos appareils&nbsp;:</strong> 6 mois après la déconnexion, et au plus tard à la suppression du compte.
+        </li>
+        <li>
+          <strong>L'adresse d'un invité sans compte&nbsp;:</strong> jusqu'à ce que l'invitation ou l'évènement soit
+          supprimé, ou que l'invité la fasse effacer.
+        </li>
+        <li>
+          <strong>Les emails envoyés, la mesure d'audience et les journaux techniques&nbsp;:</strong> pour la durée
+          prévue par le prestataire qui les garde.
+        </li>
       </ul>
     </LegalSection>
 
-    <LegalSection title="4. Conservation des données">
+    <LegalSection title="7. Supprimer votre compte">
       <p>
-        Nous conservons vos données personnelles aussi longtemps que votre compte est actif ou selon les besoins pour
-        vous fournir nos services. Vous pouvez demander la suppression de votre compte et de vos données à tout moment.
+        Vous pouvez le faire vous-même depuis votre profil, onglet Informations. C'est immédiat et définitif&nbsp;:
+        votre compte, vos listes, vos images et vos réservations sont effacés.
+      </p>
+      <p>
+        Ce que vous partagez reste aux autres&nbsp;: une liste gérée à deux revient à l'autre personne, et un évènement
+        que vous organisez à un autre participant inscrit. Dans un Secret Santa déjà tiré, votre place reste, sans votre
+        nom.
       </p>
     </LegalSection>
 
-    <LegalSection title="5. Sécurité">
+    <LegalSection title="8. Vous êtes invité sans avoir de compte">
       <p>
-        Nous mettons en place des mesures de sécurité techniques et organisationnelles appropriées pour protéger vos
-        données contre l'accès non autorisé, la modification, la divulgation ou la destruction. Cela inclut le
-        chiffrement des données sensibles et l'accès restreint aux informations personnelles.
+        Quelqu'un a saisi votre adresse pour vous convier à un évènement ou à un Secret Santa. Elle ne sert qu'à cela.
+        Pour la faire effacer et ne plus recevoir ces emails, suivez le lien en bas de l'un d'eux, sans créer de compte,
+        ou écrivez-nous.
       </p>
     </LegalSection>
 
-    <LegalSection title="6. Vos droits (RGPD)">
-      <p>Conformément au Règlement Général sur la Protection des Données (RGPD), vous disposez des droits suivants :</p>
+    <LegalSection title="9. Vos droits">
+      <p>
+        Vous pouvez demander à consulter vos données, à les corriger, à les effacer, à en limiter l'usage ou à en
+        recevoir une copie, et vous opposer aux usages fondés sur l'intérêt légitime. Écrivez à <LegalContactLink />
+        &nbsp;: nous répondons dans un délai d'un mois.
+      </p>
+      <p>
+        Si la réponse ne vous convient pas, vous pouvez vous adresser à la{' '}
+        <TextLink href="https://www.cnil.fr/fr/plaintes" target="_blank" rel="noopener noreferrer">
+          CNIL
+        </TextLink>
+        .
+      </p>
+    </LegalSection>
 
+    <LegalSection title="10. Cookies et stockage sur votre appareil">
       <ul>
         <li>
-          <strong>Droit d'accès :</strong> Connaître les données que nous détenons sur vous
+          <strong>Wishlist</strong> ne dépose pas de cookie. Il garde dans votre navigateur ce qu'il faut pour rester
+          connecté, le thème choisi et les formulaires commencés.
         </li>
         <li>
-          <strong>Droit de rectification :</strong> Corriger des données inexactes
+          <strong>Google Analytics</strong> dépose les cookies «&nbsp;_ga&nbsp;» et «&nbsp;_ga_…&nbsp;» à votre arrivée
+          sur le site, pour deux ans au plus. Il n'est pas chargé sur les pages dont l'adresse est secrète, comme une
+          liste publique ou un tirage.
         </li>
         <li>
-          <strong>Droit à l'effacement :</strong> Demander la suppression de vos données
-        </li>
-        <li>
-          <strong>Droit à la portabilité :</strong> Récupérer vos données dans un format lisible
-        </li>
-        <li>
-          <strong>Droit d'opposition :</strong> Vous opposer au traitement de vos données
+          <strong>LaunchDarkly</strong> garde dans votre navigateur un identifiant tiré au hasard.
         </li>
       </ul>
-    </LegalSection>
-
-    <LegalSection title="7. Cookies">
       <p>
-        Nous utilisons des cookies essentiels pour le fonctionnement du site (authentification, préférences). Nous
-        n'utilisons pas de cookies publicitaires ou de tracking tiers. Vous pouvez gérer les cookies dans les paramètres
-        de votre navigateur.
+        Pour refuser la mesure d'audience, bloquez les cookies de wishlistapp.fr dans votre navigateur, ou installez le{' '}
+        <TextLink href="https://tools.google.com/dlpage/gaoptout?hl=fr" target="_blank" rel="noopener noreferrer">
+          module de désactivation de Google Analytics
+        </TextLink>
+        . Wishlist fonctionne de la même façon sans elle.
       </p>
     </LegalSection>
 
-    <LegalSection title="8. Modifications de cette politique">
+    <LegalSection title="11. Enfants">
       <p>
-        Nous pouvons mettre à jour cette politique de confidentialité occasionnellement. Nous vous informerons de tout
-        changement significatif par e-mail ou via notre plateforme.
+        Il faut avoir au moins 15 ans pour créer un compte. La liste d'un enfant plus jeune se tient depuis le compte
+        d'un parent. Si un enfant a créé un compte, écrivez-nous et nous l'effacerons.
       </p>
     </LegalSection>
-    <LegalContact>
-      <p>
-        Pour toute question concernant cette politique de confidentialité ou pour exercer vos droits, vous pouvez nous
-        contacter à l'adresse <strong>contact@wishlistapp.fr</strong>
-      </p>
-    </LegalContact>
+
+    <LegalSection title="12. Modifications">
+      <p>Un changement important de cette page est annoncé par email ou sur le site.</p>
+    </LegalSection>
+
+    <LegalContact>Pour toute question sur vos données, écrivez à</LegalContact>
   </LegalPage>
 );

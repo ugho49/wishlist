@@ -2,7 +2,7 @@ import { RouterLink } from '../common/RouterLink';
 import { LegalContact, LegalPage, LegalSection } from './LegalPage';
 
 export const TermsOfServicePage = () => (
-  <LegalPage title="Conditions Générales d'Utilisation" updatedAt="25 juillet 2025">
+  <LegalPage title="Conditions générales d'utilisation" updatedAt="25 décembre 2026">
     <p>
       Bienvenue sur Wishlist ! Ces conditions générales d'utilisation régissent votre accès et votre utilisation de
       notre plateforme de partage de listes de souhaits et d'organisation d'événements.
@@ -27,8 +27,8 @@ export const TermsOfServicePage = () => (
 
     <LegalSection title="2. Conditions d'utilisation">
       <p>
-        <strong>Âge minimum :</strong> Vous devez avoir au moins 13 ans pour utiliser Wishlist. Les utilisateurs de
-        moins de 16 ans doivent obtenir le consentement parental.
+        <strong>Âge minimum :</strong> Vous devez avoir au moins 15 ans pour créer un compte. La liste d'un enfant plus
+        jeune se tient depuis le compte d'un parent.
       </p>
 
       <p>
@@ -66,7 +66,7 @@ export const TermsOfServicePage = () => (
       </ul>
     </LegalSection>
 
-    <LegalSection title="4. Gratuite du service">
+    <LegalSection title="4. Gratuité du service">
       <p>
         Wishlist est actuellement un service entièrement gratuit. Nous nous réservons le droit d'introduire des
         fonctionnalités premium payantes à l'avenir, mais les fonctionnalités de base resteront gratuites.
@@ -84,7 +84,7 @@ export const TermsOfServicePage = () => (
     <LegalSection title="6. Protection des données">
       <p>
         Le traitement de vos données personnelles est régi par notre{' '}
-        <RouterLink to="/privacy">Politique de Confidentialité</RouterLink>. Nous nous engageons à protéger votre vie
+        <RouterLink to="/privacy">politique de confidentialité</RouterLink>. Nous nous engageons à protéger votre vie
         privée conformément au RGPD.
       </p>
     </LegalSection>
@@ -102,8 +102,9 @@ export const TermsOfServicePage = () => (
 
     <LegalSection title="8. Résiliation">
       <p>
-        <strong>Par vous :</strong> Vous pouvez supprimer votre compte à tout moment depuis les paramètres de votre
-        profil. Cette action entraînera la suppression définitive de vos données personnelles.
+        <strong>Par vous :</strong> Vous pouvez supprimer votre compte à tout moment depuis votre profil, onglet
+        Informations. C'est immédiat et définitif. Une liste gérée à deux reste à l'autre personne, et un évènement que
+        vous organisez passe à un autre participant inscrit.
       </p>
 
       <p>
@@ -126,11 +127,6 @@ export const TermsOfServicePage = () => (
         français compétents.
       </p>
     </LegalSection>
-    <LegalContact>
-      <p>
-        Pour toute question concernant ces conditions générales d'utilisation, vous pouvez nous contacter à l'adresse{' '}
-        <strong>contact@wishlistapp.fr</strong>
-      </p>
-    </LegalContact>
+    <LegalContact>Pour toute question sur ces conditions générales d'utilisation, écrivez à</LegalContact>
   </LegalPage>
 );

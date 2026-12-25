@@ -7,7 +7,7 @@ export const Route = createFileRoute('/terms')({
   component: () => (
     <>
       <SEO
-        title="Conditions Générales d'Utilisation"
+        title="Conditions générales d'utilisation"
         description="Consultez les conditions d'utilisation de Wishlist. Découvrez vos droits et obligations lors de l'utilisation de notre service."
         canonical="/terms"
         indexByRobots

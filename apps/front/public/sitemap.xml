@@ -30,14 +30,21 @@
   <!-- Pages légales -->
   <url>
     <loc>https://wishlistapp.fr/privacy</loc>
-    <lastmod>2025-12-02</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.5</priority>
   </url>
 
   <url>
     <loc>https://wishlistapp.fr/terms</loc>
-    <lastmod>2025-12-02</lastmod>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.5</priority>
+  </url>
+
+  <url>
+    <loc>https://wishlistapp.fr/legal</loc>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.5</priority>
   </url>
