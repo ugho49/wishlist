@@ -4,9 +4,10 @@ import type { DataTableColumn } from '../../ui/data-table';
 
 import { keepPreviousData } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { BellRing, Merge } from 'lucide-react';
+import { BellRing, MailWarning, Merge } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { useState } from 'react';
+import { match } from 'ts-pattern';
 
 import { OPTIONAL_QUERY } from '../../../core/query-client';
 import { isRejection, rejectionMessage, useAdminUsersListQuery, useAdminUsersStatsQuery } from '../../../gql';
@@ -20,6 +21,7 @@ import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
 import { DataTable } from '../../ui/data-table';
 import { Tooltip } from '../../ui/tooltip';
+import { emailVerificationOf, VERIFIED_AT_SIGN_UP_HINT } from './email-verification';
 
 type AdminUserRow = Extract<AdminUsersListQuery['adminUsers'], { __typename: 'AdminGetAllUsers' }>['data'][number];
 
@@ -46,6 +48,17 @@ const PushDevices = ({ count }: { count: number }) =>
     </Tooltip>
   );
 
+const EmailVerification = ({ user }: { user: AdminUserRow }) =>
+  match(emailVerificationOf(user))
+    .with({ status: 'unverified' }, () => <Badge variant="warning">Non validé</Badge>)
+    .with({ status: 'verified-at-sign-up' }, () => (
+      <Tooltip title={VERIFIED_AT_SIGN_UP_HINT}>
+        <span className="text-muted-foreground">Dès l'inscription</span>
+      </Tooltip>
+    ))
+    .with({ status: 'verified' }, ({ date }) => date)
+    .exhaustive();
+
 const columns: DataTableColumn<AdminUserRow>[] = [
   {
     id: 'pictureUrl',
@@ -71,6 +84,13 @@ const columns: DataTableColumn<AdminUserRow>[] = [
       <AdminMainCell details={user.email}>
         {user.firstName}
         <span className="md:hidden"> {user.lastName}</span>
+        {user.emailVerifiedAt ? null : (
+          <MailWarning
+            role="img"
+            aria-label="Email non validé"
+            className="ml-1.5 inline size-4 align-text-bottom text-warning md:hidden"
+          />
+        )}
       </AdminMainCell>
     ),
   },
@@ -87,6 +107,13 @@ const columns: DataTableColumn<AdminUserRow>[] = [
     className: 'max-md:hidden',
     sortValue: user => user.email,
     cell: user => user.email,
+  },
+  {
+    id: 'emailVerifiedAt',
+    header: 'Email validé',
+    className: 'whitespace-nowrap max-md:hidden',
+    sortValue: user => (user.emailVerifiedAt ? new Date(user.emailVerifiedAt) : undefined),
+    cell: user => <EmailVerification user={user} />,
   },
   {
     id: 'isEnabled',

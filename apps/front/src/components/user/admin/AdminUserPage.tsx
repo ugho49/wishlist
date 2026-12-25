@@ -4,7 +4,17 @@ import type { AdminUserDetail } from './admin-user.types';
 
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { Bell, BellRing, CalendarDays, CircleUserRound, Link2, List, Merge, MonitorSmartphone } from 'lucide-react';
+import {
+  Bell,
+  BellRing,
+  CalendarDays,
+  CircleUserRound,
+  Link2,
+  List,
+  MailWarning,
+  Merge,
+  MonitorSmartphone,
+} from 'lucide-react';
 import { DateTime } from 'luxon';
 import { useState } from 'react';
 import { useSelector } from 'react-redux';
@@ -40,6 +50,7 @@ import { AdminListUserAccounts } from './AdminListUserAccounts';
 import { AdminListUserSessions } from './AdminListUserSessions';
 import { AdminUserInformations } from './AdminUserInformations';
 import { AdminUserTab } from './admin-user-tab';
+import { emailVerificationOf, VERIFIED_AT_SIGN_UP_HINT } from './email-verification';
 import { UpdatePasswordModal } from './UpdatePasswordModal';
 
 const mapState = (state: RootState) => state.auth;
@@ -112,6 +123,8 @@ const AdminUser = ({ user }: { user: AdminUserDetail }) => {
     .with({ isAdmin: true }, () => <Badge variant="primary">Admin</Badge>)
     .otherwise(() => null);
 
+  const emailVerification = emailVerificationOf(user);
+
   const setUserEnabled = (isEnabled: boolean) =>
     settle(updateUser({ userId, input: { isEnabled } }), {
       success: isEnabled ? 'Utilisateur activé' : 'Utilisateur désactivé',
@@ -162,6 +175,11 @@ const AdminUser = ({ user }: { user: AdminUserDetail }) => {
           <>
             <Badge variant={user.isEnabled ? 'success' : 'neutral'}>{user.isEnabled ? 'Actif' : 'Désactivé'}</Badge>
             {roleChip}
+            {emailVerification.status === 'unverified' ? (
+              <Badge variant="warning">
+                <MailWarning /> Email non validé
+              </Badge>
+            ) : null}
             {user.pushDevices.length > 0 ? (
               <Badge variant="outline">
                 <BellRing /> Push activé
@@ -172,6 +190,10 @@ const AdminUser = ({ user }: { user: AdminUserDetail }) => {
         meta={
           <>
             {user.email} · Inscrit le {DateTime.fromISO(user.createdAt).toLocaleString(DateTime.DATETIME_MED)}
+            {emailVerification.status === 'verified' ? ` · Email validé le ${emailVerification.date}` : null}
+            {emailVerification.status === 'verified-at-sign-up' ? (
+              <span className="block text-xs">Email validé dès l'inscription. {VERIFIED_AT_SIGN_UP_HINT}.</span>
+            ) : null}
           </>
         }
         actions={

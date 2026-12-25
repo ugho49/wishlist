@@ -1850,6 +1850,11 @@ export type UserFull = {
   birthday?: Maybe<Scalars['String']['output']>;
   createdAt: Scalars['String']['output'];
   email: Scalars['String']['output'];
+  /**
+   * When the address was proven to belong to the user, null while it is not. Equal to `createdAt` when it was
+   * taken as proven from the sign-up: a Google account, or an account older than this check
+   */
+  emailVerifiedAt?: Maybe<Scalars['String']['output']>;
   firstName: Scalars['String']['output'];
   id: Scalars['UserId']['output'];
   isEnabled: Scalars['Boolean']['output'];

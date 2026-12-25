@@ -9,6 +9,11 @@ type UserFull {
   firstName: String!
   lastName: String!
   email: String!
+  """
+  When the address was proven to belong to the user, null while it is not. Equal to `createdAt` when it was
+  taken as proven from the sign-up: a Google account, or an account older than this check
+  """
+  emailVerifiedAt: String
   pictureUrl: String
   birthday: String
   signupSource: SignupSource
