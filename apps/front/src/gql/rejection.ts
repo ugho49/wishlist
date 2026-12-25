@@ -84,7 +84,7 @@ const BUSINESS_RULE_MESSAGES: Record<BusinessRuleCode, string> = {
     "Cette personne a une liste liée uniquement à cet évènement : elle doit d'abord la supprimer ou la lier à un autre",
   [BusinessRuleCode.EmailUnchanged]: "C'est déjà votre adresse email",
   [BusinessRuleCode.EmailChangeAlreadyPending]:
-    'Un changement est déjà en attente : ouvrez le lien reçu par email, ou réessayez plus tard',
+    'Un changement est déjà en attente : ouvrez le lien reçu par email, ou annulez-le',
   [BusinessRuleCode.InvalidVerificationLink]: "Ce lien n'est plus valable, demandez-en un nouveau",
   [BusinessRuleCode.GoogleAccountAlreadyLinked]: 'Ce compte Google est déjà lié à un compte Wishlist',
   [BusinessRuleCode.GoogleEmailNotVerified]: "L'adresse email de ce compte Google n'est pas vérifiée",

@@ -220,6 +220,15 @@ mutation RequestUserEmailChange($input: RequestEmailChangeInput!) {
   }
 }
 
+mutation CancelUserEmailChange {
+  cancelEmailChange {
+    __typename
+    ... on VoidOutput {
+      success
+    }
+  }
+}
+
 mutation RevokeUserSession($input: RevokeSessionInput!) {
   revokeSession(input: $input) {
     __typename

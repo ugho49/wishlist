@@ -7,6 +7,7 @@ import { Authenticated, Public } from '../../../auth/infrastructure/decorators/p
 import { RateLimit } from '../../../auth/infrastructure/decorators/rate-limit.decorator';
 import { CurrentUser, CurrentUserId } from '../../../auth/infrastructure/decorators/user.decorator';
 import {
+  type CancelEmailChangeResult,
   type ChangeUserPasswordInput,
   type ChangeUserPasswordResult,
   type ClosestFriendsResult,
@@ -38,6 +39,7 @@ import {
   type UpdateUserProfileResult,
   type UserByEmailResult,
 } from '../../../gql/generated-types';
+import { CancelEmailChangeUseCase } from '../../application/command/cancel-email-change.use-case';
 import { ConfirmEmailChangeUseCase } from '../../application/command/confirm-email-change.use-case';
 import { CreateEmailChangeVerificationUseCase } from '../../application/command/create-email-change-verification.use-case';
 import { CreatePasswordVerificationUseCase } from '../../application/command/create-password-verification.use-case';
@@ -89,6 +91,7 @@ export class UserResolver {
     private readonly updateUserPictureFromAccountUseCase: UpdateUserPictureFromAccountUseCase,
     private readonly removeUserPictureUseCase: RemoveUserPictureUseCase,
     private readonly createEmailChangeVerificationUseCase: CreateEmailChangeVerificationUseCase,
+    private readonly cancelEmailChangeUseCase: CancelEmailChangeUseCase,
     private readonly confirmEmailChangeUseCase: ConfirmEmailChangeUseCase,
     private readonly getPendingEmailChangeUseCase: GetPendingEmailChangeUseCase,
     private readonly createPasswordVerificationUseCase: CreatePasswordVerificationUseCase,
@@ -289,6 +292,12 @@ export class UserResolver {
       currentUser,
       newEmail: input.newEmail,
     });
+    return { __typename: 'VoidOutput', success: true };
+  }
+
+  @Mutation()
+  async cancelEmailChange(@CurrentUser() currentUser: ICurrentUser): Promise<CancelEmailChangeResult> {
+    await this.cancelEmailChangeUseCase.execute({ currentUser });
     return { __typename: 'VoidOutput', success: true };
   }
 

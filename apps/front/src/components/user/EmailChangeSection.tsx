@@ -1,11 +1,18 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
-import { Mail } from 'lucide-react';
+import { Mail, X } from 'lucide-react';
+import { useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 import { OPTIONAL_QUERY } from '../../core/query-client';
-import { useRequestUserEmailChangeMutation, useUserPendingEmailChangeQuery } from '../../gql';
+import {
+  type UserPendingEmailChangeQuery,
+  useCancelUserEmailChangeMutation,
+  useRequestUserEmailChangeMutation,
+  useUserPendingEmailChangeQuery,
+  useUserProfileCurrentUserQuery,
+} from '../../gql';
 import { useSettle } from '../../hooks/useSettle';
 import { zodEmail } from '../../utils/validation';
 import { Loader } from '../common/Loader';
@@ -24,6 +31,7 @@ type FormFields = z.infer<typeof schema>;
 export const EmailChangeSection = () => {
   const settle = useSettle();
   const queryClient = useQueryClient();
+  const titleRef = useRef<HTMLHeadingElement>(null);
 
   const {
     register,
@@ -45,29 +53,64 @@ export const EmailChangeSection = () => {
   const { data: pendingChange, isLoading: loadingPendingChange } = pendingChangeQuery;
 
   const { mutateAsync: requestEmailChange } = useRequestUserEmailChangeMutation();
+  const { mutateAsync: cancelEmailChange, isPending: cancelling } = useCancelUserEmailChangeMutation();
 
   const expiresAt = pendingChange ? new Date(pendingChange.expiredAt).toLocaleString('fr-FR') : undefined;
+
+  const refreshPendingChange = () =>
+    queryClient.invalidateQueries({ queryKey: [useUserPendingEmailChangeQuery.rootKey] });
 
   const onSubmit = async (data: FormFields) => {
     const requested = await settle(requestEmailChange({ input: { newEmail: data.newEmail } }), {
       success:
         'Un email de confirmation a été envoyé à votre nouvelle adresse. Vérifiez votre boîte de réception pour confirmer le changement.',
     });
-    if (!requested) return;
+    if (requested) reset();
 
-    reset();
-    void queryClient.invalidateQueries({ queryKey: [useUserPendingEmailChangeQuery.rootKey] });
+    // Refused because another tab asked for one: show it, with its button to cancel
+    void refreshPendingChange();
+  };
+
+  const onCancel = async () => {
+    const cancelled = await settle(cancelEmailChange({}), {
+      success: "Changement d'email annulé",
+      messages: { NotFoundRejection: "Ce changement n'est plus en attente : il a déjà été confirmé ou a expiré" },
+    });
+
+    if (cancelled) {
+      queryClient.setQueryData<UserPendingEmailChangeQuery>(useUserPendingEmailChangeQuery.getKey(), {
+        pendingEmailChange: null,
+      });
+      // The button that was pressed is gone
+      titleRef.current?.focus();
+    } else {
+      // Confirmed in the meantime, the profile has another email
+      void queryClient.invalidateQueries({ queryKey: [useUserProfileCurrentUserQuery.rootKey] });
+    }
+    void refreshPendingChange();
   };
 
   return (
     <Loader loading={loadingPendingChange}>
-      <Subtitle>Changer d'adresse email</Subtitle>
+      <Subtitle ref={titleRef} tabIndex={-1}>
+        Changer d'adresse email
+      </Subtitle>
       <QueryErrorAlert query={pendingChangeQuery} className="mb-4" />
 
       {pendingChange ? (
         <Alert title="Changement d'email en attente">
           Un email de confirmation a été envoyé à <strong className="break-words">{pendingChange.newEmail}</strong>.
           Vérifiez votre boîte de réception et cliquez sur le lien de confirmation avant <strong>{expiresAt}</strong>.
+          <Button
+            variant="outline"
+            size="sm"
+            loading={cancelling}
+            onClick={() => void onCancel()}
+            className="mt-3 flex h-10"
+          >
+            <X />
+            Annuler le changement
+          </Button>
         </Alert>
       ) : (
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">

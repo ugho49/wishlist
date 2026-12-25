@@ -1223,6 +1223,17 @@ export type RequestUserEmailChangeMutation = { requestEmailChange:
     | { __typename: 'VoidOutput', success: boolean }
    };
 
+export type CancelUserEmailChangeMutationVariables = Exact<{ [key: string]: never; }>;
+
+
+export type CancelUserEmailChangeMutation = { cancelEmailChange:
+    | { __typename: 'ForbiddenRejection' }
+    | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotFoundRejection' }
+    | { __typename: 'UnauthorizedRejection' }
+    | { __typename: 'VoidOutput', success: boolean }
+   };
+
 export type RevokeUserSessionMutationVariables = Exact<{
   input: Types.RevokeSessionInput;
 }>;
@@ -5001,6 +5012,30 @@ export const useRequestUserEmailChangeMutation = <
       {
     mutationKey: ['RequestUserEmailChange'],
     mutationFn: (variables?: RequestUserEmailChangeMutationVariables) => fetchGql<RequestUserEmailChangeMutation, RequestUserEmailChangeMutationVariables>(RequestUserEmailChangeDocument, variables)(),
+    ...options
+  }
+    )};
+
+export const CancelUserEmailChangeDocument = new TypedDocumentString(`
+    mutation CancelUserEmailChange {
+  cancelEmailChange {
+    __typename
+    ... on VoidOutput {
+      success
+    }
+  }
+}
+    `);
+
+export const useCancelUserEmailChangeMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<CancelUserEmailChangeMutation, TError, CancelUserEmailChangeMutationVariables, TContext>) => {
+    
+    return useMutation<CancelUserEmailChangeMutation, TError, CancelUserEmailChangeMutationVariables, TContext>(
+      {
+    mutationKey: ['CancelUserEmailChange'],
+    mutationFn: (variables?: CancelUserEmailChangeMutationVariables) => fetchGql<CancelUserEmailChangeMutation, CancelUserEmailChangeMutationVariables>(CancelUserEmailChangeDocument, variables)(),
     ...options
   }
     )};
