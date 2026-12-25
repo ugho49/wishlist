@@ -68,6 +68,15 @@ export class PostgresWishlistRepository implements WishlistRepository {
     return result.map(PostgresWishlistRepository.toModel);
   }
 
+  async findByOwner(ownerId: UserId, tx?: DrizzleTransaction): Promise<Wishlist[]> {
+    const result = await (tx ?? this.db).query.wishlist.findMany({
+      where: eq(schema.wishlist.ownerId, ownerId),
+      with: { eventWishlists: true },
+    });
+
+    return result.map(PostgresWishlistRepository.toModel);
+  }
+
   async findFilledByEventIds(eventIds: EventId[], tx?: DrizzleTransaction): Promise<Wishlist[]> {
     if (eventIds.length === 0) return [];
 

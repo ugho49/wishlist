@@ -5,7 +5,7 @@ import type { SecretSantaActions } from '../useSecretSantaActions';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AttendeeRole } from '../../../gql';
+import { AttendeeRole, EventAttendeeStatus } from '../../../gql';
 import { ParticipantsCard } from './ParticipantsCard';
 
 vi.mock('../../../hooks/useToast', () => ({ useToast: () => ({ addToast: vi.fn() }) }));
@@ -19,6 +19,7 @@ const participant = (id: string, firstName: string, role: AttendeeRole): SecretS
   exclusions: [],
   attendee: {
     id: id as AttendeeId,
+    status: EventAttendeeStatus.Joined,
     role,
     pendingEmail: null,
     pendingName: null,

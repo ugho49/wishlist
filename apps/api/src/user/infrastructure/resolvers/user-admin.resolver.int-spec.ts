@@ -1038,7 +1038,7 @@ describe('UserAdminResolver (GraphQL)', () => {
         });
       });
 
-      it('should return BusinessRuleRejection and keep the user when they play a secret santa whose draw has started', async () => {
+      it('should delete the user but keep their place in a secret santa whose draw has started', async () => {
         const targetUserId = await fixtures.insertUser({
           email: 'target@test.fr',
           firstname: 'Target',
@@ -1065,14 +1065,14 @@ describe('UserAdminResolver (GraphQL)', () => {
           .send({ query: mutation, variables: { userId: targetUserId } })
           .expect(200);
 
-        expect(res.body.data.adminDeleteUser).toEqual({
-          __typename: 'BusinessRuleRejection',
-          code: 'USER_IN_STARTED_SECRET_SANTA',
-        });
+        expect(res.body.data.adminDeleteUser).toEqual({ __typename: 'VoidOutput', success: true });
 
-        await expectTable(Fixtures.USER_TABLE).hasNumberOfRows(2);
-        await expectTable(Fixtures.EVENT_ATTENDEE_TABLE).hasNumberOfRows(2);
+        await expectTable(Fixtures.USER_TABLE).hasNumberOfRows(1);
         await expectTable(Fixtures.SECRET_SANTA_USER_TABLE).hasNumberOfRows(2);
+        await expectTable(Fixtures.EVENT_ATTENDEE_TABLE, { left_at: 'ASC' })
+          .hasNumberOfRows(2)
+          .row(0)
+          .toMatchObject({ id: targetAttendeeId, user_id: null, temp_user_email: null, left_at: expect.any(Date) });
       });
 
       it('should return ForbiddenRejection when admin deletes themselves', async () => {

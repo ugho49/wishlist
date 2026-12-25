@@ -237,6 +237,13 @@ export class Wishlist {
     });
   }
 
+  /** When the owner deletes their account: the list goes on with the person who managed it with them. */
+  handToCoOwner() {
+    if (!this.coOwnerId) throw new Error('The wishlist has no co-owner');
+
+    return new Wishlist({ ...this, ownerId: this.coOwnerId, coOwnerId: undefined, updatedAt: new Date() });
+  }
+
   /**
    * Replaces the managers and the mode at once, since they constrain each other: only a list in shared mode can
    * have a co-owner, and the co-owner cannot be the owner. The caller checks these rules on the result.

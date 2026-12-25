@@ -120,4 +120,12 @@ describe('Wishlist mode', () => {
       expect(closed.makePublic().publicToken).toBe(opened.publicToken!);
     });
   });
+
+  it('should go on with its co-owner when the owner leaves', () => {
+    expect(new WishlistBuilder().withOwner(owner).withCoOwner(coOwner).build().handToCoOwner()).toMatchObject({
+      ownerId: coOwner.id,
+      coOwnerId: undefined,
+    });
+    expect(() => new WishlistBuilder().withOwner(owner).build().handToCoOwner()).toThrow('no co-owner');
+  });
 });

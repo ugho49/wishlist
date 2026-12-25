@@ -382,6 +382,14 @@ export type CurrentUser = {
   updatedAt: Scalars['String']['output'];
 };
 
+/** Proves who is there, as in RequestEmailChangeInput */
+export type DeleteAccountInput = {
+  googleCode?: InputMaybe<Scalars['String']['input']>;
+  password?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type DeleteAccountResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
+
 export type DeleteEventResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
 export type DeleteItemResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
@@ -417,8 +425,18 @@ export type EventAttendee = {
   /** How the organizer named an invitee without an account yet. */
   pendingName?: Maybe<Scalars['String']['output']>;
   role: AttendeeRole;
+  status: EventAttendeeStatus;
   user?: Maybe<User>;
 };
+
+export enum EventAttendeeStatus {
+  /** Invited by email, without an account yet. */
+  Invited = 'INVITED',
+  /** With an account. */
+  Joined = 'JOINED',
+  /** Deleted their data after a draw they took part in: only seen among the participants of that Secret Santa. */
+  Left = 'LEFT'
+}
 
 export enum EventKind {
   Event = 'EVENT',
@@ -650,6 +668,11 @@ export type Mutation = {
   createPublicWishlist: CreatePublicWishlistResult;
   createSecretSanta: CreateSecretSantaResult;
   createStandaloneSecretSanta: CreateStandaloneSecretSantaResult;
+  /**
+   * Final: deletes the current user, their lists and their files. The lists they share with a co-owner and the events
+   * they organize go to someone else
+   */
+  deleteAccount: DeleteAccountResult;
   deleteEvent: DeleteEventResult;
   deleteItem: DeleteItemResult;
   deleteSecretSanta: DeleteSecretSantaResult;
@@ -871,6 +894,11 @@ export type MutationCreateSecretSantaArgs = {
 
 export type MutationCreateStandaloneSecretSantaArgs = {
   input: CreateStandaloneSecretSantaInput;
+};
+
+
+export type MutationDeleteAccountArgs = {
+  input: DeleteAccountInput;
 };
 
 

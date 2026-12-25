@@ -239,6 +239,13 @@
       "when": 1798194695371,
       "tag": "0033_verify-email",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798202622511,
+      "tag": "0034_attendee-left",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,7 @@
 import { EventAttendeeBuilder } from '../../../../test-utils/builders/event-attendee.builder';
 import { UserBuilder } from '../../../../test-utils/builders/user.builder';
-import { WISHLIST_REMINDER_COOLDOWN_IN_HOURS } from './event-attendee.model';
+import { AttendeeRole } from '../attendee-role.enum';
+import { LEFT_ATTENDEE_NAME, WISHLIST_REMINDER_COOLDOWN_IN_HOURS } from './event-attendee.model';
 import { describe, expect, it } from 'bun:test';
 
 const ONE_HOUR_IN_MS = 60 * 60 * 1000;
@@ -46,6 +47,30 @@ describe('EventAttendee', () => {
       const converted = pending.convertTemporaryAttendeeToUser(new UserBuilder().build());
 
       expect(converted.lastRemindedAt).toEqual(now);
+    });
+  });
+
+  describe('leave', () => {
+    const now = new Date('2026-12-01T10:00:00.000Z');
+
+    it('keeps a place in the event, and nothing about the person', () => {
+      const attendee = new EventAttendeeBuilder().withUser(new UserBuilder().build()).asAdmin().build().remind(now);
+
+      const left = attendee.leave(now);
+
+      expect({ ...left }).toEqual({
+        id: attendee.id,
+        eventId: attendee.eventId,
+        role: AttendeeRole.PARTICIPANT,
+        leftAt: now,
+        user: undefined,
+        pendingEmail: undefined,
+        pendingName: undefined,
+        lastRemindedAt: undefined,
+      });
+      expect(left.hasLeft()).toBe(true);
+      expect(left.getFullNameOrPendingEmail()).toBe(LEFT_ATTENDEE_NAME);
+      expect(left.canBeRemindedAt(now)).toBe(false);
     });
   });
 });

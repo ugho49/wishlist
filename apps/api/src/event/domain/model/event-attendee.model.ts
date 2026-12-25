@@ -7,6 +7,9 @@ import { AttendeeRole } from '../attendee-role.enum';
 /** Minimum delay between two wishlist reminders sent to the same attendee. */
 export const WISHLIST_REMINDER_COOLDOWN_IN_HOURS = 72;
 
+/** What is shown in place of someone who left after a draw they took part in. */
+export const LEFT_ATTENDEE_NAME = 'Participant supprimé';
+
 const WISHLIST_REMINDER_COOLDOWN_IN_MS = WISHLIST_REMINDER_COOLDOWN_IN_HOURS * 60 * 60 * 1000;
 
 export type EventAttendeeProps = {
@@ -19,6 +22,8 @@ export type EventAttendeeProps = {
   role: AttendeeRole;
   /** When an admin of the event last reminded the attendee to fill their wishlist. */
   lastRemindedAt?: Date;
+  /** When they erased their data after a draw they took part in. Only their place in the draw is left. */
+  leftAt?: Date;
 };
 
 export class EventAttendee {
@@ -29,6 +34,7 @@ export class EventAttendee {
   public readonly pendingName?: string;
   public readonly role: AttendeeRole;
   public readonly lastRemindedAt?: Date;
+  public readonly leftAt?: Date;
 
   constructor(props: EventAttendeeProps) {
     if (props.user && props.pendingEmail) {
@@ -42,6 +48,7 @@ export class EventAttendee {
     this.pendingName = props.pendingName;
     this.role = props.role;
     this.lastRemindedAt = props.lastRemindedAt;
+    this.leftAt = props.leftAt;
   }
 
   static createFromExistingUser(param: {
@@ -81,6 +88,8 @@ export class EventAttendee {
   }
 
   getFullNameOrPendingEmail(): string {
+    if (this.hasLeft()) return LEFT_ATTENDEE_NAME;
+
     return this.user?.firstName && this.user?.lastName
       ? `${this.user.firstName} ${this.user.lastName}`
       : (this.pendingName ?? this.pendingEmail ?? '');
@@ -107,6 +116,23 @@ export class EventAttendee {
     });
   }
 
+  hasLeft(): boolean {
+    return this.leftAt !== undefined;
+  }
+
+  /**
+   * Keeps the place of someone whose data is erased, and nothing about them: taking them out of a draw already made
+   * would leave somebody without the person they drew.
+   */
+  leave(now: Date): EventAttendee {
+    return new EventAttendee({
+      id: this.id,
+      eventId: this.eventId,
+      role: AttendeeRole.PARTICIPANT,
+      leftAt: now,
+    });
+  }
+
   isCreator(): boolean {
     return this.role === AttendeeRole.CREATOR;
   }
@@ -120,6 +146,7 @@ export class EventAttendee {
 
   /** False while the last wishlist reminder is under the cooldown: the attendee is not reminded twice in a row. */
   canBeRemindedAt(now: Date): boolean {
+    if (this.hasLeft()) return false;
     if (!this.lastRemindedAt) return true;
     return now.getTime() - this.lastRemindedAt.getTime() >= WISHLIST_REMINDER_COOLDOWN_IN_MS;
   }

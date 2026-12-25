@@ -4,7 +4,7 @@ import type { EventDetail } from './event.types';
 import { Euro, Hourglass, MessageSquareText, UsersRound } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 
-import { SecretSantaStatus } from '../../gql';
+import { EventAttendeeStatus, SecretSantaStatus } from '../../gql';
 import { useMarkDrawRevealed, useMySecretSantaDraw } from '../../hooks';
 import { useBreakpoint } from '../../hooks/useBreakpoint';
 import { wholeEurosFormatter } from '../../utils/currency.utils';
@@ -14,7 +14,7 @@ import { MetaChip, MetaChipButton } from '../common/PageHero';
 import { DrawReveal } from '../secret-santa/reveal/DrawReveal';
 import { Avatar } from '../ui/avatar';
 import { Dialog } from '../ui/dialog';
-import { attendeeInitials, attendeeName } from './attendee-name';
+import { attendeeInitials, attendeeName, DRAWN_LEFT_MESSAGE } from './attendee-name';
 import { SecretSantaRow, SecretSantaRowActions, SecretSantaRowLead } from './SecretSantaHeroRow';
 
 const EASTER_EGG_CLICKS = 4;
@@ -132,7 +132,8 @@ export const MySecretSantaDraw = ({
   const pictureUrl = draw.user?.pictureUrl ?? undefined;
   const initials = attendeeInitials(draw);
   const eventIsPast = isPastDay(eventDate);
-  const firstVisit = !revealed && !eventIsPast;
+  const hasLeft = draw.status === EventAttendeeStatus.Left;
+  const firstVisit = !revealed && !eventIsPast && !hasLeft;
 
   if (firstVisit) {
     return (
@@ -164,6 +165,7 @@ export const MySecretSantaDraw = ({
           }
           eyebrow="Secret Santa · vous offrez à"
           title={displayName}
+          subtitle={hasLeft ? DRAWN_LEFT_MESSAGE : undefined}
         />
         {facts}
       </SecretSantaRow>

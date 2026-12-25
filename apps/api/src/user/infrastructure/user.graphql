@@ -189,6 +189,14 @@ input RequestEmailChangeInput {
   googleCode: String
 }
 
+"""
+Proves who is there, as in RequestEmailChangeInput
+"""
+input DeleteAccountInput {
+  password: String
+  googleCode: String
+}
+
 input ConfirmEmailChangeInput {
   newEmail: String!
   token: String!
@@ -294,6 +302,14 @@ union RequestEmailChangeResult =
   | BusinessRuleRejection
   | InternalErrorRejection
 
+union DeleteAccountResult =
+  | VoidOutput
+  | ValidationRejection
+  | UnauthorizedRejection
+  | ForbiddenRejection
+  | BusinessRuleRejection
+  | InternalErrorRejection
+
 union CancelEmailChangeResult =
   | VoidOutput
   | UnauthorizedRejection
@@ -385,4 +401,9 @@ extend type Mutation {
   sendResetPasswordEmail(input: SendResetPasswordEmailInput!): SendResetPasswordEmailResult!
   resetPassword(input: ResetPasswordInput!): ResetPasswordResult!
   revokeSession(input: RevokeSessionInput!): RevokeSessionResult!
+  """
+  Final: deletes the current user, their lists and their files. The lists they share with a co-owner and the events
+  they organize go to someone else
+  """
+  deleteAccount(input: DeleteAccountInput!): DeleteAccountResult!
 }

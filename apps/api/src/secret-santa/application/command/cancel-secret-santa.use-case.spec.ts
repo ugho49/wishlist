@@ -1,5 +1,6 @@
 import type { TransactionManager } from '../../../core/database/transaction-manager';
 import type { EventRepository } from '../../../event/domain/repository/event.repository';
+import type { EventAttendeeRepository } from '../../../event/domain/repository/event-attendee.repository';
 import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
 import type { SecretSantaUserRepository } from '../../domain/repository/secret-santa-user.repository';
 
@@ -22,6 +23,7 @@ describe('CancelSecretSantaUseCase', () => {
   const secretSantaRepository = createMock<SecretSantaRepository>();
   const secretSantaUserRepository = createMock<SecretSantaUserRepository>();
   const eventRepository = createMock<EventRepository>();
+  const attendeeRepository = createMock<EventAttendeeRepository>();
   const transactionManager = createMock<TransactionManager>();
   const eventBus = createMock<EventPublisher>();
 
@@ -48,6 +50,7 @@ describe('CancelSecretSantaUseCase', () => {
       secretSantaRepository,
       secretSantaUserRepository,
       eventRepository,
+      attendeeRepository,
       transactionManager,
       eventBus,
     );
@@ -91,6 +94,25 @@ describe('CancelSecretSantaUseCase', () => {
       eventTitle: event.title,
       eventId: event.id,
       attendees: event.attendees.map(attendee => ({ email: attendee.getEmail(), userId: attendee.user?.id })),
+    });
+  });
+
+  it('should take out for good those who deleted their account since the draw', async () => {
+    const eventWithLeaver = new Event({
+      ...event,
+      attendees: event.attendees.map(a => (a.user?.id === participant.id ? a.leave(new Date()) : a)),
+    });
+    const leaver = eventWithLeaver.attendees.find(attendee => attendee.hasLeft())!;
+    eventRepository.findByIdOrFail.mockResolvedValueOnce(eventWithLeaver);
+
+    await useCase.execute({ currentUser: toCurrentUser(creator), secretSantaId: santa.id });
+
+    expect(secretSantaUserRepository.delete.mock.calls.map(([user]) => user.id)).toEqual([
+      santa.users.find(user => user.attendeeId === leaver.id)!.id,
+    ]);
+    expect(attendeeRepository.delete).toHaveBeenCalledWith(leaver.id, expect.anything());
+    expect(eventBus.publish.mock.calls[0]?.[0]).toMatchObject({
+      attendees: [{ email: creator.email, userId: creator.id }],
     });
   });
 

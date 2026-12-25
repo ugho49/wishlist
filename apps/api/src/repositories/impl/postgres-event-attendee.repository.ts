@@ -100,6 +100,7 @@ export class PostgresEventAttendeeRepository implements EventAttendeeRepository 
         tempUserName: attendee.pendingName ?? null,
         role: attendee.role,
         lastRemindedAt: attendee.lastRemindedAt ?? null,
+        leftAt: attendee.leftAt ?? null,
       })
       .onConflictDoUpdate({
         target: schema.eventAttendee.id,
@@ -109,6 +110,7 @@ export class PostgresEventAttendeeRepository implements EventAttendeeRepository 
           tempUserName: attendee.pendingName ?? null,
           role: attendee.role,
           lastRemindedAt: attendee.lastRemindedAt ?? null,
+          leftAt: attendee.leftAt ?? null,
         },
       });
   }
@@ -130,6 +132,7 @@ export class PostgresEventAttendeeRepository implements EventAttendeeRepository 
       pendingName: attendee.tempUserName ?? undefined,
       role: attendee.role,
       lastRemindedAt: attendee.lastRemindedAt ?? undefined,
+      leftAt: attendee.leftAt ?? undefined,
     });
   }
 }

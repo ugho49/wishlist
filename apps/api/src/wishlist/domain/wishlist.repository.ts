@@ -10,6 +10,7 @@ export interface WishlistRepository {
   /** Only while the list is public. */
   findByPublicToken(token: string): Promise<Wishlist | undefined>;
   findByEvent(eventId: EventId, tx?: DrizzleTransaction): Promise<Wishlist[]>;
+  findByOwner(ownerId: UserId, tx?: DrizzleTransaction): Promise<Wishlist[]>;
   /** The lists linked to one of these events with at least one item added by their managers (not suggested). */
   findFilledByEventIds(eventIds: EventId[], tx?: DrizzleTransaction): Promise<Wishlist[]>;
   findByUserPaginated(params: {

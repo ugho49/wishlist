@@ -56,6 +56,15 @@ export class PostgresEventRepository implements EventRepository {
     return result.map(PostgresEventRepository.toModel);
   }
 
+  async findIdsByUserId(userId: UserId): Promise<EventId[]> {
+    const rows = await this.db
+      .select({ eventId: schema.eventAttendee.eventId })
+      .from(schema.eventAttendee)
+      .where(eq(schema.eventAttendee.userId, userId));
+
+    return rows.map(row => row.eventId);
+  }
+
   async findByIdOrFail(id: EventId, tx?: DrizzleTransaction): Promise<Event> {
     const event = await this.findById(id, tx);
     if (!event) {

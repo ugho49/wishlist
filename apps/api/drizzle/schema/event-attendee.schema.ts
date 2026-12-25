@@ -21,17 +21,16 @@ export const eventAttendee = pgTable(
     tempUserName: varchar('temp_user_name', { length: 100 }),
     role: attendeeRoleEnum().default(AttendeeRole.PARTICIPANT).notNull(),
     lastRemindedAt: timestampWithTimezone('last_reminded_at'),
+    /** Someone erased after a draw they took part in: neither a user nor an email, only a place in the draw. */
+    leftAt: timestampWithTimezone('left_at'),
   },
   table => [
     foreignKey({ columns: [table.eventId], foreignColumns: [event.id] }).onDelete('cascade'),
     foreignKey({ columns: [table.userId], foreignColumns: [user.id] }).onDelete('cascade'),
-    // Two constraints: an attendee has either a user or an email, and a null equals nothing
+    // Two constraints: an attendee has a user, an email, or neither once they left, and a null equals nothing
     unique('event_attendee_event_id_user_id_key').on(table.eventId, table.userId),
     unique('event_attendee_event_id_temp_user_email_key').on(table.eventId, table.tempUserEmail),
-    check(
-      'chk_user',
-      sql`((user_id IS NOT NULL) AND (temp_user_email IS NULL)) OR ((user_id IS NULL) AND (temp_user_email IS NOT NULL))`,
-    ),
+    check('chk_user', sql`num_nonnulls(user_id, temp_user_email, left_at) = 1`),
   ],
 );
 

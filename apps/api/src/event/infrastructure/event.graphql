@@ -13,8 +13,18 @@ enum EventKind {
   SECRET_SANTA
 }
 
+enum EventAttendeeStatus {
+  "With an account."
+  JOINED
+  "Invited by email, without an account yet."
+  INVITED
+  "Deleted their data after a draw they took part in: only seen among the participants of that Secret Santa."
+  LEFT
+}
+
 type EventAttendee {
   id: AttendeeId!
+  status: EventAttendeeStatus!
   user: User
   pendingEmail: String
   "How the organizer named an invitee without an account yet."

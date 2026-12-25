@@ -367,6 +367,14 @@ type CurrentUser {
   updatedAt: String!
 }
 
+"""Proves who is there, as in RequestEmailChangeInput"""
+input DeleteAccountInput {
+  googleCode: String
+  password: String
+}
+
+union DeleteAccountResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
+
 union DeleteEventResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
 union DeleteItemResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
@@ -410,7 +418,19 @@ type EventAttendee {
   """How the organizer named an invitee without an account yet."""
   pendingName: String
   role: AttendeeRole!
+  status: EventAttendeeStatus!
   user: User
+}
+
+enum EventAttendeeStatus {
+  """Invited by email, without an account yet."""
+  INVITED
+  """With an account."""
+  JOINED
+  """
+  Deleted their data after a draw they took part in: only seen among the participants of that Secret Santa.
+  """
+  LEFT
 }
 
 scalar EventId
@@ -638,6 +658,11 @@ type Mutation {
   createPublicWishlist(input: CreatePublicWishlistInput!): CreatePublicWishlistResult!
   createSecretSanta(input: CreateSecretSantaInput!): CreateSecretSantaResult!
   createStandaloneSecretSanta(input: CreateStandaloneSecretSantaInput!): CreateStandaloneSecretSantaResult!
+  """
+  Final: deletes the current user, their lists and their files. The lists they share with a co-owner and the events
+  they organize go to someone else
+  """
+  deleteAccount(input: DeleteAccountInput!): DeleteAccountResult!
   deleteEvent(id: EventId!): DeleteEventResult!
   deleteItem(itemId: ItemId!): DeleteItemResult!
   deleteSecretSanta(id: SecretSantaId!): DeleteSecretSantaResult!

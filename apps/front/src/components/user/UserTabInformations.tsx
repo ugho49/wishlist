@@ -17,6 +17,7 @@ import { Subtitle } from '../common/Subtitle';
 import { Button } from '../ui/button';
 import { TextField } from '../ui/field';
 import { ThemePicker } from '../ui/theme-toggle';
+import { DeleteAccountSection } from './DeleteAccountSection';
 import { EmailChangeSection } from './EmailChangeSection';
 
 const schema = z.object({
@@ -138,6 +139,10 @@ export const UserTabInformations = () => {
 
       <Card>
         <EmailChangeSection />
+      </Card>
+
+      <Card>
+        <DeleteAccountSection />
       </Card>
     </div>
   );
