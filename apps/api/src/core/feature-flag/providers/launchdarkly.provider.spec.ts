@@ -7,12 +7,12 @@ import { FeatureFlagConfig } from '../feature-flag.config';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
 const client = {
-  waitForInitialization: mock(async () => client),
-  boolVariation: mock(async () => true),
+  waitForInitialization: mock(async () => {}),
+  boolVariation: mock(async () => false),
   flush: mock(async () => {}),
   close: mock(() => {}),
 };
-const init = mock(() => client);
+const init = mock();
 
 mock.module('@launchdarkly/node-server-sdk', () => ({ init }));
 
@@ -26,7 +26,10 @@ describe('LaunchDarklyFeatureFlagProvider', () => {
   let user: ICurrentUser;
 
   beforeEach(() => {
-    mock.clearAllMocks();
+    init.mockReturnValue(client);
+    client.waitForInitialization.mockResolvedValue();
+    client.boolVariation.mockResolvedValue(true);
+    client.flush.mockResolvedValue();
     user = toCurrentUser(new UserBuilder().withEmail('user@test.fr').build());
   });
 

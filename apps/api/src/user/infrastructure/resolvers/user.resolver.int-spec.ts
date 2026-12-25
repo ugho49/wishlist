@@ -708,7 +708,7 @@ describe('UserResolver (GraphQL)', () => {
         .hasNumberOfRows(1)
         .row(0)
         .toMatchObject({ new_email: NEW_EMAIL, refusal_token_hash: expect.stringMatching(/^[0-9a-f]{64}$/) });
-      await expectMail().waitFor(500).hasNumberOfEmails(2).hasReceivers([NEW_EMAIL, email]);
+      await expectMail().hasNumberOfEmails(2).hasReceivers([NEW_EMAIL, email]);
     });
 
     it('should stop checking passwords after 10 tries', async () => {
@@ -836,7 +836,7 @@ describe('UserResolver (GraphQL)', () => {
       const { attendeeId } = await inviteVictor();
       const { id, client } = await signUp();
 
-      await expectMail().waitFor(500).hasNumberOfEmails(1).mail(0).hasSubject('Votre code de confirmation');
+      await expectMail().hasNumberOfEmails(1).mail(0).hasSubject('Votre code de confirmation');
       expect(await attendeeOf(attendeeId)).toEqual({ user_id: null, temp_user_email: victor.email });
 
       await fixtures.setEmailVerificationCode({ userId: id, code: '204817' });
@@ -853,7 +853,7 @@ describe('UserResolver (GraphQL)', () => {
       });
       expect(await attendeeOf(attendeeId)).toEqual({ user_id: id, temp_user_email: null });
       await expectTable(Fixtures.USER_EMAIL_VERIFICATION_TABLE).hasNumberOfRows(0);
-      await expectMail().waitFor(500).hasNumberOfEmails(2);
+      await expectMail().hasNumberOfEmails(2);
     });
 
     it('should leave an invitation to an event they already attend', async () => {
@@ -901,7 +901,7 @@ describe('UserResolver (GraphQL)', () => {
         code: 'INVALID_VERIFICATION_CODE',
       });
       await expectTable(Fixtures.USER_EMAIL_VERIFICATION_TABLE).hasNumberOfRows(1);
-      await expectMail().waitFor(500).hasNumberOfEmails(2);
+      await expectMail().hasNumberOfEmails(2);
     });
 
     it('should limit the tries and the emails', async () => {
@@ -1245,7 +1245,7 @@ describe('UserResolver (GraphQL)', () => {
       expect(await sendResetEmail('nobody@test.fr')).toEqual({ __typename: 'VoidOutput' });
 
       await expectTable(Fixtures.USER_PASSWORD_VERIFICATION_TABLE).hasNumberOfRows(0);
-      await expectMail().waitFor(500).hasNumberOfEmails(0);
+      await expectMail().hasNumberOfEmails(0);
     });
 
     it('should answer the same way for a known email, and email it a new reset code', async () => {
@@ -1255,11 +1255,7 @@ describe('UserResolver (GraphQL)', () => {
         .hasNumberOfRows(1)
         .row(0)
         .toMatchObject({ user_id: currentUserId, token: expect.stringMatching(/^[0-9a-f]{64}$/) });
-      await expectMail()
-        .waitFor(500)
-        .hasNumberOfEmails(1)
-        .hasSubject(resetEmailSubject)
-        .hasReceivers([Fixtures.BASE_USER_EMAIL]);
+      await expectMail().hasNumberOfEmails(1).hasSubject(resetEmailSubject).hasReceivers([Fixtures.BASE_USER_EMAIL]);
     });
 
     it('should answer the same way when a reset code is still valid, and email another one', async () => {
@@ -1272,11 +1268,7 @@ describe('UserResolver (GraphQL)', () => {
       expect(await sendResetEmail(Fixtures.BASE_USER_EMAIL)).toEqual({ __typename: 'VoidOutput' });
 
       await expectTable(Fixtures.USER_PASSWORD_VERIFICATION_TABLE).hasNumberOfRows(2);
-      await expectMail()
-        .waitFor(500)
-        .hasNumberOfEmails(1)
-        .hasSubject(resetEmailSubject)
-        .hasReceivers([Fixtures.BASE_USER_EMAIL]);
+      await expectMail().hasNumberOfEmails(1).hasSubject(resetEmailSubject).hasReceivers([Fixtures.BASE_USER_EMAIL]);
     });
 
     it('should change the password with the emailed code, and refuse every code sent before', async () => {
@@ -1309,7 +1301,7 @@ describe('UserResolver (GraphQL)', () => {
         expect(await sendResetEmail(email)).toEqual({ __typename: 'BusinessRuleRejection', code: 'RATE_LIMITED' });
       }
 
-      await expectMail().waitFor(500).hasNumberOfEmails(3).hasReceivers([Fixtures.BASE_USER_EMAIL]);
+      await expectMail().hasNumberOfEmails(3).hasReceivers([Fixtures.BASE_USER_EMAIL]);
     });
 
     it('should count the casing of an email on the same counter', async () => {

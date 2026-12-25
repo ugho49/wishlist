@@ -938,7 +938,6 @@ describe('EventMutationResolver (GraphQL)', () => {
           .row(3)
           .toMatchObject({ last_reminded_at: null });
         await expectMail()
-          .waitFor(500)
           .hasNumberOfEmails(2)
           .hasSubject(reminderSubject)
           .hasReceivers(['lazy@test.fr', 'pending@test.fr']);

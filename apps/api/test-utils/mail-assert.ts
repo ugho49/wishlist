@@ -1,7 +1,5 @@
 import type { AxiosInstance } from 'axios';
 
-import { sleep } from '@wishlist/common';
-
 import { expect } from 'bun:test';
 
 type MailAssertion = () => Promise<unknown>;
@@ -31,13 +29,11 @@ export class MailsAssert {
   private mailsCached: MaildevEmailDto[] = [];
   private dataFetched = false;
 
-  constructor(private readonly http: AxiosInstance) {}
-
-  waitFor(ms: number): this {
-    this.assertions.add(() => sleep(ms));
-
-    return this;
-  }
+  constructor(
+    private readonly http: AxiosInstance,
+    /** Waits until no email is on its way any more. */
+    private readonly settle: () => Promise<void>,
+  ) {}
 
   hasReceiveInAnyOrder(expected: AssertMail[]): this {
     this.assertions.add(async () => {
@@ -139,6 +135,7 @@ export class MailsAssert {
       return this.mailsCached;
     }
 
+    await this.settle();
     const { data } = await this.http.get<MaildevEmailDto[]>('/api/email');
 
     this.mailsCached = data;

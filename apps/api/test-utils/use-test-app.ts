@@ -3,11 +3,14 @@ import type { SQL } from 'bun';
 import type { TableAssertSortOptions } from './table-assert';
 
 import { type FeatureFlags, sleep } from '@wishlist/common';
+import { type EventRecorder, recordEvents } from '@znight/events/testing';
 import { HttpPlugin } from '@znight/http';
 import { getLogger } from '@znight/observability';
 import { TestApp } from '@znight/testing';
 import axios, { type AxiosInstance } from 'axios';
+import { Queue } from 'bullmq';
 import Redis from 'ioredis';
+import { sum } from 'lodash';
 import request from 'supertest';
 
 import { metadata } from '../src/.znight/container.generated';
@@ -16,6 +19,7 @@ import { LaunchDarklyFeatureFlagProvider } from '../src/core/feature-flag/provid
 import { type PushMessage } from '../src/core/push/push.type';
 import { WebPushSender } from '../src/core/push/web-push.sender';
 import { QueueConfig } from '../src/core/queue/queue.config';
+import { QueueName } from '../src/core/queue/queues.definitions';
 import { RATE_LIMIT_KEY_PREFIX } from '../src/core/rate-limit/valkey-rate-limiter';
 import { Fixtures } from './fixtures';
 import { MailsAssert } from './mail-assert';
@@ -37,6 +41,8 @@ export function useTestApp() {
   let needToClearMails = false;
   let http: AxiosInstance;
   let valkey: Redis;
+  let events: EventRecorder;
+  let queues: Queue[] = [];
   // No LaunchDarkly in the tests: every flag is off, unless a test enables it with enableFeatureFlags()
   const enabledFeatureFlags = new Set<FeatureFlags>();
   // No push service in the tests: the messages the queue delivers are recorded here
@@ -55,8 +61,6 @@ export function useTestApp() {
     http = axios.create({
       baseURL: `http://localhost:${process.env['DOCKER_MAIL_PORT_1080']}`,
     });
-    await clearMails();
-
     fixtures = new Fixtures(sql);
 
     spyOn(app.get(LaunchDarklyFeatureFlagProvider), 'isEnabled').mockImplementation(async flag =>
@@ -75,6 +79,10 @@ export function useTestApp() {
       password: queueConfig.password || undefined,
       db: queueConfig.db,
     });
+    events = recordEvents(app);
+    queues = Object.values(QueueName).map(name => new Queue(name, { connection: valkey }));
+
+    await clearMails();
   });
 
   beforeEach(async () => {
@@ -87,6 +95,7 @@ export function useTestApp() {
   });
 
   afterAll(async () => {
+    await Promise.all(queues.map(queue => queue.close()));
     await valkey.quit();
     await app.close();
   });
@@ -112,8 +121,25 @@ export function useTestApp() {
     if (keys.length > 0) await valkey.del(...keys);
   }
 
+  /**
+   * Resolves as soon as the work left by the requests is over: the event listeners, then the jobs they queued.
+   * MailDev stores an email before it acknowledges it: once the queue is empty, every email can be read.
+   */
+  async function settle(timeoutInMs = 5000): Promise<void> {
+    const deadline = Date.now() + timeoutInMs;
+    let pendingJobs: number;
+    do {
+      await events.idle();
+      const counts = await Promise.all(queues.map(queue => queue.getJobCountByTypes('waiting', 'active')));
+      pendingJobs = sum(counts);
+      if (pendingJobs > 0) await sleep(5);
+    } while (pendingJobs > 0 && Date.now() < deadline);
+
+    if (pendingJobs > 0) throw new Error(`${pendingJobs} jobs still running after ${timeoutInMs} ms`);
+  }
+
   async function clearMails(): Promise<void> {
-    await sleep(100);
+    await settle();
     await http.delete('/api/email/all');
     logger.info('Mails cleared ✅');
   }
@@ -122,17 +148,16 @@ export function useTestApp() {
     expectTable: (table: string, sortOptions?: TableAssertSortOptions) => new TableAssert(sql, table, sortOptions),
     expectMail: () => {
       needToClearMails = true;
-      return new MailsAssert(http);
+      return new MailsAssert(http, settle);
     },
     getFixtures: () => fixtures,
     /** Turns these feature flags on for every user, until the end of the test. */
     enableFeatureFlags: (...flags: FeatureFlags[]) => {
       for (const flag of flags) enabledFeatureFlags.add(flag);
     },
-    /** Waits for the push queue to deliver `count` messages (to the fake push service), then returns them all. */
-    waitForPushes: async (count: number, timeoutInMs = 3000): Promise<SentPush[]> => {
-      const deadline = Date.now() + timeoutInMs;
-      while (sentPushes.length < count && Date.now() < deadline) await sleep(50);
+    /** The messages delivered to the fake push service, once the push queue is empty. */
+    getSentPushes: async (): Promise<SentPush[]> => {
+      await settle();
       return [...sentPushes];
     },
     /** Empties the mailbox now, for a test that counts the emails it sends whatever the previous tests sent. */

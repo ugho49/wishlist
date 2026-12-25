@@ -56,10 +56,8 @@ const createObjectProxy = <T extends object>(partial: T): T => {
 
       if (prop in obj) {
         const existing = Reflect.get(obj, prop);
-        if (typeof existing === 'function') {
-          // biome-ignore lint/suspicious/noExplicitAny: deep mock utility
-          value = jest.fn(existing as (...args: any[]) => any);
-        } else if (typeof existing === 'object' && existing !== null) {
+        // A function given in `partial` is a fixed answer, kept as is: the reset before each test would empty a mock.
+        if (typeof existing === 'object' && existing !== null) {
           value = createObjectProxy(existing);
         } else {
           value = existing;
