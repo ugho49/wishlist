@@ -3,7 +3,7 @@ import type { Plugin } from '@znight/core';
 import { ConfigPlugin, env } from '@znight/config';
 import { EventsPlugin } from '@znight/events';
 import { GraphQLPlugin } from '@znight/graphql';
-import { HttpPlugin } from '@znight/http';
+import { HttpPlugin, nodeAdapter } from '@znight/http';
 import { ObservabilityPlugin } from '@znight/observability';
 import { OpenApiPlugin } from '@znight/openapi';
 
@@ -15,6 +15,7 @@ import { UploadExceptionMapper } from './core/bucket/upload-exception.mapper';
 import { CoreConfig } from './core/core.config';
 import { DatadogErrorTracker } from './core/filters/datadog-error.tracker';
 import { InternalErrorResultMapper, RejectionResultMapper } from './core/graphql/rejection.mapper';
+import { withCompression } from './core/http/compression';
 import { loggingOptions } from './helpers';
 
 export const SERVICE_NAME = 'wishlist-api';
@@ -39,6 +40,7 @@ export function createPlugins(options: AppPluginsOptions = {}): Plugin[] {
     })),
     EventsPlugin.configure(),
     HttpPlugin.configure(container => ({
+      adapter: withCompression(nodeAdapter()),
       port: options.port ?? container.get(CoreConfig).port,
       host: '0.0.0.0',
       cors: { origin: '*' },
