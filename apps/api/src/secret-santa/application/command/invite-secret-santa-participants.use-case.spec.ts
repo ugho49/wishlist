@@ -61,7 +61,7 @@ describe('InviteSecretSantaParticipantsUseCase', () => {
       )
       .build();
 
-    secretSantaRepository.findByIdOrFail.mockResolvedValue(santa);
+    secretSantaRepository.lockByIdOrFail.mockResolvedValue(santa);
     eventRepository.findByIdOrFail.mockResolvedValue(event);
     userRepository.findByIdOrFail.mockResolvedValue(organizer);
     userRepository.findByEmails.mockResolvedValue([]);
@@ -84,23 +84,23 @@ describe('InviteSecretSantaParticipantsUseCase', () => {
 
   it('should reject when the current user does not organize the secret santa', async () => {
     await expect(invite(participant, 'lea@test.fr')).rejects.toThrow(ForbiddenException);
-    expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
+    expect(secretSantaUserRepository.saveAll).not.toHaveBeenCalled();
   });
 
   it('should reject when the secret santa belongs to a regular event', async () => {
     eventRepository.findByIdOrFail.mockResolvedValueOnce(new EventBuilder().withCreator(organizer).build());
 
     await expect(invite(organizer, 'lea@test.fr')).rejects.toThrow(ForbiddenException);
-    expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
+    expect(secretSantaUserRepository.saveAll).not.toHaveBeenCalled();
   });
 
   it('should reject once the draw is done', async () => {
-    secretSantaRepository.findByIdOrFail.mockResolvedValueOnce(
+    secretSantaRepository.lockByIdOrFail.mockResolvedValueOnce(
       new SecretSantaBuilder().withEventId(event.id).started().build(),
     );
 
     await expect(invite(organizer, 'lea@test.fr')).rejects.toThrow(BusinessRuleException);
-    expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
+    expect(secretSantaUserRepository.saveAll).not.toHaveBeenCalled();
   });
 
   it('should add and invite the new participants', async () => {

@@ -59,8 +59,18 @@ export class PostgresSecretSantaRepository implements SecretSantaRepository {
     return !!result;
   }
 
-  async findById(id: SecretSantaId): Promise<SecretSanta | undefined> {
-    const secretSanta = await this.db.query.secretSanta.findFirst({
+  async lockByIdOrFail(id: SecretSantaId, tx: DrizzleTransaction): Promise<SecretSanta> {
+    await tx
+      .select({ id: schema.secretSanta.id })
+      .from(schema.secretSanta)
+      .where(eq(schema.secretSanta.id, id))
+      .for('update');
+
+    return this.findByIdOrFail(id, tx);
+  }
+
+  async findById(id: SecretSantaId, tx?: DrizzleTransaction): Promise<SecretSanta | undefined> {
+    const secretSanta = await (tx ?? this.db).query.secretSanta.findFirst({
       where: eq(schema.secretSanta.id, id),
       with: { secretSantaUsers: true },
     });
@@ -70,8 +80,8 @@ export class PostgresSecretSantaRepository implements SecretSantaRepository {
     return PostgresSecretSantaRepository.toModel(secretSanta);
   }
 
-  async findByIdOrFail(id: SecretSantaId): Promise<SecretSanta> {
-    const secretSanta = await this.findById(id);
+  async findByIdOrFail(id: SecretSantaId, tx?: DrizzleTransaction): Promise<SecretSanta> {
+    const secretSanta = await this.findById(id, tx);
 
     if (!secretSanta) {
       throw new NotFoundException(`Secret Santa with id ${id} not found`);

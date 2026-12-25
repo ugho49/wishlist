@@ -1,4 +1,5 @@
 import type { AttendeeId } from '@wishlist/common';
+import type { TransactionManager } from '../../../core/database/transaction-manager';
 import type { RateLimiter } from '../../../core/rate-limit/rate-limiter';
 import type { UserRepository } from '../../../user/domain/repository/user.repository';
 import type { EventRepository } from '../../domain/repository/event.repository';
@@ -24,6 +25,7 @@ describe('AddAttendeeUseCase', () => {
   const eventRepository = createMock<EventRepository>();
   const attendeeRepository = createMock<EventAttendeeRepository>();
   const userRepository = createMock<UserRepository>();
+  const transactionManager = createMock<TransactionManager>();
   const eventBus = createMock<EventPublisher>();
   const rateLimiter = createMock<RateLimiter>();
   const rateLimitConfig = new RateLimitConfig();
@@ -40,9 +42,10 @@ describe('AddAttendeeUseCase', () => {
     event = new EventBuilder().withCreator(creator).build();
     attendeeId = uuid() as AttendeeId;
 
-    eventRepository.findByIdOrFail.mockResolvedValue(event);
+    eventRepository.lockByIdOrFail.mockResolvedValue(event);
+    transactionManager.runInTransaction.mockImplementation(async fn => fn({} as never));
     attendeeRepository.newId.mockReturnValue(attendeeId);
-    userRepository.findByEmail.mockResolvedValue(undefined);
+    userRepository.findByEmails.mockResolvedValue([]);
     userRepository.findByIdOrFail.mockResolvedValue(creator);
     rateLimiter.consume.mockResolvedValue(undefined);
 
@@ -50,6 +53,7 @@ describe('AddAttendeeUseCase', () => {
       eventRepository,
       attendeeRepository,
       userRepository,
+      transactionManager,
       eventBus,
       rateLimiter,
       rateLimitConfig,
@@ -105,14 +109,14 @@ describe('AddAttendeeUseCase', () => {
     expect(rateLimiter.consume).toHaveBeenCalledWith([
       { key: `invitation:user:${creator.id}`, limit: rateLimitConfig.invitationsPerUser, windowSeconds: 86_400 },
     ]);
-    expect(userRepository.findByEmail).not.toHaveBeenCalled();
+    expect(userRepository.findByEmails).not.toHaveBeenCalled();
     expect(attendeeRepository.save).not.toHaveBeenCalled();
     expect(eventBus.publish).not.toHaveBeenCalled();
   });
 
   it('should add an existing user as attendee and publish an event', async () => {
     const invitee = new UserBuilder().withEmail('invite@test.fr').build();
-    userRepository.findByEmail.mockResolvedValueOnce(invitee);
+    userRepository.findByEmails.mockResolvedValueOnce([invitee]);
 
     const { attendee } = await useCase.execute({
       currentUser: toCurrentUser(creator),
@@ -123,7 +127,7 @@ describe('AddAttendeeUseCase', () => {
     expect(attendee.id).toBe(attendeeId);
     expect(attendee.user?.id).toBe(invitee.id);
     expect(attendee.role).toBe(AttendeeRole.ADMIN);
-    expect(attendeeRepository.save).toHaveBeenCalledWith(attendee);
+    expect(attendeeRepository.save).toHaveBeenCalledWith(attendee, expect.anything());
     expect(eventBus.publish).toHaveBeenCalledTimes(1);
     expect(eventBus.publish.mock.calls[0]?.[0]).toBeInstanceOf(AttendeeAddedEvent);
   });
@@ -138,7 +142,7 @@ describe('AddAttendeeUseCase', () => {
     expect(attendee.user).toBeUndefined();
     expect(attendee.pendingEmail).toBe('pending@test.fr');
     expect(attendee.role).toBe(AttendeeRole.PARTICIPANT);
-    expect(attendeeRepository.save).toHaveBeenCalledWith(attendee);
+    expect(attendeeRepository.save).toHaveBeenCalledWith(attendee, expect.anything());
     expect(eventBus.publish).toHaveBeenCalledTimes(1);
   });
 });

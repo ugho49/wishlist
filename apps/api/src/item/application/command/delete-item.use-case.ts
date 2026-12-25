@@ -6,6 +6,7 @@ import { ForbiddenException, NotFoundException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
+import { TransactionManager } from '../../../core/database/transaction-manager';
 import { type WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
 
 export type DeleteItemInput = {
@@ -20,6 +21,7 @@ export class DeleteItemUseCase {
   constructor(
     private readonly itemRepository: WishlistItemRepository,
     private readonly wishlistRepository: WishlistRepository,
+    private readonly transactionManager: TransactionManager,
   ) {}
 
   async execute(command: DeleteItemInput): Promise<void> {
@@ -37,26 +39,30 @@ export class DeleteItemUseCase {
     const wishlist = await this.wishlistRepository.findByIdOrFail(item.wishlistId);
     const isOwnerOrCoOwnerOfList = wishlist.isOwnerOrCoOwner(command.currentUser.id);
 
-    if (item.isSuggested && wishlist.isSurpriseFor(command.currentUser.id)) {
-      // Same answer as for an item that is gone: a reserved item deleted by its owner becomes a hidden suggestion.
-      throw new NotFoundException('Item not found');
-    }
+    await this.transactionManager.runInTransaction(async tx => {
+      const current = await this.itemRepository.lockByIdOrFail(item.id, tx);
 
-    if (item.isSuggested && item.isTakenBySomeone() && !item.isTakenBy(command.currentUser.id)) {
-      throw new BusinessRuleException('ITEM_ALREADY_RESERVED', 'You cannot delete this item, is already taken');
-    }
+      if (current.isSuggested && wishlist.isSurpriseFor(command.currentUser.id)) {
+        // Same answer as for an item that is gone: a reserved item deleted by its owner becomes a hidden suggestion.
+        throw new NotFoundException('Item not found');
+      }
 
-    if (!item.isSuggested && !isOwnerOrCoOwnerOfList) {
-      throw new ForbiddenException('You cannot delete this item, only the creator of the list can');
-    }
+      if (current.isSuggested && current.isTakenBySomeone() && !current.isTakenBy(command.currentUser.id)) {
+        throw new BusinessRuleException('ITEM_ALREADY_RESERVED', 'You cannot delete this item, is already taken');
+      }
 
-    if (!item.isSuggested && item.isTakenBySomeone()) {
-      const updatedItem = item.convertToSuggested();
-      await this.itemRepository.save(updatedItem);
-      return;
-    }
+      if (!current.isSuggested && !isOwnerOrCoOwnerOfList) {
+        throw new ForbiddenException('You cannot delete this item, only the creator of the list can');
+      }
 
-    this.logger.info('Deleting item...', { itemId: item.id });
-    await this.itemRepository.delete(item.id);
+      if (!current.isSuggested && current.isTakenBySomeone()) {
+        const updatedItem = current.convertToSuggested();
+        await this.itemRepository.save(updatedItem, tx);
+        return;
+      }
+
+      this.logger.info('Deleting item...', { itemId: item.id });
+      await this.itemRepository.delete(item.id, tx);
+    });
   }
 }

@@ -29,11 +29,13 @@ export async function toInvitedAttendees(params: {
   invitees: SecretSantaInvitee[];
   userRepository: UserRepository;
   attendeeRepository: EventAttendeeRepository;
+  tx?: DrizzleTransaction;
 }): Promise<EventAttendee[]> {
-  const { eventId, invitees, userRepository, attendeeRepository } = params;
+  const { eventId, invitees, userRepository, attendeeRepository, tx } = params;
   if (invitees.length === 0) return [];
 
-  const users = await userRepository.findByEmails(invitees.map(invitee => invitee.email));
+  const emails = invitees.map(invitee => invitee.email);
+  const users = await userRepository.findByEmails(emails, tx);
   const usersByEmail = new Map<string, User>(users.map(user => [user.email, user]));
 
   return invitees.map(invitee => {
@@ -71,7 +73,7 @@ export async function leaveSecretSanta(params: {
   const { wishlists, eventId, wishlistRepository, tx } = params;
   if (wishlists.length === 0) return;
 
-  const filledIds = new Set((await wishlistRepository.findFilledByEventIds([eventId])).map(({ id }) => id));
+  const filledIds = new Set((await wishlistRepository.findFilledByEventIds([eventId], tx)).map(({ id }) => id));
 
   for (const wishlist of wishlists) {
     const unlinked = wishlist.unlinkEvent(eventId);

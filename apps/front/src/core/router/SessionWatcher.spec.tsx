@@ -14,7 +14,10 @@ const refreshSessionTokens = vi.fn<() => Promise<string | undefined>>();
 
 vi.mock('../../hooks/useLogout', () => ({ useLogout: () => logout }));
 vi.mock('../../hooks/useToast', () => ({ useToast: () => ({ addToast }) }));
-vi.mock('../services/session-refresh', () => ({ refreshSessionTokens: () => refreshSessionTokens() }));
+vi.mock(import('../services/session-refresh'), async importOriginal => ({
+  ...(await importOriginal()),
+  refreshSessionTokens: () => refreshSessionTokens(),
+}));
 
 function jwtWithPayload(payload: Record<string, unknown>): string {
   const encode = (value: object) =>

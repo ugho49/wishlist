@@ -10,6 +10,7 @@ import { SecretSantaUserBuilder } from '../../../../test-utils/builders/secret-s
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { createMock } from '../../../../test-utils/mocks';
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
+import { SecretSanta } from '../../../secret-santa/domain/model/secret-santa.model';
 import { User } from '../../domain/model/user.model';
 import { DeleteUserUseCase } from './delete-user.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
@@ -89,43 +90,40 @@ describe('DeleteUserUseCase', () => {
   });
 
   describe('when the user takes part in secret santas', () => {
+    const lockAnyOf = (...secretSantas: SecretSanta[]) =>
+      secretSantaRepository.lockByIdOrFail.mockImplementation(async id => secretSantas.find(santa => santa.id === id)!);
+
     it('should take the user out of the secret santas whose draw has not started, then delete the user', async () => {
       const firstSecretSanta = new SecretSantaBuilder().build();
       const secondSecretSanta = new SecretSantaBuilder().build();
       const firstParticipation = new SecretSantaUserBuilder().withSecretSantaId(firstSecretSanta.id).build();
       const secondParticipation = new SecretSantaUserBuilder().withSecretSantaId(secondSecretSanta.id).build();
       secretSantaUserRepository.findByUserId.mockResolvedValueOnce([firstParticipation, secondParticipation]);
-      secretSantaRepository.findByIdOrFail
-        .mockResolvedValueOnce(firstSecretSanta)
-        .mockResolvedValueOnce(secondSecretSanta);
+      lockAnyOf(firstSecretSanta, secondSecretSanta);
 
       await useCase.execute({ currentUser: toCurrentUser(admin), userId: target.id });
 
       expect(secretSantaUserRepository.findByUserId).toHaveBeenCalledWith(target.id);
-      expect(secretSantaRepository.findByIdOrFail).toHaveBeenCalledWith(firstSecretSanta.id);
-      expect(secretSantaRepository.findByIdOrFail).toHaveBeenCalledWith(secondSecretSanta.id);
+      expect(secretSantaRepository.lockByIdOrFail).toHaveBeenCalledWith(firstSecretSanta.id, tx);
+      expect(secretSantaRepository.lockByIdOrFail).toHaveBeenCalledWith(secondSecretSanta.id, tx);
       expect(secretSantaUserRepository.delete).toHaveBeenCalledTimes(2);
       expect(secretSantaUserRepository.delete).toHaveBeenCalledWith(firstParticipation, tx);
       expect(secretSantaUserRepository.delete).toHaveBeenCalledWith(secondParticipation, tx);
       expect(userRepository.delete).toHaveBeenCalledWith(target.id, tx);
     });
 
-    it('should refuse with a business rule when a draw has started, without deleting anything', async () => {
+    it('should refuse with a business rule when a draw has started, without deleting the user', async () => {
       const createdSecretSanta = new SecretSantaBuilder().build();
       const startedSecretSanta = new SecretSantaBuilder().started().build();
       const createdParticipation = new SecretSantaUserBuilder().withSecretSantaId(createdSecretSanta.id).build();
       const startedParticipation = new SecretSantaUserBuilder().withSecretSantaId(startedSecretSanta.id).build();
       secretSantaUserRepository.findByUserId.mockResolvedValueOnce([createdParticipation, startedParticipation]);
-      secretSantaRepository.findByIdOrFail
-        .mockResolvedValueOnce(createdSecretSanta)
-        .mockResolvedValueOnce(startedSecretSanta);
+      lockAnyOf(createdSecretSanta, startedSecretSanta);
 
       const execution = useCase.execute({ currentUser: toCurrentUser(admin), userId: target.id });
 
       await expect(execution).rejects.toThrow(BusinessRuleException);
       await expect(execution).rejects.toMatchObject({ code: 'USER_IN_STARTED_SECRET_SANTA' });
-      expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
-      expect(secretSantaUserRepository.delete).not.toHaveBeenCalled();
       expect(userRepository.delete).not.toHaveBeenCalled();
     });
   });

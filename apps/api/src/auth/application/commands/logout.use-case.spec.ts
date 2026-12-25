@@ -46,4 +46,16 @@ describe('LogoutUseCase', () => {
     expect(sessionRepository.save).toHaveBeenCalledTimes(1);
     expect(sessionRepository.save.mock.calls[0]?.[0]?.revokedAt).toBeInstanceOf(Date);
   });
+
+  it('should revoke the session from a token already replaced', async () => {
+    const user = new UserBuilder().withEmail('user@test.fr').build();
+    const rawToken = RefreshTokenManager.generateRaw();
+    sessionRepository.findByTokenHash.mockResolvedValueOnce(undefined);
+    sessionRepository.findByTokenFamilyHash.mockResolvedValueOnce(new UserSessionBuilder().build(user));
+
+    await useCase.execute({ refreshToken: rawToken });
+
+    expect(sessionRepository.findByTokenFamilyHash).toHaveBeenCalledWith(RefreshTokenManager.hashFamily(rawToken));
+    expect(sessionRepository.save.mock.calls[0]?.[0]?.revokedAt).toBeInstanceOf(Date);
+  });
 });

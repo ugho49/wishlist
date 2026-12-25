@@ -8,11 +8,10 @@ import { useInterval } from 'usehooks-ts';
 import { useLogout } from '../../hooks/useLogout';
 import { useToast } from '../../hooks/useToast';
 import { AuthService } from '../services/auth.service';
-import { refreshSessionTokens } from '../services/session-refresh';
+import { REFRESH_BEFORE_EXPIRY_MS, refreshSessionTokens } from '../services/session-refresh';
 
 const mapAuthState = (state: RootState) => state.auth;
 const authService = new AuthService();
-const REFRESH_BEFORE_EXPIRY_MS = 60_000;
 const CHECK_INTERVAL_MS = 5_000;
 
 export const SessionWatcher: React.FC = () => {

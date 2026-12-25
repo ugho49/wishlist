@@ -1,9 +1,12 @@
 import type { EventId } from '@wishlist/common';
+import type { TransactionManager } from '../../../core/database/transaction-manager';
+import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
 import type { SecretSantaUserRepository } from '../../domain/repository/secret-santa-user.repository';
 
 import { NotFoundException } from '@znight/http';
 
 import { EventBuilder } from '../../../../test-utils/builders/event.builder';
+import { SecretSantaBuilder } from '../../../../test-utils/builders/secret-santa.builder';
 import { SecretSantaUserBuilder } from '../../../../test-utils/builders/secret-santa-user.builder';
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { createMock } from '../../../../test-utils/mocks';
@@ -13,7 +16,9 @@ import { RevealSecretSantaDrawUseCase } from './reveal-secret-santa-draw.use-cas
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
 describe('RevealSecretSantaDrawUseCase', () => {
+  const secretSantaRepository = createMock<SecretSantaRepository>();
   const secretSantaUserRepository = createMock<SecretSantaUserRepository>();
+  const transactionManager = createMock<TransactionManager>();
 
   let useCase: RevealSecretSantaDrawUseCase;
   let creator: User;
@@ -34,8 +39,12 @@ describe('RevealSecretSantaDrawUseCase', () => {
       .build();
 
     secretSantaUserRepository.findParticipantForEvent.mockResolvedValue(participant);
+    secretSantaRepository.lockByIdOrFail.mockResolvedValue(
+      new SecretSantaBuilder().withUsers([participant]).started().build(),
+    );
+    transactionManager.runInTransaction.mockImplementation(async fn => fn({} as never));
 
-    useCase = new RevealSecretSantaDrawUseCase(secretSantaUserRepository);
+    useCase = new RevealSecretSantaDrawUseCase(secretSantaRepository, secretSantaUserRepository, transactionManager);
   });
 
   it('should reject when the current user has no secret santa draw', async () => {
@@ -45,9 +54,9 @@ describe('RevealSecretSantaDrawUseCase', () => {
     expect(secretSantaUserRepository.saveAll).not.toHaveBeenCalled();
   });
 
-  it('should reject when the draw has not been assigned yet', async () => {
-    secretSantaUserRepository.findParticipantForEvent.mockResolvedValueOnce(
-      new SecretSantaUserBuilder().withAttendeeId(participant.attendeeId).build(),
+  it('should reject when the draw is not made, or was cancelled meanwhile', async () => {
+    secretSantaRepository.lockByIdOrFail.mockResolvedValueOnce(
+      new SecretSantaBuilder().withUsers([participant.resetDraw()]).build(),
     );
 
     await expect(useCase.execute({ currentUser: toCurrentUser(creator), eventId })).rejects.toThrow(NotFoundException);
@@ -69,7 +78,9 @@ describe('RevealSecretSantaDrawUseCase', () => {
   });
 
   it('should keep an already revealed draw unchanged', async () => {
-    secretSantaUserRepository.findParticipantForEvent.mockResolvedValueOnce(participant.revealDraw());
+    secretSantaRepository.lockByIdOrFail.mockResolvedValueOnce(
+      new SecretSantaBuilder().withUsers([participant.revealDraw()]).started().build(),
+    );
 
     await useCase.execute({ currentUser: toCurrentUser(creator), eventId });
 

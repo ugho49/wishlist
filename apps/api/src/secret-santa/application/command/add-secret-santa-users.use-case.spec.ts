@@ -1,4 +1,5 @@
 import type { AttendeeId, SecretSantaUserId } from '@wishlist/common';
+import type { TransactionManager } from '../../../core/database/transaction-manager';
 import type { EventRepository } from '../../../event/domain/repository/event.repository';
 import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
 import type { SecretSantaUserRepository } from '../../domain/repository/secret-santa-user.repository';
@@ -21,6 +22,7 @@ describe('AddSecretSantaUsersUseCase', () => {
   const secretSantaRepository = createMock<SecretSantaRepository>();
   const secretSantaUserRepository = createMock<SecretSantaUserRepository>();
   const eventRepository = createMock<EventRepository>();
+  const transactionManager = createMock<TransactionManager>();
 
   let useCase: AddSecretSantaUsersUseCase;
   let creator: User;
@@ -36,11 +38,17 @@ describe('AddSecretSantaUsersUseCase', () => {
     event = new EventBuilder().withCreator(creator).withAttendee(participant).build();
     santa = new SecretSantaBuilder().withEventId(event.id).build();
 
-    secretSantaRepository.findByIdOrFail.mockResolvedValue(santa);
+    secretSantaRepository.lockByIdOrFail.mockResolvedValue(santa);
     eventRepository.findByIdOrFail.mockResolvedValue(event);
     secretSantaUserRepository.newId.mockImplementation(() => uuid() as SecretSantaUserId);
+    transactionManager.runInTransaction.mockImplementation(async fn => fn({} as never));
 
-    useCase = new AddSecretSantaUsersUseCase(secretSantaRepository, secretSantaUserRepository, eventRepository);
+    useCase = new AddSecretSantaUsersUseCase(
+      secretSantaRepository,
+      secretSantaUserRepository,
+      eventRepository,
+      transactionManager,
+    );
   });
 
   it('should reject when the current user cannot edit the event', async () => {
@@ -55,7 +63,7 @@ describe('AddSecretSantaUsersUseCase', () => {
   });
 
   it('should reject when the secret santa is already started', async () => {
-    secretSantaRepository.findByIdOrFail.mockResolvedValueOnce(
+    secretSantaRepository.lockByIdOrFail.mockResolvedValueOnce(
       new SecretSantaBuilder().withEventId(event.id).started().build(),
     );
 
@@ -71,7 +79,7 @@ describe('AddSecretSantaUsersUseCase', () => {
 
   it('should reject when an attendee is already in the secret santa', async () => {
     const users = event.attendees.map(a => new SecretSantaUserBuilder().withAttendeeId(a.id).build());
-    secretSantaRepository.findByIdOrFail.mockResolvedValueOnce(
+    secretSantaRepository.lockByIdOrFail.mockResolvedValueOnce(
       new SecretSantaBuilder().withEventId(event.id).withUsers(users).build(),
     );
 
@@ -110,6 +118,6 @@ describe('AddSecretSantaUsersUseCase', () => {
     expect(users).toHaveLength(attendeeIds.length);
     expect(users.map(user => user.attendeeId).toSorted()).toEqual([...attendeeIds].toSorted());
     expect(users.every(user => user.secretSantaId === santa.id)).toBe(true);
-    expect(secretSantaUserRepository.saveAll).toHaveBeenCalledWith(users);
+    expect(secretSantaUserRepository.saveAll).toHaveBeenCalledWith(users, expect.anything());
   });
 });

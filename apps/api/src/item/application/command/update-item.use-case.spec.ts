@@ -1,3 +1,4 @@
+import type { TransactionManager } from '../../../core/database/transaction-manager';
 import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
 import type { WishlistItemRepository } from '../../domain/wishlist-item.repository';
 
@@ -17,6 +18,7 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test';
 describe('UpdateItemUseCase', () => {
   const itemRepository = createMock<WishlistItemRepository>();
   const wishlistRepository = createMock<WishlistRepository>();
+  const transactionManager = createMock<TransactionManager>();
 
   let useCase: UpdateItemUseCase;
   let owner: User;
@@ -32,11 +34,13 @@ describe('UpdateItemUseCase', () => {
     wishlist = new WishlistBuilder().withOwner(owner).withMode(WishlistMode.SURPRISE).build();
     item = new WishlistItemBuilder().withWishlistId(wishlist.id).build();
 
-    itemRepository.findByIdOrFail.mockResolvedValue(item);
+    itemRepository.findByIdOrFail.mockImplementation(async () => item);
+    itemRepository.lockByIdOrFail.mockImplementation(async () => item);
+    transactionManager.runInTransaction.mockImplementation(async fn => fn({} as never));
     wishlistRepository.hasAccess.mockResolvedValue(true);
     wishlistRepository.findByIdOrFail.mockResolvedValue(wishlist);
 
-    useCase = new UpdateItemUseCase(itemRepository, wishlistRepository);
+    useCase = new UpdateItemUseCase(itemRepository, wishlistRepository, transactionManager);
   });
 
   it('should reject when the user has no access to the wishlist', async () => {
@@ -53,9 +57,7 @@ describe('UpdateItemUseCase', () => {
   });
 
   it('should hide a suggested item when the owner updates it on a hidden list', async () => {
-    itemRepository.findByIdOrFail.mockResolvedValueOnce(
-      new WishlistItemBuilder().withWishlistId(wishlist.id).asSuggested().build(),
-    );
+    item = new WishlistItemBuilder().withWishlistId(wishlist.id).asSuggested().build();
 
     await expect(
       useCase.execute({
@@ -68,9 +70,7 @@ describe('UpdateItemUseCase', () => {
   });
 
   it('should reject when a suggested item is already taken by someone else', async () => {
-    itemRepository.findByIdOrFail.mockResolvedValueOnce(
-      new WishlistItemBuilder().withWishlistId(wishlist.id).asSuggested().takenBy(owner).build(),
-    );
+    item = new WishlistItemBuilder().withWishlistId(wishlist.id).asSuggested().takenBy(owner).build();
 
     await expect(
       useCase.execute({
@@ -121,7 +121,7 @@ describe('UpdateItemUseCase', () => {
       .asSuggested()
       .takenBy(participant)
       .build();
-    itemRepository.findByIdOrFail.mockResolvedValueOnce(suggestedItem);
+    item = suggestedItem;
 
     await useCase.execute({
       currentUser: toCurrentUser(participant),

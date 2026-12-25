@@ -5,6 +5,7 @@ import { Injectable } from '@znight/core';
 import { ForbiddenException, NotFoundException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
+import { TransactionManager } from '../../../core/database/transaction-manager';
 import { type UserRepository } from '../../../user/domain/repository/user.repository';
 import { Wishlist } from '../../../wishlist/domain/wishlist.model';
 import { type WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
@@ -30,6 +31,7 @@ export class ToggleItemUseCase {
     private readonly wishlistRepository: WishlistRepository,
     private readonly userRepository: UserRepository,
     private readonly runningDrawParticipants: RunningDrawParticipants,
+    private readonly transactionManager: TransactionManager,
   ) {}
 
   async execute(command: ToggleItemInput): Promise<ToggleItemOutput> {
@@ -46,61 +48,31 @@ export class ToggleItemUseCase {
 
     const wishlist = await this.wishlistRepository.findByIdOrFail(item.wishlistId);
 
-    const updatedItem = item.isTakenBy(command.currentUser.id)
-      ? await this.uncheck({ item, wishlist, currentUser: command.currentUser })
-      : await this.check({ item, wishlist, currentUser: command.currentUser });
+    this.checkCanReserve({ item, wishlist, currentUser: command.currentUser });
 
-    return {
-      wishlistId: updatedItem.wishlistId,
-      takers: updatedItem.takers,
-    };
-  }
-
-  private async check(params: {
-    item: WishlistItem;
-    wishlist: Wishlist;
-    currentUser: ICurrentUser;
-  }): Promise<WishlistItem> {
-    this.logger.info('Checking item...', { itemId: params.item.id });
-    const { item, currentUser, wishlist } = params;
-
-    if (wishlist.isSurpriseFor(currentUser.id)) {
-      if (item.isSuggested) {
-        throw new NotFoundException('Item not found');
-      }
-
-      throw new ForbiddenException('You cannot check your own items');
-    }
-
-    const user = await this.userRepository.findByIdOrFail(currentUser.id);
+    const user = await this.userRepository.findByIdOrFail(command.currentUser.id);
     const duringDraw = await this.runningDrawParticipants.includes({ wishlist, userId: user.id });
-    const updatedItem = item.check(user, { duringDraw });
 
-    await this.itemRepository.save(updatedItem);
+    const { takers } = await this.transactionManager.runInTransaction(async tx => {
+      const current = await this.itemRepository.lockByIdOrFail(item.id, tx);
+      const updated = current.isTakenBy(user.id) ? current.uncheck(user.id) : current.check(user, { duringDraw });
 
-    return updatedItem;
+      await this.itemRepository.saveReservation({ item: updated, userId: user.id }, tx);
+
+      return updated;
+    });
+
+    return { wishlistId: wishlist.id, takers };
   }
 
-  private async uncheck(params: {
-    item: WishlistItem;
-    wishlist: Wishlist;
-    currentUser: ICurrentUser;
-  }): Promise<WishlistItem> {
-    this.logger.info('Unchecking item...', { itemId: params.item.id });
+  private checkCanReserve(params: { item: WishlistItem; wishlist: Wishlist; currentUser: ICurrentUser }): void {
     const { item, wishlist, currentUser } = params;
+    if (!wishlist.isSurpriseFor(currentUser.id)) return;
 
-    if (wishlist.isSurpriseFor(currentUser.id)) {
-      if (item.isSuggested) {
-        throw new NotFoundException('Item not found');
-      }
-
-      throw new ForbiddenException('You cannot uncheck your own items');
+    if (item.isSuggested) {
+      throw new NotFoundException('Item not found');
     }
 
-    const updatedItem = item.uncheck(currentUser.id);
-
-    await this.itemRepository.save(updatedItem);
-
-    return updatedItem;
+    throw new ForbiddenException('You cannot check your own items');
   }
 }

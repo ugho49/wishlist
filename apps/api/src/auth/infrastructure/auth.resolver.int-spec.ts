@@ -391,6 +391,49 @@ describe('AuthResolver (GraphQL)', () => {
       });
     });
 
+    const login = async () => {
+      const email = 'refresh-reuse@test.fr';
+      const password = 'SuperSecret123';
+      await fixtures.insertUser({ email, firstname: 'Reused', lastname: 'User', password });
+      const res = await request
+        .post('/graphql')
+        .send({ query: loginMutation, variables: { input: { email, password } } });
+      return res.body.data.login.refreshToken as string;
+    };
+
+    const refresh = async (refreshToken: string) => {
+      const res = await request
+        .post('/graphql')
+        .send({ query: refreshMutation, variables: { input: { refreshToken } } });
+      return res.body.data.refreshSession as { __typename: string; refreshToken: string };
+    };
+
+    it('should accept a refresh token once, even when it comes several times at the same time', async () => {
+      const refreshToken = await login();
+
+      const answers = await Promise.all([refresh(refreshToken), refresh(refreshToken), refresh(refreshToken)]);
+
+      const renewed = answers.filter(({ __typename }) => __typename === 'LoginOutput');
+      expect(renewed).toHaveLength(1);
+      // The tab that won keeps its session
+      expect(await refresh(renewed[0]!.refreshToken)).toMatchObject({ __typename: 'LoginOutput' });
+    });
+
+    it('should close the session when an old refresh token comes back', async () => {
+      const oldToken = await login();
+      const { refreshToken: secondToken } = await refresh(oldToken);
+      const { refreshToken: currentToken } = await refresh(secondToken);
+      await runSql(`UPDATE ${Fixtures.USER_SESSION_TABLE} SET last_used_at = now() - interval '5 minutes'`);
+
+      expect(await refresh(oldToken)).toMatchObject({ __typename: 'UnauthorizedRejection' });
+
+      expect(await refresh(currentToken)).toMatchObject({ __typename: 'UnauthorizedRejection' });
+      await expectTable(Fixtures.USER_SESSION_TABLE)
+        .hasNumberOfRows(1)
+        .row(0)
+        .toMatchObject({ revoked_at: expect.toBeDate() });
+    });
+
     it('should reject an expired refresh token', async () => {
       const email = 'refresh-expired@test.fr';
       const password = 'SuperSecret123';

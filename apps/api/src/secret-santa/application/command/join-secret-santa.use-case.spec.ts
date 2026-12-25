@@ -41,6 +41,7 @@ describe('JoinSecretSantaUseCase', () => {
   const use = (container: Event, santa = santaOf(container).build()) => {
     eventRepository.findByIdOrFail.mockResolvedValue(container);
     secretSantaRepository.findByShareToken.mockResolvedValue(santa);
+    secretSantaRepository.lockByIdOrFail.mockResolvedValue(santa);
   };
 
   beforeEach(() => {
@@ -99,6 +100,17 @@ describe('JoinSecretSantaUseCase', () => {
     use(container, santaOf(container).started().build());
 
     await expect(join()).resolves.toEqual({ eventId: container.id });
+    expect(attendeeRepository.save).not.toHaveBeenCalled();
+    expect(secretSantaUserRepository.saveAll).not.toHaveBeenCalled();
+  });
+
+  it('should change nothing when another request added them meanwhile', async () => {
+    const joined = new EventBuilder().withCreator(organizer).withAttendee(visitor).asStandaloneSecretSanta().build();
+    eventRepository.findByIdOrFail.mockResolvedValue(joined);
+    secretSantaRepository.lockByIdOrFail.mockResolvedValue(santaOf(joined).build());
+
+    await join();
+
     expect(attendeeRepository.save).not.toHaveBeenCalled();
     expect(secretSantaUserRepository.saveAll).not.toHaveBeenCalled();
   });

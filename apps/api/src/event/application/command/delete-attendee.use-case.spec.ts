@@ -156,7 +156,7 @@ describe('DeleteAttendeeUseCase', () => {
         attendeeId: participantAttendee.id,
       }),
     ).rejects.toMatchObject({ code: 'ATTENDEE_HAS_WISHLIST' });
-    expect(itemRepository.findByWishlist).toHaveBeenCalledWith(wishlist.id);
+    expect(itemRepository.findByWishlist).toHaveBeenCalledWith(wishlist.id, expect.anything());
     expect(wishlistRepository.delete).not.toHaveBeenCalled();
     expect(wishlistRepository.save).not.toHaveBeenCalled();
   });
@@ -191,7 +191,7 @@ describe('DeleteAttendeeUseCase', () => {
     });
 
     expect(attendeeRepository.delete).toHaveBeenCalledWith(participantAttendee.id, expect.anything());
-    expect(itemRepository.findByWishlist).toHaveBeenCalledWith(wishlist.id);
+    expect(itemRepository.findByWishlist).toHaveBeenCalledWith(wishlist.id, expect.anything());
     expect(wishlistRepository.delete).toHaveBeenCalledWith(wishlist.id, expect.anything());
     expect(wishlistRepository.save).not.toHaveBeenCalled();
   });
@@ -222,6 +222,7 @@ describe('DeleteAttendeeUseCase', () => {
         .withUsers([participation, otherParticipation])
         .build();
       secretSantaRepository.findForEvent.mockResolvedValueOnce(secretSanta);
+      secretSantaRepository.lockByIdOrFail.mockResolvedValueOnce(secretSanta);
 
       await useCase.execute({
         currentUser: toCurrentUser(creator),
@@ -242,6 +243,7 @@ describe('DeleteAttendeeUseCase', () => {
       const otherParticipation = new SecretSantaUserBuilder().withAttendeeId(creatorAttendeeOf(event).id).build();
       const secretSanta = new SecretSantaBuilder().withEventId(event.id).withUsers([otherParticipation]).build();
       secretSantaRepository.findForEvent.mockResolvedValueOnce(secretSanta);
+      secretSantaRepository.lockByIdOrFail.mockResolvedValueOnce(secretSanta);
 
       await useCase.execute({
         currentUser: toCurrentUser(creator),
@@ -261,6 +263,7 @@ describe('DeleteAttendeeUseCase', () => {
         .started()
         .build();
       secretSantaRepository.findForEvent.mockResolvedValueOnce(secretSanta);
+      secretSantaRepository.lockByIdOrFail.mockResolvedValueOnce(secretSanta);
 
       await useCase.execute({
         currentUser: toCurrentUser(creator),
@@ -276,6 +279,7 @@ describe('DeleteAttendeeUseCase', () => {
       const participation = new SecretSantaUserBuilder().withAttendeeId(participantAttendee.id).build();
       const secretSanta = new SecretSantaBuilder().withEventId(event.id).withUsers([participation]).started().build();
       secretSantaRepository.findForEvent.mockResolvedValueOnce(secretSanta);
+      secretSantaRepository.lockByIdOrFail.mockResolvedValueOnce(secretSanta);
 
       const execution = useCase.execute({
         currentUser: toCurrentUser(creator),
@@ -285,7 +289,6 @@ describe('DeleteAttendeeUseCase', () => {
 
       await expect(execution).rejects.toThrow(BusinessRuleException);
       await expect(execution).rejects.toMatchObject({ code: 'USER_IN_STARTED_SECRET_SANTA' });
-      expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
       expect(secretSantaUserRepository.delete).not.toHaveBeenCalled();
       expect(attendeeRepository.delete).not.toHaveBeenCalled();
     });

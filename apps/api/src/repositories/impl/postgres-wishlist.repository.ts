@@ -68,14 +68,16 @@ export class PostgresWishlistRepository implements WishlistRepository {
     return result.map(PostgresWishlistRepository.toModel);
   }
 
-  async findFilledByEventIds(eventIds: EventId[]): Promise<Wishlist[]> {
+  async findFilledByEventIds(eventIds: EventId[], tx?: DrizzleTransaction): Promise<Wishlist[]> {
     if (eventIds.length === 0) return [];
 
-    const result = await this.db.query.wishlist.findMany({
+    const client = tx ?? this.db;
+
+    const result = await client.query.wishlist.findMany({
       where: wishlist =>
         and(
           exists(
-            this.db
+            client
               .select()
               .from(schema.eventWishlist)
               .where(
@@ -83,7 +85,7 @@ export class PostgresWishlistRepository implements WishlistRepository {
               ),
           ),
           exists(
-            this.db
+            client
               .select()
               .from(schema.item)
               .where(and(eq(schema.item.wishlistId, wishlist.id), eq(schema.item.isSuggested, false))),

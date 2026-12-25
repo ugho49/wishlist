@@ -62,9 +62,12 @@ export interface WishlistItemRepository {
   findById(id: ItemId): Promise<WishlistItem | undefined>;
   findByIds(ids: ItemId[]): Promise<WishlistItem[]>;
   findByIdOrFail(id: ItemId): Promise<WishlistItem>;
-  /** Locks the item until the end of the transaction, so that two people cannot reserve it at the same time. */
-  findByIdForUpdate(id: ItemId, tx: DrizzleTransaction): Promise<WishlistItem | undefined>;
-  findByWishlist(wishlistId: WishlistId): Promise<WishlistItem[]>;
+  /**
+   * Makes the other transactions that lock this item wait for the end of this one, and returns its state once locked:
+   * nobody reserves it while it is reserved, changed or deleted.
+   */
+  lockByIdOrFail(id: ItemId, tx: DrizzleTransaction): Promise<WishlistItem>;
+  findByWishlist(wishlistId: WishlistId, tx?: DrizzleTransaction): Promise<WishlistItem[]>;
   findByWishlistIds(wishlistIds: WishlistId[]): Promise<WishlistItem[]>;
   /** For each list, who reserved one of its items while a draw they shared with the owner was running. */
   findReserversDuringDraw(wishlistIds: WishlistId[]): Promise<Map<WishlistId, UserId[]>>;
@@ -75,6 +78,9 @@ export interface WishlistItemRepository {
     period: ReservedItemPeriod;
     pagination: { take: number; skip: number };
   }): Promise<{ items: ReservedItem[]; totalCount: number; purchasedCount: number }>;
+  /** Saves the item without its reservations: see `saveReservation`. */
   save(item: WishlistItem, tx?: DrizzleTransaction): Promise<void>;
+  /** Saves the reservation of this user, or its removal, and leaves the item and the other reservations alone. */
+  saveReservation(params: { item: WishlistItem; userId: UserId }, tx: DrizzleTransaction): Promise<void>;
   delete(id: ItemId, tx?: DrizzleTransaction): Promise<void>;
 }

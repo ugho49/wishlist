@@ -722,6 +722,31 @@ describe('ItemResolver (GraphQL)', () => {
         currentUserId = await fixtures.getSignedUserId('BASE_USER');
       });
 
+      it('should keep both the reservation and the edit when they come at the same time', async () => {
+        const guest = await getRequest({ signedAs: 'ADMIN_USER' });
+        const guestId = await fixtures.getSignedUserId('ADMIN_USER');
+        const { eventId } = await fixtures.insertEventWithMaintainer({ title: 'Noël', maintainerId: currentUserId });
+        await fixtures.insertActiveAttendee({ eventId, userId: guestId });
+        const wishlistId = await fixtures.insertWishlist({
+          eventIds: [eventId],
+          userId: currentUserId,
+          title: 'Liste',
+        });
+        const itemId = await fixtures.insertItem({ wishlistId, name: 'Un livre' });
+
+        const edit = () =>
+          request.post('/graphql').send({
+            query:
+              'mutation U($itemId: ItemId!, $input: UpdateItemInput!) { updateItem(itemId: $itemId, input: $input) { __typename } }',
+            variables: { itemId, input: { name: 'Un roman' } },
+          });
+        const reserve = () => guest.post('/graphql').send({ query: mutation, variables: { itemId } });
+        await Promise.all([edit(), reserve(), edit(), edit()]);
+
+        await expectTable(Fixtures.ITEM_TABLE).hasNumberOfRows(1).row(0).toMatchObject({ name: 'Un roman' });
+        await expectTable(Fixtures.ITEM_TAKER_TABLE).hasNumberOfRows(1).row(0).toMatchObject({ user_id: guestId });
+      });
+
       it('should check (take) an item that is not yet taken', async () => {
         const otherUserId = await fixtures.insertUser({
           email: 'other@test.com',

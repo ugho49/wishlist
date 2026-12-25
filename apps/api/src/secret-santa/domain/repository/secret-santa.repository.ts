@@ -6,6 +6,11 @@ export interface SecretSantaRepository {
   newId(): SecretSantaId;
   findById(id: SecretSantaId): Promise<SecretSanta | undefined>;
   findByIdOrFail(id: SecretSantaId): Promise<SecretSanta>;
+  /**
+   * Makes the other transactions that lock this Secret Santa wait for the end of this one, and returns its state once
+   * locked. Whatever changes a Secret Santa or its participants starts here, then checks that it still may.
+   */
+  lockByIdOrFail(id: SecretSantaId, tx: DrizzleTransaction): Promise<SecretSanta>;
   findByShareToken(shareToken: string): Promise<SecretSanta | undefined>;
   findForEvent(param: { eventId: EventId }): Promise<SecretSanta | undefined>;
   findByEventIds(eventIds: EventId[]): Promise<SecretSanta[]>;

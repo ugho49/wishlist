@@ -30,22 +30,30 @@ export class CancelSecretSantaUseCase {
 
   async execute(command: CancelSecretSantaInput): Promise<void> {
     this.logger.info('Cancel secret santa request received', { command });
-    const secretSanta = await this.secretSantaRepository.findByIdOrFail(command.secretSantaId);
-    const event = await this.eventRepository.findByIdOrFail(secretSanta.eventId);
+    const cancelled = await this.transactionManager.runInTransaction(async tx => {
+      const current = await this.secretSantaRepository.lockByIdOrFail(command.secretSantaId, tx);
+      const event = await this.eventRepository.findByIdOrFail(current.eventId, tx);
 
-    if (!event.canEdit(command.currentUser)) {
-      throw new ForbiddenException('Event cannot be edited by this user');
-    }
+      if (!event.canEdit(command.currentUser)) {
+        throw new ForbiddenException('Event cannot be edited by this user');
+      }
 
-    const cancelledSecretSanta = secretSanta.cancel();
+      // Two clicks at once: the draw is already cancelled, and everyone knows
+      if (current.isCreated()) return;
 
-    this.logger.info('Saving secret santa...', { secretSantaId: secretSanta.id });
-    await this.transactionManager.runInTransaction(async tx => {
-      await this.secretSantaRepository.save(cancelledSecretSanta, tx);
-      await this.secretSantaUserRepository.saveAll(cancelledSecretSanta.users, tx);
+      const secretSanta = current.cancel();
+
+      this.logger.info('Saving secret santa...', { secretSantaId: secretSanta.id });
+      await this.secretSantaRepository.save(secretSanta, tx);
+      await this.secretSantaUserRepository.saveAll(secretSanta.users, tx);
+
+      return { event, secretSanta };
     });
 
-    const secretSantaAttendeeIds = cancelledSecretSanta.users.map(user => user.attendeeId);
+    if (!cancelled) return;
+
+    const { event, secretSanta } = cancelled;
+    const secretSantaAttendeeIds = secretSanta.users.map(user => user.attendeeId);
     const attendees = event.attendees
       .filter(attendee => secretSantaAttendeeIds.includes(attendee.id))
       .map(attendee => ({ email: attendee.getEmail(), userId: attendee.user?.id }));
@@ -53,7 +61,7 @@ export class CancelSecretSantaUseCase {
     await this.eventBus.publish(
       new SecretSantaCancelledEvent({
         eventTitle: event.title,
-        eventId: cancelledSecretSanta.eventId,
+        eventId: secretSanta.eventId,
         isStandalone: event.isStandaloneSecretSanta(),
         attendees,
       }),

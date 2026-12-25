@@ -51,55 +51,64 @@ export class InviteSecretSantaParticipantsUseCase {
     const { currentUser, secretSantaId } = input;
     this.logger.info('Invite secret santa participants request received', { secretSantaId, userId: currentUser.id });
 
-    const secretSanta = await this.secretSantaRepository.findByIdOrFail(secretSantaId);
-    const event = await this.eventRepository.findByIdOrFail(secretSanta.eventId);
+    const invited = await this.transactionManager.runInTransaction(async tx => {
+      const secretSanta = await this.secretSantaRepository.lockByIdOrFail(secretSantaId, tx);
+      const event = await this.eventRepository.findByIdOrFail(secretSanta.eventId, tx);
 
-    if (!event.canEdit(currentUser)) {
-      throw new ForbiddenException('Event cannot be edited by this user');
-    }
+      if (!event.canEdit(currentUser)) {
+        throw new ForbiddenException('Event cannot be edited by this user');
+      }
 
-    if (!event.isStandaloneSecretSanta()) {
-      throw new ForbiddenException('The participants of this secret santa are picked among the attendees of its event');
-    }
+      if (!event.isStandaloneSecretSanta()) {
+        throw new ForbiddenException(
+          'The participants of this secret santa are picked among the attendees of its event',
+        );
+      }
 
-    if (!secretSanta.canBeModified()) {
-      throw new BusinessRuleException('SECRET_SANTA_ALREADY_STARTED', 'Secret santa already started');
-    }
+      if (!secretSanta.canBeModified()) {
+        throw new BusinessRuleException('SECRET_SANTA_ALREADY_STARTED', 'Secret santa already started');
+      }
 
-    // The organizer may invite themselves here after having chosen not to take part
-    const attendeesByEmail = new Map(event.attendees.map(attendee => [attendee.getEmail(), attendee]));
-    const invitees = uniqueInvitees(input.participants, []);
-    const returningAttendees = invitees.flatMap(invitee => {
-      const attendee = attendeesByEmail.get(invitee.email);
-      return attendee && !secretSanta.hasUser(attendee.id) ? [attendee] : [];
-    });
-    const newInvitees = invitees.filter(invitee => !attendeesByEmail.has(invitee.email));
+      // The organizer may invite themselves here after having chosen not to take part
+      const attendeesByEmail = new Map(event.attendees.map(attendee => [attendee.getEmail(), attendee]));
+      const invitees = uniqueInvitees(input.participants, []);
+      const returningAttendees = invitees.flatMap(invitee => {
+        const attendee = attendeesByEmail.get(invitee.email);
+        return attendee && !secretSanta.hasUser(attendee.id) ? [attendee] : [];
+      });
+      const newInvitees = invitees.filter(invitee => !attendeesByEmail.has(invitee.email));
 
-    await this.rateLimiter.consume([invitationRateLimitRule(currentUser.id, this.rateLimitConfig)], newInvitees.length);
+      await this.rateLimiter.consume(
+        [invitationRateLimitRule(currentUser.id, this.rateLimitConfig)],
+        newInvitees.length,
+      );
 
-    const invitedBy = await this.userRepository.findByIdOrFail(currentUser.id);
-    const newAttendees = await toInvitedAttendees({
-      eventId: event.id,
-      invitees: newInvitees,
-      userRepository: this.userRepository,
-      attendeeRepository: this.attendeeRepository,
-    });
+      const newAttendees = await toInvitedAttendees({
+        eventId: event.id,
+        invitees: newInvitees,
+        userRepository: this.userRepository,
+        attendeeRepository: this.attendeeRepository,
+        tx,
+      });
 
-    const users = [...returningAttendees, ...newAttendees].map(attendee =>
-      SecretSantaUser.create({
-        id: this.secretSantaUserRepository.newId(),
-        secretSantaId: secretSanta.id,
-        attendeeId: attendee.id,
-      }),
-    );
+      const users = [...returningAttendees, ...newAttendees].map(attendee =>
+        SecretSantaUser.create({
+          id: this.secretSantaUserRepository.newId(),
+          secretSantaId: secretSanta.id,
+          attendeeId: attendee.id,
+        }),
+      );
 
-    await this.transactionManager.runInTransaction(async tx => {
       for (const attendee of newAttendees) {
         await this.attendeeRepository.save(attendee, tx);
       }
       await this.secretSantaUserRepository.saveAll(users, tx);
+
+      return { event, newAttendees, users };
     });
 
+    const { event, newAttendees, users } = invited;
+    const invitedBy = await this.userRepository.findByIdOrFail(currentUser.id);
     const updatedEvent = event.addAttendees(newAttendees);
     for (const newAttendee of newAttendees) {
       await this.eventBus.publish(new AttendeeAddedEvent({ event: updatedEvent, newAttendee, invitedBy }));
