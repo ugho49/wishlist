@@ -1,4 +1,4 @@
-import { type AttendeeId, type EventId, INPUT_LIMITS, type UserId } from '@wishlist/common';
+import { INPUT_LIMITS } from '@wishlist/common';
 import { match } from 'ts-pattern';
 import z from 'zod';
 
@@ -7,6 +7,7 @@ import {
   SearchCriteriaSchema,
   UpcomingDateSchema,
 } from '../../core/graphql/common-type.schema';
+import { AttendeeIdSchema, UserIdSchema } from '../../core/graphql/id.schema';
 import {
   type AddEventAttendeeInput,
   type AdminEventPaginationFilters,
@@ -19,10 +20,6 @@ import {
 import { type Invitee } from '../application/invitee-emails';
 import { type AssignableRole, AttendeeRole } from '../domain/attendee-role.enum';
 import { EventKind } from '../domain/event-kind.enum';
-
-export const EventIdSchema = z.string().transform(val => val as EventId);
-export const AttendeeIdSchema = z.string().transform(val => val as AttendeeId);
-export const UserIdSchema = z.string().transform(val => val as UserId);
 
 // The GraphQL AttendeeRole enum wire values (CREATOR / ADMIN / PARTICIPANT) map to the
 // domain AttendeeRole enum values (creator / admin / participant).
@@ -41,9 +38,7 @@ export const EventPaginationFiltersSchema = PaginationFiltersSchema.extend({
 
 export type EventFilters = z.output<typeof EventPaginationFiltersSchema>;
 
-export const AdminEventPaginationFiltersSchema = z.object({
-  page: z.number().int().min(1).optional(),
-  limit: z.number().int().min(1).optional(),
+export const AdminEventPaginationFiltersSchema = PaginationFiltersSchema.extend({
   kind: EventKindFilterSchema,
   userId: UserIdSchema.optional(),
   criteria: SearchCriteriaSchema.optional(),

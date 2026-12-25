@@ -1,12 +1,13 @@
 import type { ICurrentUser } from '@wishlist/common';
 
-import { createPagedResponse, type EventId, type SecretSantaId, type SecretSantaUserId } from '@wishlist/common';
+import { type EventId, type SecretSantaId, type SecretSantaUserId } from '@wishlist/common';
 import { Args, Mutation, Query, Resolver } from '@znight/graphql';
 
 import { Authenticated } from '../../../auth/infrastructure/decorators/public.metadata';
 import { CurrentUser } from '../../../auth/infrastructure/decorators/user.decorator';
-import { DEFAULT_RESULT_NUMBER } from '../../../core/common/pagination';
-import { PaginationFiltersSchema } from '../../../core/graphql/common-type.schema';
+import { type PageFilters, PaginationFiltersSchema } from '../../../core/graphql/common-type.schema';
+import { EventIdSchema, SecretSantaIdSchema, SecretSantaUserIdSchema } from '../../../core/graphql/id.schema';
+import { toGqlPagination } from '../../../core/graphql/pagination';
 import { eventMapper } from '../../../event/infrastructure/event.mapper';
 import {
   type AddSecretSantaUsersInput,
@@ -19,7 +20,6 @@ import {
   type GetMySecretSantaDrawResult,
   type GetMySecretSantasResult,
   type GetSecretSantaForEventResult,
-  type PaginationFilters,
   type RevealMySecretSantaDrawResult,
   type StartSecretSantaResult,
   type UpdateSecretSantaInput,
@@ -43,9 +43,6 @@ import { secretSantaMapper } from '../secret-santa.mapper';
 import {
   AddSecretSantaUsersInputSchema,
   CreateSecretSantaInputSchema,
-  EventIdSchema,
-  SecretSantaIdSchema,
-  SecretSantaUserIdSchema,
   UpdateSecretSantaInputSchema,
   UpdateSecretSantaUserInputSchema,
 } from '../secret-santa.schema';
@@ -94,33 +91,19 @@ export class SecretSantaResolver {
 
   @Query()
   async mySecretSantas(
-    @Args('filters', PaginationFiltersSchema) filters: PaginationFilters,
+    @Args('filters', PaginationFiltersSchema) filters: PageFilters,
     @CurrentUser() currentUser: ICurrentUser,
   ): Promise<GetMySecretSantasResult> {
-    const pageSize = filters.limit ?? DEFAULT_RESULT_NUMBER;
-    const pageNumber = filters.page ?? 1;
-
     const { secretSantas, totalCount } = await this.getMySecretSantasUseCase.execute({
       currentUser,
-      pageNumber,
-      pageSize,
-    });
-
-    const pagedResponse = createPagedResponse({
-      resources: secretSantas.map(secretSantaMapper.toGqlSecretSanta),
-      options: { pageSize, totalElements: totalCount, pageNumber },
+      pageNumber: filters.page,
+      pageSize: filters.limit,
     });
 
     return {
       __typename: 'GetSecretSantasPagedResponse',
-      data: pagedResponse.resources,
-      pagination: {
-        __typename: 'Pagination',
-        totalPages: pagedResponse.pagination.total_pages,
-        totalElements: pagedResponse.pagination.total_elements,
-        pageNumber: pagedResponse.pagination.page_number,
-        pageSize: pagedResponse.pagination.pages_size,
-      },
+      data: secretSantas.map(secretSantaMapper.toGqlSecretSanta),
+      pagination: toGqlPagination(filters, totalCount),
     };
   }
 

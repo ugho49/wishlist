@@ -1,12 +1,13 @@
 import type { ICurrentUser } from '@wishlist/common';
 
-import { type AttendeeId, createPagedResponse, type EventId } from '@wishlist/common';
+import { type AttendeeId, type EventId } from '@wishlist/common';
 import { Args, Loader, Mutation, Query, Resolver } from '@znight/graphql';
 import { NotFoundException } from '@znight/http';
 
 import { IsAdmin } from '../../../auth/infrastructure/decorators/admin.decorator';
 import { CurrentUser } from '../../../auth/infrastructure/decorators/user.decorator';
-import { DEFAULT_RESULT_NUMBER } from '../../../core/common/pagination';
+import { AttendeeIdSchema, EventIdSchema } from '../../../core/graphql/id.schema';
+import { toGqlPagination } from '../../../core/graphql/pagination';
 import {
   type AdminDeleteEventAttendeeResult,
   type AdminDeleteEventResult,
@@ -31,8 +32,6 @@ import {
   AdminEventPaginationFiltersSchema,
   type AssignableGqlRole,
   AssignableRoleSchema,
-  AttendeeIdSchema,
-  EventIdSchema,
   toAssignableRole,
   toDomainEventKind,
   UpdateEventInputSchema,
@@ -68,33 +67,20 @@ export class EventAdminResolver {
   async adminEvents(
     @Args('filters', AdminEventPaginationFiltersSchema) filters: AdminEventFilters,
   ): Promise<AdminGetEventsResult> {
-    const pageSize = filters.limit ?? DEFAULT_RESULT_NUMBER;
-    const pageNumber = filters.page ?? 1;
-
-    const search = { pageNumber, pageSize, kind: toDomainEventKind(filters.kind), criteria: filters.criteria };
+    const search = {
+      pageNumber: filters.page,
+      pageSize: filters.limit,
+      kind: toDomainEventKind(filters.kind),
+      criteria: filters.criteria,
+    };
     const { events, totalCount: totalEventsCount } = filters.userId
       ? await this.getEventsByUserUseCase.execute({ ...search, userId: filters.userId, ignorePastEvents: false })
       : await this.getEventsUseCase.execute(search);
 
-    const pagedResponse = createPagedResponse({
-      resources: events.map(event => eventMapper.toGqlEvent(event)),
-      options: {
-        pageSize,
-        totalElements: totalEventsCount,
-        pageNumber,
-      },
-    });
-
     return {
       __typename: 'GetEventsPagedResponse',
-      data: pagedResponse.resources,
-      pagination: {
-        __typename: 'Pagination',
-        totalPages: pagedResponse.pagination.total_pages,
-        totalElements: pagedResponse.pagination.total_elements,
-        pageNumber: pagedResponse.pagination.page_number,
-        pageSize: pagedResponse.pagination.pages_size,
-      },
+      data: events.map(event => eventMapper.toGqlEvent(event)),
+      pagination: toGqlPagination(filters, totalEventsCount),
     };
   }
 

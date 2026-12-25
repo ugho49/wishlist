@@ -31,9 +31,7 @@ export class DeleteUserUseCase {
 
     const userToDelete = await this.userRepository.findByIdOrFail(userId);
 
-    const canDeleteUser = (currentUser.isSuperAdmin && !userToDelete.isSuperAdmin()) || !userToDelete.isAdmin();
-
-    if (!canDeleteUser) {
+    if (!userToDelete.canBeManagedBy(currentUser)) {
       throw new ForbiddenException('You cannot delete this user');
     }
 

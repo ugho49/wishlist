@@ -7,15 +7,13 @@ import type {
   UpdateItemInput,
 } from '../../gql/generated-types';
 
-import { INPUT_LIMITS, type ItemId, type WishlistId } from '@wishlist/common';
+import { INPUT_LIMITS } from '@wishlist/common';
 import z from 'zod';
 
 import { PictureUrlSchema, WebUrlSchema } from '../../core/common/web-url.schema';
 import { PaginationFiltersSchema } from '../../core/graphql/common-type.schema';
+import { ItemIdSchema, WishlistIdSchema } from '../../core/graphql/id.schema';
 import { ReservedItemPeriod } from '../../gql/generated-types';
-
-export const ItemIdSchema = z.string().transform(val => val as ItemId);
-export const WishlistIdSchema = z.string().transform(val => val as WishlistId);
 
 export const CreateItemInputSchema = z.object({
   wishlistId: WishlistIdSchema,
@@ -42,6 +40,8 @@ export const MyReservedItemsFiltersSchema = PaginationFiltersSchema.extend({
   period: z.enum(ReservedItemPeriod).default(ReservedItemPeriod.Reserved),
 }) satisfies z.ZodType<MyReservedItemsFilters>;
 
+export type ReservedItemsFilters = z.output<typeof MyReservedItemsFiltersSchema>;
+
 export const MAX_IMPORTED_ITEMS_PER_CALL = 200;
 
 export const ImportItemsInputSchema = z.object({
@@ -54,9 +54,6 @@ export const ToggleItemReservedSchema = z.boolean().nullish();
 export const MAX_PURCHASED_ITEMS_PER_CALL = 100;
 
 export const SetItemsPurchasedInputSchema = z.object({
-  itemIds: z
-    .array(z.uuid().transform(val => val as ItemId))
-    .min(1)
-    .max(MAX_PURCHASED_ITEMS_PER_CALL),
+  itemIds: z.array(ItemIdSchema).min(1).max(MAX_PURCHASED_ITEMS_PER_CALL),
   purchased: z.boolean(),
 }) satisfies z.ZodType<SetItemsPurchasedInput>;

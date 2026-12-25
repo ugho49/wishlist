@@ -81,14 +81,11 @@ describe('AccountEraser', () => {
     await eraser.erase(user.id);
 
     expect(userRepository.delete).toHaveBeenCalledWith(user.id, tx);
-    expect(bucketService.removeIfExist.mock.calls.map(([{ destination }]) => destination)).toEqual([
-      `pictures/${user.id}/`,
-      `pictures/users/${user.id}/`,
-    ]);
+    expect(bucketService.removeUserPictures).toHaveBeenCalledWith(user.id);
   });
 
   it('should fail when a file cannot be deleted, so that nothing is', async () => {
-    bucketService.removeIfExist.mockRejectedValueOnce(new Error('bucket down'));
+    bucketService.removeUserPictures.mockRejectedValueOnce(new Error('bucket down'));
 
     await expect(eraser.erase(user.id)).rejects.toThrow('bucket down');
   });

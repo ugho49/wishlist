@@ -28,8 +28,7 @@ describe('RemoveUserPictureUseCase', () => {
   it('should remove pictures from the bucket and persist the user without a picture', async () => {
     await useCase.execute({ currentUser: toCurrentUser(user), userId: user.id });
 
-    // The folder where `UpdateUserPictureUseCase` uploads
-    expect(bucketService.removeIfExist).toHaveBeenCalledWith({ destination: `pictures/users/${user.id}/` });
+    expect(bucketService.removeUserPictures).toHaveBeenCalledWith(user.id);
     expect(userRepository.save).toHaveBeenCalledTimes(1);
     expect(userRepository.save.mock.calls[0]?.[0]?.pictureUrl).toBeUndefined();
   });
@@ -55,7 +54,7 @@ describe('RemoveUserPictureUseCase', () => {
       await expect(useCase.execute({ currentUser: toCurrentUser(admin), userId: target.id })).rejects.toThrow(
         ForbiddenException,
       );
-      expect(bucketService.removeIfExist).not.toHaveBeenCalled();
+      expect(bucketService.removeUserPictures).not.toHaveBeenCalled();
       expect(userRepository.save).not.toHaveBeenCalled();
     });
   });

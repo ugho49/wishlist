@@ -102,6 +102,15 @@ describe('EventResolver (GraphQL)', () => {
       });
     });
 
+    it('should return NotFoundRejection when the link of the page was cut', async () => {
+      const res = await request
+        .post('/graphql')
+        .send({ query, variables: { id: uuid().slice(0, 20) } })
+        .expect(200);
+
+      expect(res.body.data.event).toMatchObject({ __typename: 'NotFoundRejection' });
+    });
+
     it('should return NotFoundRejection when user is not part of the event', async () => {
       const otherUserId = await fixtures.insertUser({
         email: 'other@test.fr',

@@ -37,8 +37,7 @@ export class UpdateUserPictureFromAccountUseCase {
 
     if (user.pictureUrl) {
       this.logger.info('Removing user picture in bucket...', { userId });
-      await this.bucketService.removeIfExist({ destination: `pictures/${userId}/` }); // TODO: to be removed
-      await this.bucketService.removeIfExist({ destination: `pictures/users/${userId}/` });
+      await this.bucketService.removeUserPictures(userId);
     }
 
     const updatedUser = user.updatePicture(account.pictureUrl);

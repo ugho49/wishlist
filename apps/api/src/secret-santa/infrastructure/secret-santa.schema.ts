@@ -7,21 +7,11 @@ import type {
   UpdateSecretSantaUserInput,
 } from '../../gql/generated-types';
 
-import {
-  type AttendeeId,
-  type EventId,
-  INPUT_LIMITS,
-  type SecretSantaId,
-  type SecretSantaUserId,
-} from '@wishlist/common';
+import { INPUT_LIMITS } from '@wishlist/common';
 import z from 'zod';
 
 import { UpcomingDateSchema } from '../../core/graphql/common-type.schema';
-
-export const SecretSantaIdSchema = z.string().transform(val => val as SecretSantaId);
-export const SecretSantaUserIdSchema = z.string().transform(val => val as SecretSantaUserId);
-export const EventIdSchema = z.string().transform(val => val as EventId);
-export const AttendeeIdSchema = z.string().transform(val => val as AttendeeId);
+import { AttendeeIdSchema, EventIdSchema, SecretSantaUserIdSchema } from '../../core/graphql/id.schema';
 
 export const CreateSecretSantaInputSchema = z.object({
   eventId: EventIdSchema,
