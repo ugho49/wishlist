@@ -12,4 +12,6 @@ export enum NotificationType {
   SECRET_SANTA = 'secret_santa',
   /** 30 days before the user's birthday */
   BIRTHDAY_REMINDER = 'birthday_reminder',
+  /** What is new in the app, from time to time */
+  NEWS = 'news',
 }

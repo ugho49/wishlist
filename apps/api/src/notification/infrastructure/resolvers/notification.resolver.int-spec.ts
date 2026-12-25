@@ -79,6 +79,7 @@ describe('NotificationResolver (GraphQL)', () => {
           { type: 'ADDED_AS_CO_OWNER', channel: 'EMAIL_AND_PUSH', canBeDisabled: false },
           { type: 'SECRET_SANTA', channel: 'EMAIL_AND_PUSH', canBeDisabled: false },
           { type: 'BIRTHDAY_REMINDER', channel: 'EMAIL_AND_PUSH', canBeDisabled: true },
+          { type: 'NEWS', channel: 'EMAIL_AND_PUSH', canBeDisabled: true },
         ],
         pushPublicKey: process.env.VAPID_PUBLIC_KEY,
         pushDevices: [],

@@ -3,9 +3,12 @@ import type { EventId, WishlistId } from '@wishlist/common';
 export const frontendRoutesBuilder = (baseUrl: string) => ({
   home: () => baseUrl,
   privacy: () => `${baseUrl}/privacy`,
+  terms: () => `${baseUrl}/terms`,
   wishlist: {
     byId: (wishlistId: WishlistId) => `${baseUrl}/wishlists/${wishlistId}`,
     create: () => `${baseUrl}/wishlists/new`,
+    /** Without an event, shared by its link. */
+    createPublic: () => `${baseUrl}/lists/new`,
   },
   event: {
     list: () => `${baseUrl}/events`,
@@ -13,6 +16,7 @@ export const frontendRoutesBuilder = (baseUrl: string) => ({
     create: () => `${baseUrl}/events/new`,
   },
   secretSanta: {
+    create: () => `${baseUrl}/secret-santas/new`,
     /** A Secret Santa organized on its own has its own page, identified by its event. */
     byEventId: (eventId: EventId) => `${baseUrl}/secret-santas/${eventId}`,
     join: (token: string) => `${baseUrl}/secret-santas/join/${token}`,

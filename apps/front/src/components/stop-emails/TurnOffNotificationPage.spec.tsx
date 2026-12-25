@@ -31,6 +31,7 @@ describe('TurnOffNotificationPage', () => {
   it.each([
     ['new_items', 'Nouveaux souhaits', NotificationType.NewItems],
     ['birthday_reminder', "Rappel d'anniversaire", NotificationType.BirthdayReminder],
+    ['news', 'Nouveautés de Wishlist', NotificationType.News],
   ])('turns %s off once confirmed', async (slug, title, type) => {
     mutateAsync.mockResolvedValueOnce({ turnOffNotification: { __typename: 'VoidOutput' } });
     open(slug);

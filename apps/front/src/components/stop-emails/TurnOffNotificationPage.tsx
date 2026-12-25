@@ -17,6 +17,7 @@ import { ProfileTab } from '../user/profile-tab';
 const OPTIONAL_NOTIFICATIONS: Record<string, NotificationType | undefined> = {
   new_items: NotificationType.NewItems,
   birthday_reminder: NotificationType.BirthdayReminder,
+  news: NotificationType.News,
 };
 
 const SettingsLink = ({ children }: { children: string }) => (

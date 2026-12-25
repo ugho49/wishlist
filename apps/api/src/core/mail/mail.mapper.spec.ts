@@ -99,6 +99,18 @@ const payloads: MailPayload[] = [
     template: MailTemplate.WISHLIST_REMINDER,
     context: { eventTitle: 'Noël', remindedBy: 'Marie', daysLeft: 0, url: 'https://x/r', hasAccount: false },
   },
+  {
+    ...base,
+    template: MailTemplate.NEWS,
+    context: {
+      appUrl: 'https://x/app',
+      publicListUrl: 'https://x/lists/new',
+      secretSantaUrl: 'https://x/secret-santas/new',
+      notificationsUrl: 'https://x/notifications',
+      termsUrl: 'https://x/terms',
+      privacyUrl: 'https://x/privacy',
+    },
+  },
 ];
 
 /** Every link given to a template, however deep it is in its context. */

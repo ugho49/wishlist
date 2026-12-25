@@ -25,6 +25,7 @@ function toGqlNotificationType(type: NotificationType): GqlNotificationType {
     .with(NotificationType.ADDED_AS_CO_OWNER, () => GqlNotificationType.AddedAsCoOwner)
     .with(NotificationType.SECRET_SANTA, () => GqlNotificationType.SecretSanta)
     .with(NotificationType.BIRTHDAY_REMINDER, () => GqlNotificationType.BirthdayReminder)
+    .with(NotificationType.NEWS, () => GqlNotificationType.News)
     .exhaustive();
 }
 

@@ -13,6 +13,7 @@ import {
   EmailChangeNotificationEmail,
   EmailFooterProvider,
   NewItemsReminderEmail,
+  NewsEmail,
   ResetPasswordEmail,
   SecretSantaCancelEmail,
   SecretSantaDrawEmail,
@@ -100,4 +101,5 @@ const mapPayloadToTemplate = (payload: MailPayload): ReactElement =>
         url={context.url}
       />
     ))
+    .with({ template: MailTemplate.NEWS }, ({ context }) => <NewsEmail {...context} />)
     .exhaustive();

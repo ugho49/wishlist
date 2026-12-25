@@ -26,6 +26,7 @@ const toNotificationType = (type: GqlNotificationType): NotificationType =>
     .with(GqlNotificationType.AddedAsCoOwner, () => NotificationType.ADDED_AS_CO_OWNER)
     .with(GqlNotificationType.SecretSanta, () => NotificationType.SECRET_SANTA)
     .with(GqlNotificationType.BirthdayReminder, () => NotificationType.BIRTHDAY_REMINDER)
+    .with(GqlNotificationType.News, () => NotificationType.NEWS)
     .exhaustive();
 
 const toNotificationChannel = (channel: GqlNotificationChannel): NotificationChannel =>

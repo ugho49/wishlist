@@ -1,6 +1,17 @@
 import type { ReactElement, ReactNode } from 'react';
 
-import { Bell, BellOff, Cake, CalendarCheck, Gift, ListChecks, Mail, TreePine, UsersRound } from 'lucide-react';
+import {
+  Bell,
+  BellOff,
+  Cake,
+  CalendarCheck,
+  Gift,
+  ListChecks,
+  Mail,
+  Sparkles,
+  TreePine,
+  UsersRound,
+} from 'lucide-react';
 
 import { NotificationChannel, NotificationType } from '../../gql';
 
@@ -40,6 +51,11 @@ export const NOTIFICATION_COPY: Record<NotificationType, NotificationCopy> = {
     icon: <Cake />,
     title: "Rappel d'anniversaire",
     description: '30 jours avant, pour créer votre événement et votre liste.',
+  },
+  [NotificationType.News]: {
+    icon: <Sparkles />,
+    title: 'Nouveautés de Wishlist',
+    description: "De temps en temps, ce qui change dans l'application.",
   },
 };
 

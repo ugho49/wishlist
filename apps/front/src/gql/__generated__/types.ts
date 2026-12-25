@@ -1279,6 +1279,8 @@ export enum NotificationType {
   AddedToEvent = 'ADDED_TO_EVENT',
   /** 30 days before the user's birthday */
   BirthdayReminder = 'BIRTHDAY_REMINDER',
+  /** What is new in the app, from time to time */
+  News = 'NEWS',
   /** Daily digest of the items the other attendees added */
   NewItems = 'NEW_ITEMS',
   /** Secret Santa draw and cancellation */

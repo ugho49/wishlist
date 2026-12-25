@@ -24,6 +24,7 @@ export enum MailTemplate {
   EMAIL_CHANGED_SUCCESS = 'email-changed-success',
   BIRTHDAY_REMINDER = 'birthday-reminder',
   WISHLIST_REMINDER = 'wishlist-reminder',
+  NEWS = 'news',
 }
 
 export type VerifyEmailContext = {
@@ -112,6 +113,16 @@ export type WishlistReminderContext = {
   hasAccount: boolean;
 };
 
+export type NewsContext = {
+  appUrl: string;
+  publicListUrl: string;
+  secretSantaUrl: string;
+  /** Left out when the server sends no push. */
+  notificationsUrl?: string;
+  termsUrl: string;
+  privacyUrl: string;
+};
+
 type BaseMailPayload = {
   to: string | string[];
   subject: string;
@@ -181,6 +192,10 @@ export type MailPayload = BaseMailPayload &
     | {
         template: MailTemplate.WISHLIST_REMINDER;
         context: WishlistReminderContext;
+      }
+    | {
+        template: MailTemplate.NEWS;
+        context: NewsContext;
       }
   );
 

@@ -470,6 +470,7 @@ describe('UserAdminResolver (GraphQL)', () => {
             { type: 'ADDED_AS_CO_OWNER', channel: 'EMAIL_AND_PUSH', canBeDisabled: false },
             { type: 'SECRET_SANTA', channel: 'PUSH', canBeDisabled: false },
             { type: 'BIRTHDAY_REMINDER', channel: 'EMAIL_AND_PUSH', canBeDisabled: true },
+            { type: 'NEWS', channel: 'EMAIL_AND_PUSH', canBeDisabled: true },
           ]);
         });
 
@@ -486,7 +487,7 @@ describe('UserAdminResolver (GraphQL)', () => {
             .expect(200);
 
           expect(res.body.data.adminUser.pushDevices).toEqual([]);
-          expect(res.body.data.adminUser.notificationPreferences).toHaveLength(6);
+          expect(res.body.data.adminUser.notificationPreferences).toHaveLength(7);
           expect(
             res.body.data.adminUser.notificationPreferences.every(
               (preference: { channel: string }) => preference.channel === 'EMAIL_AND_PUSH',

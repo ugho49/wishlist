@@ -50,6 +50,7 @@ export {
   type EmailChangedSuccessEmailProps,
 } from './templates/email-changed-success';
 export { default as NewItemsReminderEmail, type NewItemsReminderEmailProps } from './templates/new-items-reminder';
+export { default as NewsEmail, type NewsEmailProps } from './templates/news';
 export { default as ResetPasswordEmail, type ResetPasswordEmailProps } from './templates/reset-password';
 export { default as SecretSantaCancelEmail, type SecretSantaCancelEmailProps } from './templates/secret-santa-cancel';
 export { default as SecretSantaDrawEmail, type SecretSantaDrawEmailProps } from './templates/secret-santa-draw';
