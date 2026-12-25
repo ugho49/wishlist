@@ -1,8 +1,9 @@
 import type { RequestApp } from '@wishlist/api-test-utils';
 
 import { Fixtures, useTestApp } from '@wishlist/api-test-utils';
+import { times } from 'lodash';
 
-type Result = { __typename: string; publicToken?: string };
+type Result = { __typename: string; publicToken?: string; code?: string };
 
 describe('PublicWishlistResolver (GraphQL)', () => {
   const { getRequest, getFixtures, expectTable, runSql } = useTestApp();
@@ -241,6 +242,24 @@ describe('PublicWishlistResolver (GraphQL)', () => {
       const { data } = await send(guest, reserveMutation, { token, itemId, reserved: true });
 
       expect(data['setPublicItemReservation']).toMatchObject({ code: 'ITEM_ALREADY_RESERVED' });
+    });
+
+    it('should give each item to one guest only when two ask for it at the same time', async () => {
+      const { wishlistId } = await givenPublicList();
+      const otherGuest = await getRequest({ signedAs: 'SUPERADMIN_USER' });
+      const itemIds = await Promise.all(
+        times(5, index => fixtures.insertItem({ wishlistId, name: `Cadeau ${index}` })),
+      );
+
+      const answers = await Promise.all(
+        itemIds.flatMap(itemId =>
+          [guest, otherGuest].map(client => send(client, reserveMutation, { token, itemId, reserved: true })),
+        ),
+      );
+
+      const refused = answers.filter(({ data }) => data['setPublicItemReservation']?.code === 'ITEM_ALREADY_RESERVED');
+      expect(refused).toHaveLength(itemIds.length);
+      await expectTable(Fixtures.ITEM_TAKER_TABLE).hasNumberOfRows(itemIds.length);
     });
 
     it('should need a verified email, and stop at 10 items for each person', async () => {
