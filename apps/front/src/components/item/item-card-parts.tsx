@@ -10,7 +10,7 @@ import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 
 /**
- * Presentational pieces of the wish card, shared by ItemCard, its skeleton and the landing page mockups
+ * Presentational pieces of the wish card, shared by ItemCard and its skeleton
  * so they always look the same. The card adapts to its own width (container queries), so it also works
  * two by two on a phone.
  */
