@@ -52,6 +52,7 @@ function toGqlCurrentUser(user: User): GqlCurrentUser {
     firstName: user.firstName,
     lastName: user.lastName,
     email: user.email,
+    isEmailVerified: user.isEmailVerified(),
     pictureUrl: user.pictureUrl,
     birthday: user.birthday ? DateTime.fromJSDate(user.birthday).toISODate() || '' : undefined,
     signupSource: user.signupSource ? toGqlSignupSource(user.signupSource) : undefined,

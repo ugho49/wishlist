@@ -2,7 +2,12 @@ import type { RateLimitRule } from './rate-limiter';
 
 import { createHash } from 'node:crypto';
 
-import { FIFTEEN_MINUTES_IN_SECONDS, ONE_HOUR_IN_SECONDS, type RateLimitConfig } from './rate-limit.config';
+import {
+  FIFTEEN_MINUTES_IN_SECONDS,
+  ONE_DAY_IN_SECONDS,
+  ONE_HOUR_IN_SECONDS,
+  type RateLimitConfig,
+} from './rate-limit.config';
 
 /** Who a counter belongs to: the authenticated user, the client address, or the email a public call targets. */
 export type RateLimitSubject = 'user' | 'ip' | 'email';
@@ -57,6 +62,14 @@ const POLICIES = {
   resetPasswordEmail: (config: RateLimitConfig): RateLimitPolicyRule[] => [
     { by: 'email', limit: config.resetPasswordEmailPerEmail, windowSeconds: ONE_HOUR_IN_SECONDS },
     { by: 'ip', limit: config.resetPasswordEmailPerIp, windowSeconds: ONE_HOUR_IN_SECONDS },
+  ],
+  /** Code of 6 digits that proves the address of a new account: few enough tries to never guess it. */
+  emailCode: (config: RateLimitConfig): RateLimitPolicyRule[] => [
+    { by: 'user', limit: config.emailCodePerUser, windowSeconds: ONE_DAY_IN_SECONDS },
+  ],
+  /** Sending that code again: the address may be the one of somebody else. */
+  emailCodeSent: (config: RateLimitConfig): RateLimitPolicyRule[] => [
+    { by: 'user', limit: config.emailCodeSentPerUser, windowSeconds: ONE_DAY_IN_SECONDS },
   ],
   /** Reading a shop page for its picture: the server loads and parses a page chosen by the user. */
   scanItemUrl: (config: RateLimitConfig): RateLimitPolicyRule[] => [

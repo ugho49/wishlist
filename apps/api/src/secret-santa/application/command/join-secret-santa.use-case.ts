@@ -55,6 +55,11 @@ export class JoinSecretSantaUseCase {
         ({ user: attendeeUser, pendingEmail }) => attendeeUser?.id === user.id || pendingEmail === user.email,
       );
 
+      // This place is for the owner of the address, and gives their draw once it is made
+      if (existing?.isTemporaryAttendee() && !user.isEmailVerified()) {
+        throw new BusinessRuleException('EMAIL_NOT_VERIFIED', 'The email of the user must be verified first');
+      }
+
       if (existing && secretSanta.hasUser(existing.id)) {
         // Invited by email, then signed up: the account may not be linked to the invitation yet
         if (existing.isTemporaryAttendee()) {

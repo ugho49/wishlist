@@ -3,7 +3,7 @@ import type { DrizzleDatabase } from '../../core/database/database.factory';
 import { schema } from '@wishlist/api-drizzle';
 import { type UserEmailChangeVerificationId, type UserId, uuid } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { and, eq, type SQL } from 'drizzle-orm';
+import { and, eq, gt, type SQL } from 'drizzle-orm';
 
 import { type DrizzleTransaction } from '../../core/database/transaction-manager';
 import { UserEmailChangeVerification } from '../../user/domain/model/user-email-change-verification.model';
@@ -58,6 +58,19 @@ export class PostgresUserEmailChangeVerificationRepository implements UserEmailC
     });
 
     return verification ? PostgresUserEmailChangeVerificationRepository.toModel(verification) : undefined;
+  }
+
+  async invalidateByUserId(userId: UserId, tx?: DrizzleTransaction): Promise<void> {
+    const now = new Date();
+    await (tx ?? this.db)
+      .update(schema.userEmailChangeVerification)
+      .set({ expiredAt: now, updatedAt: now })
+      .where(
+        and(
+          eq(schema.userEmailChangeVerification.userId, userId),
+          gt(schema.userEmailChangeVerification.expiredAt, now),
+        ),
+      );
   }
 
   async save(verification: UserEmailChangeVerification, tx?: DrizzleTransaction): Promise<void> {

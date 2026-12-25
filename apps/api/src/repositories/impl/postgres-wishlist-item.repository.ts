@@ -123,6 +123,19 @@ export class PostgresWishlistItemRepository implements WishlistItemRepository {
     return reservers;
   }
 
+  async countReservedByUser(
+    params: { wishlistId: WishlistId; userId: UserId },
+    tx?: DrizzleTransaction,
+  ): Promise<number> {
+    const [row] = await (tx ?? this.db)
+      .select({ count: count() })
+      .from(schema.itemTaker)
+      .innerJoin(schema.item, eq(schema.item.id, schema.itemTaker.itemId))
+      .where(and(eq(schema.item.wishlistId, params.wishlistId), eq(schema.itemTaker.userId, params.userId)));
+
+    return row?.count ?? 0;
+  }
+
   async findNewItemNotifications(since: Date): Promise<NewItemNotificationRow[]> {
     const owner = alias(schema.user, 'owner');
     const recipient = alias(schema.user, 'recipient');

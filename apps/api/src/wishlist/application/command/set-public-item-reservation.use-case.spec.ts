@@ -3,6 +3,7 @@ import type { WishlistItemRepository } from '../../../item/domain/wishlist-item.
 import type { UserRepository } from '../../../user/domain/repository/user.repository';
 import type { WishlistRepository } from '../../domain/wishlist.repository';
 
+import { type ItemId, uuid } from '@wishlist/common';
 import { ForbiddenException, NotFoundException } from '@znight/http';
 
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
@@ -33,6 +34,7 @@ describe('SetPublicItemReservationUseCase', () => {
   const guest = new UserBuilder().withEmail('guest@test.fr').build();
   const other = new UserBuilder().withEmail('other@test.fr').build();
   const wishlist = new WishlistBuilder().withOwner(owner).asPublic().build();
+  const anyItemId = uuid() as ItemId;
   const itemBuilder = () => new WishlistItemBuilder().withWishlistId(wishlist.id);
 
   const execute = (params: { item: ReturnType<WishlistItemBuilder['build']>; reserved: boolean; user?: User }) => {
@@ -50,6 +52,7 @@ describe('SetPublicItemReservationUseCase', () => {
     wishlistRepository.findByPublicToken.mockResolvedValue(wishlist);
     userRepository.findByIdOrFail.mockResolvedValue(guest);
     runningDrawParticipants.includes.mockResolvedValue(false);
+    itemRepository.countReservedByUser.mockResolvedValue(0);
     transactionManager.runInTransaction.mockImplementation(async fn => fn({} as never));
   });
 
@@ -73,6 +76,34 @@ describe('SetPublicItemReservationUseCase', () => {
 
     expect(result.isReservedByMe).toBe(true);
     expect(itemRepository.saveReservation).not.toHaveBeenCalled();
+  });
+
+  it('should ask for a verified email', async () => {
+    userRepository.findByIdOrFail.mockResolvedValueOnce(
+      new UserBuilder().withEmail('guest@test.fr').withUnverifiedEmail().build(),
+    );
+
+    await expect(
+      useCase.execute({ currentUser: toCurrentUser(guest), token: 'token', itemId: anyItemId, reserved: true }),
+    ).rejects.toMatchObject({ code: 'EMAIL_NOT_VERIFIED' });
+    expect(itemRepository.saveReservation).not.toHaveBeenCalled();
+  });
+
+  it('should not let one person reserve the whole list', async () => {
+    itemRepository.countReservedByUser.mockResolvedValue(9);
+    await expect(execute({ item: itemBuilder().build(), reserved: true })).resolves.toMatchObject({ isReserved: true });
+
+    itemRepository.countReservedByUser.mockResolvedValue(10);
+    await expect(execute({ item: itemBuilder().build(), reserved: true })).rejects.toMatchObject({
+      code: 'TOO_MANY_RESERVATIONS',
+    });
+    expect(userRepository.lockById).toHaveBeenCalledTimes(2);
+    expect(itemRepository.saveReservation).toHaveBeenCalledTimes(1);
+
+    // What they already have stays theirs, and can be given back
+    const mine = itemBuilder().takenBy(guest).build();
+    await expect(execute({ item: mine, reserved: true })).resolves.toMatchObject({ isReservedByMe: true });
+    await expect(execute({ item: mine, reserved: false })).resolves.toMatchObject({ isReserved: false });
   });
 
   it('should give the item back', async () => {

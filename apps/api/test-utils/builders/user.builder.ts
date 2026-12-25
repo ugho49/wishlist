@@ -12,6 +12,7 @@ type UserBuilderData = {
   lastName: string;
   authorities: Authorities[];
   isEnabled: boolean;
+  isEmailVerified: boolean;
 };
 
 export class UserBuilder {
@@ -21,6 +22,7 @@ export class UserBuilder {
     lastName: 'Dupont',
     authorities: [Authorities.ROLE_USER],
     isEnabled: true,
+    isEmailVerified: true,
   };
 
   withEmail(email: string): this {
@@ -39,6 +41,11 @@ export class UserBuilder {
     return this;
   }
 
+  withUnverifiedEmail(): this {
+    this.data.isEmailVerified = false;
+    return this;
+  }
+
   asAdmin(): this {
     this.data.authorities = [Authorities.ROLE_ADMIN];
     return this;
@@ -53,6 +60,7 @@ export class UserBuilder {
     const user = User.create({
       id: uuid() as UserId,
       email: this.data.email,
+      isEmailVerified: this.data.isEmailVerified,
       firstName: this.data.firstName,
       lastName: this.data.lastName,
     });

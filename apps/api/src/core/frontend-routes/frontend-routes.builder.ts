@@ -27,6 +27,12 @@ export const frontendRoutesBuilder = (baseUrl: string) => ({
       url.searchParams.append('token', params.token);
       return url.toString();
     },
+    /** Only works for who is signed in: whoever receives the email may not be the one who signed up. */
+    verifyEmail: (params: { verificationCode: string }) => {
+      const url = new URL(`${baseUrl}/verify-email`);
+      url.searchParams.append('code', params.verificationCode);
+      return url.toString();
+    },
     confirmEmailChange: (params: { email: string; token: string }) => {
       const url = new URL(`${baseUrl}/confirm-email-change`);
       url.searchParams.append('email', params.email);

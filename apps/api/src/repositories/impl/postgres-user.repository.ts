@@ -37,13 +37,20 @@ export class PostgresUserRepository implements UserRepository {
     return user;
   }
 
+  async lockById(id: UserId, tx: DrizzleTransaction): Promise<void> {
+    // Rows that refer to the user can still be added meanwhile
+    await tx.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, id)).for('no key update');
+  }
+
   async findByEmail(email: string, tx?: DrizzleTransaction): Promise<User | undefined> {
     const user = await (tx ?? this.db).query.user.findFirst({ where: eq(schema.user.email, email) });
     return user ? PostgresUserRepository.toModel(user) : undefined;
   }
 
-  async findByEmails(emails: string[], tx?: DrizzleTransaction): Promise<User[]> {
-    const users = await (tx ?? this.db).query.user.findMany({ where: inArray(schema.user.email, emails) });
+  async findVerifiedByEmails(emails: string[], tx?: DrizzleTransaction): Promise<User[]> {
+    const users = await (tx ?? this.db).query.user.findMany({
+      where: and(inArray(schema.user.email, emails), isNotNull(schema.user.emailVerifiedAt)),
+    });
     return users.map(user => PostgresUserRepository.toModel(user));
   }
 
@@ -139,6 +146,7 @@ export class PostgresUserRepository implements UserRepository {
       .values({
         id: user.id,
         email: user.email,
+        emailVerifiedAt: user.emailVerifiedAt,
         firstName: user.firstName,
         lastName: user.lastName,
         birthday: user.birthday?.toISOString(),
@@ -154,6 +162,8 @@ export class PostgresUserRepository implements UserRepository {
         target: [schema.user.id],
         set: {
           email: user.email,
+          // Never taken back by a change of the profile that was read before the verification
+          emailVerifiedAt: sql`coalesce(excluded.email_verified_at, ${schema.user.emailVerifiedAt})`,
           firstName: user.firstName,
           lastName: user.lastName,
           birthday: user.birthday?.toISOString() ?? null,
@@ -243,6 +253,7 @@ export class PostgresUserRepository implements UserRepository {
     return new User({
       id: row.id,
       email: row.email,
+      emailVerifiedAt: row.emailVerifiedAt ?? undefined,
       firstName: row.firstName,
       lastName: row.lastName,
       birthday: row.birthday ? new Date(row.birthday) : undefined,

@@ -159,6 +159,31 @@ export type AuthRefuseEmailChangeMutation = { refuseEmailChange:
     | { __typename: 'VoidOutput', success: boolean }
    };
 
+export type VerifyEmailMutationVariables = Exact<{
+  input: Types.VerifyEmailInput;
+}>;
+
+
+export type VerifyEmailMutation = { verifyEmail:
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode }
+    | { __typename: 'CurrentUser', id: Ids["UserId"], isEmailVerified: boolean }
+    | { __typename: 'ForbiddenRejection' }
+    | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'UnauthorizedRejection' }
+    | { __typename: 'ValidationRejection' }
+   };
+
+export type SendEmailVerificationMutationVariables = Exact<{ [key: string]: never; }>;
+
+
+export type SendEmailVerificationMutation = { sendEmailVerification:
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode }
+    | { __typename: 'ForbiddenRejection' }
+    | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'UnauthorizedRejection' }
+    | { __typename: 'VoidOutput' }
+   };
+
 export type EventListPageGetEventsQueryVariables = Exact<{
   filters: Types.EventPaginationFilters;
 }>;
@@ -1087,7 +1112,7 @@ export type UserProfileCurrentUserQueryVariables = Exact<{ [key: string]: never;
 
 
 export type UserProfileCurrentUserQuery = { currentUser:
-    | { __typename: 'CurrentUser', id: Ids["UserId"], email: string, firstName: string, lastName: string, birthday: string | null, signupSource: Types.SignupSource | null, signupSourceDetail: string | null, pictureUrl: string | null, createdAt: string, hasPassword: boolean, accounts: Array<{ id: Ids["UserAccountId"], provider: Types.UserAccountProvider, email: string, pictureUrl: string | null, createdAt: string, updatedAt: string }> | null, sessions: Array<{ id: Ids["UserSessionId"], ip: string | null, createdAt: string, lastUsedAt: string, expiresAt: string, current: boolean, device: { browser: string, browserVersion: string | null, os: string, osVersion: string | null, type: Types.UserSessionDeviceType, label: string } }> | null }
+    | { __typename: 'CurrentUser', id: Ids["UserId"], email: string, isEmailVerified: boolean, firstName: string, lastName: string, birthday: string | null, signupSource: Types.SignupSource | null, signupSourceDetail: string | null, pictureUrl: string | null, createdAt: string, hasPassword: boolean, accounts: Array<{ id: Ids["UserAccountId"], provider: Types.UserAccountProvider, email: string, pictureUrl: string | null, createdAt: string, updatedAt: string }> | null, sessions: Array<{ id: Ids["UserSessionId"], ip: string | null, createdAt: string, lastUsedAt: string, expiresAt: string, current: boolean, device: { browser: string, browserVersion: string | null, os: string, osVersion: string | null, type: Types.UserSessionDeviceType, label: string } }> | null }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'UnauthorizedRejection' }
@@ -2090,6 +2115,58 @@ export const useAuthRefuseEmailChangeMutation = <
       {
     mutationKey: ['AuthRefuseEmailChange'],
     mutationFn: (variables?: AuthRefuseEmailChangeMutationVariables) => fetchGql<AuthRefuseEmailChangeMutation, AuthRefuseEmailChangeMutationVariables>(AuthRefuseEmailChangeDocument, variables)(),
+    ...options
+  }
+    )};
+
+export const VerifyEmailDocument = new TypedDocumentString(`
+    mutation VerifyEmail($input: VerifyEmailInput!) {
+  verifyEmail(input: $input) {
+    __typename
+    ... on CurrentUser {
+      id
+      isEmailVerified
+    }
+    ... on BusinessRuleRejection {
+      code
+    }
+  }
+}
+    `);
+
+export const useVerifyEmailMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<VerifyEmailMutation, TError, VerifyEmailMutationVariables, TContext>) => {
+    
+    return useMutation<VerifyEmailMutation, TError, VerifyEmailMutationVariables, TContext>(
+      {
+    mutationKey: ['VerifyEmail'],
+    mutationFn: (variables?: VerifyEmailMutationVariables) => fetchGql<VerifyEmailMutation, VerifyEmailMutationVariables>(VerifyEmailDocument, variables)(),
+    ...options
+  }
+    )};
+
+export const SendEmailVerificationDocument = new TypedDocumentString(`
+    mutation SendEmailVerification {
+  sendEmailVerification {
+    __typename
+    ... on BusinessRuleRejection {
+      code
+    }
+  }
+}
+    `);
+
+export const useSendEmailVerificationMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<SendEmailVerificationMutation, TError, SendEmailVerificationMutationVariables, TContext>) => {
+    
+    return useMutation<SendEmailVerificationMutation, TError, SendEmailVerificationMutationVariables, TContext>(
+      {
+    mutationKey: ['SendEmailVerification'],
+    mutationFn: (variables?: SendEmailVerificationMutationVariables) => fetchGql<SendEmailVerificationMutation, SendEmailVerificationMutationVariables>(SendEmailVerificationDocument, variables)(),
     ...options
   }
     )};
@@ -4654,6 +4731,7 @@ export const UserProfileCurrentUserDocument = new TypedDocumentString(`
     ... on CurrentUser {
       id
       email
+      isEmailVerified
       firstName
       lastName
       birthday

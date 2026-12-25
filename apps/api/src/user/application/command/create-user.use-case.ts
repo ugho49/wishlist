@@ -2,15 +2,14 @@ import type { UserRepository } from '../../domain/repository/user.repository';
 import type { UserAccountRepository } from '../../domain/repository/user-account.repository';
 
 import { Injectable } from '@znight/core';
-import { EventPublisher } from '@znight/events';
 import { getLogger } from '@znight/observability';
 
 import { PasswordManager } from '../../../auth/infrastructure/util/password-manager';
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
-import { UserCreatedEvent } from '../../domain/event/user-created.event';
 import { User } from '../../domain/model/user.model';
 import { UserAccount } from '../../domain/model/user-account.model';
+import { EmailVerificationCode } from '../email-verification-code';
 
 export type CreateUserInput = {
   newUser: {
@@ -34,7 +33,7 @@ export class CreateUserUseCase {
     private readonly userRepository: UserRepository,
     private readonly userAccountRepository: UserAccountRepository,
     private readonly transactionManager: TransactionManager,
-    private readonly eventBus: EventPublisher,
+    private readonly emailVerificationCode: EmailVerificationCode,
   ) {}
 
   async execute(input: CreateUserInput): Promise<CreateUserOutput> {
@@ -69,12 +68,14 @@ export class CreateUserUseCase {
     });
 
     this.logger.info('Creating user...', { userId: user.id });
-    await this.transactionManager.runInTransaction(async tx => {
+    const verificationCode = await this.transactionManager.runInTransaction(async tx => {
       await this.userRepository.save(user, tx);
       await this.userAccountRepository.save(passwordAccount, tx);
+      return this.emailVerificationCode.create(user, tx);
     });
 
-    await this.eventBus.publish(new UserCreatedEvent({ user }));
+    // The invitations sent to this address wait for the code: anyone can sign up with the address of somebody else
+    await this.emailVerificationCode.send(user, verificationCode);
 
     return { user };
   }

@@ -12,4 +12,5 @@ export interface UserAccountRepository {
   findByProviderAccountId(providerAccountId: string, provider: UserAccountProvider): Promise<UserAccount | undefined>;
   save(userAccount: UserAccount, tx?: DrizzleTransaction): Promise<void>;
   delete(id: UserAccountId, tx?: DrizzleTransaction): Promise<void>;
+  deleteByUserIdAndProvider(userId: UserId, provider: UserAccountProvider, tx?: DrizzleTransaction): Promise<void>;
 }

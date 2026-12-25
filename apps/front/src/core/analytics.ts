@@ -15,6 +15,9 @@ export function holdsSecret(href: string): boolean {
   const { pathname, searchParams } = new URL(href, window.location.origin);
   if (SECRET_PATHS.some(path => path.test(pathname))) return true;
 
+  // Without the code, it is a step of every sign-up
+  if (pathname === '/verify-email' && searchParams.has('code')) return true;
+
   const redirectUrl = searchParams.get('redirectUrl');
   return redirectUrl ? holdsSecret(redirectUrl) : false;
 }

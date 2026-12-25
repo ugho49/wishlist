@@ -1,7 +1,10 @@
 import type { UserRepository } from '../../domain/repository/user.repository';
 import type { UserAccountRepository } from '../../domain/repository/user-account.repository';
+import type { UserEmailChangeVerificationRepository } from '../../domain/repository/user-email-change-verification.repository';
 import type { UserPasswordVerificationRepository } from '../../domain/repository/user-password-verification.repository';
 import type { UserSessionRepository } from '../../domain/repository/user-session.repository';
+
+import { EventPublisher } from '@znight/events';
 
 import { UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { UserAccountBuilder } from '../../../../test-utils/builders/user-account.builder';
@@ -9,9 +12,11 @@ import { UserPasswordVerificationBuilder } from '../../../../test-utils/builders
 import { createMock } from '../../../../test-utils/mocks';
 import { PasswordManager } from '../../../auth/infrastructure/util/password-manager';
 import { TransactionManager } from '../../../core/database/transaction-manager';
+import { UserEmailVerifiedEvent } from '../../domain/event/user-email-verified.event';
 import { User } from '../../domain/model/user.model';
 import { UserPasswordVerification } from '../../domain/model/user-password-verification.model';
 import { UserAccountProvider } from '../../domain/user-account-provider.enum';
+import { EmailOwnership } from '../email-ownership';
 import { ResetUserPasswordUseCase } from './reset-user-password.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
@@ -20,7 +25,10 @@ describe('ResetUserPasswordUseCase', () => {
   const userAccountRepository = createMock<UserAccountRepository>();
   const passwordVerificationRepository = createMock<UserPasswordVerificationRepository>();
   const sessionRepository = createMock<UserSessionRepository>();
+  const emailChangeVerificationRepository = createMock<UserEmailChangeVerificationRepository>();
+  const emailOwnership = createMock<EmailOwnership>();
   const transactionManager = createMock<TransactionManager>();
+  const eventBus = createMock<EventPublisher>();
 
   let useCase: ResetUserPasswordUseCase;
   let user: User;
@@ -43,7 +51,10 @@ describe('ResetUserPasswordUseCase', () => {
       userAccountRepository,
       passwordVerificationRepository,
       sessionRepository,
+      emailChangeVerificationRepository,
+      emailOwnership,
       transactionManager,
+      eventBus,
     );
   });
 
@@ -103,6 +114,9 @@ describe('ResetUserPasswordUseCase', () => {
     );
     expect(passwordVerificationRepository.deleteByUserId).toHaveBeenCalledWith(user.id, undefined);
     expect(sessionRepository.revokeAllByUserId).toHaveBeenCalledWith(user.id, { tx: undefined });
+    expect(emailChangeVerificationRepository.invalidateByUserId).toHaveBeenCalledWith(user.id, undefined);
+    expect(emailOwnership.evictUnverifiedHolder).not.toHaveBeenCalled();
+    expect(eventBus.publish).not.toHaveBeenCalled();
   });
 
   it('should update the existing password account', async () => {
@@ -116,6 +130,20 @@ describe('ResetUserPasswordUseCase', () => {
     expect(savedAccount?.id).toBe(existing.id);
     expect(await PasswordManager.verify({ hash: savedAccount?.passwordHash, plainPassword: 'NewSecret456!' })).toBe(
       true,
+    );
+  });
+
+  it('should give an account that was never verified to the owner of the address', async () => {
+    const unverified = new UserBuilder().withEmail('victor@test.fr').withUnverifiedEmail().build();
+    userRepository.findByEmail.mockResolvedValueOnce(unverified);
+
+    await useCase.execute({ email: unverified.email, token: 'valid-token', newPassword: 'NewSecret456!' });
+
+    expect(emailOwnership.evictUnverifiedHolder).toHaveBeenCalledWith(unverified.id, undefined);
+    expect(emailOwnership.confirm).toHaveBeenCalledWith(unverified, undefined);
+    expect(userAccountRepository.save).toHaveBeenCalledTimes(1);
+    expect(eventBus.publish.mock.calls[0]?.[0]).toEqual(
+      new UserEmailVerifiedEvent({ userId: unverified.id, email: 'victor@test.fr' }),
     );
   });
 });

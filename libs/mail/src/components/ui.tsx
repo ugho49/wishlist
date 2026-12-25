@@ -71,6 +71,15 @@ export function Panel({ children }: WithChildren) {
   );
 }
 
+/** A code to type in the app, easy to read and to copy. */
+export function Code({ children }: WithChildren) {
+  return (
+    <Text className="d-title d-border" style={styles.code}>
+      {children}
+    </Text>
+  );
+}
+
 /** Icon tiles of apps/front/public/email (icon-*.png). */
 export type EmailIcon =
   'email' | 'event' | 'list' | 'start-event' | 'start-list' | 'start-secret-santa' | 'start-wishes';

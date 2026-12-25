@@ -10,6 +10,7 @@ export * from './secret-santa-user.schema';
 export * from './user.schema';
 export * from './user-account.schema';
 export * from './user-email-change-verification.schema';
+export * from './user-email-verification.schema';
 export * from './user-notification-preference.schema';
 export * from './user-password-verification.schema';
 export * from './user-session.schema';

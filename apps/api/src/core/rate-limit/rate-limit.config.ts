@@ -38,6 +38,10 @@ export class RateLimitConfig {
   resetPasswordEmailPerEmail = 3;
   /** RATE_LIMIT_RESET_PASSWORD_EMAIL_PER_IP: reset password emails asked, per client address and per hour */
   resetPasswordEmailPerIp = 10;
+  /** RATE_LIMIT_EMAIL_CODE_PER_USER: codes typed to confirm the address of a new account, per user and per day */
+  emailCodePerUser = 20;
+  /** RATE_LIMIT_EMAIL_CODE_SENT_PER_USER: codes sent again to the address of a new account, per user and per day */
+  emailCodeSentPerUser = 5;
   /** RATE_LIMIT_SCAN_ITEM_URL_PER_USER: shop pages read to find the picture of an item, per user and per hour */
   scanItemUrlPerUser = 100;
   /** RATE_LIMIT_TEST_PUSH_PER_USER: test notifications sent, per user and per hour */

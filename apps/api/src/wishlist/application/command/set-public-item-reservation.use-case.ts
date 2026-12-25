@@ -12,6 +12,9 @@ import { TransactionManager } from '../../../core/database/transaction-manager';
 import { RunningDrawParticipants } from '../../../item/application/running-draw-participants';
 import { type PublicWishlistItemView, toPublicItemView } from '../public-wishlist-item';
 
+/** Enough for a family, too few to empty a list: its owner may not even see who reserved the items. */
+const MAX_RESERVATIONS_PER_PERSON = 10;
+
 export type SetPublicItemReservationInput = {
   currentUser: ICurrentUser;
   token: string;
@@ -51,9 +54,16 @@ export class SetPublicItemReservationUseCase {
     }
 
     const user = await this.userRepository.findByIdOrFail(currentUser.id);
+    // Giving an item back stays possible
+    if (reserved && !user.isEmailVerified()) {
+      throw new BusinessRuleException('EMAIL_NOT_VERIFIED', 'The email of the user must be verified first');
+    }
+
     const duringDraw = await this.runningDrawParticipants.includes({ wishlist, userId: user.id });
 
     const item = await this.transactionManager.runInTransaction(async tx => {
+      // One reservation at a time for each person, or several asked at once would go over the limit
+      await this.userRepository.lockById(user.id, tx);
       const current = await this.itemRepository.lockByIdOrFail(itemId, tx);
 
       if (current.wishlistId !== wishlist.id || current.isSuggested) {
@@ -62,6 +72,14 @@ export class SetPublicItemReservationUseCase {
 
       if (reserved && current.isTakenBySomeone() && !current.isTakenBy(user.id)) {
         throw new BusinessRuleException('ITEM_ALREADY_RESERVED', 'This item is already reserved');
+      }
+
+      if (reserved && !current.isTakenBy(user.id)) {
+        const count = await this.itemRepository.countReservedByUser({ wishlistId: wishlist.id, userId: user.id }, tx);
+
+        if (count >= MAX_RESERVATIONS_PER_PERSON) {
+          throw new BusinessRuleException('TOO_MANY_RESERVATIONS', 'Too many items reserved on this list');
+        }
       }
 
       const updated = reserved ? current.check(user, { duringDraw }) : current.uncheck(user.id);

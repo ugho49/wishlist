@@ -243,6 +243,7 @@ export enum BusinessRuleCode {
   AttendeeHasWishlist = 'ATTENDEE_HAS_WISHLIST',
   EmailAlreadyTaken = 'EMAIL_ALREADY_TAKEN',
   EmailChangeAlreadyPending = 'EMAIL_CHANGE_ALREADY_PENDING',
+  EmailNotVerified = 'EMAIL_NOT_VERIFIED',
   EmailUnchanged = 'EMAIL_UNCHANGED',
   EventFinished = 'EVENT_FINISHED',
   EventHasWishlists = 'EVENT_HAS_WISHLISTS',
@@ -250,6 +251,7 @@ export enum BusinessRuleCode {
   GoogleEmailNotVerified = 'GOOGLE_EMAIL_NOT_VERIFIED',
   IdentityNotConfirmed = 'IDENTITY_NOT_CONFIRMED',
   InvalidUserMerge = 'INVALID_USER_MERGE',
+  InvalidVerificationCode = 'INVALID_VERIFICATION_CODE',
   InvalidVerificationLink = 'INVALID_VERIFICATION_LINK',
   InvalidWishlistManagement = 'INVALID_WISHLIST_MANAGEMENT',
   ItemAlreadyReserved = 'ITEM_ALREADY_RESERVED',
@@ -259,6 +261,7 @@ export enum BusinessRuleCode {
   SecretSantaAlreadyStarted = 'SECRET_SANTA_ALREADY_STARTED',
   SecretSantaDrawImpossible = 'SECRET_SANTA_DRAW_IMPOSSIBLE',
   TooManyEvents = 'TOO_MANY_EVENTS',
+  TooManyReservations = 'TOO_MANY_RESERVATIONS',
   UserInStartedSecretSanta = 'USER_IN_STARTED_SECRET_SANTA',
   WishlistNeedsAnEvent = 'WISHLIST_NEEDS_AN_EVENT',
   WrongOldPassword = 'WRONG_OLD_PASSWORD'
@@ -367,6 +370,8 @@ export type CurrentUser = {
   firstName: Scalars['String']['output'];
   hasPassword: Scalars['Boolean']['output'];
   id: Scalars['UserId']['output'];
+  /** False until a new user proves that the address is theirs: the invitations sent to it wait for that */
+  isEmailVerified: Scalars['Boolean']['output'];
   isEnabled: Scalars['Boolean']['output'];
   lastName: Scalars['String']['output'];
   pictureUrl?: Maybe<Scalars['String']['output']>;
@@ -686,6 +691,8 @@ export type Mutation = {
   revealMySecretSantaDraw: RevealMySecretSantaDrawResult;
   revokeSession: RevokeSessionResult;
   scanItemUrl: ScanItemUrlResult;
+  /** Sends a new code, the previous one stops working */
+  sendEmailVerification: SendEmailVerificationResult;
   sendResetPasswordEmail: SendResetPasswordEmailResult;
   sendTestPushNotification: SendTestPushNotificationResult;
   /** Marks or unmarks as bought gifts the current user reserved. All or nothing: one unknown or unreserved gift rejects the whole call. */
@@ -716,6 +723,8 @@ export type Mutation = {
   updateUserPictureFromAccount: UpdateUserPictureFromAccountResult;
   updateUserProfile: UpdateUserProfileResult;
   updateWishlist: UpdateWishlistResult;
+  /** With the code sent to the address of the current user */
+  verifyEmail: VerifyEmailResult;
 };
 
 
@@ -1125,6 +1134,11 @@ export type MutationUpdateUserProfileArgs = {
 export type MutationUpdateWishlistArgs = {
   id: Scalars['WishlistId']['input'];
   input: UpdateWishlistInput;
+};
+
+
+export type MutationVerifyEmailArgs = {
+  input: VerifyEmailInput;
 };
 
 export type MyReservedItemsFilters = {
@@ -1626,6 +1640,8 @@ export type SecretSantaUser = {
   id: Scalars['SecretSantaUserId']['output'];
 };
 
+export type SendEmailVerificationResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | VoidOutput;
+
 export type SendResetPasswordEmailInput = {
   email: Scalars['String']['input'];
 };
@@ -1868,6 +1884,12 @@ export type ValidationRejection = {
   __typename?: 'ValidationRejection';
   errors: Array<FieldError>;
 };
+
+export type VerifyEmailInput = {
+  verificationCode: Scalars['String']['input'];
+};
+
+export type VerifyEmailResult = BusinessRuleRejection | CurrentUser | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection;
 
 export type VoidOutput = {
   __typename?: 'VoidOutput';

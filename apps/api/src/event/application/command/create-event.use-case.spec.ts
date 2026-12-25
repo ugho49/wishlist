@@ -38,7 +38,7 @@ describe('CreateEventUseCase', () => {
 
     eventRepository.newId.mockReturnValue(eventId);
     attendeeRepository.newId.mockImplementation(() => uuid() as AttendeeId);
-    userRepository.findByEmails.mockResolvedValue([]);
+    userRepository.findVerifiedByEmails.mockResolvedValue([]);
     userRepository.findByIdOrFail.mockResolvedValue(creator);
     rateLimiter.consume.mockResolvedValue(undefined);
 
@@ -81,7 +81,7 @@ describe('CreateEventUseCase', () => {
         },
       }),
     ).rejects.toThrow(BusinessRuleException);
-    expect(userRepository.findByEmails).not.toHaveBeenCalled();
+    expect(userRepository.findVerifiedByEmails).not.toHaveBeenCalled();
     expect(eventRepository.save).not.toHaveBeenCalled();
     expect(eventBus.publish).not.toHaveBeenCalled();
   });
@@ -105,7 +105,7 @@ describe('CreateEventUseCase', () => {
       [{ key: `invitation:user:${creator.id}`, limit: rateLimitConfig.invitationsPerUser, windowSeconds: 86_400 }],
       2,
     );
-    expect(userRepository.findByEmails).toHaveBeenCalledWith(['pending@test.fr', 'other@test.fr']);
+    expect(userRepository.findVerifiedByEmails).toHaveBeenCalledWith(['pending@test.fr', 'other@test.fr']);
     expect(event.attendees.map(a => a.pendingEmail ?? a.user?.email).sort()).toEqual(
       [creator.email, 'pending@test.fr', 'other@test.fr'].sort(),
     );
@@ -135,7 +135,7 @@ describe('CreateEventUseCase', () => {
 
   it('should add an existing user as attendee and publish an event', async () => {
     const invitee = new UserBuilder().withEmail('invite@test.fr').build();
-    userRepository.findByEmails.mockResolvedValueOnce([invitee]);
+    userRepository.findVerifiedByEmails.mockResolvedValueOnce([invitee]);
 
     const { event } = await useCase.execute({
       currentUser: toCurrentUser(creator),

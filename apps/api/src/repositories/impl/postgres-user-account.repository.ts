@@ -113,6 +113,16 @@ export class PostgresUserAccountRepository implements UserAccountRepository {
     await client.delete(schema.userAccount).where(eq(schema.userAccount.id, id));
   }
 
+  async deleteByUserIdAndProvider(
+    userId: UserId,
+    provider: UserAccountProvider,
+    tx?: DrizzleTransaction,
+  ): Promise<void> {
+    await (tx ?? this.db)
+      .delete(schema.userAccount)
+      .where(and(eq(schema.userAccount.userId, userId), eq(schema.userAccount.provider, provider)));
+  }
+
   static toModel(row: typeof schema.userAccount.$inferSelect): UserAccount {
     return new UserAccount({
       id: row.id,

@@ -72,6 +72,10 @@ type CurrentUser {
   firstName: String!
   lastName: String!
   email: String!
+  """
+  False until a new user proves that the address is theirs: the invitations sent to it wait for that
+  """
+  isEmailVerified: Boolean!
   pictureUrl: String
   birthday: String
   signupSource: SignupSource
@@ -169,6 +173,10 @@ input UpdateUserPictureFromAccountInput {
   accountId: UserAccountId!
 }
 
+input VerifyEmailInput {
+  verificationCode: String!
+}
+
 input RequestEmailChangeInput {
   newEmail: String!
   """
@@ -263,6 +271,21 @@ union RemoveUserPictureResult =
   | ForbiddenRejection
   | InternalErrorRejection
 
+union VerifyEmailResult =
+  | CurrentUser
+  | ValidationRejection
+  | UnauthorizedRejection
+  | ForbiddenRejection
+  | BusinessRuleRejection
+  | InternalErrorRejection
+
+union SendEmailVerificationResult =
+  | VoidOutput
+  | UnauthorizedRejection
+  | ForbiddenRejection
+  | BusinessRuleRejection
+  | InternalErrorRejection
+
 union RequestEmailChangeResult =
   | VoidOutput
   | ValidationRejection
@@ -341,6 +364,14 @@ extend type Mutation {
   changeUserPassword(input: ChangeUserPasswordInput!): ChangeUserPasswordResult!
   updateUserPictureFromAccount(input: UpdateUserPictureFromAccountInput!): UpdateUserPictureFromAccountResult!
   removeUserPicture: RemoveUserPictureResult!
+  """
+  With the code sent to the address of the current user
+  """
+  verifyEmail(input: VerifyEmailInput!): VerifyEmailResult!
+  """
+  Sends a new code, the previous one stops working
+  """
+  sendEmailVerification: SendEmailVerificationResult!
   requestEmailChange(input: RequestEmailChangeInput!): RequestEmailChangeResult!
   """
   Cancels the pending email change of the current user: its confirmation link stops working

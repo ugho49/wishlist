@@ -15,6 +15,7 @@ describe('maskSecrets', () => {
     'revealToken',
     'clientSecret',
     'apiKey',
+    'verificationCode',
     'authorization',
     'endpoint',
     'p256dh',

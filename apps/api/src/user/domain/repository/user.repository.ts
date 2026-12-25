@@ -7,8 +7,11 @@ export interface UserRepository {
   findById(id: UserId): Promise<User | undefined>;
   findByIds(userIds: UserId[]): Promise<User[]>;
   findByIdOrFail(id: UserId): Promise<User>;
+  /** Makes the other transactions that lock this user wait for the end of this one. */
+  lockById(id: UserId, tx: DrizzleTransaction): Promise<void>;
   findByEmail(email: string, tx?: DrizzleTransaction): Promise<User | undefined>;
-  findByEmails(emails: string[], tx?: DrizzleTransaction): Promise<User[]>;
+  /** The accounts to link an invitation to: only those whose owner proved that the address is theirs. */
+  findVerifiedByEmails(emails: string[], tx?: DrizzleTransaction): Promise<User[]>;
   /** Enabled users of the user's circle (who attend an event with them) whose name or email contains the keyword. */
   searchInCircle(params: { userId: UserId; keyword: string; limit: number }): Promise<User[]>;
   findAllPaginated(params: {

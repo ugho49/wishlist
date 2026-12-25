@@ -35,7 +35,7 @@ export async function toInvitedAttendees(params: {
   if (invitees.length === 0) return [];
 
   const emails = invitees.map(invitee => invitee.email);
-  const users = await userRepository.findByEmails(emails, tx);
+  const users = await userRepository.findVerifiedByEmails(emails, tx);
   const usersByEmail = new Map<string, User>(users.map(user => [user.email, user]));
 
   return invitees.map(invitee => {

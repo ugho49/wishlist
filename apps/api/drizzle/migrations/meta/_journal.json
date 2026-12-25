@@ -232,6 +232,13 @@
       "when": 1798193704501,
       "tag": "0032_refuse-email-change",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798194695371,
+      "tag": "0033_verify-email",
+      "breakpoints": true
     }
   ]
 }

@@ -67,7 +67,7 @@ export class AddAttendeeUseCase {
 
       await this.rateLimiter.consume([invitationRateLimitRule(currentUser.id, this.rateLimitConfig)]);
 
-      const [user] = await this.userRepository.findByEmails([input.newAttendee.email], tx);
+      const [user] = await this.userRepository.findVerifiedByEmails([input.newAttendee.email], tx);
       const id = this.attendeeRepository.newId();
       const newAttendee = user
         ? EventAttendee.createFromExistingUser({ id, eventId, user, role })

@@ -10,6 +10,7 @@ import { BusinessRuleException } from '../../../core/common/business-rule.except
 import { hashToken } from '../../../core/common/random-token';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { EmailChangedEvent } from '../../domain/event/email-changed.event';
+import { EmailOwnership } from '../email-ownership';
 
 export type ConfirmEmailChangeInput = {
   newEmail: string;
@@ -24,6 +25,7 @@ export class ConfirmEmailChangeUseCase {
     private readonly userRepository: UserRepository,
     private readonly emailChangeVerificationRepository: UserEmailChangeVerificationRepository,
     private readonly sessionRepository: UserSessionRepository,
+    private readonly emailOwnership: EmailOwnership,
     private readonly transactionManager: TransactionManager,
     private readonly eventBus: EventPublisher,
   ) {}
@@ -52,7 +54,7 @@ export class ConfirmEmailChangeUseCase {
 
       const userId = verification.user.id;
       this.logger.info('Updating user email, invalidating verification and closing the other sessions...', { userId });
-      await this.userRepository.save(verification.user.updateEmail(newEmail), tx);
+      await this.emailOwnership.confirm(verification.user.updateEmail(newEmail), tx);
       await this.emailChangeVerificationRepository.save(verification.invalidate(), tx);
       await this.sessionRepository.revokeAllByUserId(userId, { exceptId: verification.requestedBySessionId, tx });
 

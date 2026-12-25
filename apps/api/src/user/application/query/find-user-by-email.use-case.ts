@@ -15,7 +15,8 @@ export type FindUserByEmailOutput = {
 };
 
 /**
- * Finds an account by its exact email, to show who is being invited. It tells whether an email has
+ * Finds an account by its exact email, to show who is being invited: an account whose email is not verified would
+ * show a name that anyone could have chosen. It tells whether an email has
  * an account and reveals its name: the `userByEmail` field is rate limited (`@RateLimit`).
  */
 @Injectable()
@@ -25,7 +26,7 @@ export class FindUserByEmailUseCase {
   async execute(input: FindUserByEmailInput): Promise<FindUserByEmailOutput> {
     const { currentUser, email } = input;
 
-    const user = await this.userRepository.findByEmail(email);
+    const [user] = await this.userRepository.findVerifiedByEmails([email]);
 
     if (!user?.isEnabled || user.id === currentUser.id) {
       return { user: undefined };

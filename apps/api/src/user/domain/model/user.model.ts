@@ -15,6 +15,7 @@ export type UserMergeProfileSelection = {
 export type UserProps = {
   id: UserId;
   email: string;
+  emailVerifiedAt?: Date;
   firstName: string;
   lastName: string;
   birthday?: Date;
@@ -30,6 +31,8 @@ export type UserProps = {
 export class User {
   public readonly id: UserId;
   public readonly email: string;
+  /** When its owner proved that they read this address, never for who signed up with the address of somebody else. */
+  public readonly emailVerifiedAt?: Date;
   public readonly firstName: string;
   public readonly lastName: string;
   public readonly birthday?: Date;
@@ -44,6 +47,7 @@ export class User {
   constructor(props: UserProps) {
     this.id = props.id;
     this.email = props.email;
+    this.emailVerifiedAt = props.emailVerifiedAt;
     this.firstName = props.firstName;
     this.lastName = props.lastName;
     this.birthday = props.birthday;
@@ -59,6 +63,8 @@ export class User {
   static create(params: {
     id: UserId;
     email: string;
+    /** Google already checked the address. */
+    isEmailVerified?: boolean;
     firstName: string;
     lastName: string;
     birthday?: Date;
@@ -68,6 +74,7 @@ export class User {
     return new User({
       id: params.id,
       email: params.email,
+      emailVerifiedAt: params.isEmailVerified ? now : undefined,
       firstName: params.firstName,
       lastName: params.lastName,
       birthday: params.birthday,
@@ -77,6 +84,11 @@ export class User {
       createdAt: now,
       updatedAt: now,
     });
+  }
+
+  /** Until then, the account is not known to be the person that an invitation was sent to. */
+  isEmailVerified(): boolean {
+    return this.emailVerifiedAt !== undefined;
   }
 
   isSuperAdmin(): boolean {
@@ -115,6 +127,7 @@ export class User {
     return new User({
       ...this,
       email: pick(selection.email, 'email'),
+      emailVerifiedAt: pick(selection.email, 'emailVerifiedAt'),
       firstName: pick(selection.firstName, 'firstName'),
       lastName: pick(selection.lastName, 'lastName'),
       birthday: pick(selection.birthday, 'birthday'),
@@ -182,10 +195,17 @@ export class User {
     });
   }
 
+  verifyEmail(): User {
+    if (this.isEmailVerified()) return this;
+    return new User({ ...this, emailVerifiedAt: new Date(), updatedAt: new Date() });
+  }
+
+  /** To an address confirmed by its owner, or vouched for by an admin. */
   updateEmail(email: string): User {
     return new User({
       ...this,
       email,
+      emailVerifiedAt: new Date(),
       updatedAt: new Date(),
     });
   }

@@ -7,6 +7,7 @@ export enum MailSender {
 }
 
 export enum MailTemplate {
+  VERIFY_EMAIL = 'verify-email',
   WELCOME_USER = 'welcome-user',
   SECRET_SANTA_DRAW = 'secret-santa-draw',
   SECRET_SANTA_CANCEL = 'secret-santa-cancel',
@@ -22,6 +23,11 @@ export enum MailTemplate {
   BIRTHDAY_REMINDER = 'birthday-reminder',
   WISHLIST_REMINDER = 'wishlist-reminder',
 }
+
+export type VerifyEmailContext = {
+  verificationCode: string;
+  url: string;
+};
 
 export type WelcomeUserContext = {
   mainUrl: string;
@@ -112,6 +118,10 @@ type BaseMailPayload = {
 
 export type MailPayload = BaseMailPayload &
   (
+    | {
+        template: MailTemplate.VERIFY_EMAIL;
+        context: VerifyEmailContext;
+      }
     | {
         template: MailTemplate.WELCOME_USER;
         context: WelcomeUserContext;

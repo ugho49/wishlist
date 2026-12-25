@@ -1,4 +1,5 @@
 import type { PushSubscriptionId, UserId } from '@wishlist/common';
+import type { DrizzleTransaction } from '../../../core/database/transaction-manager';
 import type { PushSubscription } from '../model/push-subscription.model';
 
 export interface PushSubscriptionRepository {
@@ -9,4 +10,5 @@ export interface PushSubscriptionRepository {
   findByUserIds(userIds: UserId[]): Promise<PushSubscription[]>;
   save(subscription: PushSubscription): Promise<void>;
   delete(id: PushSubscriptionId): Promise<void>;
+  deleteByUserId(userId: UserId, tx?: DrizzleTransaction): Promise<void>;
 }

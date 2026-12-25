@@ -16,6 +16,7 @@ import {
   type SetSignupSourceInput,
   type UpdateUserPictureFromAccountInput,
   type UpdateUserProfileInput,
+  type VerifyEmailInput,
 } from '../../gql/generated-types';
 import { SignupSource } from '../domain/signup-source.enum';
 
@@ -95,6 +96,15 @@ export const ChangeUserPasswordInputSchema = z.object({
 export const UpdateUserPictureFromAccountInputSchema = z.object({
   accountId: z.string().transform(val => val as UserAccountId),
 }) satisfies z.ZodType<UpdateUserPictureFromAccountInput>;
+
+/** The spaces are those of a code copied from the email. */
+export const VerifyEmailInputSchema = z.object({
+  verificationCode: z
+    .string()
+    .max(20)
+    .transform(code => code.replaceAll(/\s/g, ''))
+    .pipe(z.string().regex(/^\d{6}$/)),
+}) satisfies z.ZodType<VerifyEmailInput>;
 
 export const RequestEmailChangeInputSchema = z.object({
   newEmail: z.email().max(INPUT_LIMITS.email).toLowerCase(),

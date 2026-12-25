@@ -1,5 +1,6 @@
 import type { AttendeeId, EventId } from '@wishlist/common';
 import type { DrizzleTransaction } from '../../../core/database/transaction-manager';
+import type { User } from '../../../user/domain/model/user.model';
 import type { EventAttendee } from '../model/event-attendee.model';
 
 export interface EventAttendeeRepository {
@@ -8,8 +9,12 @@ export interface EventAttendeeRepository {
   findByIdOrFail(id: AttendeeId): Promise<EventAttendee>;
   findByIds(ids: AttendeeId[]): Promise<EventAttendee[]>;
   findByEventId(eventId: EventId): Promise<EventAttendee[]>;
-  findByTempEmail(email: string): Promise<EventAttendee[]>;
   existByEventAndEmail(param: { eventId: EventId; email: string }): Promise<boolean>;
+  /**
+   * Gives a user the invitations sent to their address before they had an account. Only once they proved
+   * that the address is theirs. An invitation to an event that they already attend is left as it is.
+   */
+  linkInvitationsTo(user: User, tx?: DrizzleTransaction): Promise<void>;
   save(attendee: EventAttendee, tx?: DrizzleTransaction): Promise<void>;
   delete(id: AttendeeId, tx?: DrizzleTransaction): Promise<void>;
 }
