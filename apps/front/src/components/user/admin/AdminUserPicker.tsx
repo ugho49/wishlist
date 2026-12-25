@@ -3,6 +3,7 @@ import type { AdminUserPickerQuery } from '../../../gql';
 
 import { useEffect, useState } from 'react';
 
+import { OPTIONAL_QUERY } from '../../../core/query-client';
 import { useAdminUserPickerQuery } from '../../../gql';
 import { Avatar } from '../../ui/avatar';
 import { Combobox } from '../../ui/combobox';
@@ -43,7 +44,7 @@ export const AdminUserPicker = ({
   const searchEnabled = criteria.length >= SEARCH_MIN_LENGTH;
   const { data, isFetching } = useAdminUserPickerQuery(
     { input: { criteria, limit: 10 } },
-    { enabled: searchEnabled, select: d => d.adminUsers },
+    { ...OPTIONAL_QUERY, enabled: searchEnabled, select: d => d.adminUsers },
   );
   const options: AdminPickerUser[] = searchEnabled && data?.__typename === 'AdminGetAllUsers' ? data.data : [];
 

@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import { BusinessRuleCode, rejectionMessage, rejectionPattern, useChangeUserPasswordMutation } from '../../gql';
 import { useToast } from '../../hooks/useToast';
+import { errorMessage } from '../../utils/user-facing-error';
 import { Card } from '../common/Card';
 import { Subtitle } from '../common/Subtitle';
 import { Alert } from '../ui/alert';
@@ -30,9 +31,7 @@ export const UserTabPassword = () => {
     formState: { isSubmitting, errors: formErrors },
   } = useForm<FormFields>({ resolver: zodResolver(schema) });
 
-  const { mutateAsync: changePassword } = useChangeUserPasswordMutation({
-    onError: () => addToast({ message: "Une erreur s'est produite", variant: 'error' }),
-  });
+  const { mutateAsync: changePassword } = useChangeUserPasswordMutation();
 
   const onSubmit = async (data: FormFields) => {
     if (data.oldPassword === data.newPassword) {
@@ -40,23 +39,21 @@ export const UserTabPassword = () => {
       return;
     }
 
-    const res = await changePassword({
-      input: {
-        oldPassword: data.oldPassword,
-        newPassword: data.newPassword,
-      },
-    });
-
-    match(res.changeUserPassword)
-      .with({ __typename: 'VoidOutput' }, () => {
-        addToast({ message: 'Mot de passe mis à jour', variant: 'info' });
-        resetForm();
-      })
-      .with({ __typename: 'BusinessRuleRejection', code: BusinessRuleCode.WrongOldPassword }, () =>
-        setError('oldPassword', { message: "L'ancien mot de passe est incorrect" }),
-      )
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    try {
+      const res = await changePassword({ input: { oldPassword: data.oldPassword, newPassword: data.newPassword } });
+      match(res.changeUserPassword)
+        .with({ __typename: 'VoidOutput' }, () => {
+          addToast({ message: 'Mot de passe mis à jour', variant: 'success' });
+          resetForm();
+        })
+        .with({ __typename: 'BusinessRuleRejection', code: BusinessRuleCode.WrongOldPassword }, () =>
+          setError('oldPassword', { message: "L'ancien mot de passe est incorrect" }),
+        )
+        .with(rejectionPattern, rejection => setError('root', { message: rejectionMessage(rejection) }))
+        .exhaustive();
+    } catch (error) {
+      setError('root', { message: errorMessage(error) });
+    }
   };
 
   return (

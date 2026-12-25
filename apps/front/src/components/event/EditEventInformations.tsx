@@ -6,11 +6,15 @@ import { useNavigate } from '@tanstack/react-router';
 import { Save, Trash2 } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { Controller, useForm } from 'react-hook-form';
-import { match } from 'ts-pattern';
 import { z } from 'zod';
 
-import { rejectionMessage, rejectionPattern, useDeleteEventMutation, useUpdateEventMutation } from '../../gql';
-import { useToast } from '../../hooks/useToast';
+import {
+  useDeleteEventMutation,
+  useEventListPageGetEventsQuery,
+  useEventPageGetEventQuery,
+  useUpdateEventMutation,
+} from '../../gql';
+import { useSettle } from '../../hooks/useSettle';
 import { Card } from '../common/Card';
 import { CharsRemaining } from '../common/CharsRemaining';
 import { ConfirmButton } from '../common/ConfirmButton';
@@ -39,7 +43,7 @@ export type EditEventInformationsProps = {
 };
 
 export const EditEventInformations = ({ event }: EditEventInformationsProps) => {
-  const { addToast } = useToast();
+  const settle = useSettle();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -61,43 +65,34 @@ export const EditEventInformations = ({ event }: EditEventInformationsProps) => 
 
   const formValues = watch();
 
-  const { mutateAsync: updateEventMutation, isPending: loading } = useUpdateEventMutation({
-    onError: () => addToast({ message: "Une erreur s'est produite", variant: 'error' }),
-  });
-  const { mutateAsync: deleteEventMutation } = useDeleteEventMutation({
-    onError: () => addToast({ message: "Une erreur s'est produite", variant: 'error' }),
-  });
+  const { mutateAsync: updateEventMutation, isPending: loading } = useUpdateEventMutation();
+  const { mutateAsync: deleteEventMutation } = useDeleteEventMutation();
 
   const onSubmit = async (data: FormFields) => {
     const isoDate = data.eventDate!.toISODate()!;
-    const res = await updateEventMutation({
-      id: event.id,
-      input: {
-        title: data.title,
-        description: data.description === '' ? undefined : data.description,
-        icon: data.icon,
-        eventDate: isoDate,
-      },
-    });
-    match(res.updateEvent)
-      .with({ __typename: 'VoidOutput' }, () => {
-        addToast({ message: 'Évènement mis à jour', variant: 'info' });
-        void queryClient.invalidateQueries({ queryKey: ['EventPageGetEvent', { eventId: event.id }] });
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const updated = await settle(
+      updateEventMutation({
+        id: event.id,
+        input: {
+          title: data.title,
+          description: data.description === '' ? undefined : data.description,
+          icon: data.icon,
+          eventDate: isoDate,
+        },
+      }),
+      { success: 'Évènement mis à jour' },
+    );
+    if (!updated) return;
+
+    void queryClient.invalidateQueries({ queryKey: useEventPageGetEventQuery.getKey({ eventId: event.id }) });
   };
 
   const deleteEvent = async () => {
-    const res = await deleteEventMutation({ id: event.id });
-    match(res.deleteEvent)
-      .with({ __typename: 'VoidOutput' }, () => {
-        void queryClient.invalidateQueries({ queryKey: ['EventListPageGetEvents'] });
-        addToast({ message: "L'évènement a bien été supprimé", variant: 'success' });
-        void navigate({ to: '/events' });
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const deleted = await settle(deleteEventMutation({ id: event.id }), { success: "L'évènement a bien été supprimé" });
+    if (!deleted) return;
+
+    void queryClient.invalidateQueries({ queryKey: [useEventListPageGetEventsQuery.rootKey] });
+    void navigate({ to: '/events' });
   };
 
   return (

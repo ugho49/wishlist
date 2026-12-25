@@ -1,12 +1,11 @@
-import type { RootState } from '../../core/store';
 import type { WishlistListItem } from './wishlist.types';
 
 import { useNavigate } from '@tanstack/react-router';
 import { ChevronRight, Globe, Link2, Lock } from 'lucide-react';
 import { DateTime } from 'luxon';
-import { useSelector } from 'react-redux';
 
 import { WishlistMode, WishlistOccasion } from '../../gql';
+import { useCurrentUser } from '../../hooks/useCurrentUser';
 import { cn } from '../../utils/cn';
 import { isPastDay } from '../../utils/date.utils';
 import { getAvatarUrl } from '../../utils/wishlist.utils';
@@ -28,7 +27,7 @@ const withoutEventLabel = ({ isPublic, occasion }: WishlistListItem) => {
 };
 
 export const WishlistCardWithEvents = ({ wishlist }: WishlistCardWithEventsProps) => {
-  const userProfile = useSelector((state: RootState) => state.userProfile);
+  const currentUser = useCurrentUser();
   const navigate = useNavigate();
   const past = wishlist.events.length > 0 && wishlist.events.every(event => isPastDay(event.eventDate));
 
@@ -47,7 +46,7 @@ export const WishlistCardWithEvents = ({ wishlist }: WishlistCardWithEventsProps
     >
       <WishlistAvatar
         className={cn('size-12', past && 'opacity-60 grayscale')}
-        src={getAvatarUrl({ wishlist, ownerPictureUrl: userProfile.pictureUrl })}
+        src={getAvatarUrl({ wishlist, ownerPictureUrl: currentUser?.pictureUrl })}
       />
 
       <div className="min-w-0 flex-1">

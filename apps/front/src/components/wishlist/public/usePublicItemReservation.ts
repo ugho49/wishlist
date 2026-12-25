@@ -9,6 +9,8 @@ import {
   BusinessRuleCode,
   rejectionMessage,
   rejectionPattern,
+  usePublicWishlistQuery,
+  useReservedItemsListPageQuery,
   useSetPublicItemReservationMutation,
 } from '../../../gql';
 import { useToast } from '../../../hooks/useToast';
@@ -24,7 +26,7 @@ export const usePublicItemReservation = (token: string) => {
 
   const setReservation = useCallback(
     async (itemId: ItemId, reserved: boolean) => {
-      const queryKey = ['PublicWishlist', { token }];
+      const queryKey = usePublicWishlistQuery.getKey({ token });
       setPendingItemId(itemId);
       const res = await mutateAsync({ token, itemId, reserved });
 
@@ -41,7 +43,7 @@ export const usePublicItemReservation = (token: string) => {
                 }
               : current,
           );
-          void queryClient.invalidateQueries({ queryKey: ['ReservedItemsListPage'] });
+          void queryClient.invalidateQueries({ queryKey: [useReservedItemsListPageQuery.rootKey] });
           addToast({
             message: reserved ? "C'est noté, ce cadeau est pour vous 🎁" : 'Le cadeau est à nouveau disponible',
             variant: reserved ? 'success' : 'info',

@@ -34,8 +34,9 @@ import {
   useAdminSetUserAdminMutation,
   useAdminUpdateUserProfileMutation,
   useAdminUserDetailQuery,
+  useAdminUsersStatsQuery,
 } from '../../../gql';
-import { useToast } from '../../../hooks';
+import { useSettle, useToast } from '../../../hooks';
 import { cn } from '../../../utils/cn';
 import { UserFacingError } from '../../../utils/user-facing-error';
 import { AdminPageHeader } from '../../admin/AdminPageHeader';
@@ -86,6 +87,7 @@ interface AdminUserPageProps {
 
 export const AdminUserPage = ({ userId }: AdminUserPageProps) => {
   const { addToast } = useToast();
+  const settle = useSettle();
   const { user: currentUser } = useSelector(mapState);
   const queryClient = useQueryClient();
   const [loading, setLoading] = useState(false);
@@ -125,28 +127,20 @@ export const AdminUserPage = ({ userId }: AdminUserPageProps) => {
     onSettled: () => setLoading(false),
   });
 
-  const invalidateUser = () => queryClient.invalidateQueries({ queryKey: ['AdminUserDetail', { userId }] });
+  const invalidateUser = () => queryClient.invalidateQueries({ queryKey: useAdminUserDetailQuery.getKey({ userId }) });
 
   const revokeUserSession = async (sessionId: UserSessionId) => {
-    const res = await revokeSession({ userId, sessionId });
-    match(res.adminRevokeUserSession)
-      .with({ __typename: 'VoidOutput' }, () => {
-        addToast({ message: 'Session révoquée', variant: 'info' });
-        void invalidateUser();
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const revoked = await settle(revokeSession({ userId, sessionId }), { success: 'Session révoquée' });
+    if (!revoked) return;
+
+    void invalidateUser();
   };
 
   const revokeAllUserSessions = async () => {
-    const res = await revokeAllSessions({ userId });
-    match(res.adminRevokeAllUserSessions)
-      .with({ __typename: 'VoidOutput' }, () => {
-        addToast({ message: 'Toutes les sessions ont été révoquées', variant: 'info' });
-        void invalidateUser();
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const revoked = await settle(revokeAllSessions({ userId }), { success: 'Toutes les sessions ont été révoquées' });
+    if (!revoked) return;
+
+    void invalidateUser();
   };
 
   const isCurrentUser = currentUser?.id === userId;
@@ -181,14 +175,12 @@ export const AdminUserPage = ({ userId }: AdminUserPageProps) => {
   const setUserEnabled = async (isEnabled: boolean) => {
     setLoading(true);
     setEnabled(isEnabled);
-    const res = await updateUser({ userId, input: { isEnabled } });
-    match(res.adminUpdateUserProfile)
-      .with({ __typename: 'VoidOutput' }, () => {
-        void invalidateUser();
-        addToast({ message: isEnabled ? 'Utilisateur activé' : 'Utilisateur désactivé', variant: 'success' });
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const updated = await settle(updateUser({ userId, input: { isEnabled } }), {
+      success: isEnabled ? 'Utilisateur activé' : 'Utilisateur désactivé',
+    });
+    if (!updated) return;
+
+    void invalidateUser();
   };
 
   const disableUser = () => setUserEnabled(false);
@@ -196,39 +188,33 @@ export const AdminUserPage = ({ userId }: AdminUserPageProps) => {
 
   const setUserAdmin = async (nextIsAdmin: boolean) => {
     setLoading(true);
-    const res = await setUserAdminStatus({ userId, isAdmin: nextIsAdmin });
-    match(res.adminSetUserAdmin)
-      .with({ __typename: 'VoidOutput' }, () => {
-        void invalidateUser();
-        void queryClient.invalidateQueries({ queryKey: ['AdminUsersStats'] });
-        addToast({
-          message: nextIsAdmin ? 'Utilisateur nommé admin' : 'Accès admin retiré',
-          variant: 'success',
-        });
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const saved = await settle(setUserAdminStatus({ userId, isAdmin: nextIsAdmin }), {
+      success: nextIsAdmin ? 'Utilisateur nommé admin' : 'Accès admin retiré',
+    });
+    if (!saved) return;
+
+    void invalidateUser();
+    void queryClient.invalidateQueries({ queryKey: [useAdminUsersStatsQuery.rootKey] });
   };
 
   const updateProfile = async (e: FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    const res = await updateUser({
-      userId,
-      input: {
-        firstname,
-        lastname,
-        birthday: birthday === null ? undefined : birthday.toISODate() || undefined,
-        email,
-      },
-    });
-    match(res.adminUpdateUserProfile)
-      .with({ __typename: 'VoidOutput' }, () => {
-        void invalidateUser();
-        addToast({ message: 'Profil mis à jour', variant: 'success' });
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const updated = await settle(
+      updateUser({
+        userId,
+        input: {
+          firstname,
+          lastname,
+          birthday: birthday === null ? undefined : birthday.toISODate() || undefined,
+          email,
+        },
+      }),
+      { success: 'Profil mis à jour' },
+    );
+    if (!updated) return;
+
+    void invalidateUser();
   };
 
   return (

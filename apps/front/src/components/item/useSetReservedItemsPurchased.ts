@@ -1,18 +1,18 @@
 import type { ItemId } from '@wishlist/common';
-import type { RootState } from '../../core/store';
 import type { ReservedItemsListPageQuery, ReservedItemsListPageQueryVariables } from '../../gql';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { useSelector } from 'react-redux';
 import { match } from 'ts-pattern';
 
-import { rejectionMessage, rejectionPattern, useSetItemsPurchasedMutation } from '../../gql';
+import {
+  rejectionMessage,
+  rejectionPattern,
+  useReservedItemsListPageQuery,
+  useSetItemsPurchasedMutation,
+} from '../../gql';
 import { useToast } from '../../hooks';
+import { useCurrentUserId } from '../../hooks/useCurrentUserId';
 import { applyPurchaseChanges, type PurchaseChanges, snapshotPurchases } from './reserved-items-purchase';
-
-const QUERY_NAME = 'ReservedItemsListPage';
-
-const mapState = (state: RootState) => state.auth.user?.id;
 
 export type SetReservedItemsPurchased = (params: { itemIds: ItemId[]; purchased: boolean }) => void;
 
@@ -25,8 +25,8 @@ export const useSetReservedItemsPurchased = (
 ): SetReservedItemsPurchased => {
   const queryClient = useQueryClient();
   const { addToast } = useToast();
-  const currentUserId = useSelector(mapState);
-  const queryKey = [QUERY_NAME, variables];
+  const currentUserId = useCurrentUserId();
+  const queryKey = useReservedItemsListPageQuery.getKey(variables);
 
   const patchPage = (changes: PurchaseChanges) =>
     queryClient.setQueryData<ReservedItemsListPageQuery>(queryKey, query =>
@@ -56,7 +56,8 @@ export const useSetReservedItemsPurchased = (
         .exhaustive(),
     onError: (_error, _variables, context) => rollBack(context?.previous, "Une erreur s'est produite"),
     // Other periods and pages are stale now; the current one keeps its order until the next fetch.
-    onSettled: () => queryClient.invalidateQueries({ queryKey: [QUERY_NAME], refetchType: 'none' }),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: [useReservedItemsListPageQuery.rootKey], refetchType: 'none' }),
   });
 
   return ({ itemIds, purchased }) => {

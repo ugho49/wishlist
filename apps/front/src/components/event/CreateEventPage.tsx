@@ -7,11 +7,10 @@ import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useSelector } from 'react-redux';
-import { match } from 'ts-pattern';
 import { z } from 'zod';
 
-import { AttendeeRole, BusinessRuleCode, rejectionMessage, rejectionPattern, useCreateEventMutation } from '../../gql';
-import { useToast } from '../../hooks/useToast';
+import { AttendeeRole, BusinessRuleCode, useCreateEventMutation } from '../../gql';
+import { useSettle } from '../../hooks/useSettle';
 import { cn } from '../../utils/cn';
 import { Card } from '../common/Card';
 import { CharsRemaining } from '../common/CharsRemaining';
@@ -99,7 +98,7 @@ const StepProgress = ({ current, finished }: StepProgressProps) => (
 
 export const CreateEventPage = () => {
   const currentUserEmail = useSelector(mapState);
-  const { addToast } = useToast();
+  const settle = useSettle();
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
   const [attendees, setAttendees] = useState<Attendee[]>([]);
@@ -124,34 +123,31 @@ export const CreateEventPage = () => {
 
   const attendeeEmails = useMemo(() => attendees.map(attendee => userEmail(attendee.user)), [attendees]);
 
-  const { mutateAsync: createEventMutation, isPending: loading } = useCreateEventMutation({
-    onError: () => addToast({ message: "Une erreur s'est produite", variant: 'error' }),
-  });
+  const { mutateAsync: createEventMutation, isPending: loading } = useCreateEventMutation();
 
   const createEvent = async () => {
     const isoDate = formValues.eventDate!.toISODate()!;
-    const res = await createEventMutation({
-      input: {
-        title: formValues.title,
-        description: formValues.description === '' ? undefined : formValues.description,
-        icon: formValues.icon,
-        eventDate: isoDate,
-        attendees: attendees.map(attendee => ({
-          email: userEmail(attendee.user),
-          role: attendee.role,
-        })),
+    const created = await settle(
+      createEventMutation({
+        input: {
+          title: formValues.title,
+          description: formValues.description === '' ? undefined : formValues.description,
+          icon: formValues.icon,
+          eventDate: isoDate,
+          attendees: attendees.map(attendee => ({
+            email: userEmail(attendee.user),
+            role: attendee.role,
+          })),
+        },
+      }),
+      {
+        success: 'Evènement créé avec succès',
+        messages: { [BusinessRuleCode.RateLimited]: INVITATIONS_RATE_LIMITED_MESSAGE },
       },
-    });
-    match(res.createEvent)
-      .with({ __typename: 'Event' }, created => {
-        addToast({ message: 'Evènement créé avec succès', variant: 'success' });
-        void navigate({ to: '/events/$eventId', params: { eventId: created.id } });
-      })
-      .with({ __typename: 'BusinessRuleRejection', code: BusinessRuleCode.RateLimited }, () =>
-        addToast({ message: INVITATIONS_RATE_LIMITED_MESSAGE, variant: 'error' }),
-      )
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    );
+    if (!created) return;
+
+    void navigate({ to: '/events/$eventId', params: { eventId: created.id } });
   };
 
   const maxAttendeesReached = attendees.length >= MAX_INVITED_ATTENDEES;

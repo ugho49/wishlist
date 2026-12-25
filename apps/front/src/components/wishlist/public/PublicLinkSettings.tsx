@@ -2,16 +2,14 @@ import type { DetailedWishlist } from '../wishlist.types';
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { match } from 'ts-pattern';
 
 import {
-  rejectionMessage,
-  rejectionPattern,
   type UpdateWishlistInput,
   useSetWishlistPublicMutation,
   useUpdateWishlistMutation,
+  useWishlistPageQuery,
 } from '../../../gql';
-import { useToast } from '../../../hooks/useToast';
+import { useSettle } from '../../../hooks/useSettle';
 import { ShareLink } from '../../common/ShareLink';
 import { ChoiceLabel, Switch } from '../../ui/choice';
 import { ConfirmDialog } from '../../ui/confirm-dialog';
@@ -22,37 +20,29 @@ import { OCCASIONS } from './wishlist-occasion';
 
 /** Opens or closes the public link of a list, and says what the list is for. Each change is saved at once. */
 export const PublicLinkSettings = ({ wishlist }: { wishlist: DetailedWishlist }) => {
-  const { addToast } = useToast();
+  const settle = useSettle();
   const queryClient = useQueryClient();
   const [confirmClose, setConfirmClose] = useState(false);
   const [date, setDate] = useState(wishlist.occasionDate ?? '');
-  const onError = () => addToast({ message: "Une erreur s'est produite", variant: 'error' });
-  const { mutateAsync: setPublicMutation, isPending: isSwitching } = useSetWishlistPublicMutation({ onError });
-  const { mutateAsync: updateMutation } = useUpdateWishlistMutation({ onError });
+  const { mutateAsync: setPublicMutation, isPending: isSwitching } = useSetWishlistPublicMutation();
+  const { mutateAsync: updateMutation } = useUpdateWishlistMutation();
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['WishlistPage', { wishlistId: wishlist.id }] });
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: useWishlistPageQuery.getKey({ wishlistId: wishlist.id }) });
 
   const setPublic = async (isPublic: boolean) => {
     setConfirmClose(false);
-    const res = await setPublicMutation({ id: wishlist.id, isPublic });
-    match(res.setWishlistPublic)
-      .with({ __typename: 'Wishlist' }, () => {
-        addToast({ message: isPublic ? 'Le lien est ouvert' : 'Le lien est fermé', variant: 'info' });
-        void refresh();
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const saved = await settle(setPublicMutation({ id: wishlist.id, isPublic }), {
+      success: isPublic ? 'Le lien est ouvert' : 'Le lien est fermé',
+    });
+    if (!saved) return;
+
+    void refresh();
   };
 
   const update = async (changes: UpdateWishlistInput) => {
-    const res = await updateMutation({
-      id: wishlist.id,
-      input: changes,
-    });
-    match(res.updateWishlist)
-      .with({ __typename: 'VoidOutput' }, () => void refresh())
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const updated = await settle(updateMutation({ id: wishlist.id, input: changes }));
+    if (updated) void refresh();
   };
 
   return (

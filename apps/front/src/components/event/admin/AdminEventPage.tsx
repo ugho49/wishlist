@@ -23,15 +23,17 @@ import {
   useAdminDeleteEventAttendeeMutation,
   useAdminDeleteEventMutation,
   useAdminEventGetEventQuery,
+  useAdminEventListEventsQuery,
   useAdminUpdateEventAttendeeRoleMutation,
   useAdminUpdateEventMutation,
   useCancelSecretSantaMutation,
   useDeleteSecretSantaMutation,
   useDeleteSecretSantaUserMutation,
+  useGetSecretSantaForEventQuery,
   useStartSecretSantaMutation,
   useUpdateSecretSantaMutation,
 } from '../../../gql';
-import { useToast } from '../../../hooks';
+import { useSettle, useToast } from '../../../hooks';
 import { useSecretSanta } from '../../../hooks/domain/useSecretSanta';
 import { AdminEmptyState } from '../../admin/AdminEmptyState';
 import { AdminPageHeader } from '../../admin/AdminPageHeader';
@@ -80,6 +82,7 @@ interface AdminEventPageProps {
 export const AdminEventPage = ({ eventId }: AdminEventPageProps) => {
   const queryClient = useQueryClient();
   const { addToast } = useToast();
+  const settle = useSettle();
   const { tab } = useSearch({ from: '/_authenticated/_with-layout/admin/events/$eventId' });
   const navigate = useNavigate({ from: '/admin/events/$eventId' });
 
@@ -99,10 +102,10 @@ export const AdminEventPage = ({ eventId }: AdminEventPageProps) => {
 
   const { secretSanta, loading: loadingSecretSanta } = useSecretSanta(eventId);
 
-  const eventQueryKey = ['AdminEventGetEvent', { id: eventId }] as const;
+  const eventQueryKey = useAdminEventGetEventQuery.getKey({ id: eventId });
   const invalidateEvent = () => queryClient.invalidateQueries({ queryKey: eventQueryKey });
   const invalidateSecretSanta = () =>
-    queryClient.invalidateQueries({ queryKey: ['GetSecretSantaForEvent', { eventId }] });
+    queryClient.invalidateQueries({ queryKey: useGetSecretSantaForEventQuery.getKey({ eventId }) });
 
   const patchAttendeeRole = (attendeeId: AttendeeId, role: AttendeeRole) => {
     queryClient.setQueryData<AdminEventGetEventQuery>(eventQueryKey, current => {
@@ -130,97 +133,76 @@ export const AdminEventPage = ({ eventId }: AdminEventPageProps) => {
   );
 
   const deleteAttendee = async (attendeeId: AttendeeId) => {
-    const res = await deleteAttendeeMutation({ eventId, attendeeId });
-    match(res.adminDeleteEventAttendee)
-      .with({ __typename: 'VoidOutput' }, () => {
-        addToast({ message: 'Participant supprimé avec succès', variant: 'success' });
-        void invalidateEvent();
-        void invalidateSecretSanta();
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const deleted = await settle(deleteAttendeeMutation({ eventId, attendeeId }), {
+      success: 'Participant supprimé avec succès',
+    });
+    if (!deleted) return;
+
+    void invalidateEvent();
+    void invalidateSecretSanta();
   };
 
   const { mutateAsync: updateAttendeeRoleMutation, isPending: loadingUpdateAttendeeRole } =
-    useAdminUpdateEventAttendeeRoleMutation({
-      onError: () => addToast({ message: 'Impossible de modifier le rôle', variant: 'error' }),
-    });
+    useAdminUpdateEventAttendeeRoleMutation();
 
   const updateAttendeeRole = async (attendeeId: AttendeeId, role: AttendeeRole) => {
-    const res = await updateAttendeeRoleMutation({ eventId, attendeeId, role });
-    match(res.adminUpdateEventAttendeeRole)
-      .with({ __typename: 'VoidOutput' }, () => {
-        addToast({ message: 'Rôle mis à jour', variant: 'success' });
-        patchAttendeeRole(attendeeId, role);
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const updated = await settle(updateAttendeeRoleMutation({ eventId, attendeeId, role }), {
+      success: 'Rôle mis à jour',
+    });
+    if (!updated) return;
+
+    patchAttendeeRole(attendeeId, role);
   };
 
-  const { mutateAsync: deleteSecretSantaMutation, isPending: loadingDeleteSecretSanta } = useDeleteSecretSantaMutation({
-    onError: () => addToast({ message: 'Impossible de supprimer le secret santa', variant: 'error' }),
-  });
+  const { mutateAsync: deleteSecretSantaMutation, isPending: loadingDeleteSecretSanta } =
+    useDeleteSecretSantaMutation();
 
   const deleteSecretSanta = async () => {
-    const res = await deleteSecretSantaMutation({ id: secretSanta!.id });
-    match(res.deleteSecretSanta)
-      .with({ __typename: 'VoidOutput' }, () => {
-        addToast({ message: 'Secret santa supprimé avec succès', variant: 'success' });
-        void invalidateSecretSanta();
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const deleted = await settle(deleteSecretSantaMutation({ id: secretSanta!.id }), {
+      success: 'Secret santa supprimé avec succès',
+    });
+    if (!deleted) return;
+
+    void invalidateSecretSanta();
   };
 
-  const { mutateAsync: startSecretSantaMutation, isPending: loadingStartSecretSanta } = useStartSecretSantaMutation({
-    onError: () => addToast({ message: 'Impossible de lancer le secret santa', variant: 'error' }),
-  });
+  const { mutateAsync: startSecretSantaMutation, isPending: loadingStartSecretSanta } = useStartSecretSantaMutation();
 
   const startSecretSanta = async () => {
-    const res = await startSecretSantaMutation({ id: secretSanta!.id });
-    match(res.startSecretSanta)
-      .with({ __typename: 'VoidOutput' }, () => {
-        addToast({ message: 'Secret santa lancé avec succès', variant: 'success' });
-        void invalidateSecretSanta();
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const done = await settle(startSecretSantaMutation({ id: secretSanta!.id }), {
+      success: 'Secret santa lancé avec succès',
+    });
+    if (!done) return;
+
+    void invalidateSecretSanta();
   };
 
-  const { mutateAsync: cancelSecretSantaMutation, isPending: loadingCancelSecretSanta } = useCancelSecretSantaMutation({
-    onError: () => addToast({ message: "Impossible d'annuler le secret santa", variant: 'error' }),
-  });
+  const { mutateAsync: cancelSecretSantaMutation, isPending: loadingCancelSecretSanta } =
+    useCancelSecretSantaMutation();
 
   const cancelSecretSanta = async () => {
-    const res = await cancelSecretSantaMutation({ id: secretSanta!.id });
-    match(res.cancelSecretSanta)
-      .with({ __typename: 'VoidOutput' }, () => {
-        addToast({ message: 'Secret santa annulé avec succès', variant: 'success' });
-        void invalidateSecretSanta();
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const done = await settle(cancelSecretSantaMutation({ id: secretSanta!.id }), {
+      success: 'Secret santa annulé avec succès',
+    });
+    if (!done) return;
+
+    void invalidateSecretSanta();
   };
 
   const { mutateAsync: removeSecretSantaUserMutation, isPending: loadingRemoveSecretSantaUser } =
-    useDeleteSecretSantaUserMutation({
-      onError: () => addToast({ message: "Impossible de supprimer l'utilisateur du secret santa", variant: 'error' }),
-    });
+    useDeleteSecretSantaUserMutation();
 
   const removeSecretSantaUser = async (secretSantaUserId: SecretSantaUserId) => {
-    const res = await removeSecretSantaUserMutation({ id: secretSanta!.id, secretSantaUserId });
-    match(res.deleteSecretSantaUser)
-      .with({ __typename: 'VoidOutput' }, () => {
-        addToast({ message: 'Utilisateur supprimé du secret santa avec succès', variant: 'success' });
-        void invalidateSecretSanta();
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const removed = await settle(removeSecretSantaUserMutation({ id: secretSanta!.id, secretSantaUserId }), {
+      success: 'Utilisateur supprimé du secret santa avec succès',
+    });
+    if (!removed) return;
+
+    void invalidateSecretSanta();
   };
 
-  const { mutateAsync: updateSecretSantaMutation, isPending: loadingUpdateSecretSanta } = useUpdateSecretSantaMutation({
-    onError: () => addToast({ message: 'Impossible de modifier le secret santa', variant: 'error' }),
-  });
+  const { mutateAsync: updateSecretSantaMutation, isPending: loadingUpdateSecretSanta } =
+    useUpdateSecretSantaMutation();
 
   const updateSecretSanta = async (input: { budget?: number; description?: string }) => {
     const res = await updateSecretSantaMutation({ id: secretSanta!.id, input });
@@ -237,9 +219,7 @@ export const AdminEventPage = ({ eventId }: AdminEventPageProps) => {
       .exhaustive();
   };
 
-  const { mutateAsync: updateEventMutation, isPending: loadingUpdateEvent } = useAdminUpdateEventMutation({
-    onError: () => addToast({ message: "Impossible de modifier l'évènement", variant: 'error' }),
-  });
+  const { mutateAsync: updateEventMutation, isPending: loadingUpdateEvent } = useAdminUpdateEventMutation();
 
   const { mutateAsync: deleteEventMutation, isPending: loadingDeleteEvent } = useAdminDeleteEventMutation({
     onError: error => {
@@ -249,15 +229,11 @@ export const AdminEventPage = ({ eventId }: AdminEventPageProps) => {
   });
 
   const deleteEvent = async () => {
-    const res = await deleteEventMutation({ id: eventId });
-    match(res.adminDeleteEvent)
-      .with({ __typename: 'VoidOutput' }, () => {
-        addToast({ message: 'Évènement supprimé avec succès', variant: 'success' });
-        void queryClient.invalidateQueries({ queryKey: ['AdminEventListEvents'] });
-        void navigate({ to: '/admin/events', replace: true });
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const deleted = await settle(deleteEventMutation({ id: eventId }), { success: 'Évènement supprimé avec succès' });
+    if (!deleted) return;
+
+    void queryClient.invalidateQueries({ queryKey: [useAdminEventListEventsQuery.rootKey] });
+    void navigate({ to: '/admin/events', replace: true });
   };
 
   const creatorName = useMemo(() => {
@@ -278,22 +254,21 @@ export const AdminEventPage = ({ eventId }: AdminEventPageProps) => {
 
   const onSubmit = async (formValues: FormFields) => {
     const isoDate = formValues.eventDate!.toISODate()!;
-    const res = await updateEventMutation({
-      id: eventId,
-      input: {
-        title: formValues.title,
-        description: formValues.description === '' ? undefined : formValues.description,
-        icon: formValues.icon,
-        eventDate: isoDate,
-      },
-    });
-    match(res.adminUpdateEvent)
-      .with({ __typename: 'VoidOutput' }, () => {
-        addToast({ message: 'Évènement modifié avec succès', variant: 'success' });
-        void invalidateEvent();
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const updated = await settle(
+      updateEventMutation({
+        id: eventId,
+        input: {
+          title: formValues.title,
+          description: formValues.description === '' ? undefined : formValues.description,
+          icon: formValues.icon,
+          eventDate: isoDate,
+        },
+      }),
+      { success: 'Évènement modifié avec succès' },
+    );
+    if (!updated) return;
+
+    void invalidateEvent();
   };
 
   const loadingEdit =

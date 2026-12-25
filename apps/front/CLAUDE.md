@@ -10,7 +10,7 @@ React app (Vite, Tailwind CSS, TanStack Router). Server data comes from GraphQL;
 ## Architecture
 
 - **Server state**: React Query via GraphQL codegen (`typescript-react-query`) from colocated `*.graphql` documents
-- **Client state**: Redux Toolkit (auth token, profile, drawer — not API resources)
+- **Client state**: Redux Toolkit, for the auth session only. The profile is server state: `useCurrentUser()` to read it, `usePatchCurrentUser()` after changing it, `useCurrentUserId()` when only the id matters
 - **UI**: own components in `src/components/ui`, in the shadcn/ui style: Radix primitives styled with Tailwind
 - **Styling**: Tailwind CSS v4, colors and breakpoints set in `src/styles.css`
 - **Routing**: TanStack Router, file-based, type-safe
@@ -38,18 +38,37 @@ Updating query params on the current route (page, search, sort, filter, tab) pas
 - Generated hooks (`useCreateEventMutation`, …) from `src/gql`
 - After changing documents or the API schema: `bun nx run front:codegen` (repo root), or `bun serve:front:with-codegen`
 - Schema source: `apps/api/schema.graphql`
+- Query keys are generated: `useWishlistPageQuery.getKey({ wishlistId })` for one, `[useWishlistPageQuery.rootKey]` for all its variants. Never write one by hand
+
+### Failures
+
+- **A query that fails with nothing to show replaces the page** with `RouteErrorScreen` (« Réessayer »), from the defaults of `core/query-client.ts`. A page never handles it, and never takes missing data for « introuvable » or an empty list: that is for `NotFoundRejection`, or an empty answer
+- What a page can do without (a select, a badge, a dialog) spreads `OPTIONAL_QUERY` in its options, and shows `QueryErrorAlert` where the data was expected
+- `fetchGql` throws a `ConnectionError` when no usable answer came back, an `InternalErrorRejection` to a query included
 
 ### Result unions
 
-Every query/mutation returns a discriminated union (success type + typed rejections). GraphQL always responds with HTTP 200, so rejections arrive as **data**, not errors. Call sites **must** narrow `__typename` with ts-pattern.
+Every query/mutation returns a discriminated union (success type + typed rejections). GraphQL always responds with HTTP 200, so rejections arrive as **data**, not errors. Call sites **must** narrow `__typename`.
 
-Helpers: `src/gql/rejection.ts` (`rejectionPattern`, `rejectionMessage`, `isRejection`).
+A mutation goes through `useSettle()` (`src/hooks`): rejections and network failures end in a toast, and it answers the success type, or undefined. No `onError`, no `try`:
+
+```typescript
+const settle = useSettle();
+
+const updated = await settle(updateEvent({ id, input }), {
+  success: 'Évènement mis à jour',
+  messages: { [BusinessRuleCode.RateLimited]: INVITATIONS_RATE_LIMITED_MESSAGE }, // only when the usual words don't fit
+});
+if (updated) onClose();
+```
+
+When a rejection does more than a message (an error on a field, a rollback), match it with ts-pattern and `.exhaustive()`, with the helpers of `src/gql/rejection.ts` (`rejectionPattern`, `rejectionMessage`, `isRejection`):
 
 ```typescript
 match(res.changeUserPassword)
   .with({ __typename: 'VoidOutput' }, () => ...)
-  .with({ __typename: 'ValidationRejection' }, () => ...)
-  .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
+  .with({ __typename: 'BusinessRuleRejection', code: BusinessRuleCode.WrongOldPassword }, () => setError('oldPassword', ...))
+  .with(rejectionPattern, rejection => setError('root', { message: rejectionMessage(rejection) }))
   .exhaustive()
 ```
 

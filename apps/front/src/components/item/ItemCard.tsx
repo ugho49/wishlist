@@ -1,5 +1,4 @@
 import type { WishlistId } from '@wishlist/common';
-import type { RootState } from '../../core/store';
 import type { WishlistPageQuery } from '../../gql';
 import type { WishlistItem } from '../wishlist/wishlist.types';
 
@@ -8,17 +7,10 @@ import { FeatureFlags } from '@wishlist/common';
 import { EllipsisVertical, Gift, Lightbulb, Pencil, Trash2, Undo2 } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { useMemo, useState } from 'react';
-import { useSelector } from 'react-redux';
-import { match } from 'ts-pattern';
 
-import {
-  rejectionMessage,
-  rejectionPattern,
-  useDeleteItemMutation,
-  useToggleItemMutation,
-  WishlistMode,
-} from '../../gql';
-import { useToast } from '../../hooks';
+import { useDeleteItemMutation, useToggleItemMutation, useWishlistPageQuery, WishlistMode } from '../../gql';
+import { useSettle, useToast } from '../../hooks';
+import { useCurrentUserId } from '../../hooks/useCurrentUserId';
 import { useFeatureFlag } from '../../hooks/useFeatureFlag';
 import { cn } from '../../utils/cn';
 import { ConfirmMenuItem } from '../common/ConfirmMenuItem';
@@ -71,16 +63,15 @@ const getReservedBy = (isTaken: boolean, isReservedByCurrentUser: boolean) => {
   return isTaken ? 'other' : undefined;
 };
 
-const mapState = (state: RootState) => state.auth.user?.id;
-
 export const ItemCard = ({ item, wishlist, onImageClick }: ItemCardProps) => {
-  const currentUserId = useSelector(mapState);
+  const currentUserId = useCurrentUserId();
   const { addToast } = useToast();
+  const settle = useSettle();
   const queryClient = useQueryClient();
   const [takersDialogOpen, setTakersDialogOpen] = useState(false);
   const [isDialogOpen, setDialogOpen] = useState(false);
   const hideReservedByEnabled = useFeatureFlag(FeatureFlags.HIDE_RESERVED_BY_WHEN_SECRET_SANTA_IS_ON);
-  const wishlistQueryKey = ['WishlistPage', { wishlistId: wishlist.id }];
+  const wishlistQueryKey = useWishlistPageQuery.getKey({ wishlistId: wishlist.id });
   const takers = toTakers(item.takers);
   const isShownAsAnonymous = (taker: ItemTakerDetails) => hideReservedByEnabled && taker.isAnonymous;
   // The avatar group stacks the first avatar on top: a letter behind the Santa genie can't be read, the genie can
@@ -92,23 +83,17 @@ export const ItemCard = ({ item, wishlist, onImageClick }: ItemCardProps) => {
   const canEdit = (isOwnerOrCoOwner || item.isSuggested) && !isTaken;
   const isReservedByCurrentUser = takers.some(taker => taker.id === currentUserId);
 
-  const { mutateAsync: deleteItemMutation, isPending: deleteItemPending } = useDeleteItemMutation({
-    onError: () => addToast({ message: "Une erreur s'est produite", variant: 'error' }),
-  });
+  const { mutateAsync: deleteItemMutation, isPending: deleteItemPending } = useDeleteItemMutation();
   const deleteItem = async () => {
-    const res = await deleteItemMutation({ itemId: item.id });
-    match(res.deleteItem)
-      .with({ __typename: 'VoidOutput' }, () => {
-        addToast({ message: 'Le souhait à bien été supprimé', variant: 'success' });
-        void queryClient.invalidateQueries({ queryKey: wishlistQueryKey });
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const deleted = await settle(deleteItemMutation({ itemId: item.id }), {
+      success: 'Le souhait à bien été supprimé',
+    });
+    if (!deleted) return;
+
+    void queryClient.invalidateQueries({ queryKey: wishlistQueryKey });
   };
 
-  const { mutateAsync: toggleItemMutation, isPending: toggleItemPending } = useToggleItemMutation({
-    onError: () => addToast({ message: "Une erreur s'est produite", variant: 'error' }),
-  });
+  const { mutateAsync: toggleItemMutation, isPending: toggleItemPending } = useToggleItemMutation();
   /** Right away in the cached list, so that the card never offers to reserve a gift the user just reserved. */
   const updateCachedTakers = (updatedTakers: WishlistItem['takers']) => {
     queryClient.setQueryData<WishlistPageQuery>(wishlistQueryKey, current =>
@@ -128,49 +113,46 @@ export const ItemCard = ({ item, wishlist, onImageClick }: ItemCardProps) => {
   };
 
   const toggleItem = async () => {
-    const res = await toggleItemMutation({ itemId: item.id });
-    match(res.toggleItem)
-      .with({ __typename: 'ToggleItemOutput' }, output => {
-        const nextTakers = toTakers(output.takers);
-        const action = nextTakers.some(taker => taker.id === currentUserId) ? 'check' : 'uncheck';
-        updateCachedTakers(output.takers);
+    const toggled = await settle(toggleItemMutation({ itemId: item.id }));
+    if (!toggled) return;
 
-        if (action === 'check') {
-          addToast({
-            message:
-              nextTakers.length > 1 ? (
-                <span>
-                  Vous participez à la réservation de <b>{item.name}</b>
-                </span>
-              ) : (
-                <span>
-                  Vous avez coché : <b>{item.name}</b>
-                </span>
-              ),
-            variant: 'success',
-          });
-        } else if (nextTakers.length > 0) {
-          addToast({
-            message: (
-              <span>
-                Vous ne participez plus à la réservation de <b>{item.name}</b>
-              </span>
-            ),
-            variant: 'info',
-          });
-        } else {
-          addToast({
-            message: (
-              <span>
-                Le souhait <b>{item.name}</b> est à nouveau disponible
-              </span>
-            ),
-            variant: 'info',
-          });
-        }
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const nextTakers = toTakers(toggled.takers);
+    const action = nextTakers.some(taker => taker.id === currentUserId) ? 'check' : 'uncheck';
+    updateCachedTakers(toggled.takers);
+
+    if (action === 'check') {
+      addToast({
+        message:
+          nextTakers.length > 1 ? (
+            <span>
+              Vous participez à la réservation de <b>{item.name}</b>
+            </span>
+          ) : (
+            <span>
+              Vous avez coché : <b>{item.name}</b>
+            </span>
+          ),
+        variant: 'success',
+      });
+    } else if (nextTakers.length > 0) {
+      addToast({
+        message: (
+          <span>
+            Vous ne participez plus à la réservation de <b>{item.name}</b>
+          </span>
+        ),
+        variant: 'info',
+      });
+    } else {
+      addToast({
+        message: (
+          <span>
+            Le souhait <b>{item.name}</b> est à nouveau disponible
+          </span>
+        ),
+        variant: 'info',
+      });
+    }
   };
 
   const loading = useMemo(() => deleteItemPending || toggleItemPending, [deleteItemPending, toggleItemPending]);

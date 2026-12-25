@@ -5,20 +5,21 @@ import { useQueryClient } from '@tanstack/react-query';
 import { MAX_EVENTS_BY_LIST } from '@wishlist/common';
 import { Trash2 } from 'lucide-react';
 import { useMemo } from 'react';
-import { match } from 'ts-pattern';
 
+import { OPTIONAL_QUERY } from '../../core/query-client';
 import {
   EventKind,
   isRejection,
   rejectionMessage,
-  rejectionPattern,
   useEventSelectAvailableEventsQuery,
   useLinkWishlistToEventMutation,
   useUnlinkWishlistFromEventMutation,
+  useWishlistPageQuery,
 } from '../../gql';
-import { useToast } from '../../hooks/useToast';
+import { useSettle } from '../../hooks/useSettle';
 import { Card } from '../common/Card';
 import { ConfirmIconButton } from '../common/ConfirmIconButton';
+import { QueryErrorAlert } from '../common/QueryErrorAlert';
 import { Subtitle } from '../common/Subtitle';
 import { SearchEventSelect } from '../event/SearchEventSelect';
 import { Alert } from '../ui/alert';
@@ -32,54 +33,39 @@ export type EditWishlistEventsProps = {
 };
 
 export const EditWishlistEvent = ({ wishlistId, events, isPublic }: EditWishlistEventsProps) => {
-  const { addToast } = useToast();
+  const settle = useSettle();
   const queryClient = useQueryClient();
-  const { data: availableEventsData, isLoading: availableEventsLoading } = useEventSelectAvailableEventsQuery(
+  const availableEventsQuery = useEventSelectAvailableEventsQuery(
     { filters: { limit: 100, onlyFuture: true, kind: EventKind.Event } },
-    { select: d => d.events },
+    { ...OPTIONAL_QUERY, select: d => d.events },
   );
+  const { data: availableEventsData, isLoading: availableEventsLoading } = availableEventsQuery;
   const availableEvents =
     availableEventsData?.__typename === 'GetEventsPagedResponse' ? availableEventsData.data : undefined;
   const availableEventsRejection =
     availableEventsData && isRejection(availableEventsData) ? availableEventsData : undefined;
 
-  const invalidateWishlist = () => queryClient.invalidateQueries({ queryKey: ['WishlistPage', { wishlistId }] });
+  const invalidateWishlist = () =>
+    queryClient.invalidateQueries({ queryKey: useWishlistPageQuery.getKey({ wishlistId }) });
 
   const { mutateAsync: attachEventToWishlistMutation, isPending: attachEventToWishlistPending } =
-    useLinkWishlistToEventMutation({
-      onError: () =>
-        addToast({ message: "Impossible d'ajouter la liaison entre cette liste et cet évènement", variant: 'error' }),
-    });
+    useLinkWishlistToEventMutation();
 
   const { mutateAsync: detachEventFromWishlistMutation, isPending: detachEventFromWishlistPending } =
-    useUnlinkWishlistFromEventMutation({
-      onError: () =>
-        addToast({
-          message: 'Impossible de supprimer la liaison entre cette liste et cet évènement',
-          variant: 'error',
-        }),
-    });
+    useUnlinkWishlistFromEventMutation();
 
   const attachEventToWishlist = async (eventId: EventId) => {
-    const res = await attachEventToWishlistMutation({ id: wishlistId, eventId });
-    match(res.linkWishlistToEvent)
-      .with({ __typename: 'VoidOutput' }, () => {
-        addToast({ message: 'La liaison entre cette liste et cet évènement à été ajoutée !', variant: 'info' });
-        void invalidateWishlist();
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const attached = await settle(attachEventToWishlistMutation({ id: wishlistId, eventId }), {
+      success: 'La liaison entre cette liste et cet évènement à été ajoutée !',
+    });
+    if (attached) void invalidateWishlist();
   };
 
   const detachEventFromWishlist = async (eventId: EventId) => {
-    const res = await detachEventFromWishlistMutation({ id: wishlistId, eventId });
-    match(res.unlinkWishlistFromEvent)
-      .with({ __typename: 'VoidOutput' }, () => {
-        addToast({ message: 'La liaison entre cette liste et cet évènement à été supprimée !', variant: 'info' });
-        void invalidateWishlist();
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const detached = await settle(detachEventFromWishlistMutation({ id: wishlistId, eventId }), {
+      success: 'La liaison entre cette liste et cet évènement à été supprimée !',
+    });
+    if (detached) void invalidateWishlist();
   };
 
   const loading = useMemo(
@@ -91,6 +77,7 @@ export const EditWishlistEvent = ({ wishlistId, events, isPublic }: EditWishlist
     <Card>
       <Subtitle>Modifier les évènements associés</Subtitle>
 
+      <QueryErrorAlert query={availableEventsQuery} className="mb-4" />
       {availableEventsRejection && (
         <Alert severity="error" className="mb-4">
           {rejectionMessage(availableEventsRejection)}

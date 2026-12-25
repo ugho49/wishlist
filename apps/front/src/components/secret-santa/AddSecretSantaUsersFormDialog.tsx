@@ -6,7 +6,12 @@ import { UserRoundPlus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { match } from 'ts-pattern';
 
-import { rejectionMessage, rejectionPattern, useAddSecretSantaUsersMutation } from '../../gql';
+import {
+  rejectionMessage,
+  rejectionPattern,
+  useAddSecretSantaUsersMutation,
+  useGetSecretSantaForEventQuery,
+} from '../../gql';
 import { useToast } from '../../hooks';
 import { Button } from '../ui/button';
 import { Checkbox, ChoiceLabel } from '../ui/choice';
@@ -50,7 +55,7 @@ export const AddSecretSantaUsersFormDialog = ({
     await match(res.addSecretSantaUsers)
       .with({ __typename: 'AddSecretSantaUsersOutput' }, async output => {
         handleSubmit(output.users);
-        await queryClient.invalidateQueries({ queryKey: ['GetSecretSantaForEvent', { eventId }] });
+        await queryClient.invalidateQueries({ queryKey: useGetSecretSantaForEventQuery.getKey({ eventId }) });
       })
       .with({ __typename: 'ValidationRejection' }, rejection =>
         addToast({

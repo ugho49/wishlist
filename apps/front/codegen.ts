@@ -44,6 +44,9 @@ const config: CodegenConfig = {
           isReactHook: false,
         },
         reactQueryVersion: 5,
+        // Cache keys come from the queries: `useXQuery.getKey(variables)`, `[useXQuery.rootKey]` for all of them
+        exposeQueryKeys: true,
+        exposeQueryRootKeys: true,
       },
     },
   },

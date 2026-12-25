@@ -1,17 +1,9 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { match } from 'ts-pattern';
 
-import {
-  BusinessRuleCode,
-  isRejection,
-  rejectionMessage,
-  rejectionPattern,
-  useJoinSecretSantaMutation,
-  useSecretSantaInvitationQuery,
-} from '../../../gql';
+import { BusinessRuleCode, isRejection, useJoinSecretSantaMutation, useSecretSantaInvitationQuery } from '../../../gql';
 import { useIsSignedIn } from '../../../hooks/useIsSignedIn';
 import { useResumeAfterSignIn } from '../../../hooks/useResumeAfterSignIn';
-import { useToast } from '../../../hooks/useToast';
+import { useSettle } from '../../../hooks/useSettle';
 import { isPastDay } from '../../../utils/date.utils';
 import { Genie } from '../../common/Genie';
 import { PublicPage } from '../../common/PublicPage';
@@ -28,26 +20,20 @@ export const SecretSantaInvitationPage = ({ token }: { token: string }) => {
   const { join: joinRequested } = useSearch({ from: '/secret-santas/join/$token' });
   const navigate = useNavigate();
   const isSignedIn = useIsSignedIn();
-  const { addToast } = useToast();
+  const settle = useSettle();
   const { data, isLoading } = useSecretSantaInvitationQuery({ token }, { select: d => d.secretSantaInvitation });
   const invitation = data && !isRejection(data) ? data : undefined;
 
-  const { mutateAsync, isPending } = useJoinSecretSantaMutation({
-    onError: () => addToast({ message: "Une erreur s'est produite", variant: 'error' }),
-  });
+  const { mutateAsync, isPending } = useJoinSecretSantaMutation();
 
   const join = async () => {
-    const res = await mutateAsync({ token });
-    match(res.joinSecretSanta)
-      .with({ __typename: 'JoinSecretSantaOutput' }, ({ eventId }) => {
-        addToast({ message: 'Vous participez au Secret Santa 🎅', variant: 'success' });
-        void navigate({ to: '/secret-santas/$eventId', params: { eventId }, replace: true });
-      })
-      .with({ __typename: 'BusinessRuleRejection', code: BusinessRuleCode.SecretSantaAlreadyStarted }, () =>
-        addToast({ message: 'Trop tard, le tirage est déjà fait', variant: 'warning' }),
-      )
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const joined = await settle(mutateAsync({ token }), {
+      success: 'Vous participez au Secret Santa 🎅',
+      messages: { [BusinessRuleCode.SecretSantaAlreadyStarted]: 'Trop tard, le tirage est déjà fait' },
+    });
+    if (!joined) return;
+
+    void navigate({ to: '/secret-santas/$eventId', params: { eventId: joined.eventId }, replace: true });
   };
 
   useResumeAfterSignIn(joinRequested === true, () => void join());

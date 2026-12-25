@@ -4,21 +4,14 @@ import type { WishlistItem } from '../wishlist/wishlist.types';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
-import { useToast } from '@wishlist/front-hooks';
+import { useSettle } from '@wishlist/front-hooks';
 import { Camera, Save, ScanSearch } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { TidyURL } from 'tidy-url';
-import { match } from 'ts-pattern';
 import { z } from 'zod';
 
-import {
-  rejectionMessage,
-  rejectionPattern,
-  useCreateItemMutation,
-  useScanItemUrlMutation,
-  useUpdateItemMutation,
-} from '../../gql';
+import { useCreateItemMutation, useScanItemUrlMutation, useUpdateItemMutation, useWishlistPageQuery } from '../../gql';
 import { getClothingDetailsPlaceholder, getClothingKind, shouldShowClothingSizeHint } from '../../utils/clothing.utils';
 import { isValidUrl } from '../../utils/router.utils';
 import { zodRequiredString } from '../../utils/validation';
@@ -69,7 +62,7 @@ const toForm = (item: WishlistItem | undefined): FormFields => ({
 });
 
 export const ItemFormDialog = ({ title, open, item, mode, handleClose, wishlistId }: ItemFormDialogProps) => {
-  const { addToast } = useToast();
+  const settle = useSettle();
   const queryClient = useQueryClient();
   const formId = useId();
   /** The shop no longer serves it, or it is not a picture. */
@@ -98,14 +91,12 @@ export const ItemFormDialog = ({ title, open, item, mode, handleClose, wishlistI
   const clothingKind = getClothingKind(name);
   const showClothingSizeHint = shouldShowClothingSizeHint(name, description);
 
-  const onError = () => addToast({ message: "Une erreur s'est produite", variant: 'error' });
-  const { mutateAsync: createItem } = useCreateItemMutation({ onError });
-  const { mutateAsync: updateItem } = useUpdateItemMutation({ onError });
-  const { mutateAsync: scanItemUrl, isPending: scanning } = useScanItemUrlMutation({ onError });
+  const { mutateAsync: createItem } = useCreateItemMutation();
+  const { mutateAsync: updateItem } = useUpdateItemMutation();
+  const { mutateAsync: scanItemUrl, isPending: scanning } = useScanItemUrlMutation();
 
-  const onSaved = (message: string) => {
-    addToast({ message, variant: 'success' });
-    void queryClient.invalidateQueries({ queryKey: ['WishlistPage', { wishlistId }] });
+  const onSaved = () => {
+    void queryClient.invalidateQueries({ queryKey: useWishlistPageQuery.getKey({ wishlistId }) });
     reset();
     handleClose();
   };
@@ -126,19 +117,17 @@ export const ItemFormDialog = ({ title, open, item, mode, handleClose, wishlistI
     };
 
     if (mode === 'create') {
-      const res = await createItem({ input: { wishlistId, ...input } });
-      match(res.createItem)
-        .with({ __typename: 'Item' }, () => onSaved('Souhait créé avec succès'))
-        .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-        .exhaustive();
+      const created = await settle(createItem({ input: { wishlistId, ...input } }), {
+        success: 'Souhait créé avec succès',
+      });
+      if (created) onSaved();
     }
 
     if (mode === 'edit') {
-      const res = await updateItem({ itemId: item.id, input });
-      match(res.updateItem)
-        .with({ __typename: 'VoidOutput' }, () => onSaved('Le souhait a bien été modifié'))
-        .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-        .exhaustive();
+      const updated = await settle(updateItem({ itemId: item.id, input }), {
+        success: 'Le souhait a bien été modifié',
+      });
+      if (updated) onSaved();
     }
   };
 
@@ -146,13 +135,8 @@ export const ItemFormDialog = ({ title, open, item, mode, handleClose, wishlistI
   const scanUrl = async (urlToScan: string) => {
     if (scanning || !urlToScan || !isValidUrl(urlToScan)) return;
 
-    const res = await scanItemUrl({ input: { url: urlToScan } });
-    match(res.scanItemUrl)
-      .with({ __typename: 'ScanItemUrlOutput' }, output => {
-        if (output.pictureUrl) setValue('pictureUrl', output.pictureUrl, { shouldDirty: true, shouldValidate: true });
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const scanned = await settle(scanItemUrl({ input: { url: urlToScan } }));
+    if (scanned?.pictureUrl) setValue('pictureUrl', scanned.pictureUrl, { shouldDirty: true, shouldValidate: true });
   };
 
   const pictureHelperText = () => {

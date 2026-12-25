@@ -1,12 +1,10 @@
 import type { EventId } from '@wishlist/common';
-import type { RootState } from '../../../core/store';
 import type { StandaloneSecretSantaPageQuery } from '../../../gql';
 import type { SecretSantaItem } from '../secret-santa.types';
 
 import { Navigate, useSearch } from '@tanstack/react-router';
 import { ChevronLeft, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { useSelector } from 'react-redux';
 
 import {
   AttendeeRole,
@@ -16,6 +14,7 @@ import {
   SecretSantaStatus,
   useStandaloneSecretSantaPageQuery,
 } from '../../../gql';
+import { useCurrentUserId } from '../../../hooks/useCurrentUserId';
 import { isPastDay } from '../../../utils/date.utils';
 import { RouterLink } from '../../common/RouterLink';
 import { SEO } from '../../SEO';
@@ -33,8 +32,6 @@ import { SettingsDialog } from './SettingsDialog';
 import { useMySecretSantaWishlist } from './useMySecretSantaWishlist';
 import { useStandaloneSecretSantaActions } from './useStandaloneSecretSantaActions';
 
-const mapCurrentUserId = (state: RootState) => state.auth.user?.id;
-
 const ORGANIZER_ROLES: AttendeeRole[] = [AttendeeRole.Creator, AttendeeRole.Admin];
 
 type SecretSantaEvent = Extract<StandaloneSecretSantaPageQuery['event'], { __typename: 'Event' }>;
@@ -49,7 +46,7 @@ const PageSkeleton = () => (
 );
 
 const SecretSantaContent = ({ event, secretSanta }: { event: SecretSantaEvent; secretSanta: SecretSantaItem }) => {
-  const currentUserId = useSelector(mapCurrentUserId);
+  const currentUserId = useCurrentUserId();
   const { created } = useSearch({ from: '/_authenticated/_with-layout/secret-santas/$eventId' });
   const actions = useStandaloneSecretSantaActions(event.id, secretSanta.id);
   const [editing, setEditing] = useState(false);

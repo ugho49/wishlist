@@ -7,18 +7,18 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Trash2 } from 'lucide-react';
 import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
-import { match } from 'ts-pattern';
 
 import {
   AttendeeRole,
   BusinessRuleCode,
-  rejectionMessage,
-  rejectionPattern,
   useAddEventAttendeeMutation,
+  useEventPageGetEventQuery,
+  useGetSecretSantaForEventQuery,
   useRemoveEventAttendeeMutation,
   useUpdateEventAttendeeRoleMutation,
 } from '../../gql';
-import { useToast } from '../../hooks';
+import { useSettle } from '../../hooks';
+import { useCurrentUserId } from '../../hooks/useCurrentUserId';
 import { Card } from '../common/Card';
 import { ConfirmIconButton } from '../common/ConfirmIconButton';
 import { Subtitle } from '../common/Subtitle';
@@ -32,11 +32,12 @@ export type EditEventAttendeesProps = {
   attendees: EventAttendee[];
 };
 
-const mapState = (state: RootState) => ({ email: state.auth.user?.email, id: state.auth.user?.id });
+const selectEmail = (state: RootState) => state.auth.user?.email;
 
 export const EditEventAttendees = ({ eventId, attendees }: EditEventAttendeesProps) => {
-  const { id: currentUserId, email: currentUserEmail } = useSelector(mapState);
-  const { addToast } = useToast();
+  const currentUserId = useCurrentUserId();
+  const currentUserEmail = useSelector(selectEmail);
+  const settle = useSettle();
   const queryClient = useQueryClient();
 
   const attendeeEmails = useMemo(
@@ -44,10 +45,10 @@ export const EditEventAttendees = ({ eventId, attendees }: EditEventAttendeesPro
     [attendees],
   );
 
-  const eventQueryKey = ['EventPageGetEvent', { eventId }] as const;
+  const eventQueryKey = useEventPageGetEventQuery.getKey({ eventId });
   const invalidateEvent = () => queryClient.invalidateQueries({ queryKey: eventQueryKey });
   const invalidateSecretSanta = () =>
-    queryClient.invalidateQueries({ queryKey: ['GetSecretSantaForEvent', { eventId }] });
+    queryClient.invalidateQueries({ queryKey: useGetSecretSantaForEventQuery.getKey({ eventId }) });
 
   const patchAttendeeRole = (attendeeId: AttendeeId, role: AttendeeRole) => {
     queryClient.setQueryData<EventPageGetEventQuery>(eventQueryKey, current => {
@@ -63,51 +64,35 @@ export const EditEventAttendees = ({ eventId, attendees }: EditEventAttendeesPro
     });
   };
 
-  const { mutateAsync: addAttendeeMutation, isPending: addAttendeePending } = useAddEventAttendeeMutation({
-    onError: () => addToast({ message: "Impossible d'ajouter ce participant", variant: 'error' }),
-  });
-  const { mutateAsync: removeAttendeeMutation, isPending: deleteAttendeePending } = useRemoveEventAttendeeMutation({
-    onError: () => addToast({ message: 'Impossible de supprimer ce participant', variant: 'error' }),
-  });
-  const { mutateAsync: updateRoleMutation, isPending: updateRolePending } = useUpdateEventAttendeeRoleMutation({
-    onError: () => addToast({ message: 'Impossible de modifier le rôle', variant: 'error' }),
-  });
+  const { mutateAsync: addAttendeeMutation, isPending: addAttendeePending } = useAddEventAttendeeMutation();
+  const { mutateAsync: removeAttendeeMutation, isPending: deleteAttendeePending } = useRemoveEventAttendeeMutation();
+  const { mutateAsync: updateRoleMutation, isPending: updateRolePending } = useUpdateEventAttendeeRoleMutation();
 
   const addAttendee = async (email: string) => {
-    const res = await addAttendeeMutation({ eventId, input: { email, role: AttendeeRole.Participant } });
-    match(res.addEventAttendee)
-      .with({ __typename: 'EventAttendee' }, () => {
-        addToast({ message: "Participant ajouté à l'évènement !", variant: 'info' });
-        void invalidateEvent();
-      })
-      .with({ __typename: 'BusinessRuleRejection', code: BusinessRuleCode.RateLimited }, () =>
-        addToast({ message: INVITATIONS_RATE_LIMITED_MESSAGE, variant: 'error' }),
-      )
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const added = await settle(addAttendeeMutation({ eventId, input: { email, role: AttendeeRole.Participant } }), {
+      success: "Participant ajouté à l'évènement !",
+      messages: { [BusinessRuleCode.RateLimited]: INVITATIONS_RATE_LIMITED_MESSAGE },
+    });
+    if (!added) return;
+
+    void invalidateEvent();
   };
 
   const deleteAttendee = async (attendeeId: AttendeeId) => {
-    const res = await removeAttendeeMutation({ eventId, attendeeId });
-    match(res.removeEventAttendee)
-      .with({ __typename: 'VoidOutput' }, () => {
-        addToast({ message: "Participant supprimé de l'évènement !", variant: 'info' });
-        void invalidateEvent();
-        void invalidateSecretSanta();
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const removed = await settle(removeAttendeeMutation({ eventId, attendeeId }), {
+      success: "Participant supprimé de l'évènement !",
+    });
+    if (!removed) return;
+
+    void invalidateEvent();
+    void invalidateSecretSanta();
   };
 
   const updateRole = async (attendeeId: AttendeeId, role: AttendeeRole) => {
-    const res = await updateRoleMutation({ eventId, attendeeId, role });
-    match(res.updateEventAttendeeRole)
-      .with({ __typename: 'VoidOutput' }, () => {
-        addToast({ message: 'Rôle mis à jour', variant: 'info' });
-        patchAttendeeRole(attendeeId, role);
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const updated = await settle(updateRoleMutation({ eventId, attendeeId, role }), { success: 'Rôle mis à jour' });
+    if (!updated) return;
+
+    patchAttendeeRole(attendeeId, role);
   };
 
   const loading = useMemo(

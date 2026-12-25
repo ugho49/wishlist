@@ -1,6 +1,5 @@
 import type { EventId } from '@wishlist/common';
 import type { PageBreadcrumb } from '@wishlist/front-components/common/PageBreadcrumbs';
-import type { RootState } from '../../../../../core/store';
 
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { Loader } from '@wishlist/front-components/common/Loader';
@@ -14,10 +13,10 @@ import { SEO } from '@wishlist/front-components/SEO';
 import { Alert } from '@wishlist/front-components/ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@wishlist/front-components/ui/tabs';
 import { Info, TreePine, UsersRound } from 'lucide-react';
-import { useSelector } from 'react-redux';
 import z from 'zod';
 
 import { isRejection, rejectionMessage, useEventPageGetEventQuery } from '../../../../../gql';
+import { useCurrentUserId } from '../../../../../hooks/useCurrentUserId';
 
 export enum TabValues {
   informations = 'informations',
@@ -53,12 +52,10 @@ const tabs = [
   },
 ];
 
-const mapCurrentUserId = (state: RootState) => state.auth.user?.id;
-
 function RouteComponent() {
   const { eventId } = Route.useParams();
   const { tab } = Route.useSearch();
-  const currentUserId = useSelector(mapCurrentUserId);
+  const currentUserId = useCurrentUserId();
   const { data, isLoading: loading } = useEventPageGetEventQuery({ eventId }, { select: d => d.event });
   const event = data?.__typename === 'Event' ? data : undefined;
   const queryRejection = data && isRejection(data) && data.__typename !== 'NotFoundRejection' ? data : undefined;

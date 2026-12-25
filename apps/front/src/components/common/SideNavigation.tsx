@@ -5,6 +5,7 @@ import { Link } from '@tanstack/react-router';
 import { LogOut, ShieldCheck } from 'lucide-react';
 import { useSelector } from 'react-redux';
 
+import { useCurrentUser } from '../../hooks/useCurrentUser';
 import { useLogoutWithToast } from '../../hooks/useLogoutWithToast';
 import { cn } from '../../utils/cn';
 import { Avatar } from '../ui/avatar';
@@ -14,7 +15,6 @@ import { Logo } from './Logo';
 import { NAVIGATION_ITEMS, type NavigationItem } from './navigation-items';
 
 const mapAuthState = (state: RootState) => state.auth;
-const mapUserProfileState = (state: RootState) => state.userProfile;
 
 const ROW_CLASSES =
   'flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-muted-foreground text-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-ring [&>svg]:size-5 [&>svg]:shrink-0';
@@ -40,7 +40,7 @@ const NavigationLink = ({
 
 const NavigationContent = () => {
   const { user } = useSelector(mapAuthState);
-  const { pictureUrl, firstName, email } = useSelector(mapUserProfileState);
+  const { pictureUrl, firstName, email } = useCurrentUser() ?? {};
   const logout = useLogoutWithToast();
 
   return (

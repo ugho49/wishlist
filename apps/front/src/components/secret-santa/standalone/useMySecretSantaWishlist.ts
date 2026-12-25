@@ -11,6 +11,8 @@ import {
 import { fetchGql } from '../../../gql/fetcher';
 import { findOwnWishlistId } from './secret-santa-wishlist';
 
+export const MY_SECRET_SANTA_WISHLIST_KEY = 'OpenMySecretSantaWishlist';
+
 type UseMySecretSantaWishlistParams = {
   eventId: EventId;
   wishlists: SecretSantaWishlist[];
@@ -31,7 +33,7 @@ export const useMySecretSantaWishlist = ({
 }: UseMySecretSantaWishlistParams): WishlistId | undefined => {
   const existingId = findOwnWishlistId(wishlists, currentUserId);
   const { data } = useQuery({
-    queryKey: ['OpenMySecretSantaWishlist', { eventId }],
+    queryKey: [MY_SECRET_SANTA_WISHLIST_KEY, { eventId }],
     queryFn: fetchGql<OpenMySecretSantaWishlistMutation, OpenMySecretSantaWishlistMutationVariables>(
       OpenMySecretSantaWishlistDocument,
       { eventId },

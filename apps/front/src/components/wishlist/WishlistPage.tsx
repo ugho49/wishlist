@@ -1,12 +1,12 @@
 import type { WishlistId } from '@wishlist/common';
-import type { RootState } from '../../core/store';
 
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { FeatureFlags } from '@wishlist/common';
 import { useCallback, useMemo, useState } from 'react';
-import { useSelector } from 'react-redux';
 
+import { OPTIONAL_QUERY } from '../../core/query-client';
 import { isRejection, rejectionMessage, useImportableItemsQuery, useWishlistPageQuery, WishlistMode } from '../../gql';
+import { useCurrentUserId } from '../../hooks/useCurrentUserId';
 import { useFeatureFlag } from '../../hooks/useFeatureFlag';
 import { ImportItemsDialog } from '../item/ImportItemsDialog';
 import { SEO } from '../SEO';
@@ -23,8 +23,6 @@ interface WishlistPageProps {
   wishlistId: WishlistId;
 }
 
-const mapState = (state: RootState) => state.auth.user?.id;
-
 export const WishlistPage = ({ wishlistId }: WishlistPageProps) => {
   const importItemsEnabled = useFeatureFlag(FeatureFlags.FRONTEND_WISHLIST_IMPORT_ITEMS_ENABLED);
   const { sort, filter } = useSearch({
@@ -33,7 +31,7 @@ export const WishlistPage = ({ wishlistId }: WishlistPageProps) => {
   const navigate = useNavigate();
   const [showEventDialog, setShowEventDialog] = useState(false);
   const [showImportDialog, setShowImportDialog] = useState(false);
-  const currentUserId = useSelector(mapState);
+  const currentUserId = useCurrentUserId();
 
   const { data, isLoading: loading } = useWishlistPageQuery({ wishlistId }, { select: d => d.wishlist });
   const wishlist = data?.__typename === 'Wishlist' ? data : undefined;
@@ -48,6 +46,7 @@ export const WishlistPage = ({ wishlistId }: WishlistPageProps) => {
   const { data: importableItems = [] } = useImportableItemsQuery(
     { wishlistId },
     {
+      ...OPTIONAL_QUERY,
       enabled: currentUserCanEdit && !isShared && importItemsEnabled,
       select: d => (d.importableItems.__typename === 'GetImportableItemsOutput' ? d.importableItems.items : []),
     },

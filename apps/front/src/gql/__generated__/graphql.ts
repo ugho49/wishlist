@@ -1694,6 +1694,10 @@ export const useAdminDashboardUsersStatsQuery = <
   }
     )};
 
+useAdminDashboardUsersStatsQuery.getKey = (variables?: AdminDashboardUsersStatsQueryVariables) => variables === undefined ? ['AdminDashboardUsersStats'] : ['AdminDashboardUsersStats', variables];
+
+useAdminDashboardUsersStatsQuery.rootKey = 'AdminDashboardUsersStats';
+
 export const AdminDashboardEventsStatsDocument = new TypedDocumentString(`
     query AdminDashboardEventsStats {
   adminEventsStats {
@@ -1726,6 +1730,10 @@ export const useAdminDashboardEventsStatsQuery = <
     ...options
   }
     )};
+
+useAdminDashboardEventsStatsQuery.getKey = (variables?: AdminDashboardEventsStatsQueryVariables) => variables === undefined ? ['AdminDashboardEventsStats'] : ['AdminDashboardEventsStats', variables];
+
+useAdminDashboardEventsStatsQuery.rootKey = 'AdminDashboardEventsStats';
 
 export const AuthLoginDocument = new TypedDocumentString(`
     mutation AuthLogin($input: LoginInput!) {
@@ -2034,6 +2042,10 @@ export const useEventListPageGetEventsQuery = <
   }
     )};
 
+useEventListPageGetEventsQuery.getKey = (variables: EventListPageGetEventsQueryVariables) => ['EventListPageGetEvents', variables];
+
+useEventListPageGetEventsQuery.rootKey = 'EventListPageGetEvents';
+
 export const CreateEventDocument = new TypedDocumentString(`
     mutation CreateEvent($input: CreateEventInput!) {
   createEvent(input: $input) {
@@ -2291,6 +2303,10 @@ export const useEventPageGetEventQuery = <
   }
     )};
 
+useEventPageGetEventQuery.getKey = (variables: EventPageGetEventQueryVariables) => ['EventPageGetEvent', variables];
+
+useEventPageGetEventQuery.rootKey = 'EventPageGetEvent';
+
 export const EventAttendeesWithoutWishlistDocument = new TypedDocumentString(`
     query EventAttendeesWithoutWishlist($eventId: EventId!) {
   event(id: $eventId) {
@@ -2330,6 +2346,10 @@ export const useEventAttendeesWithoutWishlistQuery = <
     ...options
   }
     )};
+
+useEventAttendeesWithoutWishlistQuery.getKey = (variables: EventAttendeesWithoutWishlistQueryVariables) => ['EventAttendeesWithoutWishlist', variables];
+
+useEventAttendeesWithoutWishlistQuery.rootKey = 'EventAttendeesWithoutWishlist';
 
 export const RemindEventAttendeesDocument = new TypedDocumentString(`
     mutation RemindEventAttendees($eventId: EventId!, $attendeeIds: [AttendeeId!]!) {
@@ -2407,6 +2427,10 @@ export const useEventSelectAvailableEventsQuery = <
   }
     )};
 
+useEventSelectAvailableEventsQuery.getKey = (variables: EventSelectAvailableEventsQueryVariables) => ['EventSelectAvailableEvents', variables];
+
+useEventSelectAvailableEventsQuery.rootKey = 'EventSelectAvailableEvents';
+
 export const AdminEventListEventsDocument = new TypedDocumentString(`
     query AdminEventListEvents($filters: AdminEventPaginationFilters!) {
   adminEvents(filters: $filters) {
@@ -2459,6 +2483,10 @@ export const useAdminEventListEventsQuery = <
     ...options
   }
     )};
+
+useAdminEventListEventsQuery.getKey = (variables: AdminEventListEventsQueryVariables) => ['AdminEventListEvents', variables];
+
+useAdminEventListEventsQuery.rootKey = 'AdminEventListEvents';
 
 export const AdminEventGetEventDocument = new TypedDocumentString(`
     query AdminEventGetEvent($id: EventId!) {
@@ -2522,6 +2550,10 @@ export const useAdminEventGetEventQuery = <
   }
     )};
 
+useAdminEventGetEventQuery.getKey = (variables: AdminEventGetEventQueryVariables) => ['AdminEventGetEvent', variables];
+
+useAdminEventGetEventQuery.rootKey = 'AdminEventGetEvent';
+
 export const AdminEventsStatsDocument = new TypedDocumentString(`
     query AdminEventsStats {
   adminEventsStats {
@@ -2550,6 +2582,10 @@ export const useAdminEventsStatsQuery = <
     ...options
   }
     )};
+
+useAdminEventsStatsQuery.getKey = (variables?: AdminEventsStatsQueryVariables) => variables === undefined ? ['AdminEventsStats'] : ['AdminEventsStats', variables];
+
+useAdminEventsStatsQuery.rootKey = 'AdminEventsStats';
 
 export const AdminUpdateEventDocument = new TypedDocumentString(`
     mutation AdminUpdateEvent($id: EventId!, $input: UpdateEventInput!) {
@@ -2710,6 +2746,10 @@ export const useImportableItemsQuery = <
     ...options
   }
     )};
+
+useImportableItemsQuery.getKey = (variables: ImportableItemsQueryVariables) => ['ImportableItems', variables];
+
+useImportableItemsQuery.rootKey = 'ImportableItems';
 
 export const CreateItemDocument = new TypedDocumentString(`
     mutation CreateItem($input: CreateItemInput!) {
@@ -2992,6 +3032,10 @@ export const useReservedItemsListPageQuery = <
   }
     )};
 
+useReservedItemsListPageQuery.getKey = (variables: ReservedItemsListPageQueryVariables) => ['ReservedItemsListPage', variables];
+
+useReservedItemsListPageQuery.rootKey = 'ReservedItemsListPage';
+
 export const SetItemsPurchasedDocument = new TypedDocumentString(`
     mutation SetItemsPurchased($input: SetItemsPurchasedInput!) {
   setItemsPurchased(input: $input) {
@@ -3068,6 +3112,10 @@ export const useNotificationSettingsQuery = <
     ...options
   }
     )};
+
+useNotificationSettingsQuery.getKey = (variables?: NotificationSettingsQueryVariables) => variables === undefined ? ['NotificationSettings'] : ['NotificationSettings', variables];
+
+useNotificationSettingsQuery.rootKey = 'NotificationSettings';
 
 export const UpdateNotificationPreferenceDocument = new TypedDocumentString(`
     mutation UpdateNotificationPreference($input: UpdateNotificationPreferenceInput!) {
@@ -3301,6 +3349,10 @@ export const useGetSecretSantaForEventQuery = <
   }
     )};
 
+useGetSecretSantaForEventQuery.getKey = (variables: GetSecretSantaForEventQueryVariables) => ['GetSecretSantaForEvent', variables];
+
+useGetSecretSantaForEventQuery.rootKey = 'GetSecretSantaForEvent';
+
 export const GetMySecretSantaDrawDocument = new TypedDocumentString(`
     query GetMySecretSantaDraw($eventId: EventId!) {
   mySecretSantaDraw(eventId: $eventId) {
@@ -3340,6 +3392,10 @@ export const useGetMySecretSantaDrawQuery = <
     ...options
   }
     )};
+
+useGetMySecretSantaDrawQuery.getKey = (variables: GetMySecretSantaDrawQueryVariables) => ['GetMySecretSantaDraw', variables];
+
+useGetMySecretSantaDrawQuery.rootKey = 'GetMySecretSantaDraw';
 
 export const RevealMySecretSantaDrawDocument = new TypedDocumentString(`
     mutation RevealMySecretSantaDraw($eventId: EventId!) {
@@ -3704,6 +3760,10 @@ export const useSecretSantaListPageQuery = <
   }
     )};
 
+useSecretSantaListPageQuery.getKey = (variables: SecretSantaListPageQueryVariables) => ['SecretSantaListPage', variables];
+
+useSecretSantaListPageQuery.rootKey = 'SecretSantaListPage';
+
 export const StandaloneSecretSantaPageDocument = new TypedDocumentString(`
     query StandaloneSecretSantaPage($eventId: EventId!) {
   event(id: $eventId) {
@@ -3796,6 +3856,10 @@ export const useStandaloneSecretSantaPageQuery = <
   }
     )};
 
+useStandaloneSecretSantaPageQuery.getKey = (variables: StandaloneSecretSantaPageQueryVariables) => ['StandaloneSecretSantaPage', variables];
+
+useStandaloneSecretSantaPageQuery.rootKey = 'StandaloneSecretSantaPage';
+
 export const SecretSantaInvitationDocument = new TypedDocumentString(`
     query SecretSantaInvitation($token: String!) {
   secretSantaInvitation(token: $token) {
@@ -3829,6 +3893,10 @@ export const useSecretSantaInvitationQuery = <
   }
     )};
 
+useSecretSantaInvitationQuery.getKey = (variables: SecretSantaInvitationQueryVariables) => ['SecretSantaInvitation', variables];
+
+useSecretSantaInvitationQuery.rootKey = 'SecretSantaInvitation';
+
 export const SecretSantaGuestDrawDocument = new TypedDocumentString(`
     query SecretSantaGuestDraw($token: String!) {
   secretSantaGuestDraw(token: $token) {
@@ -3860,6 +3928,10 @@ export const useSecretSantaGuestDrawQuery = <
     ...options
   }
     )};
+
+useSecretSantaGuestDrawQuery.getKey = (variables: SecretSantaGuestDrawQueryVariables) => ['SecretSantaGuestDraw', variables];
+
+useSecretSantaGuestDrawQuery.rootKey = 'SecretSantaGuestDraw';
 
 export const CreateStandaloneSecretSantaDocument = new TypedDocumentString(`
     mutation CreateStandaloneSecretSanta($input: CreateStandaloneSecretSantaInput!) {
@@ -4061,6 +4133,10 @@ export const useAdminUserMergePreviewQuery = <
   }
     )};
 
+useAdminUserMergePreviewQuery.getKey = (variables: AdminUserMergePreviewQueryVariables) => ['AdminUserMergePreview', variables];
+
+useAdminUserMergePreviewQuery.rootKey = 'AdminUserMergePreview';
+
 export const AdminMergeUsersDocument = new TypedDocumentString(`
     mutation AdminMergeUsers($input: AdminMergeUsersInput!) {
   adminMergeUsers(input: $input) {
@@ -4148,6 +4224,10 @@ export const useAdminUsersListQuery = <
   }
     )};
 
+useAdminUsersListQuery.getKey = (variables?: AdminUsersListQueryVariables) => variables === undefined ? ['AdminUsersList'] : ['AdminUsersList', variables];
+
+useAdminUsersListQuery.rootKey = 'AdminUsersList';
+
 export const AdminUserDetailDocument = new TypedDocumentString(`
     query AdminUserDetail($userId: UserId!) {
   adminUser(userId: $userId) {
@@ -4230,6 +4310,10 @@ export const useAdminUserDetailQuery = <
     ...options
   }
     )};
+
+useAdminUserDetailQuery.getKey = (variables: AdminUserDetailQueryVariables) => ['AdminUserDetail', variables];
+
+useAdminUserDetailQuery.rootKey = 'AdminUserDetail';
 
 export const AdminUpdateUserProfileDocument = new TypedDocumentString(`
     mutation AdminUpdateUserProfile($userId: UserId!, $input: AdminUpdateUserProfileInput!) {
@@ -4371,6 +4455,10 @@ export const useAdminUsersStatsQuery = <
   }
     )};
 
+useAdminUsersStatsQuery.getKey = (variables?: AdminUsersStatsQueryVariables) => variables === undefined ? ['AdminUsersStats'] : ['AdminUsersStats', variables];
+
+useAdminUsersStatsQuery.rootKey = 'AdminUsersStats';
+
 export const AdminRevokeAllUserSessionsDocument = new TypedDocumentString(`
     mutation AdminRevokeAllUserSessions($userId: UserId!) {
   adminRevokeAllUserSessions(userId: $userId) {
@@ -4461,6 +4549,10 @@ export const useAdminUserPickerQuery = <
   }
     )};
 
+useAdminUserPickerQuery.getKey = (variables?: AdminUserPickerQueryVariables) => variables === undefined ? ['AdminUserPicker'] : ['AdminUserPicker', variables];
+
+useAdminUserPickerQuery.rootKey = 'AdminUserPicker';
+
 export const UserProfileCurrentUserDocument = new TypedDocumentString(`
     query UserProfileCurrentUser {
   currentUser {
@@ -4520,6 +4612,10 @@ export const useUserProfileCurrentUserQuery = <
   }
     )};
 
+useUserProfileCurrentUserQuery.getKey = (variables?: UserProfileCurrentUserQueryVariables) => variables === undefined ? ['UserProfileCurrentUser'] : ['UserProfileCurrentUser', variables];
+
+useUserProfileCurrentUserQuery.rootKey = 'UserProfileCurrentUser';
+
 export const UserPendingEmailChangeDocument = new TypedDocumentString(`
     query UserPendingEmailChange {
   pendingEmailChange {
@@ -4547,6 +4643,10 @@ export const useUserPendingEmailChangeQuery = <
     ...options
   }
     )};
+
+useUserPendingEmailChangeQuery.getKey = (variables?: UserPendingEmailChangeQueryVariables) => variables === undefined ? ['UserPendingEmailChange'] : ['UserPendingEmailChange', variables];
+
+useUserPendingEmailChangeQuery.rootKey = 'UserPendingEmailChange';
 
 export const SearchUsersSelectDocument = new TypedDocumentString(`
     query SearchUsersSelect($keyword: String!) {
@@ -4580,6 +4680,10 @@ export const useSearchUsersSelectQuery = <
     ...options
   }
     )};
+
+useSearchUsersSelectQuery.getKey = (variables: SearchUsersSelectQueryVariables) => ['SearchUsersSelect', variables];
+
+useSearchUsersSelectQuery.rootKey = 'SearchUsersSelect';
 
 export const UserByEmailDocument = new TypedDocumentString(`
     query UserByEmail($email: String!) {
@@ -4618,6 +4722,10 @@ export const useUserByEmailQuery = <
   }
     )};
 
+useUserByEmailQuery.getKey = (variables: UserByEmailQueryVariables) => ['UserByEmail', variables];
+
+useUserByEmailQuery.rootKey = 'UserByEmail';
+
 export const UserClosestFriendsDocument = new TypedDocumentString(`
     query UserClosestFriends($limit: Int) {
   closestFriends(limit: $limit) {
@@ -4650,6 +4758,10 @@ export const useUserClosestFriendsQuery = <
     ...options
   }
     )};
+
+useUserClosestFriendsQuery.getKey = (variables?: UserClosestFriendsQueryVariables) => variables === undefined ? ['UserClosestFriends'] : ['UserClosestFriends', variables];
+
+useUserClosestFriendsQuery.rootKey = 'UserClosestFriends';
 
 export const SetSignupSourceDocument = new TypedDocumentString(`
     mutation SetSignupSource($input: SetSignupSourceInput!) {
@@ -4967,6 +5079,10 @@ export const useWishlistListPageQuery = <
   }
     )};
 
+useWishlistListPageQuery.getKey = (variables: WishlistListPageQueryVariables) => ['WishlistListPage', variables];
+
+useWishlistListPageQuery.rootKey = 'WishlistListPage';
+
 export const UpdateWishlistDocument = new TypedDocumentString(`
     mutation UpdateWishlist($id: WishlistId!, $input: UpdateWishlistInput!) {
   updateWishlist(id: $id, input: $input) {
@@ -5249,6 +5365,10 @@ export const useWishlistPageQuery = <
   }
     )};
 
+useWishlistPageQuery.getKey = (variables: WishlistPageQueryVariables) => ['WishlistPage', variables];
+
+useWishlistPageQuery.rootKey = 'WishlistPage';
+
 export const AdminListWishlistsForUserDocument = new TypedDocumentString(`
     query AdminListWishlistsForUser($filters: AdminWishlistPaginationFilters!) {
   adminWishlists(filters: $filters) {
@@ -5292,6 +5412,10 @@ export const useAdminListWishlistsForUserQuery = <
     ...options
   }
     )};
+
+useAdminListWishlistsForUserQuery.getKey = (variables: AdminListWishlistsForUserQueryVariables) => ['AdminListWishlistsForUser', variables];
+
+useAdminListWishlistsForUserQuery.rootKey = 'AdminListWishlistsForUser';
 
 export const AdminWishlistGetWishlistDocument = new TypedDocumentString(`
     query AdminWishlistGetWishlist($id: WishlistId!) {
@@ -5363,6 +5487,10 @@ export const useAdminWishlistGetWishlistQuery = <
     ...options
   }
     )};
+
+useAdminWishlistGetWishlistQuery.getKey = (variables: AdminWishlistGetWishlistQueryVariables) => ['AdminWishlistGetWishlist', variables];
+
+useAdminWishlistGetWishlistQuery.rootKey = 'AdminWishlistGetWishlist';
 
 export const AdminUpdateWishlistDocument = new TypedDocumentString(`
     mutation AdminUpdateWishlist($id: WishlistId!, $input: UpdateWishlistInput!) {
@@ -5540,6 +5668,10 @@ export const usePublicWishlistQuery = <
     ...options
   }
     )};
+
+usePublicWishlistQuery.getKey = (variables: PublicWishlistQueryVariables) => ['PublicWishlist', variables];
+
+usePublicWishlistQuery.rootKey = 'PublicWishlist';
 
 export const CreatePublicWishlistDocument = new TypedDocumentString(`
     mutation CreatePublicWishlist($input: CreatePublicWishlistInput!) {

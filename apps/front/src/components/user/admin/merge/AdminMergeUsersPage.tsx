@@ -10,7 +10,10 @@ import {
   rejectionMessage,
   rejectionPattern,
   useAdminMergeUsersMutation,
+  useAdminUserDetailQuery,
   useAdminUserMergePreviewQuery,
+  useAdminUsersListQuery,
+  useAdminUsersStatsQuery,
 } from '../../../../gql';
 import { useToast } from '../../../../hooks';
 import { AdminPageHeader } from '../../../admin/AdminPageHeader';
@@ -52,11 +55,11 @@ export const AdminMergeUsersPage = ({ sourceUserId, targetUserId }: AdminMergeUs
     match(res.adminMergeUsers)
       .with({ __typename: 'VoidOutput' }, () => {
         addToast({ message: 'Comptes fusionnés', variant: 'success' });
-        queryClient.removeQueries({ queryKey: ['AdminUserMergePreview'] });
-        queryClient.removeQueries({ queryKey: ['AdminUserDetail', { userId: sourceUserId }] });
-        void queryClient.invalidateQueries({ queryKey: ['AdminUserDetail', { userId: targetUserId }] });
-        void queryClient.invalidateQueries({ queryKey: ['AdminUsersList'] });
-        void queryClient.invalidateQueries({ queryKey: ['AdminUsersStats'] });
+        queryClient.removeQueries({ queryKey: [useAdminUserMergePreviewQuery.rootKey] });
+        queryClient.removeQueries({ queryKey: useAdminUserDetailQuery.getKey({ userId: sourceUserId }) });
+        void queryClient.invalidateQueries({ queryKey: useAdminUserDetailQuery.getKey({ userId: targetUserId }) });
+        void queryClient.invalidateQueries({ queryKey: [useAdminUsersListQuery.rootKey] });
+        void queryClient.invalidateQueries({ queryKey: [useAdminUsersStatsQuery.rootKey] });
         void navigate({ to: '/admin/users/$userId', params: { userId: targetUserId } });
       })
       .with({ __typename: 'BusinessRuleRejection' }, rejection =>

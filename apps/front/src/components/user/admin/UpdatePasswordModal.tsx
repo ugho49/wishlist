@@ -2,10 +2,9 @@ import type { UserId } from '@wishlist/common';
 import type { FormEvent } from 'react';
 
 import { useState } from 'react';
-import { match } from 'ts-pattern';
 
-import { rejectionMessage, rejectionPattern, useAdminUpdateUserProfileMutation } from '../../../gql';
-import { useToast } from '../../../hooks/useToast';
+import { useAdminUpdateUserProfileMutation } from '../../../gql';
+import { useSettle } from '../../../hooks/useSettle';
 import { Button } from '../../ui/button';
 import { Dialog } from '../../ui/dialog';
 import { TextField } from '../../ui/field';
@@ -20,26 +19,19 @@ export type UpdatePasswordModalProps = {
 
 export const UpdatePasswordModal = ({ onClose, open, userId }: UpdatePasswordModalProps) => {
   const [newPassword, setNewPassword] = useState('');
-  const [loading, setLoading] = useState(false);
-  const { addToast } = useToast();
+  const settle = useSettle();
 
-  const { mutateAsync: updateUser } = useAdminUpdateUserProfileMutation({
-    onError: () => addToast({ message: "Une erreur s'est produite", variant: 'error' }),
-    onSettled: () => setLoading(false),
-  });
+  const { mutateAsync: updateUser, isPending: loading } = useAdminUpdateUserProfileMutation();
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setLoading(true);
-    const res = await updateUser({ userId, input: { newPassword } });
-    match(res.adminUpdateUserProfile)
-      .with({ __typename: 'VoidOutput' }, () => {
-        addToast({ message: 'Mot de passe mis à jour', variant: 'success' });
-        setNewPassword('');
-        onClose();
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const updated = await settle(updateUser({ userId, input: { newPassword } }), {
+      success: 'Mot de passe mis à jour',
+    });
+    if (!updated) return;
+
+    setNewPassword('');
+    onClose();
   };
 
   return (

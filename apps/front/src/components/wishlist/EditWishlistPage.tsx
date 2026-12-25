@@ -1,11 +1,10 @@
 import type { WishlistId } from '@wishlist/common';
-import type { RootState } from '../../core/store';
 
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { CalendarDays, Info, UserCog } from 'lucide-react';
-import { useSelector } from 'react-redux';
 
 import { isRejection, rejectionMessage, useWishlistPageQuery, WishlistMode } from '../../gql';
+import { useCurrentUserId } from '../../hooks/useCurrentUserId';
 import { Loader } from '../common/Loader';
 import { Title } from '../common/Title';
 import { SEO } from '../SEO';
@@ -43,8 +42,6 @@ const MANAGEMENT_TAB = {
   icon: <UserCog />,
 };
 
-const mapState = (state: RootState) => state.auth.user?.id;
-
 interface EditWishlistPageProps {
   wishlistId: WishlistId;
 }
@@ -54,7 +51,7 @@ export const EditWishlistPage = ({ wishlistId }: EditWishlistPageProps) => {
   const { data, isLoading: loading } = useWishlistPageQuery({ wishlistId }, { select: d => d.wishlist });
   const wishlist = data?.__typename === 'Wishlist' ? data : undefined;
   const queryRejection = data && isRejection(data) && data.__typename !== 'NotFoundRejection' ? data : undefined;
-  const currentUserId = useSelector(mapState);
+  const currentUserId = useCurrentUserId();
   const navigate = useNavigate({ from: '/wishlists/$wishlistId/edit' });
   const currentUserCanEdit =
     !!wishlist && (wishlist.owner.id === currentUserId || wishlist.coOwner?.id === currentUserId);

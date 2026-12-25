@@ -1,17 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { LogOut } from 'lucide-react';
 import { DateTime } from 'luxon';
-import { match } from 'ts-pattern';
 
 import {
-  rejectionMessage,
-  rejectionPattern,
   type UserProfileCurrentUserQuery,
   useRevokeUserSessionMutation,
   useUserProfileCurrentUserQuery,
 } from '../../gql';
 import { useLogout } from '../../hooks/useLogout';
-import { useToast } from '../../hooks/useToast';
+import { useSettle } from '../../hooks/useSettle';
 import { Card } from '../common/Card';
 import { ConfirmButton } from '../common/ConfirmButton';
 import { Loader } from '../common/Loader';
@@ -28,7 +25,7 @@ const formatDate = (value: string) => DateTime.fromISO(value).toLocaleString(Dat
 
 export const UserTabSessions = () => {
   const queryClient = useQueryClient();
-  const { addToast } = useToast();
+  const settle = useSettle();
   const logout = useLogout();
   const { data, isLoading } = useUserProfileCurrentUserQuery();
   const { mutateAsync: revokeSession, isPending: revokingOne } = useRevokeUserSessionMutation();
@@ -36,7 +33,7 @@ export const UserTabSessions = () => {
   const sessions: UserSessionItem[] =
     data?.currentUser.__typename === 'CurrentUser' ? (data.currentUser.sessions ?? []) : [];
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['UserProfileCurrentUser'] });
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: [useUserProfileCurrentUserQuery.rootKey] });
 
   const disconnectSession = async (session: UserSessionItem) => {
     if (session.current) {
@@ -44,14 +41,12 @@ export const UserTabSessions = () => {
       return;
     }
 
-    const res = await revokeSession({ input: { sessionId: session.id } });
-    match(res.revokeSession)
-      .with({ __typename: 'VoidOutput' }, () => {
-        addToast({ message: 'Appareil déconnecté', variant: 'info' });
-        void invalidate();
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const revoked = await settle(revokeSession({ input: { sessionId: session.id } }), {
+      success: 'Appareil déconnecté',
+    });
+    if (!revoked) return;
+
+    void invalidate();
   };
 
   return (

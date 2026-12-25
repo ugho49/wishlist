@@ -5,7 +5,7 @@ import { useDispatch } from 'react-redux';
 
 import { AuthService } from '../core/services/auth.service';
 import { revokeSession } from '../core/services/session-refresh';
-import { resetStore } from '../core/store/features/resetStore';
+import { resetAuthState } from '../core/store/features/authSlice';
 import { forgetPushSubscription } from './usePushNotifications';
 
 const authService = new AuthService();
@@ -23,7 +23,7 @@ export function useLogout() {
 
     // Drop the tokens first: no request can use them anymore, and the authenticated layout
     // sees a logout instead of an expired session.
-    resetStore(dispatch);
+    dispatch(resetAuthState());
     const revocation = refreshToken ? revokeSession(refreshToken) : Promise.resolve();
 
     // Keep the cache while the authenticated pages are mounted: clearing it under them makes

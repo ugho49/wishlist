@@ -1,18 +1,16 @@
 import type { NotificationSettingsQuery } from '../../gql';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { match } from 'ts-pattern';
 
 import {
   isRejection,
   type NotificationChannel,
   type NotificationType,
   rejectionMessage,
-  rejectionPattern,
   useNotificationSettingsQuery,
   useUpdateNotificationPreferenceMutation,
 } from '../../gql';
-import { useToast } from '../../hooks/useToast';
+import { useSettle } from '../../hooks/useSettle';
 import { Card } from '../common/Card';
 import { Loader } from '../common/Loader';
 import { Subtitle } from '../common/Subtitle';
@@ -22,7 +20,7 @@ import { PushDeviceCard } from '../notifications/PushDeviceCard';
 import { Alert } from '../ui/alert';
 import { IconBadge } from './IconBadge';
 
-const QUERY_KEY = ['NotificationSettings'];
+const QUERY_KEY = [useNotificationSettingsQuery.rootKey];
 
 type Settings = Extract<NotificationSettingsQuery['notificationSettings'], { __typename: 'NotificationSettings' }>;
 
@@ -34,7 +32,7 @@ const withChannel = (settings: Settings, type: NotificationType, channel: Notifi
 });
 
 export const UserTabNotifications = () => {
-  const { addToast } = useToast();
+  const settle = useSettle();
   const queryClient = useQueryClient();
 
   const { data, isLoading } = useNotificationSettingsQuery(undefined, { select: d => d.notificationSettings });
@@ -55,23 +53,9 @@ export const UserTabNotifications = () => {
 
   // Saved right away, shown before the API answers, put back when it refuses
   const handleChange = async (type: NotificationType, channel: NotificationChannel, previous: NotificationChannel) => {
-    const rollback = () => setSettings(current => withChannel(current, type, previous));
     setSettings(current => withChannel(current, type, channel));
-
-    try {
-      const res = await updatePreference({ input: { type, channel } });
-
-      match(res.updateNotificationPreference)
-        .with({ __typename: 'NotificationPreference' }, () => undefined)
-        .with(rejectionPattern, rejection => {
-          rollback();
-          addToast({ message: rejectionMessage(rejection), variant: 'error' });
-        })
-        .exhaustive();
-    } catch {
-      rollback();
-      addToast({ message: "Votre choix n'a pas pu être enregistré", variant: 'error' });
-    }
+    const saved = await settle(updatePreference({ input: { type, channel } }));
+    if (!saved) setSettings(current => withChannel(current, type, previous));
   };
 
   return (

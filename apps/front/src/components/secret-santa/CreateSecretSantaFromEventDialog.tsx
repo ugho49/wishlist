@@ -1,18 +1,16 @@
-import type { RootState } from '../../core/store';
-
 import { Link } from '@tanstack/react-router';
 import { DateTime } from 'luxon';
 import { useMemo } from 'react';
-import { useSelector } from 'react-redux';
 
+import { OPTIONAL_QUERY } from '../../core/query-client';
 import { AttendeeRole, EventKind, isRejection, rejectionMessage, useEventSelectAvailableEventsQuery } from '../../gql';
+import { useCurrentUserId } from '../../hooks/useCurrentUserId';
 import { TabValues } from '../../routes/_authenticated/_with-layout/events/$eventId/edit';
+import { QueryErrorAlert } from '../common/QueryErrorAlert';
 import { Alert } from '../ui/alert';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 import { Spinner } from '../ui/feedback';
-
-const mapCurrentUserId = (state: RootState) => state.auth.user?.id;
 
 const ADMIN_ROLES: AttendeeRole[] = [AttendeeRole.Creator, AttendeeRole.Admin];
 
@@ -23,11 +21,12 @@ export type CreateSecretSantaFromEventDialogProps = {
 
 /** The upcoming events the current user can run a Secret Santa in. */
 export const CreateSecretSantaFromEventDialog = ({ open, onClose }: CreateSecretSantaFromEventDialogProps) => {
-  const currentUserId = useSelector(mapCurrentUserId);
-  const { data, isLoading: loading } = useEventSelectAvailableEventsQuery(
+  const currentUserId = useCurrentUserId();
+  const query = useEventSelectAvailableEventsQuery(
     { filters: { limit: 100, onlyFuture: true, kind: EventKind.Event } },
-    { enabled: open, select: d => d.events },
+    { ...OPTIONAL_QUERY, enabled: open, select: d => d.events },
   );
+  const { data, isLoading: loading } = query;
   const pagedEvents = data?.__typename === 'GetEventsPagedResponse' ? data : undefined;
   const queryRejection = data && isRejection(data) ? data : undefined;
 
@@ -46,6 +45,7 @@ export const CreateSecretSantaFromEventDialog = ({ open, onClose }: CreateSecret
       title="Dans quel évènement ?"
       description="Le tirage se fera entre les invités de l'évènement."
     >
+      <QueryErrorAlert query={query} />
       {queryRejection ? <Alert severity="error">{rejectionMessage(queryRejection)}</Alert> : null}
       {loading ? <Spinner className="mx-auto my-6" /> : null}
       {pagedEvents && adminEvents.length === 0 ? (

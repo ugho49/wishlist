@@ -5,6 +5,7 @@ import { ChevronRight, LogOut, Menu, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 
+import { useCurrentUser } from '../../hooks/useCurrentUser';
 import { useLogoutWithToast } from '../../hooks/useLogoutWithToast';
 import { Avatar } from '../ui/avatar';
 import { Dialog } from '../ui/dialog';
@@ -17,7 +18,7 @@ const CARD_CLASSES =
 export const MobileAccountMenu = () => {
   const [isOpen, setIsOpen] = useState(false);
   const isAdmin = useSelector((state: RootState) => state.auth.user?.isAdmin);
-  const { pictureUrl, firstName, lastName, email } = useSelector((state: RootState) => state.userProfile);
+  const { pictureUrl, firstName, lastName, email } = useCurrentUser() ?? {};
   const pathname = useRouterState({ select: state => state.location.pathname });
   const logout = useLogoutWithToast();
   const close = () => setIsOpen(false);

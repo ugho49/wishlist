@@ -4,10 +4,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { BellOff } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { useState } from 'react';
-import { match } from 'ts-pattern';
 
-import { rejectionMessage, rejectionPattern, useRemovePushDeviceMutation } from '../../gql';
-import { useToast } from '../../hooks/useToast';
+import { useNotificationSettingsQuery, useRemovePushDeviceMutation } from '../../gql';
+import { useSettle } from '../../hooks/useSettle';
 import { ConfirmButton } from '../common/ConfirmButton';
 import { Badge } from '../ui/badge';
 import { IconBadge } from '../user/IconBadge';
@@ -26,7 +25,7 @@ type PushDeviceListProps = {
 /** The user's devices with push on: any other device can be removed from here. */
 export const PushDeviceList = ({ devices, currentDeviceId }: PushDeviceListProps) => {
   const queryClient = useQueryClient();
-  const { addToast } = useToast();
+  const settle = useSettle();
   const { mutateAsync: removePushDevice } = useRemovePushDeviceMutation();
   const [removingId, setRemovingId] = useState<string>();
 
@@ -36,22 +35,12 @@ export const PushDeviceList = ({ devices, currentDeviceId }: PushDeviceListProps
 
   const remove = async (device: PushDevice) => {
     setRemovingId(device.id);
-    try {
-      const res = await removePushDevice({ input: { id: device.id } });
-
-      match(res.removePushDevice)
-        .with({ __typename: 'VoidOutput' }, () =>
-          addToast({ message: `Notifications retirées de ${pushDeviceName(device)}`, variant: 'info' }),
-        )
-        .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-        .exhaustive();
-    } catch {
-      addToast({ message: "L'appareil n'a pas pu être retiré. Réessayez dans un instant.", variant: 'error' });
-    } finally {
-      setRemovingId(undefined);
-      // Also when not found: removed meanwhile from another device
-      void queryClient.invalidateQueries({ queryKey: ['NotificationSettings'] });
-    }
+    await settle(removePushDevice({ input: { id: device.id } }), {
+      success: `Notifications retirées de ${pushDeviceName(device)}`,
+    });
+    setRemovingId(undefined);
+    // Also when not found: removed meanwhile from another device
+    void queryClient.invalidateQueries({ queryKey: [useNotificationSettingsQuery.rootKey] });
   };
 
   return (

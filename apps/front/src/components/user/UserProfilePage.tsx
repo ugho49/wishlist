@@ -1,12 +1,11 @@
-import type { RootState } from '../../core/store';
-
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Bell, IdCard, Lock, MonitorSmartphone } from 'lucide-react';
-import { useSelector } from 'react-redux';
 
+import { useCurrentUser } from '../../hooks/useCurrentUser';
+import { Loader } from '../common/Loader';
 import { InstallAppBanner } from '../pwa/InstallAppBanner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
-import { ProfilePictureSection } from './ProfilePictureSection';
+import { ProfilePictureButton } from './ProfilePictureButton';
 import { UserTabConnections } from './UserTabConnections';
 import { UserTabInformations } from './UserTabInformations';
 import { UserTabNotifications } from './UserTabNotifications';
@@ -42,23 +41,23 @@ const tabs = [
   },
 ];
 
-const mapState = (state: RootState) => state.userProfile;
-
 export const UserProfilePage = () => {
   const { tab } = useSearch({ from: '/_authenticated/_with-layout/user/profile' });
   const navigate = useNavigate({ from: '/user/profile' });
-  const userState = useSelector(mapState);
+  const user = useCurrentUser({ required: true });
 
   return (
     <>
       <section className="mb-6 flex flex-col items-center gap-4">
-        <ProfilePictureSection />
+        <Loader loading={!user} className="my-10">
+          <ProfilePictureButton size="120px" />
+        </Loader>
 
         <div className="w-full text-center">
           <h1 className="break-words text-2xl leading-tight">
-            {userState.firstName} {userState.lastName}
+            {user?.firstName} {user?.lastName}
           </h1>
-          <p className="mt-0.5 truncate text-muted-foreground text-sm">{userState.email}</p>
+          <p className="mt-0.5 truncate text-muted-foreground text-sm">{user?.email}</p>
         </div>
       </section>
 

@@ -2,11 +2,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { Save } from 'lucide-react';
 import { useForm } from 'react-hook-form';
-import { match } from 'ts-pattern';
 import { z } from 'zod';
 
-import { rejectionMessage, rejectionPattern, useAuthResetPasswordMutation } from '../../gql';
-import { useToast } from '../../hooks/useToast';
+import { useAuthResetPasswordMutation } from '../../gql';
+import { useSettle } from '../../hooks/useSettle';
 import { RouterLink } from '../common/RouterLink';
 import { Button } from '../ui/button';
 import { TextField } from '../ui/field';
@@ -26,7 +25,7 @@ type FormFields = z.infer<typeof schema>;
 
 export const RenewForgotPasswordPage = () => {
   const { email, token } = useSearch({ from: '/_anonymous-with-layout/forgot-password/renew' });
-  const { addToast } = useToast();
+  const settle = useSettle();
   const navigate = useNavigate();
 
   const {
@@ -35,28 +34,22 @@ export const RenewForgotPasswordPage = () => {
     formState: { isSubmitting, errors: formErrors },
   } = useForm<FormFields>({ resolver: zodResolver(schema) });
 
-  const { mutateAsync: resetPassword } = useAuthResetPasswordMutation({
-    onError: () => addToast({ message: "Une erreur s'est produite", variant: 'error' }),
-  });
+  const { mutateAsync: resetPassword } = useAuthResetPasswordMutation();
 
   const onSubmit = async (data: FormFields) => {
-    const res = await resetPassword({
-      input: {
-        email,
-        token,
-        newPassword: data.password,
-      },
-    });
-    match(res.resetPassword)
-      .with({ __typename: 'VoidOutput' }, () => {
-        addToast({
-          message: 'Le mot de passe à été réinitialisé avec succès. Vous pouvez maintenant vous connecter.',
-          variant: 'success',
-        });
-        void navigate({ to: '/login', search: { email } });
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const changed = await settle(
+      resetPassword({
+        input: {
+          email,
+          token,
+          newPassword: data.password,
+        },
+      }),
+      { success: 'Le mot de passe à été réinitialisé avec succès. Vous pouvez maintenant vous connecter.' },
+    );
+    if (!changed) return;
+
+    void navigate({ to: '/login', search: { email } });
   };
 
   if (!email || !token) {

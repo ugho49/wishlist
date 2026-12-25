@@ -1,4 +1,3 @@
-import type { RootState } from '../../core/store';
 import type { SelectableEvent } from '../event/SearchEventSelect';
 
 import { useMutation } from '@tanstack/react-query';
@@ -7,16 +6,18 @@ import { MAX_EVENTS_BY_LIST } from '@wishlist/common';
 import uniq from 'lodash/uniq';
 import { ChevronLeft, ChevronRight, Save, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { useSelector } from 'react-redux';
 import { useInterval } from 'usehooks-ts';
 
 import { createWishlistMultipart } from '../../api/upload';
+import { OPTIONAL_QUERY } from '../../core/query-client';
 import { EventKind, isRejection, rejectionMessage, useEventSelectAvailableEventsQuery, WishlistMode } from '../../gql';
 import { useObjectUrl, useToast } from '../../hooks';
+import { useCurrentUser } from '../../hooks/useCurrentUser';
 import { errorMessage } from '../../utils/user-facing-error';
 import { getRandomPlaceholderName } from '../../utils/wishlist.utils';
 import { Card } from '../common/Card';
 import { Loader } from '../common/Loader';
+import { QueryErrorAlert } from '../common/QueryErrorAlert';
 import { Subtitle } from '../common/Subtitle';
 import { TextareaMarkdown } from '../common/TextareaMarkdown';
 import { Title } from '../common/Title';
@@ -32,13 +33,11 @@ import { WishlistPreview } from './WishlistPreview';
 
 const steps = ['Type de liste', 'Informations', 'Evènements'];
 
-const mapState = (state: RootState) => state.userProfile;
-
 export const CreateWishlistPage = () => {
   const { addToast } = useToast();
   const navigate = useNavigate();
   const { fromEvent } = useSearch({ from: '/_authenticated/_with-layout/wishlists/new' });
-  const { firstName: userFirstName, pictureUrl: userPictureUrl } = useSelector(mapState);
+  const { firstName: userFirstName, pictureUrl: userPictureUrl } = useCurrentUser({ required: true }) ?? {};
   const [step, setStep] = useState(1);
   const [mode, setMode] = useState<WishlistMode | undefined>();
   const [ownerName, setOwnerName] = useState('');
@@ -52,10 +51,11 @@ export const CreateWishlistPage = () => {
     setNamePlaceholder(getRandomPlaceholderName());
   }, 2000);
 
-  const { data: availableEventsData, isLoading: availableEventsLoading } = useEventSelectAvailableEventsQuery(
+  const availableEventsQuery = useEventSelectAvailableEventsQuery(
     { filters: { limit: 100, onlyFuture: true, kind: EventKind.Event } },
-    { select: d => d.events, enabled: !fromEvent },
+    { ...OPTIONAL_QUERY, select: d => d.events, enabled: !fromEvent },
   );
+  const { data: availableEventsData, isLoading: availableEventsLoading } = availableEventsQuery;
   const availableEvents = useMemo(
     () => (availableEventsData?.__typename === 'GetEventsPagedResponse' ? availableEventsData.data : []),
     [availableEventsData],
@@ -171,6 +171,7 @@ export const CreateWishlistPage = () => {
             <>
               <Subtitle>Gérer les évènements</Subtitle>
 
+              <QueryErrorAlert query={availableEventsQuery} className="mb-4" />
               {availableEventsRejection && (
                 <Alert severity="error" className="mb-4">
                   {rejectionMessage(availableEventsRejection)}

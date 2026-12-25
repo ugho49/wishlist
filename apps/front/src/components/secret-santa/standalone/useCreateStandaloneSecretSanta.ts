@@ -3,9 +3,9 @@ import type { SecretSantaForm } from './secret-santa-draft';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useCallback } from 'react';
-import { match } from 'ts-pattern';
 
-import { rejectionMessage, rejectionPattern, useCreateStandaloneSecretSantaMutation } from '../../../gql';
+import { useCreateStandaloneSecretSantaMutation, useSecretSantaListPageQuery } from '../../../gql';
+import { useSettle } from '../../../hooks/useSettle';
 import { useToast } from '../../../hooks/useToast';
 import { secretSantaDrafts, toSecretSantaInput } from './secret-santa-draft';
 
@@ -14,26 +14,22 @@ export const useCreateStandaloneSecretSanta = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { addToast } = useToast();
-  const { mutateAsync, isPending } = useCreateStandaloneSecretSantaMutation({
-    onError: () => addToast({ message: "Une erreur s'est produite", variant: 'error' }),
-  });
+  const settle = useSettle();
+  const { mutateAsync, isPending } = useCreateStandaloneSecretSantaMutation();
 
   const create = useCallback(
     async (form: SecretSantaForm) => {
-      const res = await mutateAsync({ input: toSecretSantaInput(form) });
-      match(res.createStandaloneSecretSanta)
-        .with({ __typename: 'SecretSanta' }, ({ eventId }) => {
-          secretSantaDrafts.clear();
-          void queryClient.invalidateQueries({ queryKey: ['SecretSantaListPage'] });
-          void navigate({
-            to: '/secret-santas/$eventId',
-            params: { eventId },
-            search: { created: true },
-            replace: true,
-          });
-        })
-        .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-        .exhaustive();
+      const created = await settle(mutateAsync({ input: toSecretSantaInput(form) }));
+      if (!created) return;
+
+      secretSantaDrafts.clear();
+      void queryClient.invalidateQueries({ queryKey: [useSecretSantaListPageQuery.rootKey] });
+      void navigate({
+        to: '/secret-santas/$eventId',
+        params: { eventId: created.eventId },
+        search: { created: true },
+        replace: true,
+      });
     },
     [mutateAsync, queryClient, navigate, addToast],
   );

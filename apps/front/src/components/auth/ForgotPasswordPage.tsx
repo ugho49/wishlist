@@ -2,11 +2,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Mail, MailCheck } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { match } from 'ts-pattern';
 import { z } from 'zod';
 
-import { BusinessRuleCode, rejectionMessage, rejectionPattern, useAuthSendResetPasswordEmailMutation } from '../../gql';
-import { useToast } from '../../hooks/useToast';
+import { BusinessRuleCode, useAuthSendResetPasswordEmailMutation } from '../../gql';
+import { useSettle } from '../../hooks/useSettle';
 import { RouterLink } from '../common/RouterLink';
 import { Button } from '../ui/button';
 import { TextField } from '../ui/field';
@@ -20,7 +19,7 @@ const schema = z.object({
 type FormFields = z.infer<typeof schema>;
 
 export const ForgotPasswordPage = () => {
-  const { addToast } = useToast();
+  const settle = useSettle();
   const [resetCodeSent, setResetCodeSent] = useState(false);
 
   const {
@@ -29,22 +28,16 @@ export const ForgotPasswordPage = () => {
     formState: { isSubmitting, errors: formErrors },
   } = useForm<FormFields>({ resolver: zodResolver(schema) });
 
-  const { mutateAsync: sendResetPasswordEmail } = useAuthSendResetPasswordEmailMutation({
-    onError: () => addToast({ message: "Une erreur s'est produite", variant: 'error' }),
-  });
+  const { mutateAsync: sendResetPasswordEmail } = useAuthSendResetPasswordEmailMutation();
 
   const onSubmit = async (data: FormFields) => {
-    const res = await sendResetPasswordEmail({ input: data });
-    match(res.sendResetPasswordEmail)
-      .with({ __typename: 'VoidOutput' }, () => {
-        setResetCodeSent(true);
-        addToast({ message: RESET_PASSWORD_EMAIL_SENT_MESSAGE, variant: 'info' });
-      })
-      .with({ __typename: 'BusinessRuleRejection', code: BusinessRuleCode.RateLimited }, () =>
-        addToast({ message: RESET_PASSWORD_RATE_LIMITED_MESSAGE, variant: 'error' }),
-      )
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const sent = await settle(sendResetPasswordEmail({ input: data }), {
+      success: RESET_PASSWORD_EMAIL_SENT_MESSAGE,
+      messages: { [BusinessRuleCode.RateLimited]: RESET_PASSWORD_RATE_LIMITED_MESSAGE },
+    });
+    if (!sent) return;
+
+    setResetCodeSent(true);
   };
 
   return (
