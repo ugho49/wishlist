@@ -54,7 +54,7 @@ describe('useLogout', () => {
     await act(() => result.current());
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    const body = JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string);
+    const body = JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string) as { query: string; variables: unknown };
     expect(body.query).toContain('logout');
     expect(body.variables).toEqual({ input: { refreshToken: 'refresh-token' } });
   });
