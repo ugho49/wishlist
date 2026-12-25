@@ -4,7 +4,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 
-import { useUserProfileCurrentUserQuery } from '../../gql';
+import { useCurrentUser } from '../../hooks/useCurrentUser';
 import { Genie } from '../common/Genie';
 import { Logo } from '../common/Logo';
 import { Button } from '../ui/button';
@@ -19,8 +19,7 @@ type Choice = StartIntent | 'browse';
 export const WelcomePage = () => {
   const navigate = useNavigate();
   const [choice, setChoice] = useState<Choice>();
-  const { data } = useUserProfileCurrentUserQuery(undefined, { select: d => d.currentUser });
-  const firstName = data?.__typename === 'CurrentUser' ? data.firstName : undefined;
+  const firstName = useCurrentUser({ required: true })?.firstName;
 
   const choose = (next: Choice) => {
     setChoice(next);

@@ -1,24 +1,18 @@
 import type { AttendeeId, EventId } from '@wishlist/common';
-import type { RootState } from '../../core/store';
 import type { EventAttendeesWithoutWishlistQuery } from '../../gql';
 
 import { useQueryClient } from '@tanstack/react-query';
 import { MailPlus } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { useMemo, useState } from 'react';
-import { useSelector } from 'react-redux';
-import { match } from 'ts-pattern';
 
-import {
-  BusinessRuleCode,
-  rejectionMessage,
-  rejectionPattern,
-  useEventAttendeesWithoutWishlistQuery,
-  useRemindEventAttendeesMutation,
-} from '../../gql';
-import { useToast } from '../../hooks';
+import { OPTIONAL_QUERY } from '../../core/query-client';
+import { BusinessRuleCode, useEventAttendeesWithoutWishlistQuery, useRemindEventAttendeesMutation } from '../../gql';
+import { useSettle, useToast } from '../../hooks';
+import { useCurrentUserId } from '../../hooks/useCurrentUserId';
 import { cn } from '../../utils/cn';
 import { EmptyState } from '../common/EmptyState';
+import { QueryErrorAlert } from '../common/QueryErrorAlert';
 import { Avatar } from '../ui/avatar';
 import { Button } from '../ui/button';
 import { Checkbox, ChoiceLabel } from '../ui/choice';
@@ -30,8 +24,6 @@ type AttendeeWithoutWishlist = Extract<
   EventAttendeesWithoutWishlistQuery['event'],
   { __typename: 'Event' }
 >['attendeesWithoutWishlist'][number];
-
-const mapState = (state: RootState) => state.auth.user?.id;
 
 const attendeeName = (attendee: AttendeeWithoutWishlist) =>
   attendee.user ? `${attendee.user.firstName} ${attendee.user.lastName}` : (attendee.pendingEmail ?? '');
@@ -57,16 +49,18 @@ export type RemindAttendeesDialogProps = {
 };
 
 export const RemindAttendeesDialog = ({ open, onClose, eventId }: RemindAttendeesDialogProps) => {
-  const currentUserId = useSelector(mapState);
+  const currentUserId = useCurrentUserId();
   const { addToast } = useToast();
+  const settle = useSettle();
   const queryClient = useQueryClient();
   // Every remindable attendee is selected by default: only the ones the user unticks are kept.
   const [unselectedIds, setUnselectedIds] = useState<Set<AttendeeId>>(new Set());
 
-  const { data, isLoading } = useEventAttendeesWithoutWishlistQuery(
+  const query = useEventAttendeesWithoutWishlistQuery(
     { eventId },
-    { enabled: open, select: d => d.event },
+    { ...OPTIONAL_QUERY, enabled: open, select: d => d.event },
   );
+  const { data, isLoading } = query;
 
   const attendees = useMemo(
     () =>
@@ -80,9 +74,7 @@ export const RemindAttendeesDialog = ({ open, onClose, eventId }: RemindAttendee
     [attendees, unselectedIds],
   );
 
-  const { mutateAsync: remindAttendees, isPending } = useRemindEventAttendeesMutation({
-    onError: () => addToast({ message: "Impossible d'envoyer la relance", variant: 'error' }),
-  });
+  const { mutateAsync: remindAttendees, isPending } = useRemindEventAttendeesMutation();
 
   const close = () => {
     setUnselectedIds(new Set());
@@ -98,28 +90,25 @@ export const RemindAttendeesDialog = ({ open, onClose, eventId }: RemindAttendee
     });
 
   const sendReminder = async () => {
-    const res = await remindAttendees({ eventId, attendeeIds: selectedIds });
-    match(res.remindEventAttendees)
-      .with({ __typename: 'RemindEventAttendeesOutput' }, ({ remindedCount }) => {
-        addToast(
-          remindedCount === 0
-            ? {
-                message: 'Personne à relancer : ces participants ont rempli leur liste ou ont déjà été relancés',
-                variant: 'info',
-              }
-            : {
-                message: `${remindedCount} ${remindedCount > 1 ? 'participants relancés' : 'participant relancé'} par email`,
-                variant: 'success',
-              },
-        );
-        void queryClient.invalidateQueries({ queryKey: ['EventAttendeesWithoutWishlist', { eventId }] });
-        close();
-      })
-      .with({ __typename: 'BusinessRuleRejection', code: BusinessRuleCode.RateLimited }, () =>
-        addToast({ message: REMINDERS_RATE_LIMITED_MESSAGE, variant: 'error' }),
-      )
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const reminded = await settle(remindAttendees({ eventId, attendeeIds: selectedIds }), {
+      messages: { [BusinessRuleCode.RateLimited]: REMINDERS_RATE_LIMITED_MESSAGE },
+    });
+    if (!reminded) return;
+    const { remindedCount } = reminded;
+
+    addToast(
+      remindedCount === 0
+        ? {
+            message: 'Personne à relancer : ces participants ont rempli leur liste ou ont déjà été relancés',
+            variant: 'info',
+          }
+        : {
+            message: `${remindedCount} ${remindedCount > 1 ? 'participants relancés' : 'participant relancé'} par email`,
+            variant: 'success',
+          },
+    );
+    void queryClient.invalidateQueries({ queryKey: useEventAttendeesWithoutWishlistQuery.getKey({ eventId }) });
+    close();
   };
 
   return (
@@ -144,7 +133,9 @@ export const RemindAttendeesDialog = ({ open, onClose, eventId }: RemindAttendee
     >
       {isLoading && <Spinner className="mx-auto my-8 size-8" />}
 
-      {!isLoading && attendees.length === 0 && (
+      <QueryErrorAlert query={query} />
+
+      {data && attendees.length === 0 && (
         <EmptyState
           genieVariant="wishlist"
           title="Tout le monde a rempli sa liste 🎉"

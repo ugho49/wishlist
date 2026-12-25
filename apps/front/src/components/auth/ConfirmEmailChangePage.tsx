@@ -2,7 +2,7 @@ import type { PropsWithChildren, ReactNode } from 'react';
 
 import { Link, useNavigate } from '@tanstack/react-router';
 import { CircleCheck, CircleX } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { match } from 'ts-pattern';
 
 import { rejectionPattern, useAuthConfirmEmailChangeMutation } from '../../gql';
@@ -13,10 +13,10 @@ import { Spinner } from '../ui/feedback';
 type StatusScreenProps = PropsWithChildren<{
   icon: ReactNode;
   title: string;
-  withProfileLink?: boolean;
+  action?: ReactNode;
 }>;
 
-const StatusScreen = ({ icon, title, withProfileLink = false, children }: StatusScreenProps) => (
+const StatusScreen = ({ icon, title, action, children }: StatusScreenProps) => (
   <main className="flex min-h-dvh items-center justify-center p-4">
     <Card className="flex max-w-md flex-col items-center gap-4 p-6 text-center md:p-8">
       {icon}
@@ -24,13 +24,15 @@ const StatusScreen = ({ icon, title, withProfileLink = false, children }: Status
       <div className="flex w-full flex-col gap-2 break-words text-muted-foreground text-sm leading-relaxed">
         {children}
       </div>
-      {withProfileLink ? (
-        <Button asChild fullWidth size="lg" className="mt-2">
-          <Link to="/user/profile">Retour au profil</Link>
-        </Button>
-      ) : null}
+      {action}
     </Card>
   </main>
+);
+
+const PROFILE_LINK = (
+  <Button asChild fullWidth size="lg" className="mt-2">
+    <Link to="/user/profile">Retour au profil</Link>
+  </Button>
 );
 
 type ConfirmEmailChangePageProps = {
@@ -40,16 +42,16 @@ type ConfirmEmailChangePageProps = {
 
 export const ConfirmEmailChangePage = (props: ConfirmEmailChangePageProps) => {
   const { email, token } = props;
-  const [error, setError] = useState<boolean>(false);
+  const [failure, setFailure] = useState<'link' | 'connection'>();
   const [redirectTimeoutInSeconds, setRedirectTimeoutInSeconds] = useState<number>(0);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
   const navigate = useNavigate();
 
-  const { mutateAsync: confirmEmailChange, isPending } = useAuthConfirmEmailChangeMutation({
-    onError: () => setError(true),
-  });
+  const { mutateAsync: confirmEmailChange, isPending } = useAuthConfirmEmailChangeMutation();
 
-  useEffect(() => {
+  const confirm = useCallback(async () => {
+    if (!email || !token) return setFailure('link');
+
     const onSuccess = () => {
       setRedirectTimeoutInSeconds(10);
 
@@ -70,20 +72,20 @@ export const ConfirmEmailChangePage = (props: ConfirmEmailChangePageProps) => {
       timeoutRef.current = timeout;
     };
 
-    const confirm = async () => {
+    setFailure(undefined);
+    try {
       const res = await confirmEmailChange({ input: { newEmail: email, token } });
       match(res.confirmEmailChange)
         .with({ __typename: 'VoidOutput' }, () => onSuccess())
-        .with(rejectionPattern, () => setError(true))
+        .with({ __typename: 'InternalErrorRejection' }, () => setFailure('connection'))
+        .with(rejectionPattern, () => setFailure('link'))
         .exhaustive();
-    };
-
-    if (email && token) {
-      void confirm();
-    } else {
-      setError(true);
+    } catch {
+      setFailure('connection');
     }
   }, [email, token, confirmEmailChange, navigate]);
+
+  useEffect(() => void confirm(), [confirm]);
 
   useEffect(
     () => () => {
@@ -92,12 +94,28 @@ export const ConfirmEmailChangePage = (props: ConfirmEmailChangePageProps) => {
     [],
   );
 
-  if (error) {
+  if (failure === 'connection') {
+    return (
+      <StatusScreen
+        icon={<CircleX aria-hidden className="size-14 text-destructive" />}
+        title="Connexion impossible"
+        action={
+          <Button size="lg" fullWidth onClick={() => void confirm()}>
+            Réessayer
+          </Button>
+        }
+      >
+        <p>Vérifiez votre connexion à internet, puis réessayez. Votre lien est toujours valable.</p>
+      </StatusScreen>
+    );
+  }
+
+  if (failure === 'link') {
     return (
       <StatusScreen
         icon={<CircleX aria-hidden className="size-14 text-destructive" />}
         title="Cette URL n'est pas valide"
-        withProfileLink
+        action={PROFILE_LINK}
       >
         <p>
           Le lien de confirmation d'email n'est pas valide. Veuillez vérifier votre email ou demander un nouveau
@@ -121,7 +139,7 @@ export const ConfirmEmailChangePage = (props: ConfirmEmailChangePageProps) => {
     <StatusScreen
       icon={<CircleCheck aria-hidden className="size-14 text-success" />}
       title="Votre adresse email a été changée avec succès 🎉"
-      withProfileLink
+      action={PROFILE_LINK}
     >
       <p>
         Votre nouvelle adresse email est maintenant <strong className="text-foreground">{email}</strong>

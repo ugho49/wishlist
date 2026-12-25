@@ -1,22 +1,16 @@
 import type { UserAccountId } from '@wishlist/common';
-import type { RootState } from '../../core/store';
 
 import { useGoogleLogin } from '@react-oauth/google';
-import { useQueryClient } from '@tanstack/react-query';
-import { useToast } from '@wishlist/front-hooks';
+import { useSettle, useToast } from '@wishlist/front-hooks';
 import { Unlink } from 'lucide-react';
 import { useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { match } from 'ts-pattern';
 
-import { addUserAccount, removeUserAccount } from '../../core/store/features/userProfileSlice';
 import {
-  rejectionMessage,
-  rejectionPattern,
   UserAccountProvider,
   useLinkCurrentUserWithGoogleMutation,
   useUnlinkCurrentUserAccountMutation,
 } from '../../gql';
+import { useCurrentUser, usePatchCurrentUser } from '../../hooks/useCurrentUser';
 import { Card } from '../common/Card';
 import { ConfirmButton } from '../common/ConfirmButton';
 import { CustomIcon } from '../common/CustomIcon';
@@ -26,68 +20,48 @@ import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { IconBadge } from './IconBadge';
 
-const mapState = (state: RootState) => state.userProfile;
-
 export const UserTabSocial = () => {
-  const userState = useSelector(mapState);
-  const [loadingSocial, setLoadingSocial] = useState(false);
-  const dispatch = useDispatch();
-  const queryClient = useQueryClient();
+  const user = useCurrentUser();
+  const patchCurrentUser = usePatchCurrentUser();
+  const accounts = user?.accounts ?? [];
+  // From the Google window to the answer of the API
+  const [linking, setLinking] = useState(false);
   const { addToast } = useToast();
-  const googleAccount = (userState.accounts || []).find(account => account.provider === UserAccountProvider.Google);
-
-  const invalidateCurrentUser = () => queryClient.invalidateQueries({ queryKey: ['UserProfileCurrentUser'] });
+  const settle = useSettle();
+  const googleAccount = accounts.find(account => account.provider === UserAccountProvider.Google);
 
   const linkGoogle = useGoogleLogin({
     onSuccess: response => linkSocial(response.code),
     onError: () => {
-      setLoadingSocial(false);
+      setLinking(false);
       addToast({ message: "Une erreur s'est produite", variant: 'error' });
     },
     flow: 'auth-code',
   });
 
-  const { mutateAsync: unlinkAccountMutation } = useUnlinkCurrentUserAccountMutation({
-    onError: () => addToast({ message: "Une erreur s'est produite", variant: 'error' }),
-    onSettled: () => setLoadingSocial(false),
-  });
-
-  const { mutateAsync: linkSocialMutation } = useLinkCurrentUserWithGoogleMutation({
-    onError: () => addToast({ message: "Une erreur s'est produite", variant: 'error' }),
-    onSettled: () => setLoadingSocial(false),
-  });
+  const { mutateAsync: unlinkAccountMutation, isPending: unlinking } = useUnlinkCurrentUserAccountMutation();
+  const { mutateAsync: linkSocialMutation } = useLinkCurrentUserWithGoogleMutation();
 
   const unlinkAccount = async (accountId: UserAccountId) => {
-    const res = await unlinkAccountMutation({ accountId });
-    match(res.unlinkCurrentUserAccount)
-      .with({ __typename: 'VoidOutput' }, () => {
-        dispatch(removeUserAccount(accountId));
-        void invalidateCurrentUser();
-        addToast({ message: 'Compte google dissocié avec succès', variant: 'success' });
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const unlinked = await settle(unlinkAccountMutation({ accountId }), {
+      success: 'Compte Google dissocié avec succès',
+    });
+    if (unlinked) patchCurrentUser({ accounts: accounts.filter(account => account.id !== accountId) });
   };
 
   const linkSocial = async (code: string) => {
-    const res = await linkSocialMutation({ input: { code } });
-    match(res.linkCurrentUserWithGoogle)
-      .with({ __typename: 'UserAccount' }, account => {
-        dispatch(addUserAccount(account));
-        void invalidateCurrentUser();
-        addToast({ message: 'Compte Google lié avec succès', variant: 'success' });
-      })
+    const account = await settle(linkSocialMutation({ input: { code } }), {
+      success: 'Compte Google lié avec succès',
       // Google refused the code: the session of the user is fine
-      .with({ __typename: 'UnauthorizedRejection' }, () =>
-        addToast({ message: 'La connexion à Google a échoué, réessayez', variant: 'error' }),
-      )
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+      messages: { UnauthorizedRejection: 'La connexion à Google a échoué, réessayez' },
+    });
+    setLinking(false);
+    if (account) patchCurrentUser({ accounts: [...accounts, account] });
   };
 
   return (
     <Card>
-      <Loader loading={!userState.isUserLoaded}>
+      <Loader loading={!user}>
         <Subtitle>Gérer les connexions sociales</Subtitle>
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -110,8 +84,8 @@ export const UserTabSocial = () => {
             <ConfirmButton
               confirmTitle="Dissocier votre compte Google"
               confirmText="Voulez-vous vraiment dissocier votre compte Google ?"
-              loading={loadingSocial}
-              disabled={loadingSocial}
+              loading={unlinking}
+              disabled={unlinking}
               destructive
               variant="destructive-ghost"
               onClick={() => void unlinkAccount(googleAccount.id)}
@@ -122,9 +96,9 @@ export const UserTabSocial = () => {
           ) : (
             <Button
               variant="outline"
-              loading={loadingSocial}
+              loading={linking}
               onClick={() => {
-                setLoadingSocial(true);
+                setLinking(true);
                 linkGoogle();
               }}
             >

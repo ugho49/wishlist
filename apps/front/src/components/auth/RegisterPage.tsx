@@ -14,9 +14,11 @@ import {
   useAuthLoginWithGoogleMutation,
   useAuthRegisterUserMutation,
 } from '../../gql';
+import { useSettle } from '../../hooks/useSettle';
 import { useStartSession } from '../../hooks/useStartSession';
 import { useToast } from '../../hooks/useToast';
 import { safeRedirectUrl } from '../../utils/auth-redirect';
+import { errorMessage } from '../../utils/user-facing-error';
 import { zodRequiredString } from '../../utils/validation';
 import { RouterLink } from '../common/RouterLink';
 import { Alert } from '../ui/alert';
@@ -40,6 +42,7 @@ export const RegisterPage = () => {
   const navigate = useNavigate();
   const { redirectUrl } = useSearch({ from: '/_anonymous-with-layout/register' });
   const { addToast } = useToast();
+  const settle = useSettle();
   const [socialLoading, setSocialLoading] = useState(false);
 
   const {
@@ -65,65 +68,57 @@ export const RegisterPage = () => {
     addToast({ message: "Une erreur s'est produite", variant: 'error' });
   };
 
-  const { mutateAsync: registerUserMutation } = useAuthRegisterUserMutation({
-    onError: () => setError('root', { message: "Une erreur s'est produite." }),
-  });
-  const { mutateAsync: loginMutation } = useAuthLoginMutation({
-    onError: () => setError('root', { message: "Une erreur s'est produite." }),
-  });
-  const { mutateAsync: loginWithGoogleMutation } = useAuthLoginWithGoogleMutation({
-    onError: () => onSocialError(),
-  });
+  const { mutateAsync: registerUserMutation } = useAuthRegisterUserMutation();
+  const { mutateAsync: loginMutation } = useAuthLoginMutation();
+  const { mutateAsync: loginWithGoogleMutation } = useAuthLoginWithGoogleMutation();
+
+  const createAccount = async (data: FormFields): Promise<boolean> => {
+    try {
+      const res = await registerUserMutation({ input: data });
+      return match(res.registerUser)
+        .returnType<boolean>()
+        .with({ __typename: 'CurrentUser' }, () => true)
+        .with({ __typename: 'BusinessRuleRejection', code: BusinessRuleCode.RateLimited }, () => {
+          setError('root', { message: SIGN_UP_RATE_LIMITED_MESSAGE });
+          return false;
+        })
+        .with({ __typename: 'BusinessRuleRejection', code: BusinessRuleCode.EmailAlreadyTaken }, () => {
+          setError('email', { message: 'Cet email est déjà utilisé' });
+          return false;
+        })
+        .with(rejectionPattern, rejection => {
+          setError('root', { message: rejectionMessage(rejection) });
+          return false;
+        })
+        .exhaustive();
+    } catch (error) {
+      setError('root', { message: errorMessage(error) });
+      return false;
+    }
+  };
 
   const registerUser = async (data: FormFields) => {
-    const registerRes = await registerUserMutation({ input: data });
-    const registered = match(registerRes.registerUser)
-      .returnType<boolean>()
-      .with({ __typename: 'CurrentUser' }, () => true)
-      .with({ __typename: 'BusinessRuleRejection', code: BusinessRuleCode.RateLimited }, () => {
-        setError('root', { message: SIGN_UP_RATE_LIMITED_MESSAGE });
-        return false;
-      })
-      .with({ __typename: 'BusinessRuleRejection', code: BusinessRuleCode.EmailAlreadyTaken }, () => {
-        setError('email', { message: 'Cet email est déjà utilisé' });
-        return false;
-      })
-      .with(rejectionPattern, rejection => {
-        setError('root', { message: rejectionMessage(rejection) });
-        return false;
-      })
-      .exhaustive();
+    if (!(await createAccount(data))) return;
 
-    if (!registered) return;
+    const session = await loginMutation({ input: { email: data.email, password: data.password } }).catch(
+      () => undefined,
+    );
+    if (session?.login.__typename === 'LoginOutput') {
+      handleRegisterSuccess(session.login.accessToken, session.login.refreshToken, 'email');
+      return;
+    }
 
-    const loginRes = await loginMutation({ input: { email: data.email, password: data.password } });
-    match(loginRes.login)
-      .with({ __typename: 'LoginOutput' }, output =>
-        handleRegisterSuccess(output.accessToken, output.refreshToken, 'email'),
-      )
-      .with(rejectionPattern, () => {
-        // Account created but auto-login failed: let the user sign in manually
-        addToast({ message: 'Votre compte a été créé, veuillez vous connecter', variant: 'info' });
-        void navigate({ to: '/login', search: { email: data.email, redirectUrl } });
-      })
-      .exhaustive();
+    // Account created but auto-login failed: let the user sign in manually
+    addToast({ message: 'Votre compte a été créé, veuillez vous connecter', variant: 'info' });
+    void navigate({ to: '/login', search: { email: data.email, redirectUrl } });
   };
 
   const registerWithGoogle = async (code: string) => {
-    const res = await loginWithGoogleMutation({ input: { code, createUserIfNotExists: true } });
-    match(res.loginWithGoogle)
-      .with({ __typename: 'LoginWithGoogleOutput' }, output =>
-        handleRegisterSuccess(output.accessToken, output.refreshToken, 'social'),
-      )
-      .with({ __typename: 'BusinessRuleRejection', code: BusinessRuleCode.RateLimited }, () => {
-        setSocialLoading(false);
-        addToast({ message: SIGN_UP_RATE_LIMITED_MESSAGE, variant: 'error' });
-      })
-      .with(rejectionPattern, rejection => {
-        setSocialLoading(false);
-        addToast({ message: rejectionMessage(rejection), variant: 'error' });
-      })
-      .exhaustive();
+    const output = await settle(loginWithGoogleMutation({ input: { code, createUserIfNotExists: true } }), {
+      messages: { [BusinessRuleCode.RateLimited]: SIGN_UP_RATE_LIMITED_MESSAGE },
+    });
+    if (output) handleRegisterSuccess(output.accessToken, output.refreshToken, 'social');
+    else setSocialLoading(false);
   };
 
   const onSubmit = (data: FormFields) => registerUser(data);

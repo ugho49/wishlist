@@ -3,9 +3,9 @@ import type { PublicWishlistForm } from './public-wishlist-draft';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useCallback } from 'react';
-import { match } from 'ts-pattern';
 
-import { rejectionMessage, rejectionPattern, useCreatePublicWishlistMutation } from '../../../gql';
+import { useCreatePublicWishlistMutation, useWishlistListPageQuery } from '../../../gql';
+import { useSettle } from '../../../hooks/useSettle';
 import { useToast } from '../../../hooks/useToast';
 import { publicWishlistDrafts, toCreatePublicWishlistInput } from './public-wishlist-draft';
 
@@ -14,21 +14,17 @@ export const useCreatePublicWishlist = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { addToast } = useToast();
-  const { mutateAsync, isPending } = useCreatePublicWishlistMutation({
-    onError: () => addToast({ message: "Une erreur s'est produite", variant: 'error' }),
-  });
+  const settle = useSettle();
+  const { mutateAsync, isPending } = useCreatePublicWishlistMutation();
 
   const create = useCallback(
     async (form: PublicWishlistForm) => {
-      const res = await mutateAsync({ input: toCreatePublicWishlistInput(form) });
-      match(res.createPublicWishlist)
-        .with({ __typename: 'Wishlist' }, ({ id }) => {
-          publicWishlistDrafts.clear();
-          void queryClient.invalidateQueries({ queryKey: ['WishlistListPage'] });
-          void navigate({ to: '/wishlists/$wishlistId', params: { wishlistId: id }, replace: true });
-        })
-        .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-        .exhaustive();
+      const created = await settle(mutateAsync({ input: toCreatePublicWishlistInput(form) }));
+      if (!created) return;
+
+      publicWishlistDrafts.clear();
+      void queryClient.invalidateQueries({ queryKey: [useWishlistListPageQuery.rootKey] });
+      void navigate({ to: '/wishlists/$wishlistId', params: { wishlistId: created.id }, replace: true });
     },
     [mutateAsync, queryClient, navigate, addToast],
   );

@@ -1,8 +1,6 @@
 import { Outlet, useLocation } from '@tanstack/react-router';
-import { useEffect } from 'react';
-import { useDispatch } from 'react-redux';
 
-import { setUser } from '../../../../core/store/features/userProfileSlice';
+import { OPTIONAL_QUERY } from '../../../../core/query-client';
 import { useUserProfileCurrentUserQuery } from '../../../../gql';
 import { useBreakpoint } from '../../../../hooks/useBreakpoint';
 import { useExpireSessionOnUnauthorized } from '../../../../hooks/useExpireSessionOnUnauthorized';
@@ -16,11 +14,8 @@ import { SideNavigation } from '../../SideNavigation';
 const MID_FLOW_PATH = /^\/(secret-santas|wishlists)\/./;
 
 export const AuthenticatedContainerOutlet = () => {
-  const currentUserQuery = useUserProfileCurrentUserQuery(undefined, { select: d => d.currentUser });
-  const { data } = currentUserQuery;
-  const user = data?.__typename === 'CurrentUser' ? data : undefined;
+  const currentUserQuery = useUserProfileCurrentUserQuery(undefined, { ...OPTIONAL_QUERY, select: d => d.currentUser });
   const location = useLocation();
-  const dispatch = useDispatch();
   const isMobile = !useBreakpoint('md');
   // Someone who just signed up lands here to share or join something: let them finish first
   const isMidFlow = MID_FLOW_PATH.test(location.pathname);
@@ -29,22 +24,6 @@ export const AuthenticatedContainerOutlet = () => {
 
   // A rejected token leaves the layout half logged in: end the session instead.
   useExpireSessionOnUnauthorized(currentUserQuery);
-
-  useEffect(() => {
-    if (user) {
-      dispatch(
-        setUser({
-          id: user.id,
-          email: user.email,
-          firstName: user.firstName,
-          lastName: user.lastName,
-          birthday: user.birthday ?? undefined,
-          pictureUrl: user.pictureUrl ?? undefined,
-          accounts: user.accounts ?? [],
-        }),
-      );
-    }
-  }, [user, dispatch]);
 
   return (
     <>

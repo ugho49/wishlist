@@ -1,11 +1,10 @@
 import type { UserId } from '@wishlist/common';
-import type { RootState } from '../core/store';
 
 import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { useSelector } from 'react-redux';
 import { match } from 'ts-pattern';
 
+import { OPTIONAL_QUERY } from '../core/query-client';
 import { PushPromptService } from '../core/services/push-prompt.service';
 import {
   fetchGql,
@@ -38,10 +37,11 @@ import {
   vapidKeyToBytes,
 } from '../pwa/push-notifications';
 import { isIosDevice, isStandaloneDisplay } from '../pwa/pwa-install';
+import { useCurrentUserId } from './useCurrentUserId';
 
 export type EnablePushOutcome = 'enabled' | 'denied' | 'dismissed';
 
-const NOTIFICATION_SETTINGS_QUERY_KEY = ['NotificationSettings'];
+const NOTIFICATION_SETTINGS_QUERY_KEY = [useNotificationSettingsQuery.rootKey];
 const UNREGISTER_TIMEOUT_IN_MS = 2000;
 
 type PushState = {
@@ -207,14 +207,13 @@ export async function forgetPushSubscription(): Promise<void> {
   setStatus('loading');
 }
 
-const mapState = (state: RootState) => state.auth.user?.id;
-
 export function usePushNotifications() {
   const queryClient = useQueryClient();
-  const userId = useSelector(mapState);
+  const userId = useCurrentUserId();
   const { status, deviceId } = useSyncExternalStore(subscribe, getState, getState);
   const [busy, setBusy] = useState(false);
   const { data, isSuccess } = useNotificationSettingsQuery(undefined, {
+    ...OPTIONAL_QUERY,
     select: d => d.notificationSettings,
   });
   const settings = data?.__typename === 'NotificationSettings' ? data : undefined;

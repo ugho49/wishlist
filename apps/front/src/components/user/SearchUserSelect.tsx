@@ -5,6 +5,7 @@ import { uniqBy } from 'lodash';
 import { Mail } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
+import { OPTIONAL_QUERY } from '../../core/query-client';
 import {
   BusinessRuleCode,
   useSearchUsersSelectQuery,
@@ -69,13 +70,17 @@ export const SearchUserSelect = ({
 
   const { data: closestFriends = [] } = useUserClosestFriendsQuery(
     { limit: CLOSEST_FRIENDS_LIMIT },
-    { select: d => (d.closestFriends.__typename === 'ClosestFriendsOutput' ? d.closestFriends.users : []) },
+    {
+      ...OPTIONAL_QUERY,
+      select: d => (d.closestFriends.__typename === 'ClosestFriendsOutput' ? d.closestFriends.users : []),
+    },
   );
 
   const searchEnabled = keyword.length >= SEARCH_MIN_LENGTH;
   const { data: circleResults = [], isFetching: searching } = useSearchUsersSelectQuery(
     { keyword },
     {
+      ...OPTIONAL_QUERY,
       enabled: searchEnabled,
       staleTime: 60_000,
       select: d => (d.searchUsers.__typename === 'SearchUsersOutput' ? d.searchUsers.users : []),
@@ -94,6 +99,7 @@ export const SearchUserSelect = ({
   const { data: emailLookup, isFetching: lookingUp } = useUserByEmailQuery(
     { email },
     {
+      ...OPTIONAL_QUERY,
       enabled: lookupEnabled,
       // A lookup is never repeated for the same email (window focus, remount...)
       staleTime: Number.POSITIVE_INFINITY,

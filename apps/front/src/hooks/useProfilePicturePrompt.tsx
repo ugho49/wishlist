@@ -1,23 +1,11 @@
-import type { RootState } from '../core/store';
-
 import { useEffect, useState } from 'react';
-import { useSelector } from 'react-redux';
 
 import { OnboardingService } from '../core/services/onboarding.service';
-import { useUserProfileCurrentUserQuery } from '../gql';
-
-const mapState = (state: RootState) => ({
-  pictureUrl: state.userProfile.pictureUrl,
-  userId: state.auth.user?.id,
-});
+import { useCurrentUser } from './useCurrentUser';
 
 /** `paused` puts the question off to another page, without counting as shown. */
 export const useProfilePicturePrompt = ({ paused = false } = {}) => {
-  const { data } = useUserProfileCurrentUserQuery(undefined, {
-    select: d => d.currentUser,
-  });
-  const user = data?.__typename === 'CurrentUser' ? data : undefined;
-  const { pictureUrl, userId } = useSelector(mapState);
+  const { id: userId, pictureUrl } = useCurrentUser() ?? {};
   const [shouldShowPrompt, setShouldShowPrompt] = useState(false);
 
   useEffect(() => {
@@ -28,10 +16,9 @@ export const useProfilePicturePrompt = ({ paused = false } = {}) => {
     const onboardingService = new OnboardingService(userId);
 
     // Don't show prompt if:
-    // - User is not loaded yet
     // - User already has a profile picture
     // - We've already shown the prompt
-    if (!user || onboardingService.isSetProfilePictureAsBeenShown()) {
+    if (onboardingService.isSetProfilePictureAsBeenShown()) {
       return;
     }
 
@@ -50,7 +37,7 @@ export const useProfilePicturePrompt = ({ paused = false } = {}) => {
     }, 500); // 500ms delay
 
     return () => clearTimeout(timer);
-  }, [user, pictureUrl, userId, paused]);
+  }, [pictureUrl, userId, paused]);
 
   const handlePromptClosed = () => {
     setShouldShowPrompt(false);

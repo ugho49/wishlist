@@ -5,7 +5,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 import { match } from 'ts-pattern';
 
-import { rejectionMessage, rejectionPattern, useUpdateSecretSantaUserMutation } from '../../gql';
+import {
+  rejectionMessage,
+  rejectionPattern,
+  useGetSecretSantaForEventQuery,
+  useUpdateSecretSantaUserMutation,
+} from '../../gql';
 import { useToast } from '../../hooks';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
@@ -59,7 +64,7 @@ export const ManageUserExclusionsDialog = ({
       .with({ __typename: 'VoidOutput' }, async () => {
         handleClose();
         addToast({ message: 'Les exclusions ont été mises à jour', variant: 'success' });
-        await queryClient.invalidateQueries({ queryKey: ['GetSecretSantaForEvent', { eventId }] });
+        await queryClient.invalidateQueries({ queryKey: useGetSecretSantaForEventQuery.getKey({ eventId }) });
       })
       .with({ __typename: 'ValidationRejection' }, rejection =>
         addToast({

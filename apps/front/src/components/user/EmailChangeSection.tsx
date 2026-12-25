@@ -2,17 +2,13 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { Mail } from 'lucide-react';
 import { useForm } from 'react-hook-form';
-import { match } from 'ts-pattern';
 import { z } from 'zod';
 
-import {
-  rejectionMessage,
-  rejectionPattern,
-  useRequestUserEmailChangeMutation,
-  useUserPendingEmailChangeQuery,
-} from '../../gql';
-import { useToast } from '../../hooks/useToast';
+import { OPTIONAL_QUERY } from '../../core/query-client';
+import { useRequestUserEmailChangeMutation, useUserPendingEmailChangeQuery } from '../../gql';
+import { useSettle } from '../../hooks/useSettle';
 import { Loader } from '../common/Loader';
+import { QueryErrorAlert } from '../common/QueryErrorAlert';
 import { Subtitle } from '../common/Subtitle';
 import { Alert } from '../ui/alert';
 import { Button } from '../ui/button';
@@ -25,7 +21,7 @@ const schema = z.object({
 type FormFields = z.infer<typeof schema>;
 
 export const EmailChangeSection = () => {
-  const { addToast } = useToast();
+  const settle = useSettle();
   const queryClient = useQueryClient();
 
   const {
@@ -40,36 +36,32 @@ export const EmailChangeSection = () => {
     },
   });
 
-  const { data: pendingChange, isLoading: loadingPendingChange } = useUserPendingEmailChangeQuery(undefined, {
+  const pendingChangeQuery = useUserPendingEmailChangeQuery(undefined, {
+    ...OPTIONAL_QUERY,
     select: d => (d.pendingEmailChange?.__typename === 'PendingEmailChange' ? d.pendingEmailChange : undefined),
   });
 
-  const { mutateAsync: requestEmailChange } = useRequestUserEmailChangeMutation({
-    onError: () => addToast({ message: "Une erreur s'est produite", variant: 'error' }),
-  });
+  const { data: pendingChange, isLoading: loadingPendingChange } = pendingChangeQuery;
+
+  const { mutateAsync: requestEmailChange } = useRequestUserEmailChangeMutation();
 
   const expiresAt = pendingChange ? new Date(pendingChange.expiredAt).toLocaleString('fr-FR') : undefined;
 
   const onSubmit = async (data: FormFields) => {
-    const res = await requestEmailChange({ input: { newEmail: data.newEmail } });
+    const requested = await settle(requestEmailChange({ input: { newEmail: data.newEmail } }), {
+      success:
+        'Un email de confirmation a été envoyé à votre nouvelle adresse. Vérifiez votre boîte de réception pour confirmer le changement.',
+    });
+    if (!requested) return;
 
-    match(res.requestEmailChange)
-      .with({ __typename: 'VoidOutput' }, () => {
-        addToast({
-          message:
-            'Un email de confirmation a été envoyé à votre nouvelle adresse. Vérifiez votre boîte de réception pour confirmer le changement.',
-          variant: 'success',
-        });
-        reset();
-        void queryClient.invalidateQueries({ queryKey: ['UserPendingEmailChange'] });
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    reset();
+    void queryClient.invalidateQueries({ queryKey: [useUserPendingEmailChangeQuery.rootKey] });
   };
 
   return (
     <Loader loading={loadingPendingChange}>
       <Subtitle>Changer d'adresse email</Subtitle>
+      <QueryErrorAlert query={pendingChangeQuery} className="mb-4" />
 
       {pendingChange ? (
         <Alert title="Changement d'email en attente">

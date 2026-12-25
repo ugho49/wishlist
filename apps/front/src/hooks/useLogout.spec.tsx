@@ -7,7 +7,6 @@ import { Provider, useSelector } from 'react-redux';
 
 import { LS_KEYS } from '../core/services/auth.service';
 import { authSlice } from '../core/store/features/authSlice';
-import { userProfileSlice } from '../core/store/features/userProfileSlice';
 import { useLogout } from './useLogout';
 
 const navigate = vi.fn();
@@ -21,7 +20,7 @@ function setup() {
   localStorage.setItem(LS_KEYS.REFRESH_TOKEN, 'refresh-token');
 
   const store = configureStore({
-    reducer: { auth: authSlice.reducer, userProfile: userProfileSlice.reducer },
+    reducer: { auth: authSlice.reducer },
     preloadedState: { auth: { accessToken: 'access-token' } },
   });
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });

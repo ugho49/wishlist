@@ -1,13 +1,12 @@
 import type { EventId } from '@wishlist/common';
-import type { RootState } from '../../core/store';
 import type { EventDetail } from './event.types';
 
 import { Navigate } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
-import { useSelector } from 'react-redux';
 
 import { EventKind, isRejection, rejectionMessage, SecretSantaStatus, useEventPageGetEventQuery } from '../../gql';
 import { useSecretSantaSuggestion } from '../../hooks';
+import { useCurrentUserId } from '../../hooks/useCurrentUserId';
 import { isPastDay } from '../../utils/date.utils';
 import { SectionHeader, SectionTitle } from '../common/PageHero';
 import { SEO } from '../SEO';
@@ -23,14 +22,12 @@ import { RemindAttendeesDialog } from './RemindAttendeesDialog';
 import { SecretSantaLaunchSuggestion } from './SecretSantaLaunchSuggestion';
 import { SecretSantaSuggestionCard } from './SecretSantaSuggestionCard';
 
-const mapState = (state: RootState) => state.auth.user?.id;
-
 interface EventPageProps {
   eventId: EventId;
 }
 
 export const EventPage = ({ eventId }: EventPageProps) => {
-  const currentUserId = useSelector(mapState);
+  const currentUserId = useCurrentUserId();
   const [openAttendeesDialog, setOpenAttendeesDialog] = useState(false);
   const [openRemindAttendeesDialog, setOpenRemindAttendeesDialog] = useState(false);
   const { data, isLoading: loading } = useEventPageGetEventQuery({ eventId }, { select: d => d.event });

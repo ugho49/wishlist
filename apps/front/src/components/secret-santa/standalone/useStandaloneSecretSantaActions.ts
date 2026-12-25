@@ -12,7 +12,10 @@ import {
   useCancelSecretSantaMutation,
   useDeleteSecretSantaMutation,
   useDeleteSecretSantaUserMutation,
+  useGetMySecretSantaDrawQuery,
   useInviteSecretSantaParticipantsMutation,
+  useSecretSantaListPageQuery,
+  useStandaloneSecretSantaPageQuery,
   useStartSecretSantaMutation,
   useUpdateEventMutation,
   useUpdateSecretSantaMutation,
@@ -52,9 +55,9 @@ export const useStandaloneSecretSantaActions = (eventId: EventId, secretSantaId:
 
   const refresh = () =>
     Promise.all([
-      queryClient.invalidateQueries({ queryKey: ['StandaloneSecretSantaPage', { eventId }] }),
-      queryClient.invalidateQueries({ queryKey: ['GetMySecretSantaDraw', { eventId }] }),
-      queryClient.invalidateQueries({ queryKey: ['SecretSantaListPage'] }),
+      queryClient.invalidateQueries({ queryKey: useStandaloneSecretSantaPageQuery.getKey({ eventId }) }),
+      queryClient.invalidateQueries({ queryKey: useGetMySecretSantaDrawQuery.getKey({ eventId }) }),
+      queryClient.invalidateQueries({ queryKey: [useSecretSantaListPageQuery.rootKey] }),
     ]);
 
   const settle = async (result: Result, successMessage: string): Promise<boolean> => {
@@ -92,7 +95,7 @@ export const useStandaloneSecretSantaActions = (eventId: EventId, secretSantaId:
       match(res.deleteSecretSanta)
         .with({ __typename: 'VoidOutput' }, () => {
           addToast({ message: 'Le Secret Santa a été supprimé', variant: 'success' });
-          void queryClient.invalidateQueries({ queryKey: ['SecretSantaListPage'] });
+          void queryClient.invalidateQueries({ queryKey: [useSecretSantaListPageQuery.rootKey] });
           void navigate({ to: '/secret-santas', replace: true });
         })
         .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))

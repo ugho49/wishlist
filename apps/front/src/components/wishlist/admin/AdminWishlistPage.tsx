@@ -4,16 +4,16 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { CalendarDays, Eye, Gift, Info, List, Trash2 } from 'lucide-react';
 import { DateTime } from 'luxon';
-import { match } from 'ts-pattern';
 
 import {
   isRejection,
   rejectionMessage,
-  rejectionPattern,
   useAdminDeleteWishlistMutation,
+  useAdminEventGetEventQuery,
+  useAdminListWishlistsForUserQuery,
   useAdminWishlistGetWishlistQuery,
 } from '../../../gql';
-import { useToast } from '../../../hooks';
+import { useSettle } from '../../../hooks';
 import { AdminPageHeader } from '../../admin/AdminPageHeader';
 import { AdminTabs } from '../../admin/AdminTabs';
 import { ConfirmButton } from '../../common/ConfirmButton';
@@ -40,7 +40,7 @@ type AdminWishlistPageProps = {
 
 export const AdminWishlistPage = ({ wishlistId }: AdminWishlistPageProps) => {
   const queryClient = useQueryClient();
-  const { addToast } = useToast();
+  const settle = useSettle();
   const { tab } = useSearch({ from: '/_authenticated/_with-layout/admin/wishlists/$wishlistId' });
   const navigate = useNavigate({ from: '/admin/wishlists/$wishlistId' });
 
@@ -52,32 +52,28 @@ export const AdminWishlistPage = ({ wishlistId }: AdminWishlistPageProps) => {
   const queryRejection = data && isRejection(data) ? data : undefined;
 
   const invalidateWishlist = () =>
-    queryClient.invalidateQueries({ queryKey: ['AdminWishlistGetWishlist', { id: wishlistId }] });
+    queryClient.invalidateQueries({ queryKey: useAdminWishlistGetWishlistQuery.getKey({ id: wishlistId }) });
 
-  const { mutateAsync: deleteWishlistMutation, isPending: loadingDelete } = useAdminDeleteWishlistMutation({
-    onError: () => addToast({ message: 'Impossible de supprimer la liste', variant: 'error' }),
-  });
+  const { mutateAsync: deleteWishlistMutation, isPending: loadingDelete } = useAdminDeleteWishlistMutation();
 
   const deleteWishlist = async () => {
-    const res = await deleteWishlistMutation({ id: wishlistId });
-    match(res.adminDeleteWishlist)
-      .with({ __typename: 'VoidOutput' }, () => {
-        addToast({ message: 'Liste supprimée avec succès', variant: 'success' });
-        void queryClient.invalidateQueries({ queryKey: ['AdminListWishlistsForUser'] });
-        void queryClient.invalidateQueries({ queryKey: ['AdminEventGetEvent'] });
-        if (wishlist) {
-          void navigate({
-            to: '/admin/users/$userId',
-            params: { userId: wishlist.owner.id },
-            search: { tab: AdminUserTab.wishlists },
-            replace: true,
-          });
-        } else {
-          void navigate({ to: '/admin', replace: true });
-        }
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const deleted = await settle(deleteWishlistMutation({ id: wishlistId }), {
+      success: 'Liste supprimée avec succès',
+    });
+    if (!deleted) return;
+
+    void queryClient.invalidateQueries({ queryKey: [useAdminListWishlistsForUserQuery.rootKey] });
+    void queryClient.invalidateQueries({ queryKey: [useAdminEventGetEventQuery.rootKey] });
+    if (wishlist) {
+      void navigate({
+        to: '/admin/users/$userId',
+        params: { userId: wishlist.owner.id },
+        search: { tab: AdminUserTab.wishlists },
+        replace: true,
+      });
+    } else {
+      void navigate({ to: '/admin', replace: true });
+    }
   };
 
   const wishlistTitle = wishlist?.title ?? 'Liste';

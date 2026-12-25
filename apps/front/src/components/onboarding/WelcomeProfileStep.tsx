@@ -3,15 +3,17 @@ import type { WelcomeProfileForm } from './welcome-profile';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { DateTime } from 'luxon';
 import { RadioGroup } from 'radix-ui';
-import { useId } from 'react';
+import { useEffect, useId } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
+import { OnboardingService } from '../../core/services/onboarding.service';
 import { SignupSource } from '../../gql';
+import { useCurrentUserId } from '../../hooks/useCurrentUserId';
 import { Button } from '../ui/button';
 import { TextField } from '../ui/field';
+import { ProfilePictureButton } from '../user/ProfilePictureButton';
 import { signupSourceOptions } from './signup-source';
 import { useSaveWelcomeProfile } from './useSaveWelcomeProfile';
-import { WelcomeAvatar } from './WelcomeAvatar';
 import { SOURCE_DETAIL_MAX, welcomeProfileSchema } from './welcome-profile';
 
 export type WelcomeProfileStepProps = {
@@ -22,6 +24,7 @@ export type WelcomeProfileStepProps = {
 
 export const WelcomeProfileStep = ({ action, onDone }: WelcomeProfileStepProps) => {
   const save = useSaveWelcomeProfile();
+  const userId = useCurrentUserId();
   const sourceLabelId = useId();
   const {
     register,
@@ -34,6 +37,11 @@ export const WelcomeProfileStep = ({ action, onDone }: WelcomeProfileStepProps) 
   });
   const source = useWatch({ control, name: 'source' });
 
+  // Asked here: the prompt of the app would ask again
+  useEffect(() => {
+    if (userId) new OnboardingService(userId).markSetProfilePictureAsShown();
+  }, [userId]);
+
   const onSubmit = async (form: WelcomeProfileForm) => {
     if (await save(form)) onDone();
   };
@@ -42,7 +50,7 @@ export const WelcomeProfileStep = ({ action, onDone }: WelcomeProfileStepProps) 
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-1 flex-col gap-6">
       <section className="flex flex-col gap-5 rounded-2xl border bg-card p-4 shadow-soft sm:p-6">
         <div className="flex items-center gap-4">
-          <WelcomeAvatar />
+          <ProfilePictureButton compact size="72px" />
           <div>
             <h2 className="font-semibold text-base">Votre photo</h2>
             <p className="text-muted-foreground text-sm">Pour que vos proches vous reconnaissent.</p>

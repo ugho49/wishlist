@@ -1,13 +1,12 @@
-import type { RootState } from '../../core/store';
 import type { DetailedWishlist, WishlistItem } from './wishlist.types';
 
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { FeatureFlags } from '@wishlist/common';
 import { ListX, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { useSelector } from 'react-redux';
 
 import { WishlistMode } from '../../gql';
+import { useCurrentUserId } from '../../hooks/useCurrentUserId';
 import { useFeatureFlag } from '../../hooks/useFeatureFlag';
 import { EmptyState } from '../common/EmptyState';
 import { FabAutoGrow } from '../common/FabAutoGrow';
@@ -29,8 +28,6 @@ export type WishlistTabItemsProps =
   | { loading?: false; wishlist: DetailedWishlist; hasImportableItems: boolean; onImportItems: () => void };
 
 const GRID = 'grid grid-cols-2 gap-3 sm:gap-4 md:gap-5 lg:grid-cols-3 xl:grid-cols-4';
-
-const mapState = (state: RootState) => state.auth.user?.id;
 
 export const WishlistItems = (props: WishlistTabItemsProps) => {
   if (props.loading) {
@@ -55,7 +52,7 @@ const WishlistItemsLoaded = ({
   hasImportableItems: boolean;
   onImportItems: () => void;
 }) => {
-  const currentUserId = useSelector(mapState);
+  const currentUserId = useCurrentUserId();
   const { sort, filter } = useSearch({
     from: '/_authenticated/_with-layout/wishlists/$wishlistId/',
   });

@@ -2,12 +2,11 @@ import type { ItemId, WishlistId } from '@wishlist/common';
 import type { WishlistItem } from '../wishlist/wishlist.types';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { useToast } from '@wishlist/front-hooks';
+import { useSettle } from '@wishlist/front-hooks';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import { match } from 'ts-pattern';
 
-import { rejectionMessage, rejectionPattern, useImportItemsMutation } from '../../gql';
+import { useImportableItemsQuery, useImportItemsMutation, useWishlistPageQuery } from '../../gql';
 import { Rating } from '../common/Rating';
 import { Button } from '../ui/button';
 import { Checkbox } from '../ui/choice';
@@ -29,33 +28,24 @@ export const ImportItemsDialog = ({
   onComplete,
   importableItems,
 }: ImportItemsDialogProps) => {
-  const { addToast } = useToast();
+  const settle = useSettle();
   const queryClient = useQueryClient();
   const [selectedItemIds, setSelectedItemIds] = useState<Set<ItemId>>(new Set());
 
-  // Import selected items mutation
-  const { mutateAsync: importItemsMutation, isPending: isLoading } = useImportItemsMutation({
-    onError: () => {
-      addToast({ message: "Erreur lors de l'import des souhaits", variant: 'error' });
-    },
-  });
+  const { mutateAsync: importItemsMutation, isPending: isLoading } = useImportItemsMutation();
 
   const importItems = async () => {
-    const res = await importItemsMutation({ input: { wishlistId, sourceItemIds: Array.from(selectedItemIds) } });
-    match(res.importItems)
-      .with({ __typename: 'ImportItemsOutput' }, () => {
-        const count = selectedItemIds.size;
-        const plural = count > 1;
-        const message = `${count} souhait${plural ? 's' : ''} importé${plural ? 's' : ''} avec succès`;
+    const plural = selectedItemIds.size > 1 ? 's' : '';
+    const imported = await settle(
+      importItemsMutation({ input: { wishlistId, sourceItemIds: Array.from(selectedItemIds) } }),
+      { success: `${selectedItemIds.size} souhait${plural} importé${plural} avec succès` },
+    );
+    if (!imported) return;
 
-        addToast({ message, variant: 'success' });
-        void queryClient.invalidateQueries({ queryKey: ['WishlistPage', { wishlistId }] });
-        void queryClient.invalidateQueries({ queryKey: ['ImportableItems', { wishlistId }] });
-        setSelectedItemIds(new Set());
-        onComplete();
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    void queryClient.invalidateQueries({ queryKey: useWishlistPageQuery.getKey({ wishlistId }) });
+    void queryClient.invalidateQueries({ queryKey: useImportableItemsQuery.getKey({ wishlistId }) });
+    setSelectedItemIds(new Set());
+    onComplete();
   };
 
   const toggleItemSelection = (itemId: ItemId) => {

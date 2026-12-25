@@ -13,9 +13,11 @@ import {
   useAuthLoginMutation,
   useAuthLoginWithGoogleMutation,
 } from '../../gql';
+import { useSettle } from '../../hooks/useSettle';
 import { useStartSession } from '../../hooks/useStartSession';
 import { useToast } from '../../hooks/useToast';
 import { safeRedirectUrl } from '../../utils/auth-redirect';
+import { errorMessage } from '../../utils/user-facing-error';
 import { RouterLink } from '../common/RouterLink';
 import { Alert } from '../ui/alert';
 import { Button } from '../ui/button';
@@ -34,6 +36,7 @@ type FormFields = z.infer<typeof schema>;
 export const LoginPage = () => {
   const startSession = useStartSession();
   const { addToast } = useToast();
+  const settle = useSettle();
   const [socialLoading, setSocialLoading] = useState(false);
   const navigate = useNavigate();
   const { redirectUrl, email: emailFromSearch } = useSearch({ from: '/_anonymous-with-layout/login' });
@@ -60,42 +63,33 @@ export const LoginPage = () => {
     addToast({ message: "Une erreur s'est produite", variant: 'error' });
   };
 
-  const { mutateAsync: loginMutation } = useAuthLoginMutation({
-    onError: () => setError('root', { message: "Une erreur s'est produite." }),
-  });
-  const { mutateAsync: loginWithGoogleMutation } = useAuthLoginWithGoogleMutation({
-    onError: () => onSocialError(),
-  });
+  const { mutateAsync: loginMutation } = useAuthLoginMutation();
+  const { mutateAsync: loginWithGoogleMutation } = useAuthLoginWithGoogleMutation();
 
   const login = async (data: FormFields) => {
-    const res = await loginMutation({ input: data });
-    match(res.login)
-      .with({ __typename: 'LoginOutput' }, output => handleLoginSuccess(output.accessToken, output.refreshToken))
-      .with({ __typename: 'BusinessRuleRejection', code: BusinessRuleCode.RateLimited }, () =>
-        setError('root', { message: LOGIN_RATE_LIMITED_MESSAGE }),
-      )
-      .with({ __typename: P.union('UnauthorizedRejection', 'ValidationRejection') }, () =>
-        setError('root', { message: 'Email ou mot de passe incorrect' }),
-      )
-      .with(rejectionPattern, rejection => setError('root', { message: rejectionMessage(rejection) }))
-      .exhaustive();
+    try {
+      const res = await loginMutation({ input: data });
+      match(res.login)
+        .with({ __typename: 'LoginOutput' }, output => handleLoginSuccess(output.accessToken, output.refreshToken))
+        .with({ __typename: 'BusinessRuleRejection', code: BusinessRuleCode.RateLimited }, () =>
+          setError('root', { message: LOGIN_RATE_LIMITED_MESSAGE }),
+        )
+        .with({ __typename: P.union('UnauthorizedRejection', 'ValidationRejection') }, () =>
+          setError('root', { message: 'Email ou mot de passe incorrect' }),
+        )
+        .with(rejectionPattern, rejection => setError('root', { message: rejectionMessage(rejection) }))
+        .exhaustive();
+    } catch (error) {
+      setError('root', { message: errorMessage(error) });
+    }
   };
 
   const loginWithGoogle = async (code: string) => {
-    const res = await loginWithGoogleMutation({ input: { code, createUserIfNotExists: false } });
-    match(res.loginWithGoogle)
-      .with({ __typename: 'LoginWithGoogleOutput' }, output =>
-        handleLoginSuccess(output.accessToken, output.refreshToken),
-      )
-      .with({ __typename: 'UnauthorizedRejection' }, () => {
-        setSocialLoading(false);
-        addToast({ message: 'Impossible de vous connecter avec ce compte Google', variant: 'error' });
-      })
-      .with(rejectionPattern, rejection => {
-        setSocialLoading(false);
-        addToast({ message: rejectionMessage(rejection), variant: 'error' });
-      })
-      .exhaustive();
+    const output = await settle(loginWithGoogleMutation({ input: { code, createUserIfNotExists: false } }), {
+      messages: { UnauthorizedRejection: 'Impossible de vous connecter avec ce compte Google' },
+    });
+    if (output) handleLoginSuccess(output.accessToken, output.refreshToken);
+    else setSocialLoading(false);
   };
 
   const onSubmit = (data: FormFields) => login(data);

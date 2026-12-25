@@ -1,11 +1,10 @@
 import type { PropsWithChildren, ReactNode } from 'react';
-import type { RootState } from '../../core/store';
 
 import { BellRing, Gift, PartyPopper, Share, SquarePlus, TreePine } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useSelector } from 'react-redux';
 
 import { PushPromptService } from '../../core/services/push-prompt.service';
+import { useCurrentUserId } from '../../hooks/useCurrentUserId';
 import { usePushNotifications } from '../../hooks/usePushNotifications';
 import { useToast } from '../../hooks/useToast';
 import { cn } from '../../utils/cn';
@@ -40,8 +39,6 @@ const POINTS: { icon: ReactNode; text: string }[] = [
   { icon: <TreePine />, text: 'Quand le tirage du Secret Santa est fait' },
 ];
 
-const mapState = (state: RootState) => state.auth.user?.id;
-
 type PushNotificationPromptProps = {
   /** Another prompt is on screen: wait for the next visit. */
   blocked: boolean;
@@ -49,7 +46,7 @@ type PushNotificationPromptProps = {
 
 /** Bottom sheet offering push notifications on a phone, right when the user opens the app. */
 export const PushNotificationPrompt = ({ blocked }: PushNotificationPromptProps) => {
-  const userId = useSelector(mapState);
+  const userId = useCurrentUserId();
   const { addToast } = useToast();
   const { status, busy, enable } = usePushNotifications();
   const [open, setOpen] = useState(false);

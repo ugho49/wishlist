@@ -3,15 +3,9 @@ import type { DetailedWishlist } from './wishlist.types';
 
 import { useQueryClient } from '@tanstack/react-query';
 import { UserMinus } from 'lucide-react';
-import { match } from 'ts-pattern';
 
-import {
-  rejectionMessage,
-  rejectionPattern,
-  useAddWishlistCoOwnerMutation,
-  useRemoveWishlistCoOwnerMutation,
-} from '../../gql';
-import { useToast } from '../../hooks/useToast';
+import { useAddWishlistCoOwnerMutation, useRemoveWishlistCoOwnerMutation, useWishlistPageQuery } from '../../gql';
+import { useSettle } from '../../hooks/useSettle';
 import { Card } from '../common/Card';
 import { ConfirmButton } from '../common/ConfirmButton';
 import { Subtitle } from '../common/Subtitle';
@@ -24,36 +18,28 @@ export type EditWishlistManagementProps = {
 
 export const EditWishlistManagement = ({ wishlist }: EditWishlistManagementProps) => {
   const queryClient = useQueryClient();
-  const { addToast } = useToast();
+  const settle = useSettle();
   const invalidateWishlist = () =>
-    queryClient.invalidateQueries({ queryKey: ['WishlistPage', { wishlistId: wishlist.id }] });
+    queryClient.invalidateQueries({ queryKey: useWishlistPageQuery.getKey({ wishlistId: wishlist.id }) });
 
-  const { mutateAsync: addCoOwnerMutation } = useAddWishlistCoOwnerMutation({
-    onError: () => addToast({ message: "Une erreur s'est produite", variant: 'error' }),
-  });
+  const { mutateAsync: addCoOwnerMutation } = useAddWishlistCoOwnerMutation();
   const addCoOwner = async (userId: UserId) => {
-    const res = await addCoOwnerMutation({ id: wishlist.id, input: { userId } });
-    match(res.addWishlistCoOwner)
-      .with({ __typename: 'VoidOutput' }, () => {
-        addToast({ message: 'Co-gestionnaire ajouté avec succès', variant: 'success' });
-        void invalidateWishlist();
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const added = await settle(addCoOwnerMutation({ id: wishlist.id, input: { userId } }), {
+      success: 'Co-gestionnaire ajouté avec succès',
+    });
+    if (!added) return;
+
+    void invalidateWishlist();
   };
 
-  const { mutateAsync: removeCoOwnerMutation } = useRemoveWishlistCoOwnerMutation({
-    onError: () => addToast({ message: "Une erreur s'est produite", variant: 'error' }),
-  });
+  const { mutateAsync: removeCoOwnerMutation } = useRemoveWishlistCoOwnerMutation();
   const removeCoOwner = async () => {
-    const res = await removeCoOwnerMutation({ id: wishlist.id });
-    match(res.removeWishlistCoOwner)
-      .with({ __typename: 'VoidOutput' }, () => {
-        addToast({ message: 'Co-gestionnaire retiré avec succès', variant: 'success' });
-        void invalidateWishlist();
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const removed = await settle(removeCoOwnerMutation({ id: wishlist.id }), {
+      success: 'Co-gestionnaire retiré avec succès',
+    });
+    if (!removed) return;
+
+    void invalidateWishlist();
   };
 
   return (

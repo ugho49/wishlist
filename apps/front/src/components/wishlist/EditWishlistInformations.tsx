@@ -6,17 +6,17 @@ import { useNavigate } from '@tanstack/react-router';
 import { Save, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { match } from 'ts-pattern';
 import { z } from 'zod';
 
 import { uploadWishlistLogo } from '../../api/upload';
 import {
-  rejectionMessage,
-  rejectionPattern,
   useDeleteWishlistMutation,
   useRemoveWishlistLogoMutation,
+  useStandaloneSecretSantaPageQuery,
   useUpdateWishlistMutation,
+  useWishlistPageQuery,
 } from '../../gql';
+import { useSettle } from '../../hooks/useSettle';
 import { useToast } from '../../hooks/useToast';
 import { errorMessage } from '../../utils/user-facing-error';
 import { zodRequiredString } from '../../utils/validation';
@@ -24,6 +24,7 @@ import { Card } from '../common/Card';
 import { ConfirmButton } from '../common/ConfirmButton';
 import { Subtitle } from '../common/Subtitle';
 import { TextareaMarkdown } from '../common/TextareaMarkdown';
+import { MY_SECRET_SANTA_WISHLIST_KEY } from '../secret-santa/standalone/useMySecretSantaWishlist';
 import { Button } from '../ui/button';
 import { TextField } from '../ui/field';
 import { PublicLinkSettings } from './public/PublicLinkSettings';
@@ -45,10 +46,11 @@ type FormFields = z.infer<typeof schema>;
 export const EditWishlistInformations = ({ wishlist }: EditWishlistInformationsProps) => {
   const queryClient = useQueryClient();
   const { addToast } = useToast();
+  const settle = useSettle();
   const [logoUrl, setLogoUrl] = useState<string | undefined>(wishlist.logoUrl ?? undefined);
   const navigate = useNavigate();
   const invalidateWishlist = () =>
-    queryClient.invalidateQueries({ queryKey: ['WishlistPage', { wishlistId: wishlist.id }] });
+    queryClient.invalidateQueries({ queryKey: useWishlistPageQuery.getKey({ wishlistId: wishlist.id }) });
 
   const {
     register,
@@ -66,9 +68,7 @@ export const EditWishlistInformations = ({ wishlist }: EditWishlistInformationsP
   const forSecretSanta = findListSecretSanta(wishlist.events) !== undefined;
   const watchedTitle = useWatch({ control, name: 'title' });
 
-  const { mutateAsync: updateWishlistMutation } = useUpdateWishlistMutation({
-    onError: () => addToast({ message: "Une erreur s'est produite", variant: 'error' }),
-  });
+  const { mutateAsync: updateWishlistMutation } = useUpdateWishlistMutation();
 
   const { mutateAsync: uploadLogo, isPending: uploadLogoPending } = useMutation({
     mutationFn: (file: File) => uploadWishlistLogo(wishlist.id, file),
@@ -80,38 +80,28 @@ export const EditWishlistInformations = ({ wishlist }: EditWishlistInformationsP
     },
   });
 
-  const { mutateAsync: removeLogoMutation, isPending: removeLogoPending } = useRemoveWishlistLogoMutation({
-    onError: () => addToast({ message: "Une erreur s'est produite", variant: 'error' }),
-  });
+  const { mutateAsync: removeLogoMutation, isPending: removeLogoPending } = useRemoveWishlistLogoMutation();
 
   const removeLogo = async () => {
-    const res = await removeLogoMutation({ id: wishlist.id });
-    match(res.removeWishlistLogo)
-      .with({ __typename: 'VoidOutput' }, () => {
-        setLogoUrl(undefined);
-        addToast({ message: 'Logo supprimé', variant: 'info' });
-        void invalidateWishlist();
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const removed = await settle(removeLogoMutation({ id: wishlist.id }), { success: 'Logo supprimé' });
+    if (!removed) return;
+
+    setLogoUrl(undefined);
+    void invalidateWishlist();
   };
 
-  const { mutateAsync: deleteWishlistMutation } = useDeleteWishlistMutation({
-    onError: () => addToast({ message: "Une erreur s'est produite", variant: 'error' }),
-  });
+  const { mutateAsync: deleteWishlistMutation } = useDeleteWishlistMutation();
 
   const deleteWishlist = async () => {
-    const res = await deleteWishlistMutation({ id: wishlist.id });
-    match(res.deleteWishlist)
-      .with({ __typename: 'VoidOutput' }, () => {
-        addToast({ message: 'La liste à bien été supprimée', variant: 'success' });
-        // A Secret Santa made on its own gives a new list to who deleted theirs
-        queryClient.removeQueries({ queryKey: ['OpenMySecretSantaWishlist'] });
-        queryClient.removeQueries({ queryKey: ['StandaloneSecretSantaPage'] });
-        void navigate({ to: '/wishlists' });
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const deleted = await settle(deleteWishlistMutation({ id: wishlist.id }), {
+      success: 'La liste à bien été supprimée',
+    });
+    if (!deleted) return;
+
+    // A Secret Santa made on its own gives a new list to who deleted theirs
+    queryClient.removeQueries({ queryKey: [MY_SECRET_SANTA_WISHLIST_KEY] });
+    queryClient.removeQueries({ queryKey: [useStandaloneSecretSantaPageQuery.rootKey] });
+    void navigate({ to: '/wishlists' });
   };
 
   const loadingLogoUpdate = useMemo(
@@ -120,17 +110,16 @@ export const EditWishlistInformations = ({ wishlist }: EditWishlistInformationsP
   );
 
   const onSubmit = async (data: FormFields) => {
-    const res = await updateWishlistMutation({
-      id: wishlist.id,
-      input: { title: data.title, description: data.description || null },
-    });
-    match(res.updateWishlist)
-      .with({ __typename: 'VoidOutput' }, () => {
-        addToast({ message: 'Liste mis à jour', variant: 'info' });
-        void invalidateWishlist();
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const updated = await settle(
+      updateWishlistMutation({
+        id: wishlist.id,
+        input: { title: data.title, description: data.description || null },
+      }),
+      { success: 'Liste mis à jour' },
+    );
+    if (!updated) return;
+
+    void invalidateWishlist();
   };
 
   return (

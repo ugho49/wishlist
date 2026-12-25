@@ -5,18 +5,15 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Eye, EyeOff, List, Pencil, Save } from 'lucide-react';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { match } from 'ts-pattern';
 import z from 'zod';
 
 import {
-  rejectionMessage,
-  rejectionPattern,
   useAdminRemoveWishlistCoOwnerMutation,
   useAdminRemoveWishlistLogoMutation,
   useAdminUpdateWishlistMutation,
   WishlistMode,
 } from '../../../gql';
-import { useToast } from '../../../hooks';
+import { useSettle } from '../../../hooks';
 import { zodRequiredString } from '../../../utils/validation';
 import { AdminSection } from '../../admin/AdminSection';
 import { ConfirmButton } from '../../common/ConfirmButton';
@@ -69,7 +66,7 @@ const MODE_HINTS: Record<WishlistMode, string> = {
 
 /** Edit form and management actions (managers, mode, logo) of the admin wishlist page. */
 export const AdminWishlistInformations = ({ wishlist, onChanged }: AdminWishlistInformationsProps) => {
-  const { addToast } = useToast();
+  const settle = useSettle();
   const [managementDialogOpen, setManagementDialogOpen] = useState(false);
 
   const {
@@ -81,61 +78,45 @@ export const AdminWishlistInformations = ({ wishlist, onChanged }: AdminWishlist
     values: { title: wishlist.title, description: wishlist.description ?? undefined },
   });
 
-  const { mutateAsync: updateWishlistMutation, isPending: loadingUpdate } = useAdminUpdateWishlistMutation({
-    onError: () => addToast({ message: 'Impossible de modifier la liste', variant: 'error' }),
-  });
+  const { mutateAsync: updateWishlistMutation, isPending: loadingUpdate } = useAdminUpdateWishlistMutation();
 
-  const { mutateAsync: removeLogoMutation, isPending: loadingRemoveLogo } = useAdminRemoveWishlistLogoMutation({
-    onError: () => addToast({ message: 'Impossible de supprimer le logo', variant: 'error' }),
-  });
+  const { mutateAsync: removeLogoMutation, isPending: loadingRemoveLogo } = useAdminRemoveWishlistLogoMutation();
 
-  const { mutateAsync: removeCoOwnerMutation, isPending: loadingRemoveCoOwner } = useAdminRemoveWishlistCoOwnerMutation(
-    {
-      onError: () => addToast({ message: 'Impossible de retirer le co-propriétaire', variant: 'error' }),
-    },
-  );
+  const { mutateAsync: removeCoOwnerMutation, isPending: loadingRemoveCoOwner } =
+    useAdminRemoveWishlistCoOwnerMutation();
 
   const loading = loadingUpdate || loadingRemoveLogo || loadingRemoveCoOwner;
   const ownerName = `${wishlist.owner.firstName} ${wishlist.owner.lastName}`;
   const coOwnerName = wishlist.coOwner ? `${wishlist.coOwner.firstName} ${wishlist.coOwner.lastName}` : '';
 
   const onSubmit = async (formValues: FormFields) => {
-    const res = await updateWishlistMutation({
-      id: wishlist.id,
-      input: {
-        title: formValues.title,
-        description: formValues.description || null,
-      },
-    });
-    match(res.adminUpdateWishlist)
-      .with({ __typename: 'VoidOutput' }, () => {
-        addToast({ message: 'Liste modifiée avec succès', variant: 'success' });
-        onChanged();
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const updated = await settle(
+      updateWishlistMutation({
+        id: wishlist.id,
+        input: {
+          title: formValues.title,
+          description: formValues.description || null,
+        },
+      }),
+      { success: 'Liste modifiée avec succès' },
+    );
+    if (!updated) return;
+
+    onChanged();
   };
 
   const removeLogo = async () => {
-    const res = await removeLogoMutation({ id: wishlist.id });
-    match(res.adminRemoveWishlistLogo)
-      .with({ __typename: 'VoidOutput' }, () => {
-        addToast({ message: 'Logo supprimé', variant: 'success' });
-        onChanged();
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const removed = await settle(removeLogoMutation({ id: wishlist.id }), { success: 'Logo supprimé' });
+    if (!removed) return;
+
+    onChanged();
   };
 
   const removeCoOwner = async () => {
-    const res = await removeCoOwnerMutation({ id: wishlist.id });
-    match(res.adminRemoveWishlistCoOwner)
-      .with({ __typename: 'VoidOutput' }, () => {
-        addToast({ message: 'Co-propriétaire retiré', variant: 'success' });
-        onChanged();
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const removed = await settle(removeCoOwnerMutation({ id: wishlist.id }), { success: 'Co-propriétaire retiré' });
+    if (!removed) return;
+
+    onChanged();
   };
 
   return (

@@ -2,6 +2,7 @@ import type { EventId } from '@wishlist/common';
 
 import { useEffect } from 'react';
 
+import { OPTIONAL_QUERY } from '../../core/query-client';
 import { isRejection, rejectionMessage, useGetMySecretSantaDrawQuery } from '../../gql';
 import { useToast } from '../useToast';
 
@@ -11,6 +12,7 @@ export const useMySecretSantaDraw = (eventId: EventId, { drawn }: { drawn: boole
   const { data, isLoading } = useGetMySecretSantaDrawQuery(
     { eventId },
     {
+      ...OPTIONAL_QUERY,
       enabled: drawn,
       // The `mySecretSantaDraw` field is nullable: it resolves to null when the
       // current user has no draw (e.g. draw not started), a normal state

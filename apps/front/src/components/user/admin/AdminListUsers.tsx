@@ -8,6 +8,7 @@ import { BellRing, Merge } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { useState } from 'react';
 
+import { OPTIONAL_QUERY } from '../../../core/query-client';
 import { isRejection, rejectionMessage, useAdminUsersListQuery, useAdminUsersStatsQuery } from '../../../gql';
 import { AdminListPage } from '../../admin/AdminListPage';
 import { ADMIN_MAIN_COLUMN, AdminMainCell } from '../../admin/AdminMainCell';
@@ -129,7 +130,7 @@ export const AdminListUsers = () => {
     { input: { page: currentPage, criteria: search } },
     { select: d => d.adminUsers, placeholderData: keepPreviousData },
   );
-  const { data: statsData } = useAdminUsersStatsQuery({}, { select: d => d.adminUsersStats });
+  const { data: statsData } = useAdminUsersStatsQuery({}, { ...OPTIONAL_QUERY, select: d => d.adminUsersStats });
   const value = data?.__typename === 'AdminGetAllUsers' ? data : undefined;
   const queryRejection = data && isRejection(data) ? data : undefined;
   const stats = statsData?.__typename === 'AdminUsersStats' ? statsData : undefined;

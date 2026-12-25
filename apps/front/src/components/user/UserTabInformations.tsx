@@ -1,17 +1,12 @@
-import type { RootState } from '../../core/store';
-
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient } from '@tanstack/react-query';
 import { Save } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { Controller, useForm } from 'react-hook-form';
-import { useDispatch, useSelector } from 'react-redux';
-import { match } from 'ts-pattern';
 import { z } from 'zod';
 
-import { updateUser as updateUserAction } from '../../core/store/features/userProfileSlice';
-import { rejectionMessage, rejectionPattern, useUpdateUserProfileMutation } from '../../gql';
-import { useToast } from '../../hooks/useToast';
+import { useUpdateUserProfileMutation } from '../../gql';
+import { useCurrentUser, usePatchCurrentUser } from '../../hooks/useCurrentUser';
+import { useSettle } from '../../hooks/useSettle';
 import { zodRequiredString } from '../../utils/validation';
 import { Card } from '../common/Card';
 import { WishlistDatePicker } from '../common/DatePicker';
@@ -22,8 +17,6 @@ import { TextField } from '../ui/field';
 import { ThemePicker } from '../ui/theme-toggle';
 import { EmailChangeSection } from './EmailChangeSection';
 
-const mapState = (state: RootState) => state.userProfile;
-
 const schema = z.object({
   firstname: zodRequiredString().max(50, '50 caractères maximum'),
   lastname: zodRequiredString().max(50, '50 caractères maximum'),
@@ -33,62 +26,53 @@ const schema = z.object({
 type FormFields = z.infer<typeof schema>;
 
 export const UserTabInformations = () => {
-  const userState = useSelector(mapState);
-  const dispatch = useDispatch();
-  const { addToast } = useToast();
-  const queryClient = useQueryClient();
+  const user = useCurrentUser();
+  const patchCurrentUser = usePatchCurrentUser();
+  const settle = useSettle();
 
   const {
     register,
     control,
     handleSubmit,
+    reset,
     formState: { isSubmitting, errors: formErrors },
   } = useForm<FormFields>({
     resolver: zodResolver(schema),
     values: {
-      firstname: userState.firstName || '',
-      lastname: userState.lastName || '',
-      birthday: userState.birthday ? DateTime.fromISO(userState.birthday) : null,
+      firstname: user?.firstName ?? '',
+      lastname: user?.lastName ?? '',
+      birthday: user?.birthday ? DateTime.fromISO(user.birthday) : null,
     },
+    // The profile is loaded again on its own: never over what is being typed
+    resetOptions: { keepDirtyValues: true },
   });
 
-  const { mutateAsync: update } = useUpdateUserProfileMutation({
-    onError: () => addToast({ message: "Une erreur s'est produite", variant: 'error' }),
-  });
+  const { mutateAsync: update } = useUpdateUserProfileMutation();
 
   const onSubmit = async (data: FormFields) => {
     const birthday = data.birthday === null ? undefined : data.birthday.toISODate() || undefined;
 
-    const res = await update({
-      input: {
-        firstname: data.firstname,
-        lastname: data.lastname,
-        birthday,
-      },
-    });
+    const updated = await settle(
+      update({
+        input: {
+          firstname: data.firstname,
+          lastname: data.lastname,
+          birthday,
+        },
+      }),
+      { success: 'Profil mis à jour' },
+    );
+    if (!updated) return;
+    const { firstName, lastName, birthday: savedBirthday } = updated;
 
-    match(res.updateUserProfile)
-      .with({ __typename: 'CurrentUser' }, () => {
-        addToast({ message: 'Profil mis à jour', variant: 'info' });
-
-        dispatch(
-          updateUserAction({
-            firstName: data.firstname,
-            lastName: data.lastname,
-            birthday,
-          }),
-        );
-
-        void queryClient.invalidateQueries({ queryKey: ['UserProfileCurrentUser'] });
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    reset(data);
+    patchCurrentUser({ firstName, lastName, birthday: savedBirthday });
   };
 
   return (
     <div className="flex flex-col gap-4 md:gap-6">
       <Card>
-        <Loader loading={!userState.isUserLoaded}>
+        <Loader loading={!user}>
           <Subtitle>Modifier les informations</Subtitle>
 
           <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">

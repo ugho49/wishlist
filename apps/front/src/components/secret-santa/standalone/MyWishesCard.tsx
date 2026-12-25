@@ -3,6 +3,7 @@ import type { EventId, WishlistId } from '@wishlist/common';
 import { Link } from '@tanstack/react-router';
 import { ChevronRight, Plus } from 'lucide-react';
 
+import { OPTIONAL_QUERY } from '../../../core/query-client';
 import { useWishlistPageQuery } from '../../../gql';
 import { ItemPicture } from '../../item/ItemPicture';
 import { buttonVariants } from '../../ui/button';
@@ -20,7 +21,7 @@ type MyWishesCardProps = {
 /** The way to the list of the current user, which is always there: its page is the one of any other list. */
 export const MyWishesCard = ({ eventId, wishlistId, started }: MyWishesCardProps) => {
   // The query of the list page, which then opens at once
-  const { data } = useWishlistPageQuery({ wishlistId }, { select: d => d.wishlist });
+  const { data } = useWishlistPageQuery({ wishlistId }, { ...OPTIONAL_QUERY, select: d => d.wishlist });
   const items = data?.__typename === 'Wishlist' ? data.items : undefined;
   const pictures = items?.toSorted((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, MAX_PICTURES) ?? [];
   const othersCount = (items?.length ?? 0) - pictures.length;

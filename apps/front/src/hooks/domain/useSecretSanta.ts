@@ -1,12 +1,8 @@
 import type { EventId } from '@wishlist/common';
 
-import { useEffect } from 'react';
-
-import { isRejection, rejectionMessage, useGetSecretSantaForEventQuery } from '../../gql';
-import { useToast } from '../useToast';
+import { isRejection, useGetSecretSantaForEventQuery } from '../../gql';
 
 export const useSecretSanta = (eventId: EventId) => {
-  const { addToast } = useToast();
   const { data, isLoading } = useGetSecretSantaForEventQuery(
     { eventId },
     {
@@ -18,12 +14,6 @@ export const useSecretSanta = (eventId: EventId) => {
 
   const rejection = data && isRejection(data) ? data : undefined;
   const secretSanta = data && !isRejection(data) ? data : undefined;
-
-  useEffect(() => {
-    if (rejection) {
-      addToast({ message: rejectionMessage(rejection), variant: 'error' });
-    }
-  }, [rejection, addToast]);
 
   return { secretSanta, rejection, loading: isLoading };
 };

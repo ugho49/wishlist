@@ -5,15 +5,13 @@ import type { AdminWishlistDetail } from '../wishlist.types';
 import { useQueryClient } from '@tanstack/react-query';
 import { Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
-import { match } from 'ts-pattern';
 
 import {
-  rejectionMessage,
-  rejectionPattern,
+  useAdminListWishlistsForUserQuery,
   useAdminUpdateWishlistManagementMutation,
   WishlistMode,
 } from '../../../gql';
-import { useToast } from '../../../hooks';
+import { useSettle } from '../../../hooks';
 import { Alert } from '../../ui/alert';
 import { Avatar } from '../../ui/avatar';
 import { Button } from '../../ui/button';
@@ -92,16 +90,14 @@ export const AdminWishlistManagementDialog = ({ open, ...props }: AdminWishlistM
 
 const ManagementDialog = ({ wishlist, onClose, onChanged }: Omit<AdminWishlistManagementDialogProps, 'open'>) => {
   const queryClient = useQueryClient();
-  const { addToast } = useToast();
+  const settle = useSettle();
   const [mode, setMode] = useState<WishlistMode>(wishlist.mode);
   const [owner, setOwner] = useState<ManagedUser>(wishlist.owner);
   const [coOwner, setCoOwner] = useState<ManagedUser | undefined>(wishlist.coOwner ?? undefined);
   const [editingOwner, setEditingOwner] = useState(false);
   const [editingCoOwner, setEditingCoOwner] = useState(false);
 
-  const { mutateAsync: updateManagementMutation, isPending: loading } = useAdminUpdateWishlistManagementMutation({
-    onError: () => addToast({ message: 'Impossible de modifier la gestion de la liste', variant: 'error' }),
-  });
+  const { mutateAsync: updateManagementMutation, isPending: loading } = useAdminUpdateWishlistManagementMutation();
 
   // The co-owner is kept while toggling the mode, but a list in surprise mode is saved without it
   const effectiveCoOwner = mode === WishlistMode.Shared ? coOwner : undefined;
@@ -111,20 +107,19 @@ const ManagementDialog = ({ wishlist, onClose, onChanged }: Omit<AdminWishlistMa
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const res = await updateManagementMutation({
-      id: wishlist.id,
-      input: { ownerId: owner.id, coOwnerId: effectiveCoOwner?.id ?? null, mode },
-    });
-    match(res.adminUpdateWishlistManagement)
-      .with({ __typename: 'VoidOutput' }, () => {
-        addToast({ message: 'Gestion de la liste modifiée', variant: 'success' });
-        // The list moves between the users' admin pages when its managers change
-        void queryClient.invalidateQueries({ queryKey: ['AdminListWishlistsForUser'] });
-        onChanged();
-        onClose();
-      })
-      .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
-      .exhaustive();
+    const updated = await settle(
+      updateManagementMutation({
+        id: wishlist.id,
+        input: { ownerId: owner.id, coOwnerId: effectiveCoOwner?.id ?? null, mode },
+      }),
+      { success: 'Gestion de la liste modifiée' },
+    );
+    if (!updated) return;
+
+    // The list moves between the users' admin pages when its managers change
+    void queryClient.invalidateQueries({ queryKey: [useAdminListWishlistsForUserQuery.rootKey] });
+    onChanged();
+    onClose();
   };
 
   const renderCoOwnerField = () => {

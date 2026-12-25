@@ -16,6 +16,9 @@ import {
   useCancelSecretSantaMutation,
   useDeleteSecretSantaMutation,
   useDeleteSecretSantaUserMutation,
+  useEventPageGetEventQuery,
+  useGetMySecretSantaDrawQuery,
+  useGetSecretSantaForEventQuery,
   useStartSecretSantaMutation,
   useUpdateSecretSantaMutation,
 } from '../../gql';
@@ -73,9 +76,9 @@ export const SecretSanta = ({ secretSanta, event }: SecretSantaProps) => {
   const invalidate = useCallback(
     () =>
       Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['GetSecretSantaForEvent', { eventId }] }),
-        queryClient.invalidateQueries({ queryKey: ['EventPageGetEvent', { eventId }] }),
-        queryClient.invalidateQueries({ queryKey: ['GetMySecretSantaDraw', { eventId }] }),
+        queryClient.invalidateQueries({ queryKey: useGetSecretSantaForEventQuery.getKey({ eventId }) }),
+        queryClient.invalidateQueries({ queryKey: useEventPageGetEventQuery.getKey({ eventId }) }),
+        queryClient.invalidateQueries({ queryKey: useGetMySecretSantaDrawQuery.getKey({ eventId }) }),
       ]),
     [queryClient, eventId],
   );

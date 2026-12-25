@@ -1,5 +1,5 @@
 import { TanStackDevtools } from '@tanstack/react-devtools';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtoolsPanel } from '@tanstack/react-query-devtools';
 import { RouterProvider } from '@tanstack/react-router';
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools';
@@ -9,6 +9,7 @@ import { HelmetProvider } from 'react-helmet-async';
 import { Toaster } from 'react-hot-toast';
 import { Provider as ReduxProvider } from 'react-redux';
 
+import { createQueryClient } from './core/query-client';
 import { store } from './core/store';
 import { environment } from './environment';
 import { startPwa } from './pwa/pwa-install';
@@ -35,16 +36,7 @@ function main() {
   startPwa();
 
   const root = ReactDOM.createRoot(document.getElementById('root') as HTMLElement);
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: {
-        retry: 1,
-      },
-      mutations: {
-        retry: false,
-      },
-    },
-  });
+  const queryClient = createQueryClient();
 
   if (environment.env === 'development') {
     // Used for the TanStack Query Devtools extension in browser

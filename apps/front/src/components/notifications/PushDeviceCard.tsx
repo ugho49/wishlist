@@ -1,12 +1,11 @@
 import type { ReactNode } from 'react';
-import type { RootState } from '../../core/store';
 import type { PushStatus } from '../../pwa/push-notifications';
 
 import { Ban, BellOff, BellRing, Send, Smartphone } from 'lucide-react';
 import { useState } from 'react';
-import { useSelector } from 'react-redux';
 
 import { PushPromptService } from '../../core/services/push-prompt.service';
+import { useCurrentUserId } from '../../hooks/useCurrentUserId';
 import { usePushNotifications } from '../../hooks/usePushNotifications';
 import { useToast } from '../../hooks/useToast';
 import { isIosSafariUserAgent } from '../../pwa/pwa-install';
@@ -67,10 +66,8 @@ const STATUS_COPY: Record<Exclude<PushStatus, 'loading' | 'unconfigured'>, Statu
   },
 };
 
-const mapState = (state: RootState) => state.auth.user?.id;
-
 export const PushDeviceCard = () => {
-  const userId = useSelector(mapState);
+  const userId = useCurrentUserId();
   const { addToast } = useToast();
   const { status, currentDeviceId, busy, settings, enable, disable, sendTest } = usePushNotifications();
   const [testing, setTesting] = useState(false);
