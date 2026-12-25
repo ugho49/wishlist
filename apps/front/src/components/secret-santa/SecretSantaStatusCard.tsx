@@ -6,10 +6,7 @@ import { CalendarX, Check, CircleCheck, EyeOff, Play, RotateCcw, TreePine } from
 import { useFeatureFlag } from '../../hooks/useFeatureFlag';
 import { cn } from '../../utils/cn';
 import { ConfirmButton } from '../common/ConfirmButton';
-
-/** What launching the draw implies for the reservations (`hide-reserved-by-when-secret-santa-is-on`). */
-const ANONYMOUS_RESERVATIONS_TEXT =
-  'Une fois le tirage lancé, les réservations entre participants deviennent anonymes pour ne pas dévoiler qui a tiré qui.';
+import { ANONYMOUS_RESERVATIONS_TEXT } from './anonymous-reservations-text';
 
 const LAUNCH_CONFIRM_TEXT = 'Chaque participant recevra un email avec le nom de la personne à qui offrir.';
 
