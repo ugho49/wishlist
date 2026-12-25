@@ -9,12 +9,12 @@ const FAQS = [
   {
     question: "Vais-je voir ce qu'on va m'offrir\u00a0?",
     answer:
-      "Non. Sur une liste faite pour vous, vous ne voyez ni les réservations ni les suggestions de vos proches. Même si vous supprimez un souhait déjà réservé, il reste visible pour ceux qui l'offrent.",
+      "Non, sauf si vous le demandez. Dans un événement, sur votre propre liste, vous ne voyez ni les réservations ni les suggestions de vos proches. Pour une liste partagée par un lien, c'est vous qui choisissez à la création\u00a0: garder la surprise, ou voir qui offre quoi.",
   },
   {
     question: 'Mes proches doivent-ils créer un compte\u00a0?',
     answer:
-      "Oui, pour voir les listes. Invitez-les par email depuis votre événement\u00a0: ils s'inscrivent avec cette adresse (ou avec Google) et retrouvent l'événement automatiquement.",
+      'Pas pour regarder une liste partagée par un lien, ni pour recevoir leur tirage de Secret Santa par email. Un compte gratuit est nécessaire pour réserver un cadeau ou rejoindre un événement.',
   },
   {
     question: "Puis-je ajouter un produit de n'importe quel site\u00a0?",
@@ -24,7 +24,7 @@ const FAQS = [
   {
     question: 'Comment fonctionne le Secret Santa\u00a0?',
     answer:
-      "Depuis un événement à venir, choisissez au moins deux participants parmi les invités, un budget et d'éventuelles exclusions, puis lancez le tirage. Chacun reçoit un email et découvre son destinataire dans l'app, caché dans une boule de Noël magique.",
+      "Donnez-lui un nom et un budget, ajoutez les participants par email ou envoyez-leur un lien, puis lancez le tirage. Chacun reçoit un email et découvre son destinataire dans une boule de Noël magique, même sans compte. Seuls ceux qui passent par le lien s'inscrivent pour participer.",
   },
 ];
 

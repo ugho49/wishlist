@@ -1,12 +1,15 @@
 import type { ReactNode } from 'react';
 
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 
+import { WishlistOccasion } from '../../gql';
 import { cn } from '../../utils/cn';
 import { Genie } from '../common/Genie';
+import { Button } from '../ui/button';
 import { SegmentedControl } from '../ui/toggle-group';
 import { BABY_WISHES, WEDDING_WISHES } from './landing-data';
-import { WishList } from './WishList';
+import { PublicWishList } from './WishList';
 
 const FAMILY_LISTS = [
   { emoji: '👩', title: 'Les envies de Léa', by: 'Léa' },
@@ -46,7 +49,14 @@ const SecretSantaDraw = () => (
 
 type OccasionValue = 'christmas' | 'secret-santa' | 'wedding' | 'birth';
 
-type Occasion = { value: OccasionValue; label: string; title: string; text: string; example: ReactNode };
+type Occasion = {
+  value: OccasionValue;
+  label: string;
+  title: string;
+  text: string;
+  action: ReactNode;
+  example: ReactNode;
+};
 
 const OCCASIONS: Occasion[] = [
   {
@@ -54,28 +64,44 @@ const OCCASIONS: Occasion[] = [
     label: 'Noël',
     title: 'Toute la famille au même endroit',
     text: 'Un événement réunit les listes de chacun, même celle des enfants, que les parents gèrent à deux.',
+    action: (
+      <Link to="/register" search={{ redirectUrl: '/events/new' }}>
+        Créer un événement
+      </Link>
+    ),
     example: <FamilyLists />,
   },
   {
     value: 'secret-santa',
     label: 'Secret Santa',
     title: 'Le tirage se fait tout seul',
-    text: 'Fixez un budget, évitez les tirages entre conjoints, puis chacun découvre en secret à qui il offre.',
+    text: 'Ajoutez les prénoms et les emails, fixez un budget, et chacun reçoit son tirage. Même sans compte.',
+    action: <Link to="/secret-santas/new">Organiser un Secret Santa</Link>,
     example: <SecretSantaDraw />,
   },
   {
     value: 'wedding',
     label: 'Mariage',
-    title: 'Chaque cadeau, une seule fois',
-    text: 'Vos invités voient ce qui est déjà pris et peuvent se mettre à plusieurs sur un même cadeau.',
-    example: <WishList wishes={WEDDING_WISHES} view="guest" />,
+    title: 'Un seul lien pour tous vos invités',
+    text: "Ils ouvrent la liste sans s'inscrire et voient ce qui est déjà pris. Personne n'offre deux fois la même chose.",
+    action: (
+      <Link to="/lists/new" search={{ occasion: WishlistOccasion.Wedding }}>
+        Créer une liste de mariage
+      </Link>
+    ),
+    example: <PublicWishList wishes={WEDDING_WISHES} />,
   },
   {
     value: 'birth',
     label: 'Naissance',
     title: 'Les bonnes tailles, sans doublon',
     text: "Collez le lien d'un article, précisez la taille ou la couleur, et vos proches choisissent.",
-    example: <WishList wishes={BABY_WISHES} view="guest" />,
+    action: (
+      <Link to="/lists/new" search={{ occasion: WishlistOccasion.Birth }}>
+        Créer une liste de naissance
+      </Link>
+    ),
+    example: <PublicWishList wishes={BABY_WISHES} />,
   },
 ];
 
@@ -109,6 +135,9 @@ export const OccasionsSection = () => {
               <div>
                 <h3 className="text-2xl text-balance">{occasion.title}</h3>
                 <p className="mt-2 text-lg text-pretty text-muted-foreground">{occasion.text}</p>
+                <Button asChild variant="outline" className="mt-5">
+                  {occasion.action}
+                </Button>
               </div>
               <div className="rounded-2xl border bg-background px-5 py-2">{occasion.example}</div>
             </div>
