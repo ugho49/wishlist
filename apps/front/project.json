@@ -3,6 +3,9 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "apps/front/src",
   "projectType": "application",
+  "namedInputs": {
+    "default": ["{projectRoot}/**/*", "sharedGlobals", "{workspaceRoot}/firebase.json", "{workspaceRoot}/.firebaserc"]
+  },
   "targets": {
     "codegen": {
       "executor": "nx:run-commands",

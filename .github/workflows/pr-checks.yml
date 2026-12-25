@@ -31,9 +31,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
-      nx_base: ${{ steps.nx-shas.outputs.base }}
-      nx_head: ${{ steps.nx-shas.outputs.head }}
+      # What a change touches: decides what is deployed.
       affected_projects: ${{ steps.affected-projects.outputs.projects }}
+      # What is checked: the same, or every project when the CI itself changes.
+      checked_projects: ${{ steps.checked-projects.outputs.projects }}
+      nx_run: ${{ steps.checked-projects.outputs.nx_run }}
       version: ${{ steps.compute-version.outputs.version }}
     steps:
       - name: Checkout
@@ -75,6 +77,26 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "Affected projects: ${PROJECTS}"
 
+      # .nxignore hides these files from `nx affected`, so that they deploy nothing. They still
+      # change how the tests run: every project is checked again.
+      - name: Get checked projects
+        id: checked-projects
+        env:
+          NX_BASE: ${{ steps.nx-shas.outputs.base }}
+          NX_HEAD: ${{ steps.nx-shas.outputs.head }}
+          AFFECTED: ${{ steps.affected-projects.outputs.projects }}
+        run: |
+          set -euo pipefail
+          CI_FILES=$(git diff --name-only "$NX_BASE" "$NX_HEAD" -- .github docker bun.matchers.ts bun-matchers.d.ts ':!*.md')
+          if [ -n "$CI_FILES" ]; then
+            printf 'Checking every project because of:\n%s\n' "$CI_FILES"
+            echo 'projects=["api","front"]' >> "$GITHUB_OUTPUT"
+            echo "nx_run=run-many" >> "$GITHUB_OUTPUT"
+          else
+            echo "projects=${AFFECTED}" >> "$GITHUB_OUTPUT"
+            echo "nx_run=affected --base=${NX_BASE} --head=${NX_HEAD}" >> "$GITHUB_OUTPUT"
+          fi
+
   check:
     name: Biome Check
     runs-on: ubuntu-latest
@@ -104,8 +126,8 @@ jobs:
       - name: Setup
         uses: ./.github/actions/setup
 
-      - name: Run affected typecheck
-        run: bun nx affected --target=typecheck --base=${{ needs.install.outputs.nx_base }} --head=${{ needs.install.outputs.nx_head }} --exclude=@wishlist/source --parallel=3 --output-style=stream
+      - name: Run typecheck
+        run: bun nx ${{ needs.install.outputs.nx_run }} --target=typecheck --exclude=@wishlist/source --parallel=3 --output-style=stream
 
   test-unit:
     name: Unit Tests
@@ -121,8 +143,8 @@ jobs:
       - name: Setup
         uses: ./.github/actions/setup
 
-      - name: Run affected unit tests
-        run: bun nx affected --target=test --base=${{ needs.install.outputs.nx_base }} --head=${{ needs.install.outputs.nx_head }} --exclude=@wishlist/source --parallel=3 --output-style=stream
+      - name: Run unit tests
+        run: bun nx ${{ needs.install.outputs.nx_run }} --target=test --exclude=@wishlist/source --parallel=3 --output-style=stream
 
       - name: Upload test reports
         if: always()
@@ -147,8 +169,8 @@ jobs:
       - name: Setup
         uses: ./.github/actions/setup
 
-      - name: Run affected integration tests
-        run: bun nx affected --target=test:int --base=${{ needs.install.outputs.nx_base }} --head=${{ needs.install.outputs.nx_head }} --exclude=@wishlist/source --parallel=3 --output-style=stream
+      - name: Run integration tests
+        run: bun nx ${{ needs.install.outputs.nx_run }} --target=test:int --exclude=@wishlist/source --parallel=3 --output-style=stream
 
       - name: Upload test reports
         if: always()
@@ -160,10 +182,10 @@ jobs:
           retention-days: 7
 
   check-codegen:
-    name: Check API Codegen
+    name: Check Codegen
     runs-on: ubuntu-latest
     needs: install
-    if: contains(needs.install.outputs.affected_projects, '"api"')
+    if: contains(needs.install.outputs.checked_projects, '"api"') || contains(needs.install.outputs.checked_projects, '"front"')
     timeout-minutes: 5
     steps:
       - name: Checkout
@@ -173,15 +195,17 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Run codegen
-        run: bun nx run api:codegen
-
-      - name: Check schema.graphql is up to date
         run: |
-          if git diff --exit-code apps/api/schema.graphql; then
-            echo "schema.graphql is up to date"
-          else
-            echo "Error: schema.graphql is not up to date. Some GraphQL files were modified without running codegen."
-            echo "--> Please run 'bun nx run api:codegen' locally and commit the changes."
+          bun nx run api:codegen
+          bun nx run front:codegen
+
+      - name: Check the generated files are up to date
+        run: |
+          # --intent-to-add shows a new generated file too
+          git add --intent-to-add .
+          if ! git diff --exit-code; then
+            echo "Error: the generated GraphQL files are not up to date."
+            echo "--> Run 'bun nx run api:codegen' then 'bun nx run front:codegen', and commit the changes."
             exit 1
           fi
 
@@ -189,7 +213,7 @@ jobs:
     name: Docker API Build
     runs-on: ubuntu-latest
     needs: install
-    if: contains(needs.install.outputs.affected_projects, '"api"')
+    if: contains(needs.install.outputs.checked_projects, '"api"')
     timeout-minutes: 20
     steps:
       - name: Checkout
@@ -217,7 +241,7 @@ jobs:
     name: Build Front
     runs-on: ubuntu-latest
     needs: install
-    if: contains(needs.install.outputs.affected_projects, '"front"')
+    if: contains(needs.install.outputs.checked_projects, '"front"')
     timeout-minutes: 10
     steps:
       - name: Checkout

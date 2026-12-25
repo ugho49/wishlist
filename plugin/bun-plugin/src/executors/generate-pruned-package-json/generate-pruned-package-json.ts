@@ -90,7 +90,9 @@ async function generatePrunedLockfile(params: {
     await writeFile(join(tmp, 'package.json'), `${JSON.stringify(params.prunedPackageJson, null, 2)}\n`);
     await copyFile(join(params.workspaceRoot, 'bunfig.toml'), join(tmp, 'bunfig.toml'));
     await copyFile(join(params.workspaceRoot, 'bun.lock'), join(tmp, 'bun.lock'));
-    await cp(join(params.workspaceRoot, 'patches'), join(tmp, 'patches'), { recursive: true });
+    if (params.prunedPackageJson.patchedDependencies) {
+      await cp(join(params.workspaceRoot, 'patches'), join(tmp, 'patches'), { recursive: true });
+    }
 
     execFileSync('bun', ['install', '--lockfile-only', '--ignore-scripts'], {
       cwd: tmp,
