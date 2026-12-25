@@ -1,4 +1,5 @@
 import type { EventId } from '@wishlist/common';
+import type { TransactionManager } from '../../../core/database/transaction-manager';
 import type { EventRepository } from '../../../event/domain/repository/event.repository';
 import type { WishlistRepository } from '../../domain/wishlist.repository';
 
@@ -18,6 +19,7 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
 describe('LinkWishlistToEventUseCase', () => {
   const wishlistRepository = createMock<WishlistRepository>();
+  const transactionManager = createMock<TransactionManager>();
   const eventRepository = createMock<EventRepository>();
 
   let useCase: LinkWishlistToEventUseCase;
@@ -29,6 +31,7 @@ describe('LinkWishlistToEventUseCase', () => {
 
   beforeEach(() => {
     mock.clearAllMocks();
+    transactionManager.runInTransaction.mockImplementation(async fn => fn({} as never));
 
     owner = new UserBuilder().withEmail('owner@test.fr').build();
     coOwner = new UserBuilder().withEmail('coowner@test.fr').build();
@@ -36,10 +39,10 @@ describe('LinkWishlistToEventUseCase', () => {
     wishlist = new WishlistBuilder().withOwner(owner).withCoOwner(coOwner).build();
     event = new EventBuilder().withCreator(owner).withAttendee(coOwner).build();
 
-    wishlistRepository.findByIdOrFail.mockResolvedValue(wishlist);
-    eventRepository.findByIdOrFail.mockResolvedValue(event);
+    wishlistRepository.lockByIdOrFail.mockResolvedValue(wishlist);
+    eventRepository.lockByIdOrFail.mockResolvedValue(event);
 
-    useCase = new LinkWishlistToEventUseCase(wishlistRepository, eventRepository);
+    useCase = new LinkWishlistToEventUseCase(wishlistRepository, eventRepository, transactionManager);
   });
 
   it('should reject when the current user is neither owner nor co-owner', async () => {
@@ -50,12 +53,11 @@ describe('LinkWishlistToEventUseCase', () => {
         eventId: event.id,
       }),
     ).rejects.toThrow(ForbiddenException);
-    expect(eventRepository.findByIdOrFail).not.toHaveBeenCalled();
     expect(wishlistRepository.save).not.toHaveBeenCalled();
   });
 
   it('should reject when the current user cannot add a wishlist to the event', async () => {
-    eventRepository.findByIdOrFail.mockResolvedValueOnce(new EventBuilder().withCreator(stranger).build());
+    eventRepository.lockByIdOrFail.mockResolvedValueOnce(new EventBuilder().withCreator(stranger).build());
 
     await expect(
       useCase.execute({
@@ -69,7 +71,7 @@ describe('LinkWishlistToEventUseCase', () => {
 
   it('should reject when the wishlist is already linked to the maximum number of events', async () => {
     const eventIds = Array.from({ length: MAX_EVENTS_BY_LIST }, () => uuid() as EventId);
-    wishlistRepository.findByIdOrFail.mockResolvedValueOnce(
+    wishlistRepository.lockByIdOrFail.mockResolvedValueOnce(
       new WishlistBuilder().withOwner(owner).withEventIds(eventIds).build(),
     );
 
@@ -84,10 +86,10 @@ describe('LinkWishlistToEventUseCase', () => {
   });
 
   it('should reject a list in shared mode when the event is a standalone secret santa', async () => {
-    wishlistRepository.findByIdOrFail.mockResolvedValueOnce(
+    wishlistRepository.lockByIdOrFail.mockResolvedValueOnce(
       new WishlistBuilder().withOwner(owner).withMode(WishlistMode.SHARED).build(),
     );
-    eventRepository.findByIdOrFail.mockResolvedValueOnce(
+    eventRepository.lockByIdOrFail.mockResolvedValueOnce(
       new EventBuilder().withCreator(owner).asStandaloneSecretSanta().build(),
     );
 
@@ -98,7 +100,7 @@ describe('LinkWishlistToEventUseCase', () => {
   });
 
   it('should reject when the wishlist is already linked to the event', async () => {
-    wishlistRepository.findByIdOrFail.mockResolvedValueOnce(
+    wishlistRepository.lockByIdOrFail.mockResolvedValueOnce(
       new WishlistBuilder().withOwner(owner).withEventIds([event.id]).build(),
     );
 

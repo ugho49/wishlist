@@ -47,8 +47,8 @@ export class PostgresEventRepository implements EventRepository {
     return PostgresEventRepository.toModel(result);
   }
 
-  async findByIds(ids: EventId[]): Promise<Event[]> {
-    const result = await this.db.query.event.findMany({
+  async findByIds(ids: EventId[], tx?: DrizzleTransaction): Promise<Event[]> {
+    const result = await (tx ?? this.db).query.event.findMany({
       where: inArray(schema.event.id, ids),
       with: { attendees: { with: { user: true } }, eventWishlists: true },
     });

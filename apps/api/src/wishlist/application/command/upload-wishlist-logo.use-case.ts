@@ -6,6 +6,7 @@ import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { BucketService } from '../../../core/bucket/bucket.service';
+import { TransactionManager } from '../../../core/database/transaction-manager';
 
 export type UploadWishlistLogoInput = {
   currentUser: ICurrentUser;
@@ -24,6 +25,7 @@ export class UploadWishlistLogoUseCase {
   constructor(
     private readonly wishlistRepository: WishlistRepository,
     private readonly bucketService: BucketService,
+    private readonly transactionManager: TransactionManager,
   ) {}
 
   async execute(command: UploadWishlistLogoInput): Promise<UploadWishlistLogoResult> {
@@ -49,10 +51,12 @@ export class UploadWishlistLogoUseCase {
       file: command.file,
     });
 
-    const updatedWishlist = wishlist.updateLogoUrl(newLogoUrl);
-
-    this.logger.info('Saving wishlist...', { wishlistId: updatedWishlist.id, updatedFields: ['logoUrl'] });
-    await this.wishlistRepository.save(updatedWishlist);
+    this.logger.info('Saving wishlist...', { wishlistId: wishlist.id, updatedFields: ['logoUrl'] });
+    await this.transactionManager.runInTransaction(async tx => {
+      // The list may have changed during the upload
+      const current = await this.wishlistRepository.lockByIdOrFail(wishlist.id, tx);
+      await this.wishlistRepository.save(current.updateLogoUrl(newLogoUrl), tx);
+    });
 
     return { logoUrl: newLogoUrl };
   }

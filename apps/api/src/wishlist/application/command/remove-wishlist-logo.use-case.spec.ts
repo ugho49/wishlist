@@ -1,4 +1,5 @@
 import type { BucketService } from '../../../core/bucket/bucket.service';
+import type { TransactionManager } from '../../../core/database/transaction-manager';
 import type { WishlistRepository } from '../../domain/wishlist.repository';
 
 import { ForbiddenException } from '@znight/http';
@@ -13,6 +14,7 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
 describe('RemoveWishlistLogoUseCase', () => {
   const wishlistRepository = createMock<WishlistRepository>();
+  const transactionManager = createMock<TransactionManager>();
   const bucketService = createMock<BucketService>();
 
   let useCase: RemoveWishlistLogoUseCase;
@@ -23,6 +25,7 @@ describe('RemoveWishlistLogoUseCase', () => {
 
   beforeEach(() => {
     mock.clearAllMocks();
+    transactionManager.runInTransaction.mockImplementation(async fn => fn({} as never));
 
     owner = new UserBuilder().withEmail('owner@test.fr').build();
     coOwner = new UserBuilder().withEmail('coowner@test.fr').build();
@@ -30,9 +33,10 @@ describe('RemoveWishlistLogoUseCase', () => {
     wishlist = new WishlistBuilder().withOwner(owner).withCoOwner(coOwner).build();
 
     wishlistRepository.findByIdOrFail.mockResolvedValue(wishlist);
+    wishlistRepository.lockByIdOrFail.mockResolvedValue(wishlist);
     bucketService.getLogoDestination.mockReturnValue(`pictures/wishlists/${wishlist.id}/logo`);
 
-    useCase = new RemoveWishlistLogoUseCase(wishlistRepository, bucketService);
+    useCase = new RemoveWishlistLogoUseCase(wishlistRepository, bucketService, transactionManager);
   });
 
   it('should reject when the current user is neither owner nor co-owner', async () => {

@@ -6,7 +6,7 @@ import type { Event } from '../model/event.model';
 export interface EventRepository {
   newId(): EventId;
   findById(id: EventId, tx?: DrizzleTransaction): Promise<Event | undefined>;
-  findByIds(ids: EventId[]): Promise<Event[]>;
+  findByIds(ids: EventId[], tx?: DrizzleTransaction): Promise<Event[]>;
   /** Every event the user attends, past ones and standalone Secret Santas included. */
   findIdsByUserId(userId: UserId): Promise<EventId[]>;
   findByIdOrFail(id: EventId, tx?: DrizzleTransaction): Promise<Event>;
