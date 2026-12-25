@@ -1,7 +1,8 @@
-import type { SecretSantaUserId } from '@wishlist/common';
+import type { EventId, SecretSantaUserId, UserId } from '@wishlist/common';
 import type { SecretSantaUserItem } from '../secret-santa.types';
 import type { StandaloneSecretSantaActions } from './useStandaloneSecretSantaActions';
 
+import { Link } from '@tanstack/react-router';
 import { EllipsisVertical, UserMinus, UserPlus, UserX } from 'lucide-react';
 import { useState } from 'react';
 
@@ -13,9 +14,13 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { ExclusionsDialog } from './ExclusionsDialog';
 import { InviteDialog } from './InviteDialog';
 import { participantInitials, participantName } from './secret-santa-participant';
+import { findFilledWishlist, type SecretSantaWishlist } from './secret-santa-wishlist';
 
 type ParticipantsCardProps = {
+  eventId: EventId;
   users: SecretSantaUserItem[];
+  wishlists: SecretSantaWishlist[];
+  currentUserId?: UserId;
   title: string;
   /** Undefined once nobody can join anymore. */
   joinUrl?: string;
@@ -29,8 +34,23 @@ const exclusionsLabel = (user: SecretSantaUserItem, users: SecretSantaUserItem[]
   return names.length > 0 ? `Ne tirera pas ${names.join(', ')}` : undefined;
 };
 
-/** Who takes part, and how to bring the others in: the link to share, or their emails. */
-export const ParticipantsCard = ({ users, title, joinUrl, justCreated, actions }: ParticipantsCardProps) => {
+const wishesLabel = ({ attendee }: SecretSantaUserItem, wishlist: SecretSantaWishlist | undefined) => {
+  if (!attendee.user) return 'Tirage par email, sans compte';
+  if (!wishlist) return 'Pas encore de souhaits';
+  return `${wishlist.items.length} souhait${wishlist.items.length > 1 ? 's' : ''}`;
+};
+
+/** Who takes part, their lists, and how to bring the others in: the link to share, or their emails. */
+export const ParticipantsCard = ({
+  eventId,
+  users,
+  wishlists,
+  currentUserId,
+  title,
+  joinUrl,
+  justCreated,
+  actions,
+}: ParticipantsCardProps) => {
   const [inviting, setInviting] = useState(false);
   const [excludingId, setExcludingId] = useState<SecretSantaUserId>();
   const [removing, setRemoving] = useState<SecretSantaUserItem>();
@@ -51,7 +71,7 @@ export const ParticipantsCard = ({ users, title, joinUrl, justCreated, actions }
           {editable ? (
             <Button variant="link" className="self-start" onClick={() => setInviting(true)}>
               <UserPlus />
-              Ou les inviter par email
+              Ou les ajouter par email
             </Button>
           ) : null}
           <hr />
@@ -68,17 +88,34 @@ export const ParticipantsCard = ({ users, title, joinUrl, justCreated, actions }
           {users.map(user => {
             const { attendee } = user;
             const name = participantName(attendee);
-            const detail =
-              (editable ? exclusionsLabel(user, users) : undefined) ??
-              (attendee.user ? undefined : 'Invité par email, sans compte');
+            const wishlist = findFilledWishlist(wishlists, attendee.user?.id);
+            const detail = (editable ? exclusionsLabel(user, users) : undefined) ?? wishesLabel(user, wishlist);
 
             return (
               <li key={user.id} className="flex min-h-15 items-center gap-3 py-2">
                 <Avatar src={attendee.user?.pictureUrl}>{participantInitials(attendee)}</Avatar>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium text-sm">{name}</p>
-                  {detail ? <p className="truncate text-muted-foreground text-xs">{detail}</p> : null}
+                  <p className="truncate font-medium text-sm">
+                    {name}
+                    {attendee.user && attendee.user.id === currentUserId ? (
+                      <span className="font-normal text-muted-foreground"> (vous)</span>
+                    ) : null}
+                  </p>
+                  <p className="truncate text-muted-foreground text-xs">{detail}</p>
                 </div>
+                {wishlist ? (
+                  <Button asChild variant="secondary" size="sm">
+                    <Link
+                      to="/wishlists/$wishlistId"
+                      params={{ wishlistId: wishlist.id }}
+                      search={{ fromEvent: eventId }}
+                      aria-label={`Voir la liste de ${name}`}
+                    >
+                      <span className="max-[24rem]:hidden">Voir la liste</span>
+                      <span className="min-[24rem]:hidden">Liste</span>
+                    </Link>
+                  </Button>
+                ) : null}
                 {editable ? (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>

@@ -1,25 +1,9 @@
 import type { UserId } from '@wishlist/common';
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import type { AdminWishlistDetail } from '../wishlist.types';
 
-import PersonIcon from '@mui/icons-material/Person';
-import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
-import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
-import {
-  Alert,
-  Avatar,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Stack,
-  ToggleButton,
-  ToggleButtonGroup,
-} from '@mui/material';
-import { styled, useTheme } from '@mui/material/styles';
-import useMediaQuery from '@mui/material/useMediaQuery';
 import { useQueryClient } from '@tanstack/react-query';
+import { Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
 import { match } from 'ts-pattern';
 
@@ -31,6 +15,11 @@ import {
   WishlistMode,
 } from '../../../gql';
 import { useToast } from '../../../hooks';
+import { Alert } from '../../ui/alert';
+import { Avatar } from '../../ui/avatar';
+import { Button } from '../../ui/button';
+import { Dialog } from '../../ui/dialog';
+import { SegmentedControl } from '../../ui/toggle-group';
 import { AdminUserPicker } from '../../user/admin/AdminUserPicker';
 import { WISHLIST_MODE_LABELS } from '../wishlist-mode';
 
@@ -48,77 +37,18 @@ const MODE_HINTS: Record<WishlistMode, string> = {
   [WishlistMode.Shared]: 'Les gestionnaires voient tout, comme les participants. Un co-propriétaire est possible.',
 };
 
-const Field = styled('fieldset')(({ theme }) => ({
-  margin: 0,
-  padding: 0,
-  border: 0,
-  minWidth: 0,
-  display: 'flex',
-  flexDirection: 'column',
-  gap: theme.spacing(1),
-}));
+const FORM_ID = 'admin-wishlist-management';
 
-const FieldLegend = styled('legend')(({ theme }) => ({
-  padding: 0,
-  marginBottom: theme.spacing(1),
-  fontSize: '0.875rem',
-  fontWeight: 600,
-  color: theme.palette.text.primary,
-}));
+const Field = ({ legend, children }: { legend: string; children: ReactNode }) => (
+  <fieldset className="flex min-w-0 flex-col gap-2">
+    <legend className="mb-2 font-medium text-sm">{legend}</legend>
+    {children}
+  </fieldset>
+);
 
-const FieldHint = styled('p')(({ theme }) => ({
-  margin: 0,
-  fontSize: '0.8125rem',
-  color: theme.palette.text.secondary,
-}));
-
-const ModeToggleGroup = styled(ToggleButtonGroup)(({ theme }) => ({
-  '& .MuiToggleButton-root': {
-    flex: 1,
-    gap: theme.spacing(1),
-    textTransform: 'none',
-  },
-}));
-
-const UserRow = styled('div')(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(1.5),
-  padding: theme.spacing(1, 1.5),
-  borderRadius: theme.shape.borderRadius,
-  backgroundColor: theme.palette.grey[50],
-  minWidth: 0,
-}));
-
-const UserCopy = styled('div')({
-  flex: 1,
-  minWidth: 0,
-});
-
-const UserName = styled('p')(({ theme }) => ({
-  margin: 0,
-  fontWeight: 600,
-  fontSize: '0.875rem',
-  color: theme.palette.text.primary,
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-}));
-
-const UserEmail = styled('p')(({ theme }) => ({
-  margin: 0,
-  fontSize: '0.8125rem',
-  color: theme.palette.text.secondary,
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-}));
-
-const UserActions = styled('div')(({ theme }) => ({
-  display: 'flex',
-  gap: theme.spacing(0.5),
-  flexShrink: 0,
-}));
+const FieldHint = ({ children }: { children: ReactNode }) => (
+  <p className="text-muted-foreground text-sm">{children}</p>
+);
 
 type SelectedUserProps = {
   user: ManagedUser;
@@ -128,27 +58,25 @@ type SelectedUserProps = {
 };
 
 const SelectedUser = ({ user, disabled, onChange, onRemove }: SelectedUserProps) => (
-  <UserRow>
-    <Avatar src={user.pictureUrl ?? undefined}>
-      <PersonIcon />
-    </Avatar>
-    <UserCopy>
-      <UserName>
+  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-muted p-3">
+    <Avatar src={user.pictureUrl} />
+    <div className="min-w-0 flex-1">
+      <p className="truncate font-medium text-sm">
         {user.firstName} {user.lastName}
-      </UserName>
-      <UserEmail>{user.email}</UserEmail>
-    </UserCopy>
-    <UserActions>
-      <Button size="small" onClick={onChange} disabled={disabled}>
+      </p>
+      <p className="truncate text-muted-foreground text-xs">{user.email}</p>
+    </div>
+    <div className="flex shrink-0 max-md:*:h-10">
+      <Button variant="ghost" size="sm" onClick={onChange} disabled={disabled}>
         Changer
       </Button>
       {onRemove ? (
-        <Button size="small" color="error" onClick={onRemove} disabled={disabled}>
+        <Button variant="destructive-ghost" size="sm" onClick={onRemove} disabled={disabled}>
           Retirer
         </Button>
       ) : null}
-    </UserActions>
-  </UserRow>
+    </div>
+  </div>
 );
 
 type AdminWishlistManagementDialogProps = {
@@ -159,19 +87,11 @@ type AdminWishlistManagementDialogProps = {
 };
 
 /** Admin dialog to hand a list to other managers (owner, co-owner) and switch its mode, saved in one go. */
-export const AdminWishlistManagementDialog = ({ open, ...props }: AdminWishlistManagementDialogProps) => {
-  const theme = useTheme();
-  const smallScreen = useMediaQuery(theme.breakpoints.down('sm'));
+export const AdminWishlistManagementDialog = ({ open, ...props }: AdminWishlistManagementDialogProps) =>
+  // Mounted on open only, so the form starts from the current managers every time
+  open ? <ManagementDialog {...props} /> : null;
 
-  return (
-    <Dialog open={open} onClose={props.onClose} fullWidth maxWidth="sm" fullScreen={smallScreen}>
-      {/* Mounted on open only, so the form starts from the current managers every time */}
-      {open ? <ManagementForm {...props} /> : null}
-    </Dialog>
-  );
-};
-
-const ManagementForm = ({ wishlist, onClose, onChanged }: Omit<AdminWishlistManagementDialogProps, 'open'>) => {
+const ManagementDialog = ({ wishlist, onClose, onChanged }: Omit<AdminWishlistManagementDialogProps, 'open'>) => {
   const queryClient = useQueryClient();
   const { addToast } = useToast();
   const [mode, setMode] = useState<WishlistMode>(wishlist.mode);
@@ -245,85 +165,89 @@ const ManagementForm = ({ wishlist, onClose, onChanged }: Omit<AdminWishlistMana
   };
 
   return (
-    <Stack component="form" onSubmit={onSubmit} sx={{ height: '100%' }}>
-      <DialogTitle>Modifier la gestion</DialogTitle>
-      <DialogContent>
-        <Stack sx={{ gap: 3, pt: 1 }}>
-          <Field>
-            <FieldLegend>Mode</FieldLegend>
-            <ModeToggleGroup
-              value={mode}
-              exclusive
-              fullWidth
-              size="small"
+    <Dialog
+      open
+      onClose={onClose}
+      mobile="fullscreen"
+      title="Modifier la gestion"
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={loading}>
+            Annuler
+          </Button>
+          <Button type="submit" form={FORM_ID} loading={loading} disabled={!hasChanges}>
+            Enregistrer
+          </Button>
+        </>
+      }
+    >
+      <form id={FORM_ID} onSubmit={onSubmit} className="flex flex-col gap-6">
+        <Field legend="Mode">
+          <SegmentedControl
+            aria-label="Mode de la liste"
+            fullWidth
+            value={mode}
+            onChange={setMode}
+            disabled={loading}
+            options={[
+              {
+                value: WishlistMode.Surprise,
+                label: (
+                  <>
+                    <EyeOff /> {WISHLIST_MODE_LABELS[WishlistMode.Surprise]}
+                  </>
+                ),
+              },
+              {
+                value: WishlistMode.Shared,
+                label: (
+                  <>
+                    <Eye /> {WISHLIST_MODE_LABELS[WishlistMode.Shared]}
+                  </>
+                ),
+              },
+            ]}
+          />
+          <FieldHint>{MODE_HINTS[mode]}</FieldHint>
+        </Field>
+
+        <Field legend="Propriétaire">
+          {editingOwner ? (
+            <AdminUserPicker
+              label="Nouveau propriétaire"
+              autoFocus
               disabled={loading}
-              onChange={(_, value: WishlistMode | null) => {
-                if (value) setMode(value);
+              excludedUserIds={effectiveCoOwner ? [owner.id, effectiveCoOwner.id] : [owner.id]}
+              onSelect={user => {
+                setOwner(user);
+                // The co-owner kept aside in surprise mode cannot become the owner as well
+                if (coOwner?.id === user.id) setCoOwner(undefined);
+                setEditingOwner(false);
               }}
-              aria-label="Mode de la liste"
-            >
-              <ToggleButton value={WishlistMode.Surprise}>
-                <VisibilityOffOutlinedIcon fontSize="small" />
-                {WISHLIST_MODE_LABELS[WishlistMode.Surprise]}
-              </ToggleButton>
-              <ToggleButton value={WishlistMode.Shared}>
-                <VisibilityOutlinedIcon fontSize="small" />
-                {WISHLIST_MODE_LABELS[WishlistMode.Shared]}
-              </ToggleButton>
-            </ModeToggleGroup>
-            <FieldHint>{MODE_HINTS[mode]}</FieldHint>
-          </Field>
-
-          <Field>
-            <FieldLegend>Propriétaire</FieldLegend>
-            {editingOwner ? (
-              <AdminUserPicker
-                label="Nouveau propriétaire"
-                autoFocus
-                disabled={loading}
-                excludedUserIds={effectiveCoOwner ? [owner.id, effectiveCoOwner.id] : [owner.id]}
-                onSelect={user => {
-                  setOwner(user);
-                  // The co-owner kept aside in surprise mode cannot become the owner as well
-                  if (coOwner?.id === user.id) setCoOwner(undefined);
-                  setEditingOwner(false);
-                }}
-              />
-            ) : (
-              <SelectedUser user={owner} disabled={loading} onChange={() => setEditingOwner(true)} />
-            )}
-          </Field>
-
-          <Field>
-            <FieldLegend>Co-propriétaire</FieldLegend>
-            {renderCoOwnerField()}
-          </Field>
-
-          {coOwnerDropped ? (
-            <Alert severity="warning">
-              {wishlist.coOwner?.firstName} {wishlist.coOwner?.lastName} ne sera plus co-propriétaire : le mode surprise
-              n'en autorise pas.
-            </Alert>
-          ) : null}
-
-          {owner.id === wishlist.owner.id ? null : (
-            <Alert severity="info">
-              {owner.firstName} {owner.lastName} deviendra propriétaire de la liste.
-              {effectiveCoOwner?.id === wishlist.owner.id
-                ? null
-                : ` ${wishlist.owner.firstName} ${wishlist.owner.lastName} ne pourra plus la gérer.`}
-            </Alert>
+            />
+          ) : (
+            <SelectedUser user={owner} disabled={loading} onChange={() => setEditingOwner(true)} />
           )}
-        </Stack>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose} disabled={loading}>
-          Annuler
-        </Button>
-        <Button variant="contained" type="submit" loading={loading} disabled={!hasChanges || loading}>
-          Enregistrer
-        </Button>
-      </DialogActions>
-    </Stack>
+        </Field>
+
+        <Field legend="Co-propriétaire">{renderCoOwnerField()}</Field>
+
+        {coOwnerDropped ? (
+          <Alert severity="warning">
+            {wishlist.coOwner?.firstName} {wishlist.coOwner?.lastName} ne sera plus co-propriétaire : le mode surprise
+            n'en autorise pas.
+          </Alert>
+        ) : null}
+
+        {owner.id === wishlist.owner.id ? null : (
+          <Alert severity="info">
+            {owner.firstName} {owner.lastName} deviendra propriétaire de la liste.
+            {effectiveCoOwner?.id === wishlist.owner.id
+              ? null
+              : ` ${wishlist.owner.firstName} ${wishlist.owner.lastName} ne pourra plus la gérer.`}
+          </Alert>
+        )}
+      </form>
+    </Dialog>
   );
 };

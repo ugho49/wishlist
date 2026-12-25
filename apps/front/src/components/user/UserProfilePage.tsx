@@ -1,47 +1,16 @@
 import type { RootState } from '../../core/store';
 
-import DevicesIcon from '@mui/icons-material/Devices';
-import LockIcon from '@mui/icons-material/Lock';
-import NotificationsIcon from '@mui/icons-material/Notifications';
-import PortraitIcon from '@mui/icons-material/Portrait';
-import { Box, Stack, Tab, Tabs } from '@mui/material';
-import { styled, useTheme } from '@mui/material/styles';
-import useMediaQuery from '@mui/material/useMediaQuery';
 import { useNavigate, useSearch } from '@tanstack/react-router';
+import { Bell, IdCard, Lock, MonitorSmartphone } from 'lucide-react';
 import { useSelector } from 'react-redux';
 
 import { InstallAppBanner } from '../pwa/InstallAppBanner';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { ProfilePictureSection } from './ProfilePictureSection';
 import { UserTabConnections } from './UserTabConnections';
 import { UserTabInformations } from './UserTabInformations';
 import { UserTabNotifications } from './UserTabNotifications';
 import { UserTabPassword } from './UserTabPassword';
-
-const ProfileSection = styled(Box)(() => ({
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  gap: 24,
-  marginBottom: 18,
-}));
-
-const UserNameAndEmail = styled(Box)(() => ({
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  gap: 2,
-}));
-
-const Name = styled(Box)(({ theme }) => ({
-  fontWeight: 500,
-  fontSize: '1.3rem',
-  color: theme.palette.text.primary,
-}));
-
-const Email = styled(Box)(({ theme }) => ({
-  fontSize: '0.9rem',
-  color: theme.palette.text.secondary,
-}));
 
 export enum TabValues {
   informations = 'informations',
@@ -54,80 +23,76 @@ const tabs = [
   {
     value: TabValues.informations,
     label: 'Informations',
-    icon: <PortraitIcon />,
+    icon: <IdCard />,
   },
   {
     value: TabValues.connections,
     label: 'Connexions',
-    icon: <DevicesIcon />,
+    icon: <MonitorSmartphone />,
   },
   {
     value: TabValues.notifications,
     label: 'Notifications',
-    icon: <NotificationsIcon />,
+    icon: <Bell />,
   },
   {
     value: TabValues.password,
     label: 'Mot de passe',
-    icon: <LockIcon />,
+    icon: <Lock />,
   },
 ];
 
 const mapState = (state: RootState) => state.userProfile;
 
 export const UserProfilePage = () => {
-  const theme = useTheme();
   const { tab } = useSearch({ from: '/_authenticated/_with-layout/user/profile' });
   const navigate = useNavigate({ from: '/user/profile' });
-  const smallScreen = useMediaQuery(theme.breakpoints.down('sm'));
   const userState = useSelector(mapState);
 
   return (
-    <Box>
-      <ProfileSection>
+    <>
+      <section className="mb-6 flex flex-col items-center gap-4">
         <ProfilePictureSection />
 
-        <UserNameAndEmail>
-          <Name>
+        <div className="w-full text-center">
+          <h1 className="break-words text-2xl leading-tight">
             {userState.firstName} {userState.lastName}
-          </Name>
-          <Email>{userState.email}</Email>
-        </UserNameAndEmail>
-      </ProfileSection>
+          </h1>
+          <p className="mt-0.5 truncate text-muted-foreground text-sm">{userState.email}</p>
+        </div>
+      </section>
 
       <InstallAppBanner />
 
-      <Box
-        sx={{
-          mb: 4,
-          borderBottom: 1,
-          borderColor: 'divider',
-        }}
+      <Tabs
+        value={tab}
+        onValueChange={newValue => void navigate({ search: { tab: newValue as TabValues }, replace: true })}
       >
-        <Tabs
-          value={tab}
-          onChange={(_, newValue) => navigate({ search: { tab: newValue as TabValues }, replace: true })}
-          variant="fullWidth"
-          scrollButtons="auto"
-          allowScrollButtonsMobile
-        >
+        <TabsList className="mb-5 md:mb-6">
           {tabs.map(tabItem => (
-            <Tab
+            <TabsTrigger
               key={tabItem.value}
               value={tabItem.value}
-              label={smallScreen ? undefined : tabItem.label}
-              iconPosition="start"
-              icon={tabItem.icon}
-            />
+              className="flex-1 max-sm:h-14 max-sm:flex-col max-sm:gap-1 max-sm:px-0.5 max-sm:text-xs"
+            >
+              {tabItem.icon}
+              {tabItem.label}
+            </TabsTrigger>
           ))}
-        </Tabs>
-      </Box>
-      <Stack>
-        {tab === TabValues.informations && <UserTabInformations />}
-        {tab === TabValues.connections && <UserTabConnections />}
-        {tab === TabValues.notifications && <UserTabNotifications />}
-        {tab === TabValues.password && <UserTabPassword />}
-      </Stack>
-    </Box>
+        </TabsList>
+        <TabsContent value={TabValues.informations}>
+          <UserTabInformations />
+        </TabsContent>
+        <TabsContent value={TabValues.connections}>
+          <UserTabConnections />
+        </TabsContent>
+        <TabsContent value={TabValues.notifications}>
+          <UserTabNotifications />
+        </TabsContent>
+        <TabsContent value={TabValues.password}>
+          <UserTabPassword />
+        </TabsContent>
+      </Tabs>
+    </>
   );
 };

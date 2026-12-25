@@ -1,16 +1,8 @@
 import type { WishlistId } from '@wishlist/common';
 
-import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
-import CardGiftcardIcon from '@mui/icons-material/CardGiftcard';
-import DeleteIcon from '@mui/icons-material/Delete';
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
-import ListIcon from '@mui/icons-material/List';
-import VisibilityIcon from '@mui/icons-material/Visibility';
-import { Alert, Avatar, Button, Chip, Tab } from '@mui/material';
-import { styled, useTheme } from '@mui/material/styles';
-import useMediaQuery from '@mui/material/useMediaQuery';
 import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { CalendarDays, Eye, Gift, Info, List, Trash2 } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { match } from 'ts-pattern';
 
@@ -23,10 +15,13 @@ import {
 } from '../../../gql';
 import { useToast } from '../../../hooks';
 import { AdminPageHeader } from '../../admin/AdminPageHeader';
-import { AdminSection } from '../../admin/AdminSection';
 import { AdminTabs } from '../../admin/AdminTabs';
 import { ConfirmButton } from '../../common/ConfirmButton';
 import { Loader } from '../../common/Loader';
+import { Alert } from '../../ui/alert';
+import { Avatar } from '../../ui/avatar';
+import { Badge } from '../../ui/badge';
+import { Button } from '../../ui/button';
 import { AdminUserTab } from '../../user/admin/AdminUserPage';
 import { WISHLIST_MODE_LABELS } from '../wishlist-mode';
 import { AdminListEventsForWishlist } from './AdminListEventsForWishlist';
@@ -39,13 +34,6 @@ export enum AdminWishlistTab {
   events = 'events',
 }
 
-const HeaderWishlistAvatar = styled(Avatar)(({ theme }) => ({
-  width: 88,
-  height: 88,
-  backgroundColor: theme.palette.primary.main,
-  flexShrink: 0,
-}));
-
 type AdminWishlistPageProps = {
   wishlistId: WishlistId;
 };
@@ -53,8 +41,6 @@ type AdminWishlistPageProps = {
 export const AdminWishlistPage = ({ wishlistId }: AdminWishlistPageProps) => {
   const queryClient = useQueryClient();
   const { addToast } = useToast();
-  const theme = useTheme();
-  const smallScreen = useMediaQuery(theme.breakpoints.down('sm'));
   const { tab } = useSearch({ from: '/_authenticated/_with-layout/admin/wishlists/$wishlistId' });
   const navigate = useNavigate({ from: '/admin/wishlists/$wishlistId' });
 
@@ -101,12 +87,12 @@ export const AdminWishlistPage = ({ wishlistId }: AdminWishlistPageProps) => {
     : undefined;
 
   const wishlistTabs = [
-    { value: AdminWishlistTab.info, label: 'Infos', icon: <InfoOutlinedIcon /> },
-    { value: AdminWishlistTab.items, label: `Souhaits (${wishlist?.items.length ?? 0})`, icon: <CardGiftcardIcon /> },
+    { value: AdminWishlistTab.info, label: 'Infos', icon: <Info /> },
+    { value: AdminWishlistTab.items, label: `Souhaits (${wishlist?.items.length ?? 0})`, icon: <Gift /> },
     {
       value: AdminWishlistTab.events,
       label: `Évènements (${wishlist?.events.length ?? 0})`,
-      icon: <CalendarMonthIcon />,
+      icon: <CalendarDays />,
     },
   ];
 
@@ -130,37 +116,33 @@ export const AdminWishlistPage = ({ wishlistId }: AdminWishlistPageProps) => {
           { label: wishlistTitle },
         ]}
         avatar={
-          <HeaderWishlistAvatar src={wishlist?.logoUrl ?? undefined}>
-            <ListIcon fontSize="large" />
-          </HeaderWishlistAvatar>
+          <Avatar src={wishlist?.logoUrl} className="size-16 md:size-22">
+            <List />
+          </Avatar>
         }
-        chips={wishlist ? <Chip size="small" label={WISHLIST_MODE_LABELS[wishlist.mode]} /> : null}
+        chips={wishlist ? <Badge variant="secondary">{WISHLIST_MODE_LABELS[wishlist.mode]}</Badge> : null}
         meta={[ownerName ? `de ${ownerName}` : null, createdAtLabel ? `créée le ${createdAtLabel}` : null]
           .filter(Boolean)
           .join(' · ')}
         actions={
           wishlist ? (
             <>
-              <Button
-                variant="outlined"
-                size="small"
-                startIcon={<VisibilityIcon />}
-                onClick={() => void navigate({ to: '/wishlists/$wishlistId', params: { wishlistId } })}
-              >
-                Voir la liste
+              <Button asChild variant="outline" size="sm">
+                <Link to="/wishlists/$wishlistId" params={{ wishlistId }}>
+                  <Eye /> Voir la liste
+                </Link>
               </Button>
               <ConfirmButton
                 confirmTitle="Supprimer la liste"
                 confirmText="Êtes-vous sûr de vouloir supprimer cette liste ? Tous ses souhaits et leurs réservations seront supprimés."
-                variant="outlined"
-                color="error"
-                size="small"
-                startIcon={<DeleteIcon />}
+                variant="destructive-outline"
+                size="sm"
+                destructive
                 loading={loadingDelete}
                 disabled={loadingDelete}
                 onClick={() => void deleteWishlist()}
               >
-                Supprimer
+                <Trash2 /> Supprimer
               </ConfirmButton>
             </>
           ) : undefined
@@ -170,43 +152,17 @@ export const AdminWishlistPage = ({ wishlistId }: AdminWishlistPageProps) => {
       {queryRejection && <Alert severity="error">{rejectionMessage(queryRejection)}</Alert>}
 
       {wishlist && (
-        <>
-          <AdminTabs
-            value={tab}
-            onChange={(_, newValue) =>
-              void navigate({ search: prev => ({ ...prev, tab: newValue as AdminWishlistTab }), replace: true })
-            }
-            variant="scrollable"
-            scrollButtons="auto"
-            allowScrollButtonsMobile
-          >
-            {wishlistTabs.map(tabItem => (
-              <Tab
-                key={tabItem.value}
-                value={tabItem.value}
-                label={smallScreen ? undefined : tabItem.label}
-                iconPosition="start"
-                icon={tabItem.icon}
-              />
-            ))}
-          </AdminTabs>
-
+        <AdminTabs
+          value={tab}
+          tabs={wishlistTabs}
+          onChange={newTab => void navigate({ search: prev => ({ ...prev, tab: newTab }), replace: true })}
+        >
           {tab === AdminWishlistTab.info && (
             <AdminWishlistInformations wishlist={wishlist} onChanged={() => void invalidateWishlist()} />
           )}
-
-          {tab === AdminWishlistTab.items && (
-            <AdminSection>
-              <AdminListItemsForWishlist items={wishlist.items} />
-            </AdminSection>
-          )}
-
-          {tab === AdminWishlistTab.events && (
-            <AdminSection>
-              <AdminListEventsForWishlist events={wishlist.events} />
-            </AdminSection>
-          )}
-        </>
+          {tab === AdminWishlistTab.items && <AdminListItemsForWishlist items={wishlist.items} />}
+          {tab === AdminWishlistTab.events && <AdminListEventsForWishlist events={wishlist.events} />}
+        </AdminTabs>
       )}
     </Loader>
   );

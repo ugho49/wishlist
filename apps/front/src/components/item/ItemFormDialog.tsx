@@ -1,32 +1,12 @@
-import type { TransitionProps } from '@mui/material/transitions';
 import type { WishlistId } from '@wishlist/common';
-import type React from 'react';
 import type { FormEvent } from 'react';
 import type * as Types from '../../gql/__generated__/types';
 import type { WishlistItem } from '../wishlist/wishlist.types';
 
-import CameraAltIcon from '@mui/icons-material/CameraAlt';
-import CloseIcon from '@mui/icons-material/Close';
-import SaveIcon from '@mui/icons-material/Save';
-import {
-  AppBar,
-  Avatar,
-  Box,
-  Button,
-  Container,
-  Dialog,
-  IconButton,
-  Link,
-  Slide,
-  Stack,
-  TextField,
-  Toolbar,
-  Typography,
-  useMediaQuery,
-} from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@wishlist/front-hooks';
-import { forwardRef, useCallback, useEffect, useMemo, useState } from 'react';
+import { Camera, Save, ScanSearch } from 'lucide-react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { TidyURL } from 'tidy-url';
 import { match } from 'ts-pattern';
 
@@ -42,20 +22,11 @@ import { isValidUrl } from '../../utils/router.utils';
 import { CharsRemaining } from '../common/CharsRemaining';
 import { InputLabel } from '../common/InputLabel';
 import { Rating } from '../common/Rating';
-import { Subtitle } from '../common/Subtitle';
+import { Avatar } from '../ui/avatar';
+import { Button } from '../ui/button';
+import { Dialog } from '../ui/dialog';
+import { TextField } from '../ui/field';
 import { ClothingSizeHint } from './ClothingSizeHint';
-
-const Transition = forwardRef(function TransitionComponent(
-  props: TransitionProps & { children: React.ReactElement },
-  ref: React.Ref<unknown>,
-) {
-  const { children, ...other } = props;
-  return (
-    <Slide direction="up" ref={ref} {...other}>
-      {children}
-    </Slide>
-  );
-});
 
 type ModeProps<T> = T extends 'create'
   ? { mode: 'create'; item?: never }
@@ -70,6 +41,11 @@ export type ItemFormDialogProps = (ModeProps<'create'> | ModeProps<'edit'>) & {
   handleClose: () => void;
 };
 
+const getPictureHelperText = (pictureUrl: string, valid: boolean | undefined) => {
+  if (valid === false) return "L'url saisie ne contient pas une image";
+  return valid && pictureUrl ? <CharsRemaining max={1000} value={pictureUrl} /> : undefined;
+};
+
 export const ItemFormDialog = ({ title, open, item, mode, handleClose, wishlistId }: ItemFormDialogProps) => {
   const { addToast } = useToast();
   const [name, setName] = useState('');
@@ -81,7 +57,7 @@ export const ItemFormDialog = ({ title, open, item, mode, handleClose, wishlistI
   const [scanUrlLoading, setScanUrlLoading] = useState(false);
   const queryClient = useQueryClient();
 
-  const isFullscreen = useMediaQuery(theme => theme.breakpoints.down('md'));
+  const formId = useId();
 
   const invalidUrl = url !== '' && !isValidUrl(url);
   const formIsValid =
@@ -180,176 +156,117 @@ export const ItemFormDialog = ({ title, open, item, mode, handleClose, wishlistI
 
   return (
     <Dialog
-      fullScreen={isFullscreen}
-      fullWidth={!isFullscreen}
       open={open}
       onClose={handleClose}
-      slots={{ transition: Transition }}
+      mobile="fullscreen"
+      title={title}
+      description="Renseigner les informations sur le souhait"
+      footer={
+        <Button type="submit" form={formId} size="lg" fullWidth loading={loading} disabled={!formIsValid}>
+          <Save />
+          {mode === 'create' ? 'Ajouter' : 'Modifier'}
+        </Button>
+      }
     >
-      <AppBar sx={{ position: 'sticky' }}>
-        <Toolbar sx={{ justifyContent: 'space-between' }}>
-          <Typography sx={{ ml: 2, flex: 1 }} variant="h6" component="div">
-            {title}
-          </Typography>
-          <IconButton edge="start" color="inherit" disabled={loading} onClick={handleClose} aria-label="close">
-            <CloseIcon />
-          </IconButton>
-        </Toolbar>
-      </AppBar>
+      <form id={formId} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+        <TextField
+          label="Titre du souhait"
+          required
+          autoComplete="off"
+          disabled={loading}
+          value={name}
+          maxLength={40}
+          placeholder="Titre du souhait"
+          helperText={name ? <CharsRemaining max={40} value={name} /> : undefined}
+          onChange={e => setName(e.target.value)}
+        />
 
-      <Container
-        maxWidth="sm"
-        sx={isFullscreen ? { marginBlock: '40px' } : { marginTop: '20px', marginBottom: '40px' }}
-      >
-        <Subtitle>Renseigner les informations sur le souhait</Subtitle>
+        <ClothingSizeHint title={name} description={description} />
 
-        <Stack
-          component="form"
-          onSubmit={onSubmit}
-          noValidate
-          sx={{
-            gap: 2,
-          }}
-        >
-          <Box>
-            <TextField
-              label="Titre du souhait"
-              required
-              autoComplete="off"
-              disabled={loading}
-              fullWidth
-              value={name}
-              slotProps={{ htmlInput: { maxLength: 40 } }}
-              placeholder="Titre du souhait"
-              helperText={<CharsRemaining max={40} value={name} />}
-              onChange={e => setName(e.target.value)}
-            />
-          </Box>
+        <TextField
+          label="Détails"
+          autoComplete="off"
+          disabled={loading}
+          value={description}
+          inputClassName={showClothingSizeHint ? 'border-warning' : undefined}
+          maxLength={120}
+          placeholder={getClothingDetailsPlaceholder(clothingKind)}
+          helperText={description ? <CharsRemaining max={120} value={description} /> : undefined}
+          onChange={e => setDescription(e.target.value)}
+        />
 
-          <ClothingSizeHint title={name} description={description} />
-
-          <Box>
-            <TextField
-              label="Détails"
-              autoComplete="off"
-              disabled={loading}
-              fullWidth
-              value={description}
-              color={showClothingSizeHint ? 'warning' : undefined}
-              slotProps={{ htmlInput: { maxLength: 120 } }}
-              placeholder={getClothingDetailsPlaceholder(clothingKind)}
-              helperText={<CharsRemaining max={120} value={description} />}
-              onChange={e => setDescription(e.target.value)}
-            />
-          </Box>
-
-          <Box>
-            <TextField
-              label="URL"
-              type="url"
-              autoComplete="off"
-              disabled={loading || scanUrlLoading}
-              fullWidth
-              value={url}
-              slotProps={{ htmlInput: { maxLength: 1000 } }}
-              placeholder="Ex: https://www.google.com"
-              error={invalidUrl}
-              helperText={
-                <>
-                  {invalidUrl && <span>L'url saisie n'est pas valide</span>}
-                  {!invalidUrl && url && (
-                    <Link
-                      variant="body1"
-                      component="button"
-                      disabled={loading || scanUrlLoading}
-                      onClick={e => {
-                        e.preventDefault();
-                        // biome-ignore lint/nursery/noFloatingPromises: it's okay to not await here
-                        scanUrl(url);
-                      }}
-                    >
-                      Scanner l'url
-                    </Link>
-                  )}
-                </>
+        <div>
+          <TextField
+            label="URL"
+            type="url"
+            autoComplete="off"
+            disabled={loading || scanUrlLoading}
+            value={url}
+            maxLength={1000}
+            placeholder="Ex: https://www.google.com"
+            error={invalidUrl}
+            helperText={invalidUrl ? "L'url saisie n'est pas valide" : undefined}
+            onChange={e => {
+              const newVal = e.target.value;
+              if (pictureUrl === '' && url === '') {
+                // biome-ignore lint/nursery/noFloatingPromises: it's okay to not await here
+                scanUrl(newVal);
               }
-              onChange={e => {
-                const newVal = e.target.value;
-                if (pictureUrl === '' && url === '') {
-                  // biome-ignore lint/nursery/noFloatingPromises: it's okay to not await here
-                  scanUrl(newVal);
-                }
-                setUrl(newVal);
-              }}
-            />
-          </Box>
-
-          <Stack
-            direction="row"
-            sx={{
-              flexWrap: 'wrap',
-              gap: 2,
+              setUrl(newVal);
             }}
-          >
-            <TextField
-              label="URL de photo"
-              type="url"
-              autoComplete="off"
-              disabled={loading || scanUrlLoading}
-              sx={{ flexGrow: 1 }}
-              value={pictureUrl}
-              slotProps={{ htmlInput: { maxLength: 1000 } }}
-              placeholder="Ex: https://www.google.com"
-              error={validPictureUrl === false}
-              helperText={
-                <>
-                  {validPictureUrl === false && <span>L'url saisie ne contient pas une image</span>}
-                  {validPictureUrl === true && <CharsRemaining max={1000} value={pictureUrl} />}
-                </>
-              }
-              onChange={e => {
-                setValidPictureUrl(undefined);
-                setPictureUrl(e.target.value);
+          />
+          {!invalidUrl && url && (
+            <Button
+              variant="ghost"
+              className="-ml-2 h-10 px-2"
+              disabled={loading}
+              loading={scanUrlLoading}
+              onClick={() => void scanUrl(url)}
+            >
+              <ScanSearch />
+              Scanner l'url
+            </Button>
+          )}
+        </div>
+
+        <div className="flex items-start gap-3">
+          <TextField
+            label="URL de photo"
+            type="url"
+            autoComplete="off"
+            disabled={loading || scanUrlLoading}
+            value={pictureUrl}
+            maxLength={1000}
+            placeholder="Ex: https://www.google.com"
+            error={validPictureUrl === false}
+            helperText={getPictureHelperText(pictureUrl, validPictureUrl)}
+            onChange={e => {
+              setValidPictureUrl(undefined);
+              setPictureUrl(e.target.value);
+            }}
+          />
+
+          {pictureUrl && validPictureUrl !== false && (
+            <Avatar
+              src={pictureUrl}
+              square
+              // Lines up with the field, under its label
+              className="mt-6.5 size-11"
+              onLoadingStatusChange={status => {
+                if (status === 'loaded') setValidPictureUrl(true);
+                if (status === 'error') setValidPictureUrl(false);
               }}
-            />
+            >
+              <Camera aria-hidden />
+            </Avatar>
+          )}
+        </div>
 
-            {pictureUrl && validPictureUrl !== false && (
-              <Avatar
-                src={pictureUrl}
-                variant="square"
-                sx={{
-                  height: '56px',
-                  width: '56px',
-                }}
-                onLoad={() => setValidPictureUrl(true)}
-                onError={() => setValidPictureUrl(false)}
-              >
-                <CameraAltIcon fontSize="small" />
-              </Avatar>
-            )}
-          </Stack>
-
-          <Box>
-            <InputLabel>Niveau de préférence</InputLabel>
-
-            <Rating value={score} disabled={loading} onChange={(_, value) => setScore(value)} size="large" />
-          </Box>
-
-          <Button
-            type="submit"
-            fullWidth
-            variant="contained"
-            size="large"
-            color="primary"
-            loading={loading}
-            loadingPosition="start"
-            disabled={loading || !formIsValid}
-            startIcon={<SaveIcon />}
-          >
-            {mode === 'create' ? 'Ajouter' : 'Modifier'}
-          </Button>
-        </Stack>
-      </Container>
+        <div>
+          <InputLabel>Niveau de préférence</InputLabel>
+          <Rating value={score} disabled={loading} onChange={setScore} size="large" />
+        </div>
+      </form>
     </Dialog>
   );
 };

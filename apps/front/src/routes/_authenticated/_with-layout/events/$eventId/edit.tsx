@@ -2,10 +2,6 @@ import type { EventId } from '@wishlist/common';
 import type { PageBreadcrumb } from '@wishlist/front-components/common/PageBreadcrumbs';
 import type { RootState } from '../../../../../core/store';
 
-import ForestIcon from '@mui/icons-material/Forest';
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
-import PeopleIcon from '@mui/icons-material/People';
-import { Alert, Box, Container, Tab, Tabs } from '@mui/material';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { Loader } from '@wishlist/front-components/common/Loader';
 import { Title } from '@wishlist/front-components/common/Title';
@@ -15,6 +11,9 @@ import { EditSecretSanta } from '@wishlist/front-components/event/EditSecretSant
 import { EventNotFound } from '@wishlist/front-components/event/EventNotFound';
 import { canEditEvent } from '@wishlist/front-components/event/event-permissions';
 import { SEO } from '@wishlist/front-components/SEO';
+import { Alert } from '@wishlist/front-components/ui/alert';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@wishlist/front-components/ui/tabs';
+import { Info, TreePine, UsersRound } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import z from 'zod';
 
@@ -40,17 +39,17 @@ const tabs = [
   {
     value: TabValues.informations,
     label: 'Informations',
-    icon: <InfoOutlinedIcon />,
+    icon: <Info aria-hidden />,
   },
   {
     value: TabValues.attendees,
     label: 'Participants',
-    icon: <PeopleIcon />,
+    icon: <UsersRound aria-hidden />,
   },
   {
     value: TabValues.secretSanta,
     label: 'Secret Santa',
-    icon: <ForestIcon />,
+    icon: <TreePine aria-hidden />,
   },
 ];
 
@@ -83,41 +82,40 @@ function RouteComponent() {
         description={`Modifier l'événement ${event?.title || ''}.`}
         canonical={`/events/${eventId}/edit`}
       />
-      <Box>
-        <Title breadcrumbs={breadcrumbs}>Modifier l'évènement</Title>
-        <Loader loading={loading}>
-          {queryRejection && <Alert severity="error">{rejectionMessage(queryRejection)}</Alert>}
-          {!queryRejection && (!event || !currentUserCanEdit) && <EventNotFound />}
-          {event && currentUserCanEdit && (
-            <Container maxWidth="md">
-              <Box sx={{ borderBottom: 1, borderColor: 'divider', marginBottom: '20px' }}>
-                <Tabs
-                  value={tab}
-                  onChange={(_, newValue) => handleTabChange(newValue as TabValues)}
-                  variant="fullWidth"
-                  scrollButtons="auto"
-                  allowScrollButtonsMobile
+      <Title breadcrumbs={breadcrumbs}>Modifier l'évènement</Title>
+      <Loader loading={loading}>
+        {queryRejection && <Alert severity="error">{rejectionMessage(queryRejection)}</Alert>}
+        {!queryRejection && (!event || !currentUserCanEdit) && <EventNotFound />}
+        {event && currentUserCanEdit && (
+          <Tabs
+            value={tab}
+            onValueChange={newValue => handleTabChange(newValue as TabValues)}
+            className="mx-auto max-w-3xl"
+          >
+            <TabsList className="mb-5">
+              {tabs.map(tabItem => (
+                <TabsTrigger
+                  key={tabItem.value}
+                  value={tabItem.value}
+                  className="flex-1 max-sm:px-2 max-sm:[&_svg]:hidden"
                 >
-                  {tabs.map(tabItem => (
-                    <Tab
-                      key={tabItem.value}
-                      value={tabItem.value}
-                      label={tabItem.label}
-                      iconPosition="start"
-                      icon={tabItem.icon}
-                    />
-                  ))}
-                </Tabs>
-              </Box>
-              <Box>
-                {tab === TabValues.informations && <EditEventInformations event={event} />}
-                {tab === TabValues.attendees && <EditEventAttendees eventId={event.id} attendees={event.attendees} />}
-                {tab === TabValues.secretSanta && <EditSecretSanta event={event} />}
-              </Box>
-            </Container>
-          )}
-        </Loader>
-      </Box>
+                  {tabItem.icon}
+                  {tabItem.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            <TabsContent value={TabValues.informations}>
+              <EditEventInformations event={event} />
+            </TabsContent>
+            <TabsContent value={TabValues.attendees}>
+              <EditEventAttendees eventId={event.id} attendees={event.attendees} />
+            </TabsContent>
+            <TabsContent value={TabValues.secretSanta}>
+              <EditSecretSanta event={event} />
+            </TabsContent>
+          </Tabs>
+        )}
+      </Loader>
     </>
   );
 }

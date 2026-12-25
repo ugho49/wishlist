@@ -2,7 +2,7 @@ import type { WishlistRepository } from '../../domain/wishlist.repository';
 
 import { type EventId, type ICurrentUser } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { NotFoundException, UnauthorizedException } from '@znight/http';
+import { BadRequestException, NotFoundException, UnauthorizedException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 import { uniq } from 'lodash';
 
@@ -60,6 +60,10 @@ export class CreateWishlistUseCase {
       eventIds,
       mode: command.newWishlist.mode,
     });
+
+    if (events.some(event => !wishlist.canBeLinkedTo(event))) {
+      throw new BadRequestException('Only a list in surprise mode can be linked to a standalone secret santa');
+    }
 
     if (command.newWishlist.imageFile) {
       const fileDestination = this.bucketService.getLogoDestination(wishlist.id);

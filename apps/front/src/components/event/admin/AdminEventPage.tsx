@@ -1,21 +1,13 @@
 import type { AttendeeId, EventId, SecretSantaUserId } from '@wishlist/common';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import CardGiftcardIcon from '@mui/icons-material/CardGiftcard';
-import DeleteIcon from '@mui/icons-material/Delete';
-import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
-import GroupsIcon from '@mui/icons-material/Groups';
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
-import SaveIcon from '@mui/icons-material/Save';
-import { Alert, Box, Button, Stack, Tab, TextField } from '@mui/material';
-import { styled, useTheme } from '@mui/material/styles';
-import useMediaQuery from '@mui/material/useMediaQuery';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { ConfirmButton } from '@wishlist/front-components/common/ConfirmButton';
 import { WishlistDatePicker } from '@wishlist/front-components/common/DatePicker';
 import { EmojiSelector } from '@wishlist/front-components/common/EmojiSelector';
 import { TextareaMarkdown } from '@wishlist/front-components/common/TextareaMarkdown';
+import { Gift, Info, List, Save, Trash2, UsersRound } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { useEffect, useMemo } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -48,6 +40,9 @@ import { AdminSection } from '../../admin/AdminSection';
 import { AdminTabs } from '../../admin/AdminTabs';
 import { Loader } from '../../common/Loader';
 import { AdminSecretSanta } from '../../secret-santa/admin/AdminSecretSanta';
+import { Alert } from '../../ui/alert';
+import { Button } from '../../ui/button';
+import { TextField } from '../../ui/field';
 import { AdminListWishlistsForEvent } from '../../wishlist/admin/AdminListWishlistsForEvent';
 import { EventIcon } from '../EventIcon';
 import { AdminListAttendees } from './AdminListAttendees';
@@ -60,16 +55,11 @@ export enum AdminEventTab {
 }
 
 const eventTabs = [
-  { value: AdminEventTab.info, label: 'Infos', icon: <InfoOutlinedIcon /> },
-  { value: AdminEventTab.secretSanta, label: 'Secret Santa', icon: <CardGiftcardIcon /> },
-  { value: AdminEventTab.attendees, label: 'Participants', icon: <GroupsIcon /> },
-  { value: AdminEventTab.wishlists, label: 'Listes', icon: <FormatListBulletedIcon /> },
+  { value: AdminEventTab.info, label: 'Infos', icon: <Info /> },
+  { value: AdminEventTab.secretSanta, label: 'Secret Santa', icon: <Gift /> },
+  { value: AdminEventTab.attendees, label: 'Participants', icon: <UsersRound /> },
+  { value: AdminEventTab.wishlists, label: 'Listes', icon: <List /> },
 ];
-
-const FormActions = styled(Stack)({
-  flexDirection: 'row',
-  justifyContent: 'flex-start',
-});
 
 const schema = z.object({
   icon: z.string().optional(),
@@ -91,8 +81,6 @@ interface AdminEventPageProps {
 export const AdminEventPage = ({ eventId }: AdminEventPageProps) => {
   const queryClient = useQueryClient();
   const { addToast } = useToast();
-  const theme = useTheme();
-  const smallScreen = useMediaQuery(theme.breakpoints.down('sm'));
   const { tab } = useSearch({ from: '/_authenticated/_with-layout/admin/events/$eventId' });
   const navigate = useNavigate({ from: '/admin/events/$eventId' });
 
@@ -350,73 +338,49 @@ export const AdminEventPage = ({ eventId }: AdminEventPageProps) => {
           <ConfirmButton
             confirmTitle="Supprimer l'évènement"
             confirmText="Etes vous sûr de supprimer l'évènement ? Cela supprimera toutes les listes associés !"
-            variant="outlined"
-            color="error"
-            size="small"
-            startIcon={<DeleteIcon />}
+            variant="destructive-outline"
+            size="sm"
+            destructive
             onClick={() => deleteEvent()}
           >
-            Supprimer
+            <Trash2 /> Supprimer
           </ConfirmButton>
         }
       />
 
-      {queryRejection && <Alert severity="error">{rejectionMessage(queryRejection)}</Alert>}
+      {queryRejection && (
+        <Alert severity="error" className="mb-4">
+          {rejectionMessage(queryRejection)}
+        </Alert>
+      )}
 
       <AdminTabs
         value={tab}
-        onChange={(_, newValue) => void navigate({ search: { tab: newValue as AdminEventTab }, replace: true })}
-        variant="scrollable"
-        scrollButtons="auto"
-        allowScrollButtonsMobile
+        tabs={eventTabs}
+        onChange={newTab => void navigate({ search: { tab: newTab }, replace: true })}
       >
-        {eventTabs.map(tabItem => (
-          <Tab
-            key={tabItem.value}
-            value={tabItem.value}
-            label={smallScreen ? undefined : tabItem.label}
-            iconPosition="start"
-            icon={tabItem.icon}
-          />
-        ))}
-      </AdminTabs>
-
-      {tab === AdminEventTab.info && (
-        <AdminSection>
-          <Stack
-            component="form"
-            onSubmit={handleSubmit(onSubmit)}
-            sx={{
-              gap: 3,
-            }}
-          >
-            <Stack
-              direction="row"
-              sx={{
-                gap: 3,
-                alignItems: 'flex-start',
-              }}
-            >
-              <Controller
-                control={control}
-                name="icon"
-                render={({ field }) => <EmojiSelector value={field.value} onChange={value => field.onChange(value)} />}
-              />
-              <Box sx={{ flex: 1 }}>
+        {tab === AdminEventTab.info && (
+          <AdminSection>
+            <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5 md:gap-6">
+              <div className="flex items-end gap-3">
+                <Controller
+                  control={control}
+                  name="icon"
+                  render={({ field }) => (
+                    <EmojiSelector value={field.value} onChange={value => field.onChange(value)} />
+                  )}
+                />
                 <TextField
                   {...register('title')}
                   label="Titre"
                   autoComplete="off"
                   disabled={loadingEdit}
-                  fullWidth
                   placeholder="Le titre de votre évènement"
                   error={!!errors.title}
                   helperText={errors.title?.message}
                 />
-              </Box>
-            </Stack>
+              </div>
 
-            <Box>
               <Controller
                 control={control}
                 name="description"
@@ -424,7 +388,6 @@ export const AdminEventPage = ({ eventId }: AdminEventPageProps) => {
                   <TextareaMarkdown
                     label="Description"
                     autoComplete="off"
-                    fullWidth
                     maxLength={2000}
                     placeholder="Une petite description  ..."
                     error={!!errors.description}
@@ -437,9 +400,7 @@ export const AdminEventPage = ({ eventId }: AdminEventPageProps) => {
                   />
                 )}
               />
-            </Box>
 
-            <Stack>
               <Controller
                 control={control}
                 name="eventDate"
@@ -452,33 +413,20 @@ export const AdminEventPage = ({ eventId }: AdminEventPageProps) => {
                     disabled={loadingEdit}
                     onChange={date => field.onChange(date)}
                     disablePast
-                    fullWidth
                     error={!!errors.eventDate}
                     helperText={errors.eventDate?.message}
                   />
                 )}
               />
-            </Stack>
 
-            <FormActions>
-              <Button
-                type="submit"
-                variant="contained"
-                size="small"
-                loading={loadingEdit}
-                loadingPosition="start"
-                disabled={loadingEdit}
-                startIcon={<SaveIcon />}
-              >
-                Mettre à jour
+              <Button type="submit" loading={loadingEdit} className="md:self-start">
+                <Save /> Mettre à jour
               </Button>
-            </FormActions>
-          </Stack>
-        </AdminSection>
-      )}
+            </form>
+          </AdminSection>
+        )}
 
-      {tab === AdminEventTab.secretSanta && (
-        <AdminSection>
+        {tab === AdminEventTab.secretSanta && (
           <Loader loading={loadingSecretSanta}>
             {secretSanta ? (
               <AdminSecretSanta
@@ -491,31 +439,27 @@ export const AdminEventPage = ({ eventId }: AdminEventPageProps) => {
                 removeSecretSantaUser={secretSantaUserId => removeSecretSantaUser(secretSantaUserId)}
               />
             ) : (
-              <AdminEmptyState
-                title="Pas de secret santa"
-                description="Il n'y a pas de secret santa pour cet évènement."
-              />
+              <AdminSection>
+                <AdminEmptyState
+                  title="Pas de secret santa"
+                  description="Il n'y a pas de secret santa pour cet évènement."
+                />
+              </AdminSection>
             )}
           </Loader>
-        </AdminSection>
-      )}
+        )}
 
-      {tab === AdminEventTab.attendees && (
-        <AdminSection>
+        {tab === AdminEventTab.attendees && (
           <AdminListAttendees
             attendees={event?.attendees ?? []}
             loading={loadingEdit}
             deleteAttendee={deleteAttendee}
             updateAttendeeRole={updateAttendeeRole}
           />
-        </AdminSection>
-      )}
+        )}
 
-      {tab === AdminEventTab.wishlists && (
-        <AdminSection>
-          <AdminListWishlistsForEvent wishlists={event?.wishlists ?? []} />
-        </AdminSection>
-      )}
+        {tab === AdminEventTab.wishlists && <AdminListWishlistsForEvent wishlists={event?.wishlists ?? []} />}
+      </AdminTabs>
     </Loader>
   );
 };

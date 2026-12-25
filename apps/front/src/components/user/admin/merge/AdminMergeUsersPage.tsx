@@ -1,11 +1,9 @@
 import type { UserId } from '@wishlist/common';
 import type { MergeSelection } from './merge-selection';
 
-import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
-import { Alert, IconButton, Skeleton, Tooltip } from '@mui/material';
-import { styled } from '@mui/material/styles';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
+import { ArrowLeftRight } from 'lucide-react';
 import { match } from 'ts-pattern';
 
 import {
@@ -17,27 +15,13 @@ import {
 import { useToast } from '../../../../hooks';
 import { AdminPageHeader } from '../../../admin/AdminPageHeader';
 import { AdminSection } from '../../../admin/AdminSection';
+import { Alert } from '../../../ui/alert';
+import { Button } from '../../../ui/button';
+import { Skeleton } from '../../../ui/feedback';
+import { Tooltip } from '../../../ui/tooltip';
 import { AdminMergeUserSlot } from './AdminMergeUserSlot';
 import { AdminMergeUsersForm } from './AdminMergeUsersForm';
 import { toMergeUsersInput } from './merge-selection';
-
-const SlotsRow = styled('div')(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'stretch',
-  gap: theme.spacing(1.5),
-  marginBottom: theme.spacing(3),
-  [theme.breakpoints.down('md')]: {
-    flexDirection: 'column',
-  },
-}));
-
-const SwapButton = styled(IconButton)(({ theme }) => ({
-  alignSelf: 'center',
-  border: `1px solid ${theme.palette.grey[300]}`,
-  [theme.breakpoints.down('md')]: {
-    transform: 'rotate(90deg)',
-  },
-}));
 
 type AdminMergeUsersPageProps = {
   sourceUserId?: UserId;
@@ -88,7 +72,7 @@ export const AdminMergeUsersPage = ({ sourceUserId, targetUserId }: AdminMergeUs
     }
 
     if (loadingPreview) {
-      return <Skeleton variant="rounded" height={320} />;
+      return <Skeleton className="h-80 w-full" />;
     }
 
     if (!preview) {
@@ -123,7 +107,7 @@ export const AdminMergeUsersPage = ({ sourceUserId, targetUserId }: AdminMergeUs
       />
 
       <AdminSection>
-        <SlotsRow>
+        <div className="mb-6 flex flex-col items-stretch gap-3 md:flex-row">
           <AdminMergeUserSlot
             title="Compte conservé"
             hint="Il reste après la fusion et récupère la sélection."
@@ -134,15 +118,16 @@ export const AdminMergeUsersPage = ({ sourceUserId, targetUserId }: AdminMergeUs
             onChange={userId => setUsers({ sourceUserId, targetUserId: userId })}
           />
           <Tooltip title="Inverser les comptes">
-            <span>
-              <SwapButton
-                aria-label="Inverser les comptes"
-                disabled={merging || (!sourceUserId && !targetUserId)}
-                onClick={() => setUsers({ sourceUserId: targetUserId, targetUserId: sourceUserId })}
-              >
-                <SwapHorizIcon />
-              </SwapButton>
-            </span>
+            <Button
+              variant="outline"
+              size="icon"
+              className="self-center max-md:rotate-90"
+              aria-label="Inverser les comptes"
+              disabled={merging || (!sourceUserId && !targetUserId)}
+              onClick={() => setUsers({ sourceUserId: targetUserId, targetUserId: sourceUserId })}
+            >
+              <ArrowLeftRight />
+            </Button>
           </Tooltip>
           <AdminMergeUserSlot
             title="Compte fusionné"
@@ -153,7 +138,7 @@ export const AdminMergeUsersPage = ({ sourceUserId, targetUserId }: AdminMergeUs
             disabled={merging}
             onChange={userId => setUsers({ sourceUserId: userId, targetUserId })}
           />
-        </SlotsRow>
+        </div>
 
         {renderPreview()}
       </AdminSection>

@@ -5,7 +5,7 @@ import { ChevronRight } from 'lucide-react';
 
 import { RouterLink } from './RouterLink';
 
-type StaticBreadcrumbTo = '/admin' | '/admin/users' | '/admin/events' | '/events' | '/wishlists';
+type StaticBreadcrumbTo = '/admin' | '/admin/users' | '/admin/events' | '/events' | '/secret-santas' | '/wishlists';
 
 export type PageBreadcrumb =
   | {
@@ -18,7 +18,7 @@ export type PageBreadcrumb =
     }
   | {
       label: string;
-      to: '/events/$eventId';
+      to: '/events/$eventId' | '/secret-santas/$eventId';
       params: { eventId: EventId };
     }
   | {
@@ -43,13 +43,9 @@ const CRUMB_LINK_CLASSES = 'text-muted-foreground hover:text-foreground';
 const CrumbLink = ({ crumb }: { crumb: Exclude<PageBreadcrumb, { to?: undefined }> }) => {
   switch (crumb.to) {
     case '/events/$eventId':
+    case '/secret-santas/$eventId':
       return (
-        <RouterLink
-          to="/events/$eventId"
-          params={crumb.params}
-          activeOptions={{ exact: true }}
-          className={CRUMB_LINK_CLASSES}
-        >
+        <RouterLink to={crumb.to} params={crumb.params} activeOptions={{ exact: true }} className={CRUMB_LINK_CLASSES}>
           {crumb.label}
         </RouterLink>
       );

@@ -1,21 +1,16 @@
 import type { UserId } from '@wishlist/common';
 import type { FormEvent } from 'react';
 
-import {
-  Box,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogContentText,
-  DialogTitle,
-  TextField,
-} from '@mui/material';
 import { useState } from 'react';
 import { match } from 'ts-pattern';
 
 import { rejectionMessage, rejectionPattern, useAdminUpdateUserProfileMutation } from '../../../gql';
 import { useToast } from '../../../hooks/useToast';
+import { Button } from '../../ui/button';
+import { Dialog } from '../../ui/dialog';
+import { TextField } from '../../ui/field';
+
+const FORM_ID = 'admin-update-password';
 
 export type UpdatePasswordModalProps = {
   open: boolean;
@@ -48,36 +43,40 @@ export const UpdatePasswordModal = ({ onClose, open, userId }: UpdatePasswordMod
   };
 
   return (
-    <Dialog open={open} onClose={() => onClose()}>
-      <Box component="form" onSubmit={onSubmit}>
-        <DialogTitle>Changer le mot de passe</DialogTitle>
-        <DialogContent>
-          <DialogContentText>Entrer ci dessous le nouveau mot de passe de l'utilisateur</DialogContentText>
-          <TextField
-            autoFocus
-            onChange={e => setNewPassword(e.target.value)}
-            value={newPassword}
-            margin="normal"
-            type="password"
-            fullWidth
-            variant="standard"
-            disabled={loading}
-            required
-            slotProps={{ htmlInput: { maxLength: 50, minLength: 8 } }}
-            placeholder="********"
-            error={newPassword.length > 0 && newPassword.length < 8}
-            helperText="8 caractères minimum"
-          />
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => onClose()} disabled={loading}>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      size="sm"
+      title="Changer le mot de passe"
+      description="Entrer ci dessous le nouveau mot de passe de l'utilisateur"
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={loading}>
             Annuler
           </Button>
-          <Button variant="contained" type="submit" disabled={loading}>
+          <Button type="submit" form={FORM_ID} loading={loading}>
             Appliquer
           </Button>
-        </DialogActions>
-      </Box>
+        </>
+      }
+    >
+      <form id={FORM_ID} onSubmit={onSubmit}>
+        <TextField
+          autoFocus
+          type="password"
+          autoComplete="new-password"
+          aria-label="Nouveau mot de passe"
+          value={newPassword}
+          onChange={e => setNewPassword(e.target.value)}
+          disabled={loading}
+          required
+          minLength={8}
+          maxLength={50}
+          placeholder="********"
+          error={newPassword.length > 0 && newPassword.length < 8}
+          helperText="8 caractères minimum"
+        />
+      </form>
     </Dialog>
   );
 };

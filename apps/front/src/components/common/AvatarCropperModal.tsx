@@ -1,79 +1,19 @@
 import type { Area } from 'react-easy-crop';
 
-import { Box, Button, Modal, Slider as SliderBase, styled, Typography } from '@mui/material';
 import { useCallback, useState } from 'react';
 import Cropper from 'react-easy-crop';
 
 import { useToast } from '../../hooks/useToast';
 import { getCroppedImg } from '../../utils/canvas.utils';
+import { Button } from '../ui/button';
+import { Dialog } from '../ui/dialog';
+import { Slider } from '../ui/slider';
 
 export type AvatarCropperModalProps = {
   imageSrc: string;
   handleSave: (file: File) => void | Promise<void>;
   handleClose: () => void;
 };
-
-const ModalContainer = styled(Box)(({ theme }) => ({
-  position: 'absolute',
-  top: '50%',
-  left: '50%',
-  transform: 'translate(-50%, -50%)',
-  display: 'flex',
-  flexDirection: 'column',
-  backgroundColor: theme.palette.background.paper,
-  padding: 4,
-  borderRadius: 5,
-  height: '90vh',
-  width: '90vw',
-  [theme.breakpoints.up('sm')]: {
-    height: 600,
-    width: 600,
-  },
-}));
-
-const CropContainer = styled('div')({
-  position: 'relative',
-  background: '#333',
-  width: '100%',
-  height: '100%',
-});
-
-const Controls = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  flexDirection: 'column',
-  padding: 16,
-  alignItems: 'stretch',
-  [theme.breakpoints.up('sm')]: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-}));
-
-const SliderContainer = styled(Box)({
-  display: 'flex',
-  flex: '1',
-  alignItems: 'center',
-});
-
-const SliderLabel = styled(Typography)(({ theme }) => ({
-  [theme.breakpoints.down('xs')]: {
-    minWidth: 65,
-  },
-}));
-
-const Slider = styled(SliderBase)(({ theme }) => ({
-  padding: '22px 0px',
-  marginLeft: 16,
-  [theme.breakpoints.up('sm')]: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    margin: '0 16px',
-  },
-}));
-
-const CropButton = styled(Button)({
-  flexShrink: 0,
-});
 
 export const AvatarCropperModal = ({ handleClose, imageSrc, handleSave }: AvatarCropperModalProps) => {
   const { addToast } = useToast();
@@ -101,67 +41,57 @@ export const AvatarCropperModal = ({ handleClose, imageSrc, handleSave }: Avatar
   }, [imageSrc, croppedAreaPixels, rotation, handleSave, addToast, handleClose]);
 
   return (
-    <Modal open onClose={handleClose}>
-      <ModalContainer>
-        <CropContainer>
-          <Cropper
-            image={imageSrc}
-            crop={crop}
-            rotation={rotation}
-            zoom={zoom}
-            aspect={1}
-            objectFit="contain"
-            onCropChange={setCrop}
-            onRotationChange={setRotation}
-            onCropComplete={onCropComplete}
-            onZoomChange={setZoom}
-          />
-        </CropContainer>
-        <Controls>
-          <SliderContainer>
-            <SliderLabel variant="overline">Zoom</SliderLabel>
-            <Slider
-              value={zoom}
-              min={1}
-              max={3}
-              step={0.1}
-              aria-labelledby="Zoom"
-              onChange={(_e, zoomValue) => {
-                // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-                // @ts-expect-error
-                setZoom(zoomValue);
-              }}
-            />
-          </SliderContainer>
-          <SliderContainer>
-            <SliderLabel variant="overline">Rotation</SliderLabel>
-            <Slider
-              value={rotation}
-              min={0}
-              max={360}
-              step={1}
-              aria-labelledby="Rotation"
-              onChange={(_e, rotationValue) => {
-                // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-                // @ts-expect-error
-                setRotation(rotationValue);
-              }}
-            />
-          </SliderContainer>
-          <CropButton variant="contained" color="primary" onClick={() => getCroppedImage()} disabled={loading}>
-            Sauvegarder
-          </CropButton>
-          <Button
-            variant="contained"
-            color="inherit"
-            sx={{ margin: 2, display: { sm: 'none' } }}
-            onClick={() => handleClose()}
-            disabled={loading}
-          >
+    <Dialog
+      open
+      onClose={handleClose}
+      title="Recadrer la photo"
+      mobile="fullscreen"
+      bodyClassName="flex flex-col gap-3"
+      footer={
+        <>
+          <Button variant="ghost" onClick={() => handleClose()} disabled={loading}>
             Annuler
           </Button>
-        </Controls>
-      </ModalContainer>
-    </Modal>
+          <Button onClick={() => getCroppedImage()} loading={loading}>
+            Sauvegarder
+          </Button>
+        </>
+      }
+    >
+      <div className="relative min-h-72 w-full flex-1 overflow-hidden rounded-2xl bg-[#0b1824] sm:min-h-96">
+        <Cropper
+          image={imageSrc}
+          crop={crop}
+          rotation={rotation}
+          zoom={zoom}
+          aspect={1}
+          objectFit="contain"
+          onCropChange={setCrop}
+          onRotationChange={setRotation}
+          onCropComplete={onCropComplete}
+          onZoomChange={setZoom}
+        />
+      </div>
+      <div className="grid grid-cols-[auto_1fr] items-center gap-x-4 text-muted-foreground text-sm">
+        <span>Zoom</span>
+        <Slider
+          aria-label="Zoom"
+          value={[zoom]}
+          min={1}
+          max={3}
+          step={0.1}
+          onValueChange={([next = zoom]) => setZoom(next)}
+        />
+        <span>Rotation</span>
+        <Slider
+          aria-label="Rotation"
+          value={[rotation]}
+          min={0}
+          max={360}
+          step={1}
+          onValueChange={([next = rotation]) => setRotation(next)}
+        />
+      </div>
+    </Dialog>
   );
 };

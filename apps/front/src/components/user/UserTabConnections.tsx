@@ -1,15 +1,9 @@
-import { Stack, styled } from '@mui/material';
-
 import { UserTabSessions } from './UserTabSessions';
 import { UserTabSocial } from './UserTabSocial';
 
-const ConnectionsStack = styled(Stack)(({ theme }) => ({
-  gap: theme.spacing(4),
-}));
-
 export const UserTabConnections = () => (
-  <ConnectionsStack>
+  <div className="flex flex-col gap-4 md:gap-6">
     <UserTabSocial />
     <UserTabSessions />
-  </ConnectionsStack>
+  </div>
 );

@@ -1,81 +1,15 @@
-import type { ReactNode } from 'react';
-
-import { alpha, styled, ToggleButton, ToggleButtonGroup, toggleButtonGroupClasses } from '@mui/material';
-
 import { NotificationChannel } from '../../gql';
+import { cn } from '../../utils/cn';
+import { Badge } from '../ui/badge';
+import { SegmentedControl } from '../ui/toggle-group';
 import { CHANNEL_COPY, NOTIFICATION_CHANNELS } from './notification-copy';
 
-type ChannelOption = {
-  value: NotificationChannel;
-  label: string;
-  icon: ReactNode;
+// Same column per channel on every row: a row without "Aucune" just ends earlier
+const WIDE_COLUMNS: Record<number, string> = {
+  2: '@3xl:grid-cols-[6rem_9.25rem]',
+  3: '@3xl:grid-cols-[6rem_9.25rem_5.5rem]',
+  4: '@3xl:grid-cols-[6rem_9.25rem_5.5rem_6.25rem]',
 };
-
-const OPTIONS: ChannelOption[] = NOTIFICATION_CHANNELS.map(value => ({ value, ...CHANNEL_COPY[value] }));
-
-/** Desktop widths of the E-mail, E-mail + push, Push and Aucune columns. */
-const CHANNEL_COLUMN_WIDTHS = [96, 148, 88, 100];
-const GAP = 2;
-const PADDING = 3;
-
-/** Width of the 4-option picker on desktop: the settings align the pickers on it. */
-export const CHANNEL_PICKER_WIDTH =
-  CHANNEL_COLUMN_WIDTHS.reduce((sum, width) => sum + width, 0) + GAP * (CHANNEL_COLUMN_WIDTHS.length - 1) + PADDING * 2;
-
-const Group = styled(ToggleButtonGroup, { shouldForwardProp: prop => prop !== 'optionCount' })<{
-  optionCount: number;
-}>(({ theme, optionCount }) => ({
-  display: 'grid',
-  gridAutoColumns: '1fr',
-  gridAutoFlow: 'column',
-  gap: GAP,
-  padding: PADDING,
-  borderRadius: 14,
-  backgroundColor: theme.palette.grey[100],
-  [`& .${toggleButtonGroupClasses.grouped}`]: {
-    margin: 0,
-    border: 0,
-    borderRadius: 11,
-  },
-  // Same column per channel on every row: a row without "Aucune" just ends earlier
-  [theme.breakpoints.up('md')]: {
-    justifySelf: 'start',
-    gridTemplateColumns: CHANNEL_COLUMN_WIDTHS.slice(0, optionCount)
-      .map(width => `${width}px`)
-      .join(' '),
-    gridAutoFlow: 'row',
-  },
-}));
-
-const Option = styled(ToggleButton)(({ theme }) => ({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 2,
-  padding: theme.spacing(0.75, 0.5),
-  fontSize: '0.72rem',
-  fontWeight: 600,
-  lineHeight: 1.2,
-  whiteSpace: 'nowrap',
-  textTransform: 'none',
-  color: theme.palette.text.secondary,
-  '& svg': {
-    fontSize: 18,
-  },
-  '&:hover': {
-    backgroundColor: alpha(theme.palette.primary.main, 0.05),
-  },
-  '&.Mui-selected, &.Mui-selected:hover': {
-    color: theme.palette.primary.main,
-    backgroundColor: theme.palette.common.white,
-    boxShadow: `0 1px 3px ${alpha(theme.palette.common.black, 0.12)}, 0 1px 2px ${alpha(theme.palette.common.black, 0.06)}`,
-  },
-  [theme.breakpoints.up('sm')]: {
-    flexDirection: 'row',
-    gap: 6,
-    padding: theme.spacing(0.875, 1.25),
-    fontSize: '0.8rem',
-  },
-}));
 
 type ChannelPickerProps = {
   label: string;
@@ -89,31 +23,46 @@ type ChannelPickerProps = {
 
 /** Segmented control: how one notification reaches the user. */
 export const ChannelPicker = ({ label, value, withPush, canBeDisabled, disabled, onChange }: ChannelPickerProps) => {
-  const options = OPTIONS.filter(
-    option =>
-      (option.value !== NotificationChannel.None || canBeDisabled) &&
-      (withPush || option.value === NotificationChannel.Email || option.value === NotificationChannel.None),
+  const options = NOTIFICATION_CHANNELS.filter(
+    channel =>
+      (channel !== NotificationChannel.None || canBeDisabled) &&
+      (withPush || channel === NotificationChannel.Email || channel === NotificationChannel.None),
   );
   // Without push, the email goes out anyway: show it as such
   const selected = withPush || value === NotificationChannel.None ? value : NotificationChannel.Email;
 
+  const [onlyChannel] = options;
+  if (onlyChannel && options.length === 1) {
+    return (
+      <Badge size="md" variant="secondary" className="ml-13.5 @3xl:ml-1">
+        {CHANNEL_COPY[onlyChannel].icon}
+        {CHANNEL_COPY[onlyChannel].label}
+      </Badge>
+    );
+  }
+
   return (
-    <Group
-      optionCount={options.length}
-      exclusive
+    <SegmentedControl
+      aria-label={label}
       value={selected}
       disabled={disabled}
-      aria-label={label}
-      onChange={(_, next: NotificationChannel | null) => {
-        if (next && next !== selected) onChange(next);
-      }}
-    >
-      {options.map(option => (
-        <Option key={option.value} value={option.value} aria-label={`${label} : ${option.label}`}>
-          {option.icon}
-          {option.label}
-        </Option>
-      ))}
-    </Group>
+      onChange={onChange}
+      fullWidth
+      // Icon above the label on phones: the four channels fit side by side
+      className={cn(
+        'grid @3xl:w-fit auto-cols-fr @3xl:auto-cols-auto grid-flow-col [&>button]:h-10 [&>button]:px-1 max-sm:[&>button]:h-13 max-sm:[&>button]:flex-col max-sm:[&>button]:gap-0.5 max-sm:[&>button]:text-[0.7rem]',
+        WIDE_COLUMNS[options.length],
+      )}
+      options={options.map(channel => ({
+        value: channel,
+        ariaLabel: `${label} : ${CHANNEL_COPY[channel].label}`,
+        label: (
+          <>
+            {CHANNEL_COPY[channel].icon}
+            {CHANNEL_COPY[channel].label}
+          </>
+        ),
+      }))}
+    />
   );
 };

@@ -765,7 +765,7 @@ export type StandaloneSecretSantaPageQueryVariables = Exact<{
 
 
 export type StandaloneSecretSantaPageQuery = { event:
-    | { __typename: 'Event', id: Ids["EventId"], title: string, description: string | null, icon: string | null, eventDate: string, kind: Types.EventKind, attendees: Array<{ id: Ids["AttendeeId"], role: Types.AttendeeRole, user: { id: Ids["UserId"], firstName: string } | null }>, wishlists: Array<{ id: Ids["WishlistId"], title: string, logoUrl: string | null, owner: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } }> }
+    | { __typename: 'Event', id: Ids["EventId"], title: string, description: string | null, icon: string | null, eventDate: string, kind: Types.EventKind, attendees: Array<{ id: Ids["AttendeeId"], role: Types.AttendeeRole, user: { id: Ids["UserId"], firstName: string } | null }>, wishlists: Array<{ id: Ids["WishlistId"], title: string, logoUrl: string | null, mode: Types.WishlistMode, items: Array<{ id: Ids["ItemId"] }>, owner: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } }> }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'NotFoundRejection', message: string }
@@ -827,6 +827,19 @@ export type InviteSecretSantaParticipantsMutation = { inviteSecretSantaParticipa
     | { __typename: 'NotFoundRejection' }
     | { __typename: 'UnauthorizedRejection' }
     | { __typename: 'ValidationRejection', errors: Array<{ field: string, message: string }> }
+   };
+
+export type OpenMySecretSantaWishlistMutationVariables = Exact<{
+  eventId: Ids["EventId"];
+}>;
+
+
+export type OpenMySecretSantaWishlistMutation = { openMySecretSantaWishlist:
+    | { __typename: 'ForbiddenRejection' }
+    | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotFoundRejection' }
+    | { __typename: 'UnauthorizedRejection' }
+    | { __typename: 'Wishlist', id: Ids["WishlistId"] }
    };
 
 export type JoinSecretSantaMutationVariables = Exact<{
@@ -1311,7 +1324,7 @@ export type WishlistPageQuery = { wishlist:
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'NotFoundRejection' }
     | { __typename: 'UnauthorizedRejection' }
-    | { __typename: 'Wishlist', id: Ids["WishlistId"], title: string, description: string | null, logoUrl: string | null, ownerId: Ids["UserId"], coOwnerId: Ids["UserId"] | null, mode: Types.WishlistMode, isPublic: boolean, publicToken: string | null, occasion: Types.WishlistOccasion | null, occasionDate: string | null, createdAt: string, updatedAt: string, owner: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null }, coOwner: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null, events: Array<{ id: Ids["EventId"], title: string, icon: string | null, eventDate: string }>, items: Array<{ id: Ids["ItemId"], name: string, description: string | null, url: string | null, score: number | null, isSuggested: boolean | null, pictureUrl: string | null, createdAt: string, takers: Array<{ userId: Ids["UserId"] | null, takenAt: string, isAnonymous: boolean, user: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } | null }> }> }
+    | { __typename: 'Wishlist', id: Ids["WishlistId"], title: string, description: string | null, logoUrl: string | null, ownerId: Ids["UserId"], coOwnerId: Ids["UserId"] | null, mode: Types.WishlistMode, isPublic: boolean, publicToken: string | null, occasion: Types.WishlistOccasion | null, occasionDate: string | null, createdAt: string, updatedAt: string, owner: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null }, coOwner: { id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null } | null, events: Array<{ id: Ids["EventId"], title: string, icon: string | null, eventDate: string, kind: Types.EventKind }>, items: Array<{ id: Ids["ItemId"], name: string, description: string | null, url: string | null, score: number | null, isSuggested: boolean | null, pictureUrl: string | null, createdAt: string, takers: Array<{ userId: Ids["UserId"] | null, takenAt: string, isAnonymous: boolean, user: { id: Ids["UserId"], firstName: string, lastName: string, pictureUrl: string | null } | null }> }> }
    | null };
 
 export type AdminListWishlistsForUserQueryVariables = Exact<{
@@ -3631,6 +3644,10 @@ export const StandaloneSecretSantaPageDocument = new TypedDocumentString(`
         id
         title
         logoUrl
+        mode
+        items {
+          id
+        }
         owner {
           id
           firstName
@@ -3828,6 +3845,30 @@ export const useInviteSecretSantaParticipantsMutation = <
       {
     mutationKey: ['InviteSecretSantaParticipants'],
     mutationFn: (variables?: InviteSecretSantaParticipantsMutationVariables) => fetchGql<InviteSecretSantaParticipantsMutation, InviteSecretSantaParticipantsMutationVariables>(InviteSecretSantaParticipantsDocument, variables)(),
+    ...options
+  }
+    )};
+
+export const OpenMySecretSantaWishlistDocument = new TypedDocumentString(`
+    mutation OpenMySecretSantaWishlist($eventId: EventId!) {
+  openMySecretSantaWishlist(eventId: $eventId) {
+    __typename
+    ... on Wishlist {
+      id
+    }
+  }
+}
+    `);
+
+export const useOpenMySecretSantaWishlistMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<OpenMySecretSantaWishlistMutation, TError, OpenMySecretSantaWishlistMutationVariables, TContext>) => {
+    
+    return useMutation<OpenMySecretSantaWishlistMutation, TError, OpenMySecretSantaWishlistMutationVariables, TContext>(
+      {
+    mutationKey: ['OpenMySecretSantaWishlist'],
+    mutationFn: (variables?: OpenMySecretSantaWishlistMutationVariables) => fetchGql<OpenMySecretSantaWishlistMutation, OpenMySecretSantaWishlistMutationVariables>(OpenMySecretSantaWishlistDocument, variables)(),
     ...options
   }
     )};
@@ -5058,6 +5099,7 @@ export const WishlistPageDocument = new TypedDocumentString(`
         title
         icon
         eventDate
+        kind
       }
       items {
         id

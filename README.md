@@ -39,13 +39,13 @@
 
 Nx monorepo, **Bun** runtime.
 
-| Layer   | Tech                                      |
-| ------- | ----------------------------------------- |
-| API     | Znight, GraphQL, PostgreSQL, Drizzle      |
-| Front   | React, Vite, MUI, TanStack Router / Query |
-| Mail    | react-email                               |
-| Auth    | JWT + Google OAuth                        |
-| Uploads | Firebase                                  |
+| Layer   | Tech                                           |
+| ------- | ---------------------------------------------- |
+| API     | Znight, GraphQL, PostgreSQL, Drizzle           |
+| Front   | React, Vite, Tailwind, TanStack Router / Query |
+| Mail    | react-email                                    |
+| Auth    | JWT + Google OAuth                             |
+| Uploads | Firebase                                       |
 
 The public API is GraphQL (`POST /graphql`). REST is only used for file uploads and `GET /health`.
 

@@ -119,7 +119,7 @@ export const useStandaloneSecretSantaActions = (eventId: EventId, secretSantaId:
       const res = await invite.mutateAsync({ id: secretSantaId, participants });
       return settle(
         res.inviteSecretSantaParticipants,
-        participants.length > 1 ? 'Invitations envoyées' : 'Invitation envoyée',
+        participants.length > 1 ? 'Participants ajoutés' : 'Participant ajouté',
       );
     },
 

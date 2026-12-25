@@ -1,9 +1,8 @@
 import type { RootState } from '../../core/store';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import SaveIcon from '@mui/icons-material/Save';
-import { Box, Button, Stack, TextField } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
+import { Save } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { Controller, useForm } from 'react-hook-form';
 import { useDispatch, useSelector } from 'react-redux';
@@ -18,6 +17,9 @@ import { Card } from '../common/Card';
 import { WishlistDatePicker } from '../common/DatePicker';
 import { Loader } from '../common/Loader';
 import { Subtitle } from '../common/Subtitle';
+import { Button } from '../ui/button';
+import { TextField } from '../ui/field';
+import { ThemePicker } from '../ui/theme-toggle';
 import { EmailChangeSection } from './EmailChangeSection';
 
 const mapState = (state: RootState) => state.userProfile;
@@ -84,102 +86,68 @@ export const UserTabInformations = () => {
   };
 
   return (
-    <Stack
-      sx={{
-        gap: 3,
-      }}
-    >
+    <div className="flex flex-col gap-4 md:gap-6">
       <Card>
         <Loader loading={!userState.isUserLoaded}>
           <Subtitle>Modifier les informations</Subtitle>
 
-          <Stack
-            component="form"
-            onSubmit={handleSubmit(onSubmit)}
-            noValidate
-            sx={{
-              gap: 3,
-            }}
-          >
-            <Stack
-              direction="row"
-              sx={{
-                flexWrap: 'wrap',
-                gap: 3,
-              }}
-            >
-              <Box sx={{ flexGrow: 1 }}>
-                <TextField
-                  {...register('firstname')}
-                  autoComplete="off"
-                  label="Prénom"
-                  fullWidth
-                  required
-                  placeholder="John"
-                  error={!!formErrors.firstname}
-                  helperText={formErrors.firstname?.message}
-                />
-              </Box>
-
-              <Box sx={{ flexGrow: 1 }}>
-                <TextField
-                  {...register('lastname')}
-                  label="Nom"
-                  required
-                  autoComplete="off"
-                  fullWidth
-                  placeholder="Doe"
-                  error={!!formErrors.lastname}
-                  helperText={formErrors.lastname?.message}
-                />
-              </Box>
-            </Stack>
-
-            <Box sx={{ flexGrow: 1 }}>
-              <Controller
-                control={control}
-                name="birthday"
-                render={({ field }) => (
-                  <WishlistDatePicker
-                    label="Date de naissance"
-                    value={field.value}
-                    inputRef={field.ref}
-                    disabled={field.disabled}
-                    referenceDate={DateTime.now().minus({ year: 30 })}
-                    onChange={date => field.onChange(date)}
-                    disableFuture
-                    fullWidth
-                  />
-                )}
+          <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <TextField
+                {...register('firstname')}
+                autoComplete="off"
+                label="Prénom"
+                required
+                placeholder="John"
+                error={!!formErrors.firstname}
+                helperText={formErrors.firstname?.message}
               />
-            </Box>
+              <TextField
+                {...register('lastname')}
+                label="Nom"
+                required
+                autoComplete="off"
+                placeholder="Doe"
+                error={!!formErrors.lastname}
+                helperText={formErrors.lastname?.message}
+              />
+            </div>
 
-            <Stack
-              direction="row"
-              sx={{
-                justifyContent: 'center',
-              }}
-            >
-              <Button
-                sx={{ marginTop: '8px' }}
-                type="submit"
-                variant="contained"
-                size="medium"
-                loading={isSubmitting}
-                loadingPosition="start"
-                disabled={isSubmitting}
-                startIcon={<SaveIcon />}
-              >
-                Mettre à jour
-              </Button>
-            </Stack>
-          </Stack>
+            <Controller
+              control={control}
+              name="birthday"
+              render={({ field }) => (
+                <WishlistDatePicker
+                  label="Date de naissance"
+                  value={field.value}
+                  inputRef={field.ref}
+                  disabled={field.disabled}
+                  referenceDate={DateTime.now().minus({ year: 30 })}
+                  onChange={date => field.onChange(date)}
+                  disableFuture
+                />
+              )}
+            />
+
+            <Button type="submit" loading={isSubmitting} className="w-full sm:w-auto sm:self-end">
+              <Save />
+              Mettre à jour
+            </Button>
+          </form>
         </Loader>
+      </Card>
+
+      <Card>
+        <Subtitle>Apparence</Subtitle>
+        <p className="mb-4 text-muted-foreground text-sm leading-relaxed">
+          Choisissez un thème, ou laissez Wishlist suivre le réglage de votre appareil.
+        </p>
+        <ThemePicker className="sm:max-w-md [&>button]:h-10" />
       </Card>
 
       <Card>
         <EmailChangeSection />
       </Card>
-    </Stack>
+    </div>
   );
 };

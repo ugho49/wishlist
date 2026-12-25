@@ -2,102 +2,31 @@ import type { ReactNode } from 'react';
 import type { RootState } from '../../core/store';
 import type { PushStatus } from '../../pwa/push-notifications';
 
-import BlockIcon from '@mui/icons-material/Block';
-import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
-import NotificationsOffOutlinedIcon from '@mui/icons-material/NotificationsOffOutlined';
-import PhoneIphoneIcon from '@mui/icons-material/PhoneIphone';
-import SendOutlinedIcon from '@mui/icons-material/SendOutlined';
-import { Alert, alpha, Box, Button, Skeleton, Switch, styled, Typography } from '@mui/material';
+import { Ban, BellOff, BellRing, Send, Smartphone } from 'lucide-react';
 import { useState } from 'react';
 import { useSelector } from 'react-redux';
-import { match } from 'ts-pattern';
 
 import { PushPromptService } from '../../core/services/push-prompt.service';
 import { usePushNotifications } from '../../hooks/usePushNotifications';
 import { useToast } from '../../hooks/useToast';
 import { isIosSafariUserAgent } from '../../pwa/pwa-install';
+import { cn } from '../../utils/cn';
 import { Card } from '../common/Card';
 import { InstallAppDialog } from '../pwa/InstallAppDialog';
+import { Alert } from '../ui/alert';
+import { Button } from '../ui/button';
+import { Switch } from '../ui/choice';
+import { Skeleton } from '../ui/feedback';
+import { IconBadge } from '../user/IconBadge';
 import { PushDeviceList } from './PushDeviceList';
 
 type Tone = 'active' | 'neutral' | 'warning';
 
-const Header = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(2),
-}));
-
-const StatusIcon = styled(Box, { shouldForwardProp: prop => prop !== 'tone' })<{ tone: Tone }>(({ theme, tone }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  flexShrink: 0,
-  width: 48,
-  height: 48,
-  borderRadius: 14,
-  ...match(tone)
-    .with('active', () => ({ color: theme.palette.common.white, backgroundColor: theme.palette.primary.main }))
-    .with('warning', () => ({
-      color: theme.palette.warning.dark,
-      backgroundColor: alpha(theme.palette.warning.main, 0.14),
-    }))
-    .with('neutral', () => ({ color: theme.palette.text.secondary, backgroundColor: theme.palette.grey[100] }))
-    .exhaustive(),
-}));
-
-const Texts = styled(Box)({
-  flex: 1,
-  minWidth: 0,
-});
-
-const Title = styled(Typography)(({ theme }) => ({
-  fontFamily: theme.typography.h1.fontFamily,
-  fontSize: '1.1rem',
-  fontWeight: 500,
-  lineHeight: 1.3,
-  color: theme.palette.text.primary,
-}));
-
-const StatusLine = styled(Typography, { shouldForwardProp: prop => prop !== 'tone' })<{ tone: Tone }>(
-  ({ theme, tone }) => ({
-    display: 'flex',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 2,
-    fontSize: '0.85rem',
-    fontWeight: 500,
-    color: theme.palette.text.secondary,
-    '&::before': {
-      content: '""',
-      width: 8,
-      height: 8,
-      borderRadius: '50%',
-      backgroundColor: match(tone)
-        .with('active', () => theme.palette.success.main)
-        .with('warning', () => theme.palette.warning.main)
-        .with('neutral', () => theme.palette.grey[400])
-        .exhaustive(),
-    },
-  }),
-);
-
-const Description = styled(Typography)(({ theme }) => ({
-  marginTop: theme.spacing(2),
-  lineHeight: 1.5,
-  color: theme.palette.text.secondary,
-}));
-
-const Actions = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  justifyContent: 'flex-end',
-  marginTop: theme.spacing(1.5),
-}));
-
-const StatusAlert = styled(Alert)(({ theme }) => ({
-  marginTop: theme.spacing(2),
-  borderRadius: 12,
-}));
+const TONES: Record<Tone, { badge: string; dot: string }> = {
+  active: { badge: 'bg-primary text-primary-foreground', dot: 'bg-success' },
+  warning: { badge: 'bg-warning-soft text-warning', dot: 'bg-warning' },
+  neutral: { badge: 'bg-muted text-muted-foreground', dot: 'bg-muted-foreground/60' },
+};
 
 type StatusCopy = {
   tone: Tone;
@@ -109,30 +38,30 @@ type StatusCopy = {
 const STATUS_COPY: Record<Exclude<PushStatus, 'loading' | 'unconfigured'>, StatusCopy> = {
   on: {
     tone: 'active',
-    icon: <NotificationsActiveIcon />,
+    icon: <BellRing />,
     label: 'Activées sur cet appareil',
     description: 'Vous êtes prévenu ici, même quand Wishlist est fermé.',
   },
   off: {
     tone: 'neutral',
-    icon: <NotificationsOffOutlinedIcon />,
+    icon: <BellOff />,
     label: 'Désactivées sur cet appareil',
     description: 'Activez-les pour être prévenu ici, même quand Wishlist est fermé.',
   },
   denied: {
     tone: 'warning',
-    icon: <BlockIcon />,
+    icon: <Ban />,
     label: 'Bloquées par le navigateur',
   },
   install: {
     tone: 'neutral',
-    icon: <PhoneIphoneIcon />,
+    icon: <Smartphone />,
     label: "À activer depuis l'application",
     description: "Sur iPhone et iPad, les notifications arrivent par Wishlist ajoutée à l'écran d'accueil.",
   },
   unsupported: {
     tone: 'neutral',
-    icon: <NotificationsOffOutlinedIcon />,
+    icon: <BellOff />,
     label: 'Non disponibles sur ce navigateur',
     description: 'Ce navigateur ne reçoit pas les notifications push : elles vous arrivent par e-mail.',
   },
@@ -184,68 +113,63 @@ export const PushDeviceCard = () => {
 
   if (status === 'loading') {
     return (
-      <Card>
-        <Header>
-          <Skeleton variant="rounded" width={48} height={48} sx={{ borderRadius: '14px' }} />
-          <Texts>
-            <Skeleton width="60%" />
-            <Skeleton width="30%" />
-          </Texts>
-        </Header>
+      <Card className="flex items-center gap-4">
+        <Skeleton className="size-12 rounded-2xl" />
+        <div className="flex flex-1 flex-col gap-2">
+          <Skeleton className="h-4 w-3/5" />
+          <Skeleton className="h-4 w-1/3" />
+        </div>
       </Card>
     );
   }
 
   const copy = STATUS_COPY[status];
+  const tone = TONES[copy.tone];
   const toggleable = status === 'on' || status === 'off';
 
   return (
     <Card>
-      <Header>
-        <StatusIcon tone={copy.tone}>{copy.icon}</StatusIcon>
-        <Texts>
-          <Title>Notifications push</Title>
-          <StatusLine tone={copy.tone}>{copy.label}</StatusLine>
-        </Texts>
-        {toggleable && (
+      <div className="flex items-center gap-3.5">
+        <IconBadge className={cn('size-12 rounded-2xl [&_svg]:size-6', tone.badge)}>{copy.icon}</IconBadge>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-lg leading-snug">Notifications push</h2>
+          <p className="flex items-baseline gap-1.5 text-muted-foreground text-sm leading-snug">
+            <span aria-hidden className={cn('size-2 shrink-0 rounded-full', tone.dot)} />
+            {copy.label}
+          </p>
+        </div>
+        {toggleable ? (
           <Switch
             checked={status === 'on'}
             disabled={busy}
-            onChange={event => void handleToggle(event.target.checked)}
-            slotProps={{ input: { 'aria-label': 'Notifications push sur cet appareil' } }}
+            onCheckedChange={checked => void handleToggle(checked)}
+            aria-label="Notifications push sur cet appareil"
           />
-        )}
-      </Header>
+        ) : null}
+      </div>
 
-      {copy.description && <Description variant="body2">{copy.description}</Description>}
+      {copy.description ? (
+        <p className="mt-4 text-muted-foreground text-sm leading-relaxed">{copy.description}</p>
+      ) : null}
 
-      {status === 'denied' && (
-        <StatusAlert severity="warning">
+      {status === 'denied' ? (
+        <Alert severity="warning" className="mt-4">
           Vous avez bloqué les notifications pour Wishlist. Autorisez-les dans les réglages du site (le cadenas à côté
           de l'adresse) ou de votre téléphone, puis rechargez la page.
-        </StatusAlert>
-      )}
+        </Alert>
+      ) : null}
 
       {status === 'on' ? (
-        <Actions>
-          <Button
-            size="small"
-            startIcon={<SendOutlinedIcon />}
-            loading={testing}
-            loadingPosition="start"
-            onClick={() => void handleTest()}
-          >
-            Envoyer un test
-          </Button>
-        </Actions>
+        <Button variant="secondary" loading={testing} onClick={() => void handleTest()} className="mt-3 max-sm:w-full">
+          <Send />
+          Envoyer un test
+        </Button>
       ) : null}
 
       {status === 'install' ? (
-        <Actions>
-          <Button size="small" variant="outlined" onClick={() => setInstallHelpOpen(true)}>
-            Voir comment
-          </Button>
-        </Actions>
+        <Button variant="outline" onClick={() => setInstallHelpOpen(true)} className="mt-3 max-sm:w-full">
+          Voir comment
+        </Button>
       ) : null}
 
       <PushDeviceList devices={settings?.pushDevices ?? []} currentDeviceId={currentDeviceId} />

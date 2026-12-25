@@ -3,9 +3,8 @@ import type { RootState } from '../../core/store';
 import type { EventPageGetEventQuery } from '../../gql';
 import type { EventAttendee } from './event.types';
 
-import DeleteIcon from '@mui/icons-material/Delete';
-import { Divider, List, Stack } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
+import { Trash2 } from 'lucide-react';
 import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 import { match } from 'ts-pattern';
@@ -124,8 +123,8 @@ export const EditEventAttendees = ({ eventId, attendees }: EditEventAttendeesPro
 
   return (
     <Card>
-      <Stack sx={{ gap: 2 }}>
-        <Subtitle sx={{ marginBottom: 0 }}>Gérer les participants</Subtitle>
+      <div className="flex flex-col gap-4">
+        <Subtitle className="mb-0">Gérer les participants</Subtitle>
 
         <AttendeeRolesHint />
 
@@ -135,11 +134,9 @@ export const EditEventAttendees = ({ eventId, attendees }: EditEventAttendeesPro
           excludedEmails={[...attendeeEmails, currentUserEmail || '']}
           onChange={value => addAttendee(typeof value === 'string' ? value : value.email)}
         />
-      </Stack>
+      </div>
 
-      <Divider sx={{ marginBlock: '20px' }} />
-
-      <List disablePadding>
+      <ul className="mt-4 divide-y border-t">
         {attendees.map(attendee => {
           const isCurrentUser = attendee.user?.id === currentUserId;
           const isCreator = attendee.role === AttendeeRole.Creator;
@@ -149,7 +146,7 @@ export const EditEventAttendees = ({ eventId, attendees }: EditEventAttendeesPro
           return (
             <AttendeeListItem
               key={attendee.id}
-              className="animated zoomIn fast"
+              className="animated fadeIn fast last:pb-0"
               secondaryAction={
                 <ConfirmIconButton
                   disabled={!canDelete || loading}
@@ -167,7 +164,7 @@ export const EditEventAttendees = ({ eventId, attendees }: EditEventAttendeesPro
                   }
                   onClick={() => deleteAttendee(attendee.id)}
                 >
-                  <DeleteIcon />
+                  <Trash2 aria-hidden />
                 </ConfirmIconButton>
               }
             >
@@ -184,7 +181,7 @@ export const EditEventAttendees = ({ eventId, attendees }: EditEventAttendeesPro
             </AttendeeListItem>
           );
         })}
-      </List>
+      </ul>
     </Card>
   );
 };

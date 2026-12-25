@@ -1,11 +1,11 @@
 import type { EventId } from '@wishlist/common';
 
-import AddIcon from '@mui/icons-material/Add';
-import { Button } from '@mui/material';
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 
 import { useCreateSecretSanta } from '../../hooks';
 import { EmptyState } from '../common/EmptyState';
+import { Button } from '../ui/button';
 import { EditSecretSantaFormDialog } from './EditSecretSantaFormDialog';
 
 type NoSecretSantaProps = {
@@ -23,14 +23,8 @@ export const NoSecretSanta = ({ eventId }: NoSecretSantaProps) => {
         title="Aucun secret santa n'est en cours pour cet évènement"
         subtitle="Vous pouvez en créer un en cliquant sur le bouton ci-dessous."
         actions={
-          <Button
-            variant="contained"
-            size="large"
-            loading={loading}
-            disabled={loading}
-            onClick={() => setOpenModal(true)}
-            startIcon={<AddIcon />}
-          >
+          <Button size="lg" loading={loading} onClick={() => setOpenModal(true)}>
+            <Plus />
             Créer un secret santa
           </Button>
         }

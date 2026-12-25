@@ -3,7 +3,6 @@ import type { RequestApp } from '@wishlist/api-test-utils';
 import { Fixtures, useTestApp } from '@wishlist/api-test-utils';
 import { DateTime } from 'luxon';
 
-const FROM = 'contact@wishlistapp.fr';
 const eventDate = DateTime.now().plus({ days: 30 }).toISODate();
 
 describe('SecretSantaStandaloneResolver (GraphQL)', () => {
@@ -82,7 +81,7 @@ describe('SecretSantaStandaloneResolver (GraphQL)', () => {
       await expectTable(Fixtures.EVENT_TABLE).hasNumberOfRows(0);
     });
 
-    it('should create everything at once and invite the participants', async () => {
+    it('should create everything at once, without any email before the draw', async () => {
       const secretSanta = await create();
 
       expect(secretSanta).toMatchObject({
@@ -100,11 +99,8 @@ describe('SecretSantaStandaloneResolver (GraphQL)', () => {
       await expectTable(Fixtures.EVENT_TABLE).hasNumberOfRows(1).row(0).toMatchObject({ kind: 'secret_santa' }).check();
       await expectTable(Fixtures.EVENT_ATTENDEE_TABLE).hasNumberOfRows(2).check();
       await expectTable(Fixtures.SECRET_SANTA_USER_TABLE).hasNumberOfRows(2).check();
-      await expectMail()
-        .waitFor(500)
-        .hasNumberOfEmails(1)
-        .hasReceiveInAnyOrder([{ from: FROM, to: 'lea@test.fr', subject: 'John Doe vous invite à son Secret Santa' }])
-        .check();
+      // Nobody is written to before the draw
+      await expectMail().waitFor(500).hasNumberOfEmails(0).check();
     });
 
     it('should list it among the secret santas, not among the events', async () => {
@@ -272,7 +268,62 @@ describe('SecretSantaStandaloneResolver (GraphQL)', () => {
     });
   });
 
+  describe('Mutation openMySecretSantaWishlist', () => {
+    const mutation = /* GraphQL */ `
+      mutation Open($eventId: EventId!) {
+        openMySecretSantaWishlist(eventId: $eventId) {
+          __typename
+          ... on Wishlist { id title mode isPublic eventIds items { id } }
+        }
+      }
+    `;
+
+    it('should not succeed when not authenticated', async () => {
+      const { eventId } = await create();
+      const { data } = await send(await getRequest(), mutation, { eventId });
+
+      expect(data?.['openMySecretSantaWishlist']).toMatchObject({ __typename: 'UnauthorizedRejection' });
+    });
+
+    it('should not give a list to someone who does not take part', async () => {
+      const { eventId } = await create({ organizerParticipates: false });
+      const { data } = await send(request, mutation, { eventId });
+
+      expect(data?.['openMySecretSantaWishlist']).toMatchObject({ __typename: 'ForbiddenRejection' });
+      await expectTable(Fixtures.WISHLIST_TABLE).hasNumberOfRows(0).check();
+    });
+
+    it('should create one surprise list, even when opened several times at once', async () => {
+      const { eventId } = await create();
+      const answers = await Promise.all([1, 2, 3].map(() => send(request, mutation, { eventId })));
+      const lists = answers.map(({ data }) => data?.['openMySecretSantaWishlist'] as unknown as { id: string });
+
+      expect(lists[0]).toMatchObject({
+        __typename: 'Wishlist',
+        title: 'Liste de John',
+        mode: 'SURPRISE',
+        isPublic: false,
+        eventIds: [eventId],
+        items: [],
+      });
+      expect(new Set(lists.map(({ id }) => id)).size).toBe(1);
+      await expectTable(Fixtures.WISHLIST_TABLE).hasNumberOfRows(1).check();
+    });
+  });
+
   describe('Deleting', () => {
+    it('should remove the list nobody filled with the secret santa', async () => {
+      const { id, eventId } = await create();
+      await send(request, 'mutation O($e: EventId!) { openMySecretSantaWishlist(eventId: $e) { __typename } }', {
+        e: eventId,
+      });
+      await expectTable(Fixtures.WISHLIST_TABLE).hasNumberOfRows(1).check();
+
+      await send(request, 'mutation D($id: SecretSantaId!) { deleteSecretSanta(id: $id) { __typename } }', { id });
+
+      await expectTable(Fixtures.WISHLIST_TABLE).hasNumberOfRows(0).check();
+    });
+
     it('should remove the container with the secret santa', async () => {
       const { id } = await create();
       const { data } = await send(

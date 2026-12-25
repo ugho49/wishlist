@@ -2,13 +2,7 @@ import type { ReactNode } from 'react';
 import type { AdminWishlistDetail } from '../wishlist.types';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import EditIcon from '@mui/icons-material/Edit';
-import ListIcon from '@mui/icons-material/List';
-import PersonIcon from '@mui/icons-material/Person';
-import SaveIcon from '@mui/icons-material/Save';
-import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
-import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
-import { Avatar, Box, Button, Stack, styled, TextField } from '@mui/material';
+import { Eye, EyeOff, List, Pencil, Save } from 'lucide-react';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { match } from 'ts-pattern';
@@ -28,83 +22,11 @@ import { AdminSection } from '../../admin/AdminSection';
 import { ConfirmButton } from '../../common/ConfirmButton';
 import { RouterLink } from '../../common/RouterLink';
 import { TextareaMarkdown } from '../../common/TextareaMarkdown';
+import { Avatar } from '../../ui/avatar';
+import { Button } from '../../ui/button';
+import { TextField } from '../../ui/field';
 import { WISHLIST_MODE_LABELS } from '../wishlist-mode';
 import { AdminWishlistManagementDialog } from './AdminWishlistManagementDialog';
-
-const FormActions = styled(Stack)({
-  flexDirection: 'row',
-  justifyContent: 'flex-start',
-});
-
-const SectionHeader = styled('div')(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  gap: theme.spacing(1),
-  marginBottom: theme.spacing(1.5),
-}));
-
-const SectionTitle = styled('h2')(({ theme }) => ({
-  margin: 0,
-  fontSize: '0.9375rem',
-  fontWeight: 600,
-  color: theme.palette.text.primary,
-}));
-
-const ManagementList = styled('ul')(({ theme }) => ({
-  listStyle: 'none',
-  margin: 0,
-  padding: 0,
-  display: 'flex',
-  flexDirection: 'column',
-  gap: theme.spacing(1),
-}));
-
-const ManagementRow = styled('li')(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(2),
-  padding: theme.spacing(1.5, 2),
-  borderRadius: theme.shape.borderRadius,
-  backgroundColor: theme.palette.grey[50],
-  [theme.breakpoints.down('sm')]: {
-    flexWrap: 'wrap',
-  },
-}));
-
-const RowAvatar = styled(Avatar)({
-  width: 40,
-  height: 40,
-});
-
-const RowCopy = styled('div')({
-  flex: 1,
-  minWidth: 0,
-});
-
-const RowLabel = styled('p')(({ theme }) => ({
-  margin: 0,
-  fontSize: '0.75rem',
-  lineHeight: 1.4,
-  color: theme.palette.text.secondary,
-}));
-
-const RowValue = styled('div')(({ theme }) => ({
-  display: 'flex',
-  flexWrap: 'wrap',
-  alignItems: 'baseline',
-  columnGap: theme.spacing(1),
-  fontWeight: 600,
-  fontSize: '0.875rem',
-  lineHeight: 1.4,
-  color: theme.palette.text.primary,
-  overflowWrap: 'anywhere',
-}));
-
-const RowHint = styled('span')(({ theme }) => ({
-  fontWeight: 400,
-  color: theme.palette.text.secondary,
-}));
 
 type ManagementItemProps = {
   avatar: ReactNode;
@@ -114,14 +36,18 @@ type ManagementItemProps = {
 };
 
 const ManagementItem = ({ avatar, label, value, action }: ManagementItemProps) => (
-  <ManagementRow>
+  <li className="flex flex-wrap items-center gap-3 py-3 md:gap-4">
     {avatar}
-    <RowCopy>
-      <RowLabel>{label}</RowLabel>
-      <RowValue>{value}</RowValue>
-    </RowCopy>
+    <div className="min-w-0 flex-1">
+      <p className="text-muted-foreground text-xs">{label}</p>
+      <div className="wrap-anywhere flex flex-wrap items-baseline gap-x-2 font-medium text-sm">{value}</div>
+    </div>
     {action}
-  </ManagementRow>
+  </li>
+);
+
+const RowHint = ({ children }: { children: ReactNode }) => (
+  <span className="font-normal text-muted-foreground">{children}</span>
 );
 
 const schema = z.object({
@@ -213,9 +139,9 @@ export const AdminWishlistInformations = ({ wishlist, onChanged }: AdminWishlist
   };
 
   return (
-    <Stack sx={{ gap: 2 }}>
+    <div className="flex flex-col gap-4">
       <AdminSection>
-        <Stack component="form" onSubmit={handleSubmit(onSubmit)} sx={{ gap: 3 }}>
+        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5 md:gap-6">
           <Controller
             control={control}
             name="title"
@@ -225,7 +151,6 @@ export const AdminWishlistInformations = ({ wishlist, onChanged }: AdminWishlist
                 label="Titre"
                 autoComplete="off"
                 disabled={loading}
-                fullWidth
                 placeholder="Le titre de la liste"
                 error={!!errors.title}
                 helperText={errors.title?.message}
@@ -233,65 +158,48 @@ export const AdminWishlistInformations = ({ wishlist, onChanged }: AdminWishlist
             )}
           />
 
-          <Box>
-            <Controller
-              control={control}
-              name="description"
-              render={({ field }) => (
-                <TextareaMarkdown
-                  label="Description"
-                  autoComplete="off"
-                  fullWidth
-                  maxLength={2000}
-                  placeholder="Une petite description ..."
-                  error={!!errors.description}
-                  helperText={errors.description?.message}
-                  value={field.value}
-                  onChange={field.onChange}
-                  onBlur={field.onBlur}
-                  ref={field.ref}
-                  disabled={loading}
-                />
-              )}
-            />
-          </Box>
+          <Controller
+            control={control}
+            name="description"
+            render={({ field }) => (
+              <TextareaMarkdown
+                label="Description"
+                autoComplete="off"
+                maxLength={2000}
+                placeholder="Une petite description ..."
+                error={!!errors.description}
+                helperText={errors.description?.message}
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                ref={field.ref}
+                disabled={loading}
+              />
+            )}
+          />
 
-          <FormActions>
-            <Button
-              type="submit"
-              variant="contained"
-              size="small"
-              loading={loadingUpdate}
-              loadingPosition="start"
-              disabled={loading}
-              startIcon={<SaveIcon />}
-            >
-              Mettre à jour
-            </Button>
-          </FormActions>
-        </Stack>
+          <Button type="submit" loading={loadingUpdate} disabled={loading} className="md:self-start">
+            <Save /> Mettre à jour
+          </Button>
+        </form>
       </AdminSection>
 
       <AdminSection>
-        <SectionHeader>
-          <SectionTitle>Gestion</SectionTitle>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-lg">Gestion</h2>
           <Button
-            variant="outlined"
-            size="small"
-            startIcon={<EditIcon />}
+            variant="outline"
+            size="sm"
+            className="max-md:h-10"
             disabled={loading}
             onClick={() => setManagementDialogOpen(true)}
           >
-            Modifier
+            <Pencil /> Modifier
           </Button>
-        </SectionHeader>
-        <ManagementList>
+        </div>
+        <ul className="mt-2 -mb-3 divide-y">
           <ManagementItem
-            avatar={
-              <RowAvatar>
-                {wishlist.mode === WishlistMode.Surprise ? <VisibilityOffOutlinedIcon /> : <VisibilityOutlinedIcon />}
-              </RowAvatar>
-            }
+            avatar={<Avatar>{wishlist.mode === WishlistMode.Surprise ? <EyeOff /> : <Eye />}</Avatar>}
             label="Mode"
             value={
               <>
@@ -302,11 +210,7 @@ export const AdminWishlistInformations = ({ wishlist, onChanged }: AdminWishlist
           />
 
           <ManagementItem
-            avatar={
-              <RowAvatar src={wishlist.owner.pictureUrl ?? undefined}>
-                <PersonIcon />
-              </RowAvatar>
-            }
+            avatar={<Avatar src={wishlist.owner.pictureUrl} />}
             label="Propriétaire"
             value={
               <>
@@ -319,11 +223,7 @@ export const AdminWishlistInformations = ({ wishlist, onChanged }: AdminWishlist
           />
 
           <ManagementItem
-            avatar={
-              <RowAvatar src={wishlist.coOwner?.pictureUrl ?? undefined}>
-                <PersonIcon />
-              </RowAvatar>
-            }
+            avatar={<Avatar src={wishlist.coOwner?.pictureUrl} />}
             label="Co-propriétaire"
             value={
               wishlist.coOwner ? (
@@ -346,9 +246,9 @@ export const AdminWishlistInformations = ({ wishlist, onChanged }: AdminWishlist
                 <ConfirmButton
                   confirmTitle="Retirer le co-propriétaire"
                   confirmText={`${coOwnerName} ne pourra plus gérer cette liste. Continuer ?`}
-                  variant="outlined"
-                  color="error"
-                  size="small"
+                  variant="destructive-ghost"
+                  size="sm"
+                  destructive
                   disabled={loading}
                   loading={loadingRemoveCoOwner}
                   onClick={() => void removeCoOwner()}
@@ -361,9 +261,9 @@ export const AdminWishlistInformations = ({ wishlist, onChanged }: AdminWishlist
 
           <ManagementItem
             avatar={
-              <RowAvatar src={wishlist.logoUrl ?? undefined}>
-                <ListIcon />
-              </RowAvatar>
+              <Avatar src={wishlist.logoUrl}>
+                <List />
+              </Avatar>
             }
             label="Logo"
             value={<RowHint>{wishlist.logoUrl ? 'Logo personnalisé' : 'Aucun logo'}</RowHint>}
@@ -372,9 +272,9 @@ export const AdminWishlistInformations = ({ wishlist, onChanged }: AdminWishlist
                 <ConfirmButton
                   confirmTitle="Supprimer le logo"
                   confirmText="Le logo de cette liste sera supprimé définitivement. Continuer ?"
-                  variant="outlined"
-                  color="error"
-                  size="small"
+                  variant="destructive-ghost"
+                  size="sm"
+                  destructive
                   disabled={loading}
                   loading={loadingRemoveLogo}
                   onClick={() => void removeLogo()}
@@ -384,7 +284,7 @@ export const AdminWishlistInformations = ({ wishlist, onChanged }: AdminWishlist
               ) : undefined
             }
           />
-        </ManagementList>
+        </ul>
       </AdminSection>
 
       <AdminWishlistManagementDialog
@@ -393,6 +293,6 @@ export const AdminWishlistInformations = ({ wishlist, onChanged }: AdminWishlist
         onClose={() => setManagementDialogOpen(false)}
         onChanged={onChanged}
       />
-    </Stack>
+    </div>
   );
 };

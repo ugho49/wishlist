@@ -1,49 +1,19 @@
-import type { PropsWithChildren } from 'react';
+import type { ReactNode } from 'react';
 import type { PageBreadcrumb } from './PageBreadcrumbs';
 
-import { Box, Stack, type StackProps, styled } from '@mui/material';
-
-import { brandColors } from '../../theme';
+import { cn } from '../../utils/cn';
 import { PageBreadcrumbs } from './PageBreadcrumbs';
 
-const TitleRoot = styled(Stack)(() => ({
-  alignItems: 'stretch',
-  paddingBottom: '20px',
-}));
-
-const HeadingRow = styled(Stack)(() => ({
-  alignItems: 'center',
-  justifyContent: 'center',
-}));
-
-const Content = styled(Box)(({ theme }) => ({
-  color: theme.palette.primary.main,
-  fontFamily: theme.typography.h1.fontFamily,
-  fontWeight: 600,
-  fontSize: '1.75rem',
-  lineHeight: 1.25,
-  margin: 0,
-  textAlign: 'center',
-  '&::after': {
-    content: '""',
-    display: 'block',
-    width: 48,
-    height: 4,
-    margin: `${theme.spacing(1)} auto 0`,
-    borderRadius: 2,
-    backgroundColor: brandColors.mist,
-  },
-}));
-
-export type TitleProps = StackProps & {
+export type TitleProps = {
   breadcrumbs?: PageBreadcrumb[];
+  className?: string;
+  children: ReactNode;
 };
 
-export const Title = ({ children, breadcrumbs, ...props }: PropsWithChildren<TitleProps>) => (
-  <TitleRoot>
+/** Title of a page. */
+export const Title = ({ children, breadcrumbs, className }: TitleProps) => (
+  <div className={cn('pb-5 md:pb-6', className)}>
     {breadcrumbs ? <PageBreadcrumbs items={breadcrumbs} /> : null}
-    <HeadingRow direction="row" {...props}>
-      <Content>{children}</Content>
-    </HeadingRow>
-  </TitleRoot>
+    <h1 className="text-2xl text-foreground leading-tight md:text-3xl">{children}</h1>
+  </div>
 );

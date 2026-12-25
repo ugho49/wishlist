@@ -237,7 +237,7 @@ describe('SecretSantaResolver (GraphQL)', () => {
       });
     });
 
-    it('should return the draw as already revealed when the participant scratched it', async () => {
+    it('should return the draw as already revealed when the participant opened it', async () => {
       const { eventId, attendeeId } = await fixtures.insertEventWithMaintainer({
         title: 'Test Event',
         description: 'Test Description',

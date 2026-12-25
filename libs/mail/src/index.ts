@@ -40,10 +40,6 @@ export { default as NewItemsReminderEmail, type NewItemsReminderEmailProps } fro
 export { default as ResetPasswordEmail, type ResetPasswordEmailProps } from './templates/reset-password';
 export { default as SecretSantaCancelEmail, type SecretSantaCancelEmailProps } from './templates/secret-santa-cancel';
 export { default as SecretSantaDrawEmail, type SecretSantaDrawEmailProps } from './templates/secret-santa-draw';
-export {
-  default as SecretSantaInvitationEmail,
-  type SecretSantaInvitationEmailProps,
-} from './templates/secret-santa-invitation';
 // Templates — named re-exports of the default-exported components so the
 // backend mapper can import them by name. The default exports are kept for the
 // `react-email` preview server (which discovers templates by file).

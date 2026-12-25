@@ -44,8 +44,8 @@ export default function SecretSantaDrawEmail({
           Ton Secret Santa t'attend
         </Text>
         <Text style={{ ...styles.calloutText(styles.palette.success.text), fontSize: '16px', margin: 0 }}>
-          {isStandalone ? 'Ouvre ton tirage' : "Rends-toi sur l'événement"} et gratte la boule de Noël pour découvrir à
-          qui tu dois offrir un cadeau.
+          {isStandalone ? 'Ouvre ton tirage' : "Rends-toi sur l'événement"} et réveille la boule de Noël pour découvrir
+          à qui tu dois offrir un cadeau.
         </Text>
       </Callout>
 

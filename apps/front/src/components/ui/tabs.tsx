@@ -21,7 +21,7 @@ export const TabsList = ({ className, ...props }: ComponentProps<typeof TabsPrim
 export const TabsTrigger = ({ className, ...props }: ComponentProps<typeof TabsPrimitive.Trigger>) => (
   <TabsPrimitive.Trigger
     className={cn(
-      "-mb-px flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap border-transparent border-b-2 px-3.5 font-medium text-muted-foreground text-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 data-[state=active]:border-primary data-[state=active]:text-primary [&_svg:not([class*='size-'])]:size-4.5",
+      "-mb-px flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap border-transparent border-b-2 px-3.5 font-medium text-muted-foreground text-sm transition-colors hover:text-foreground rounded-t-lg outline-none focus-visible:border-ring focus-visible:bg-accent focus-visible:text-foreground disabled:pointer-events-none disabled:opacity-50 data-[state=active]:border-primary data-[state=active]:text-primary [&_svg:not([class*='size-'])]:size-4.5",
       className,
     )}
     {...props}

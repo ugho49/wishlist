@@ -1,4 +1,4 @@
-import type { ICurrentUser, SecretSantaId } from '@wishlist/common';
+import type { EventId, ICurrentUser, SecretSantaId } from '@wishlist/common';
 
 import { Args, Mutation, Query, Resolver } from '@znight/graphql';
 import { DateTime } from 'luxon';
@@ -12,16 +12,20 @@ import {
   type GetSecretSantaInvitationResult,
   type InviteSecretSantaParticipantsResult,
   type JoinSecretSantaResult,
+  type OpenMySecretSantaWishlistResult,
   type SecretSantaParticipantInput,
 } from '../../../gql/generated-types';
+import { wishlistMapper } from '../../../wishlist/infrastructure/wishlist.mapper';
 import { CreateStandaloneSecretSantaUseCase } from '../../application/command/create-standalone-secret-santa.use-case';
 import { InviteSecretSantaParticipantsUseCase } from '../../application/command/invite-secret-santa-participants.use-case';
 import { JoinSecretSantaUseCase } from '../../application/command/join-secret-santa.use-case';
+import { OpenMySecretSantaWishlistUseCase } from '../../application/command/open-my-secret-santa-wishlist.use-case';
 import { GetSecretSantaDrawByTokenUseCase } from '../../application/query/get-secret-santa-draw-by-token.use-case';
 import { GetSecretSantaInvitationUseCase } from '../../application/query/get-secret-santa-invitation.use-case';
 import { secretSantaMapper } from '../secret-santa.mapper';
 import {
   CreateStandaloneSecretSantaInputSchema,
+  EventIdSchema,
   LinkTokenSchema,
   SecretSantaIdSchema,
   SecretSantaParticipantsSchema,
@@ -42,6 +46,7 @@ export class SecretSantaStandaloneResolver {
     private readonly createStandaloneSecretSantaUseCase: CreateStandaloneSecretSantaUseCase,
     private readonly inviteSecretSantaParticipantsUseCase: InviteSecretSantaParticipantsUseCase,
     private readonly joinSecretSantaUseCase: JoinSecretSantaUseCase,
+    private readonly openMySecretSantaWishlistUseCase: OpenMySecretSantaWishlistUseCase,
     private readonly getSecretSantaInvitationUseCase: GetSecretSantaInvitationUseCase,
     private readonly getSecretSantaDrawByTokenUseCase: GetSecretSantaDrawByTokenUseCase,
   ) {}
@@ -100,5 +105,14 @@ export class SecretSantaStandaloneResolver {
   ): Promise<JoinSecretSantaResult> {
     const { eventId } = await this.joinSecretSantaUseCase.execute({ currentUser, token });
     return { __typename: 'JoinSecretSantaOutput', eventId };
+  }
+
+  @Mutation()
+  async openMySecretSantaWishlist(
+    @Args('eventId', EventIdSchema) eventId: EventId,
+    @CurrentUser() currentUser: ICurrentUser,
+  ): Promise<OpenMySecretSantaWishlistResult> {
+    const wishlist = await this.openMySecretSantaWishlistUseCase.execute({ currentUser, eventId });
+    return wishlistMapper.toGqlWishlist({ wishlist });
   }
 }

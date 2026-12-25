@@ -147,7 +147,7 @@ export const PublicWishlistPage = ({ token }: { token: string }) => {
             ) : null}
           </div>
         ) : null}
-        {wishlist.description ? <MarkdownContent text={wishlist.description} sx={{ lineHeight: 1.65 }} /> : null}
+        {wishlist.description ? <MarkdownContent text={wishlist.description} className="leading-relaxed" /> : null}
       </header>
 
       {items.length > 0 ? (

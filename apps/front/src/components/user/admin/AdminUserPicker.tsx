@@ -1,27 +1,16 @@
 import type { UserId } from '@wishlist/common';
 import type { AdminUserPickerQuery } from '../../../gql';
 
-import { Autocomplete, Avatar, TextField } from '@mui/material';
-import { styled } from '@mui/material/styles';
 import { useEffect, useState } from 'react';
 
 import { useAdminUserPickerQuery } from '../../../gql';
+import { Avatar } from '../../ui/avatar';
+import { Combobox } from '../../ui/combobox';
 
 export type AdminPickerUser = Extract<
   AdminUserPickerQuery['adminUsers'],
   { __typename: 'AdminGetAllUsers' }
 >['data'][number];
-
-const OptionRow = styled('li')(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(1),
-}));
-
-const OptionAvatar = styled(Avatar)({
-  width: 28,
-  height: 28,
-});
 
 const SEARCH_MIN_LENGTH = 2;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -59,36 +48,35 @@ export const AdminUserPicker = ({
   const options: AdminPickerUser[] = searchEnabled && data?.__typename === 'AdminGetAllUsers' ? data.data : [];
 
   return (
-    <Autocomplete<AdminPickerUser>
-      fullWidth
-      size="small"
+    <Combobox
+      label={label}
+      placeholder="Nom ou email"
+      autoFocus={autoFocus}
       disabled={disabled}
       options={options}
-      value={null}
-      inputValue={inputValue}
-      onInputChange={(_, value) => setInputValue(value)}
-      onChange={(_, user) => {
-        if (user) onSelect(user);
-      }}
-      filterOptions={values => values}
-      loading={isFetching}
-      loadingText="Recherche..."
-      noOptionsText={searchEnabled ? 'Aucun utilisateur' : 'Tapez au moins 2 caractères'}
+      getOptionKey={user => user.id}
       getOptionDisabled={user => excludedUserIds.includes(user.id)}
-      getOptionLabel={user => `${user.firstName} ${user.lastName} (${user.email})`}
-      isOptionEqualToValue={(option, value) => option.id === value.id}
-      renderOption={({ key, ...props }, user) => (
-        <OptionRow key={key} {...props}>
-          <OptionAvatar src={user.pictureUrl ?? undefined}>{user.firstName.substring(0, 1).toUpperCase()}</OptionAvatar>
-          <span>
-            <b>
+      inputValue={inputValue}
+      onInputChange={setInputValue}
+      onSelect={user => {
+        setInputValue('');
+        onSelect(user);
+      }}
+      loading={isFetching}
+      emptyText={searchEnabled ? 'Aucun utilisateur' : 'Tapez au moins 2 caractères'}
+      renderOption={user => (
+        <>
+          <Avatar src={user.pictureUrl} className="size-8 text-xs">
+            {user.firstName.substring(0, 1).toUpperCase()}
+          </Avatar>
+          <span className="min-w-0">
+            <span className="block truncate font-medium">
               {user.firstName} {user.lastName}
-            </b>{' '}
-            ({user.email})
+            </span>
+            <span className="block truncate text-muted-foreground text-xs">{user.email}</span>
           </span>
-        </OptionRow>
+        </>
       )}
-      renderInput={params => <TextField {...params} label={label} placeholder="Nom ou email" autoFocus={autoFocus} />}
     />
   );
 };

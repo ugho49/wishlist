@@ -1,114 +1,21 @@
 import type { ReservedItem } from './reserved-items-purchase';
 
-import CardGiftcardIcon from '@mui/icons-material/CardGiftcard';
-import OpenInNewIcon from '@mui/icons-material/OpenInNew';
-import { Checkbox, Skeleton, styled } from '@mui/material';
+import { ExternalLink } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { useState } from 'react';
 
+import { cn } from '../../utils/cn';
+import { Button } from '../ui/button';
+import { Checkbox } from '../ui/choice';
+import { Skeleton } from '../ui/feedback';
+import { ItemPicture } from './ItemPicture';
 import { ReservedItemDetailsDialog } from './ReservedItemDetailsDialog';
 import { isPurchased } from './reserved-items-purchase';
 
-type PurchasedProps = { purchased?: boolean };
-
-const forwardUnlessPurchased = { shouldForwardProp: (prop: PropertyKey) => prop !== 'purchased' };
-
-const Row = styled('li')(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(1),
-  listStyle: 'none',
-  '&:not(:last-of-type)': {
-    borderBottom: `1px solid ${theme.palette.divider}`,
-  },
-}));
-
-const RowButton = styled(
-  'button',
-  forwardUnlessPurchased,
-)<PurchasedProps>(({ theme, purchased }) => ({
-  flex: 1,
-  minWidth: 0,
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(2),
-  padding: theme.spacing(1.5, 1),
-  border: 'none',
-  backgroundColor: 'transparent',
-  textAlign: 'left',
-  cursor: 'pointer',
-  borderRadius: theme.spacing(1),
-  opacity: purchased ? 0.6 : 1,
-  transition: 'opacity 180ms ease',
-  '&:hover, &:focus-visible': {
-    backgroundColor: theme.palette.action.hover,
-    outline: 'none',
-  },
-}));
-
-const Picture = styled('img')(({ theme }) => ({
-  width: 56,
-  height: 56,
-  objectFit: 'cover',
-  borderRadius: theme.spacing(1),
-  flexShrink: 0,
-  backgroundColor: theme.palette.grey[100],
-}));
-
-const PictureFallback = styled('span')(({ theme }) => ({
-  width: 56,
-  height: 56,
-  borderRadius: theme.spacing(1),
-  flexShrink: 0,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  backgroundColor: theme.palette.grey[100],
-  color: theme.palette.text.secondary,
-}));
-
-const RowText = styled('div')({
-  display: 'flex',
-  flexDirection: 'column',
-  flex: 1,
-  minWidth: 0,
-  gap: 2,
-});
-
-const ItemName = styled(
-  'div',
-  forwardUnlessPurchased,
-)<PurchasedProps>(({ theme, purchased }) => ({
-  color: purchased ? theme.palette.text.secondary : theme.palette.text.primary,
-  textDecoration: purchased ? 'line-through' : 'none',
-  fontWeight: 600,
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-}));
-
-const ItemMeta = styled('div')(({ theme }) => ({
-  color: theme.palette.text.secondary,
-  fontSize: '0.85rem',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-}));
-
-const ExternalLink = styled('a')(({ theme }) => ({
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  flexShrink: 0,
-  width: 40,
-  height: 40,
-  borderRadius: theme.spacing(1),
-  color: theme.palette.primary.main,
-  '&:hover, &:focus-visible': {
-    backgroundColor: theme.palette.action.hover,
-    outline: 'none',
-  },
-}));
+const ROW = 'flex items-center gap-1 px-1.5 py-1 sm:px-3';
+const ROW_CONTENT = 'flex min-w-0 flex-1 items-center gap-3 rounded-xl p-2 text-left sm:gap-4';
+const PICTURE = 'size-16 rounded-xl';
+const META = 'truncate text-muted-foreground text-xs sm:text-sm';
 
 export type ReservedItemRowProps = {
   item: ReservedItem;
@@ -126,55 +33,67 @@ export const ReservedItemRow = ({ item, onPurchasedChange }: ReservedItemRowProp
   const events = item.events.map(event => event.title).join(', ');
 
   return (
-    <Row>
-      <Checkbox
-        checked={purchased}
-        onChange={(_, checked) => onPurchasedChange(checked)}
-        slotProps={{ input: { 'aria-label': `${item.name} acheté` } }}
-      />
-      <RowButton type="button" purchased={purchased} onClick={() => setDetailsOpen(true)}>
-        {item.pictureUrl ? (
-          <Picture src={item.pictureUrl} alt="" />
-        ) : (
-          <PictureFallback>
-            <CardGiftcardIcon />
-          </PictureFallback>
+    <li className={ROW}>
+      {/* biome-ignore lint/a11y/noLabelWithoutControl: a larger tap target around the checkbox */}
+      <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
+        <Checkbox
+          checked={purchased}
+          onCheckedChange={checked => onPurchasedChange(checked === true)}
+          aria-label={`${item.name} acheté`}
+        />
+      </label>
+      <button
+        type="button"
+        onClick={() => setDetailsOpen(true)}
+        className={cn(
+          ROW_CONTENT,
+          'transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring',
         )}
-        <RowText>
-          <ItemName purchased={purchased}>{item.name}</ItemName>
-          <ItemMeta>
+      >
+        <ItemPicture
+          src={item.pictureUrl}
+          className={PICTURE}
+          imageClassName={cn('transition-opacity', purchased && 'opacity-50')}
+        />
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className={cn('truncate font-medium', purchased && 'text-muted-foreground line-through')}>
+            {item.name}
+          </span>
+          <span className={META}>
             Pour {item.ownerFirstName} {item.ownerLastName} · {item.wishlistTitle}
-          </ItemMeta>
-          <ItemMeta>
+          </span>
+          <span className={META}>
             {status}
             {events ? ` · ${events}` : ''}
-          </ItemMeta>
-        </RowText>
-      </RowButton>
+          </span>
+        </span>
+      </button>
       {item.url && (
-        <ExternalLink href={item.url} target="_blank" rel="noopener noreferrer" aria-label={`Ouvrir ${item.name}`}>
-          <OpenInNewIcon fontSize="small" />
-        </ExternalLink>
+        <Button asChild variant="ghost" size="icon">
+          <a href={item.url} target="_blank" rel="noopener noreferrer" aria-label={`Ouvrir ${item.name}`}>
+            <ExternalLink />
+          </a>
+        </Button>
       )}
       <ReservedItemDetailsDialog
         item={detailsOpen ? item : undefined}
         onClose={() => setDetailsOpen(false)}
         onPurchasedChange={onPurchasedChange}
       />
-    </Row>
+    </li>
   );
 };
 
 export const ReservedItemRowSkeleton = () => (
-  <Row aria-hidden>
-    <Skeleton variant="rounded" width={18} height={18} sx={{ margin: '12px' }} />
-    <RowButton type="button" disabled>
-      <Skeleton variant="rounded" width={56} height={56} />
-      <RowText>
-        <Skeleton variant="text" width="45%" />
-        <Skeleton variant="text" width="70%" />
-        <Skeleton variant="text" width="40%" />
-      </RowText>
-    </RowButton>
-  </Row>
+  <li aria-hidden className={ROW}>
+    <Skeleton className="mx-3 size-5 rounded-md" />
+    <div className={ROW_CONTENT}>
+      <Skeleton className={PICTURE} />
+      <div className="flex flex-1 flex-col gap-2">
+        <Skeleton className="h-4 w-2/5" />
+        <Skeleton className="h-3 w-3/4" />
+        <Skeleton className="h-3 w-1/2" />
+      </div>
+    </div>
+  </li>
 );

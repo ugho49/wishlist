@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import LoginIcon from '@mui/icons-material/Login';
-import { Alert, Button, Divider, Stack, styled, TextField, Typography } from '@mui/material';
 import { useNavigate, useSearch } from '@tanstack/react-router';
+import { LogIn } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { match, P } from 'ts-pattern';
@@ -18,6 +17,10 @@ import { useStartSession } from '../../hooks/useStartSession';
 import { useToast } from '../../hooks/useToast';
 import { safeRedirectUrl } from '../../utils/auth-redirect';
 import { RouterLink } from '../common/RouterLink';
+import { Alert } from '../ui/alert';
+import { Button } from '../ui/button';
+import { TextField } from '../ui/field';
+import { AuthDivider, AuthLinkRow, AuthLinks, AuthTitle } from './AuthLayout';
 import { LOGIN_RATE_LIMITED_MESSAGE } from './auth.messages';
 import { GoogleButton } from './GoogleButton';
 
@@ -27,31 +30,6 @@ const schema = z.object({
 });
 
 type FormFields = z.infer<typeof schema>;
-
-const TitleStyled = styled(Typography)(({ theme }) => ({
-  fontSize: '1.75rem',
-  fontWeight: 600,
-  color: theme.palette.text.primary,
-  textAlign: 'center',
-}));
-
-const ButtonStyled = styled(Button)(() => ({
-  paddingTop: 12,
-  paddingBottom: 12,
-  fontSize: '1rem',
-  fontWeight: 600,
-}));
-
-const SocialButtonsStack = styled(Stack)(() => ({
-  width: '100%',
-  gap: 12,
-  alignItems: 'center',
-}));
-
-const DividerStyled = styled(Divider)(() => ({
-  marginTop: 16,
-  marginBottom: 16,
-}));
 
 export const LoginPage = () => {
   const startSession = useStartSession();
@@ -123,29 +101,16 @@ export const LoginPage = () => {
   const onSubmit = (data: FormFields) => login(data);
 
   return (
-    <Stack
-      spacing={4}
-      sx={{
-        alignItems: 'center',
-      }}
-    >
-      <TitleStyled variant="h4">Connexion</TitleStyled>
+    <div className="flex flex-col gap-6">
+      <AuthTitle>Connexion</AuthTitle>
 
-      <Stack
-        component="form"
-        onSubmit={handleSubmit(onSubmit)}
-        spacing={3}
-        sx={{
-          width: '100%',
-        }}
-      >
-        {formErrors.root && <Alert severity="error">{formErrors.root.message}</Alert>}
+      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+        {formErrors.root ? <Alert severity="error">{formErrors.root.message}</Alert> : null}
 
         <TextField
           {...register('email')}
           type="email"
           label="Email"
-          fullWidth
           placeholder="votre@email.com"
           autoComplete="email"
           error={!!formErrors.email}
@@ -156,87 +121,46 @@ export const LoginPage = () => {
           {...register('password')}
           type="password"
           label="Mot de passe"
-          fullWidth
           placeholder="Votre mot de passe"
           autoComplete="current-password"
           error={!!formErrors.password}
           helperText={formErrors.password?.message}
         />
 
-        <ButtonStyled
+        <Button
           type="submit"
-          variant="contained"
-          size="large"
-          color="primary"
+          size="lg"
           fullWidth
           loading={isSubmitting}
-          loadingPosition="start"
-          startIcon={<LoginIcon />}
           disabled={isSubmitting || socialLoading}
+          className="mt-2"
         >
+          <LogIn />
           Se connecter
-        </ButtonStyled>
+        </Button>
 
-        <DividerStyled>
-          <Typography
-            variant="body2"
-            sx={{
-              color: 'text.secondary',
-            }}
-          >
-            ou
-          </Typography>
-        </DividerStyled>
+        <AuthDivider />
 
-        <SocialButtonsStack>
-          <GoogleButton
-            loading={socialLoading}
-            disabled={socialLoading}
-            onSuccess={code => loginWithGoogle(code)}
-            onError={() => onSocialError()}
-            onStart={() => setSocialLoading(true)}
-            iconSize={23}
-          >
-            Se connecter avec Google
-          </GoogleButton>
-          {/* <SocialButton
-            variant="contained"
-            loading={socialLoading}
-            disabled={socialLoading}
-            startIcon={<CustomIcon name="facebook" style={{ width: 24.5, height: 24.5 }} />}
-          >
-            Se connecter avec facebook
-          </SocialButton> */}
-        </SocialButtonsStack>
-      </Stack>
-
-      <Stack
-        spacing={2}
-        sx={{
-          alignItems: 'center',
-        }}
-      >
-        <Stack
-          direction="row"
-          spacing={1}
-          sx={{
-            alignItems: 'center',
-          }}
+        <GoogleButton
+          loading={socialLoading}
+          disabled={socialLoading}
+          onSuccess={code => loginWithGoogle(code)}
+          onError={() => onSocialError()}
+          onStart={() => setSocialLoading(true)}
         >
-          <Typography
-            variant="body2"
-            sx={{
-              color: 'text.secondary',
-            }}
-          >
-            Pas encore inscrit ?
-          </Typography>
+          Se connecter avec Google
+        </GoogleButton>
+      </form>
+
+      <AuthLinks>
+        <AuthLinkRow>
+          Pas encore inscrit ?
           <RouterLink to="/register" search={{ redirectUrl: redirectUrl === '/' ? undefined : redirectUrl }}>
             Créer un compte
           </RouterLink>
-        </Stack>
+        </AuthLinkRow>
         <RouterLink to="/forgot-password">Mot de passe oublié ?</RouterLink>
-      </Stack>
-    </Stack>
+      </AuthLinks>
+    </div>
   );
 };

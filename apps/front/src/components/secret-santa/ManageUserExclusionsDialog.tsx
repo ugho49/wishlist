@@ -1,30 +1,15 @@
 import type { EventId, SecretSantaId, SecretSantaUserId } from '@wishlist/common';
 import type { SecretSantaUserItem } from './secret-santa.types';
 
-import CloseIcon from '@mui/icons-material/Close';
-import {
-  Avatar,
-  Button,
-  Checkbox,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  IconButton,
-  List,
-  ListItem,
-  ListItemAvatar,
-  ListItemButton,
-  ListItemText,
-  Stack,
-  Typography,
-} from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 import { match } from 'ts-pattern';
 
 import { rejectionMessage, rejectionPattern, useUpdateSecretSantaUserMutation } from '../../gql';
 import { useToast } from '../../hooks';
+import { Button } from '../ui/button';
+import { Dialog } from '../ui/dialog';
+import { SelectablePersonRow } from './SelectablePersonRow';
 
 export interface ManageUserExclusionsDialogProps {
   open: boolean;
@@ -95,67 +80,30 @@ export const ManageUserExclusionsDialog = ({
 
   return (
     <Dialog
-      onClose={(_event, reason) => {
-        if (loadingUpdateUser && reason === 'escapeKeyDown') return;
-        handleClose();
-      }}
       open={open}
-      fullWidth
-      maxWidth="xs"
-    >
-      <DialogTitle>
-        <Stack
-          direction="row"
-          sx={{
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
-          <span>Exclusions</span>
-          <IconButton onClick={() => handleClose()} disabled={loadingUpdateUser}>
-            <CloseIcon />
-          </IconButton>
-        </Stack>
-      </DialogTitle>
-      <DialogContent sx={{ pt: 0, pb: 0 }}>
-        <Typography variant="body2" sx={{ mb: 2 }}>
-          Sélectionnez les participants que vous souhaitez exclure de votre tirage.
-        </Typography>
-        <List>
-          {otherSecretSantaUser.map(santaUser => (
-            <ListItem
-              key={santaUser.id}
-              secondaryAction={
-                <Checkbox
-                  edge="end"
-                  onChange={() => toggleSelect(santaUser.id)}
-                  checked={selected.includes(santaUser.id)}
-                />
-              }
-              disablePadding
-            >
-              <ListItemButton onClick={() => toggleSelect(santaUser.id)}>
-                <ListItemAvatar>
-                  <Avatar src={santaUser.attendee.user?.pictureUrl ?? undefined} />
-                </ListItemAvatar>
-                <ListItemText
-                  id={santaUser.id}
-                  primary={
-                    santaUser.attendee.pendingEmail
-                      ? santaUser.attendee.pendingEmail
-                      : `${santaUser.attendee.user?.firstName} ${santaUser.attendee.user?.lastName}`
-                  }
-                />
-              </ListItemButton>
-            </ListItem>
-          ))}
-        </List>
-      </DialogContent>
-      <DialogActions>
-        <Button variant="contained" onClick={() => updateUser()}>
+      onClose={() => {
+        if (!loadingUpdateUser) handleClose();
+      }}
+      size="sm"
+      title="Exclusions"
+      description="Sélectionnez les participants que vous souhaitez exclure de votre tirage."
+      footer={
+        <Button fullWidth loading={loadingUpdateUser} onClick={() => updateUser()}>
           Enregistrer les modifications
         </Button>
-      </DialogActions>
+      }
+    >
+      <ul>
+        {otherSecretSantaUser.map(({ id, attendee }) => (
+          <SelectablePersonRow
+            key={id}
+            name={attendee.pendingEmail || `${attendee.user?.firstName} ${attendee.user?.lastName}`}
+            pictureUrl={attendee.user?.pictureUrl}
+            checked={selected.includes(id)}
+            onToggle={() => toggleSelect(id)}
+          />
+        ))}
+      </ul>
     </Dialog>
   );
 };

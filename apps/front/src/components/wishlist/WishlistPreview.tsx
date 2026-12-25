@@ -1,7 +1,6 @@
 import type React from 'react';
 
-import CameraAltOutlinedIcon from '@mui/icons-material/CameraAltOutlined';
-import { Button, ButtonBase, Stack, styled } from '@mui/material';
+import { Camera } from 'lucide-react';
 import { useRef, useState } from 'react';
 
 import { WishlistMode } from '../../gql';
@@ -9,72 +8,8 @@ import { ACCEPT_IMG, sanitizeImgToUrl } from '../../utils/images.utils';
 import { getAvatarUrl } from '../../utils/wishlist.utils';
 import { AvatarCropperModal } from '../common/AvatarCropperModal';
 import { InputLabel } from '../common/InputLabel';
+import { Button } from '../ui/button';
 import { WishlistAvatar } from './WishlistAvatar';
-
-const PreviewStyled = styled('div')(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(2.5),
-  padding: theme.spacing(2),
-  borderRadius: theme.spacing(1.5),
-  border: `1px dashed ${theme.palette.grey[300]}`,
-  backgroundColor: theme.palette.grey[50],
-}));
-
-const AvatarButtonStyled = styled(ButtonBase)(({ theme }) => ({
-  position: 'relative',
-  flexShrink: 0,
-  borderRadius: '50%',
-  '& .camera-badge': {
-    position: 'absolute',
-    right: -2,
-    bottom: -2,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: 28,
-    height: 28,
-    borderRadius: '50%',
-    color: theme.palette.primary.main,
-    backgroundColor: theme.palette.background.paper,
-    border: `1px solid ${theme.palette.grey[300]}`,
-    transition: 'all 0.2s ease',
-    '& svg': {
-      fontSize: 16,
-    },
-  },
-  '&:hover .camera-badge, &.Mui-focusVisible .camera-badge': {
-    color: theme.palette.primary.contrastText,
-    backgroundColor: theme.palette.primary.main,
-    borderColor: theme.palette.primary.main,
-  },
-  '&.Mui-focusVisible': {
-    outline: `2px solid ${theme.palette.primary.main}`,
-    outlineOffset: 2,
-  },
-}));
-
-const PreviewTextStyled = styled('div')({
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'flex-start',
-  gap: 2,
-  minWidth: 0,
-});
-
-const PreviewTitleStyled = styled('span')(({ theme }) => ({
-  fontFamily: theme.typography.h1.fontFamily,
-  fontWeight: 600,
-  fontSize: '1.15rem',
-  lineHeight: 1.3,
-  color: theme.palette.primary.main,
-  overflowWrap: 'anywhere',
-}));
-
-const PreviewCaptionStyled = styled('span')(({ theme }) => ({
-  fontSize: '0.8rem',
-  color: theme.palette.text.secondary,
-}));
 
 const logoCaption = (params: { hasLogo: boolean; mode: WishlistMode }): string => {
   if (params.hasLogo) return 'Image personnalisée';
@@ -129,29 +64,41 @@ export const WishlistPreview = (props: WishlistPreviewProps) => {
       <input ref={fileInputRef} type="file" hidden accept={ACCEPT_IMG} onChange={onLogoInputChange} />
 
       <InputLabel>Aperçu de la liste</InputLabel>
-      <PreviewStyled>
-        <AvatarButtonStyled onClick={openFilePicker} disabled={loading} aria-label="Changer l'image de la liste">
-          <WishlistAvatar src={avatarUrl} iconSize="large" />
-          <span className="camera-badge">
-            <CameraAltOutlinedIcon />
+      <div className="flex items-center gap-4 rounded-2xl bg-muted p-4">
+        <button
+          type="button"
+          onClick={openFilePicker}
+          disabled={loading}
+          aria-label="Changer l'image de la liste"
+          className="group relative shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 disabled:opacity-60"
+        >
+          <WishlistAvatar src={avatarUrl} className="size-18" />
+          <span className="absolute -right-0.5 -bottom-0.5 flex size-7 items-center justify-center rounded-full border bg-card text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+            <Camera aria-hidden className="size-4" />
           </span>
-        </AvatarButtonStyled>
+        </button>
 
-        <PreviewTextStyled>
-          <PreviewTitleStyled>{title}</PreviewTitleStyled>
-          <PreviewCaptionStyled>{logoCaption({ hasLogo: !!logoUrl, mode })}</PreviewCaptionStyled>
-          <Stack direction="row" sx={{ gap: 1, marginTop: 0.5, marginLeft: -1 }}>
-            <Button size="small" onClick={openFilePicker} disabled={loading}>
+        <div className="min-w-0 flex-1">
+          <p className="wrap-anywhere font-heading font-semibold text-lg leading-snug">{title}</p>
+          <p className="mt-0.5 text-muted-foreground text-xs">{logoCaption({ hasLogo: !!logoUrl, mode })}</p>
+          <div className="mt-1 -ml-3 flex flex-wrap">
+            <Button variant="ghost" size="sm" className="h-10" onClick={openFilePicker} disabled={loading}>
               Changer l'image
             </Button>
             {!!logoUrl && (
-              <Button size="small" color="error" onClick={() => onLogoRemove()} disabled={loading}>
+              <Button
+                variant="destructive-ghost"
+                size="sm"
+                className="h-10"
+                onClick={() => onLogoRemove()}
+                disabled={loading}
+              >
                 Retirer
               </Button>
             )}
-          </Stack>
-        </PreviewTextStyled>
-      </PreviewStyled>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
