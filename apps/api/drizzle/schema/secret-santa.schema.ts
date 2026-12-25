@@ -1,5 +1,5 @@
 import { relations } from 'drizzle-orm';
-import { foreignKey, pgEnum, pgTable, text, unique } from 'drizzle-orm/pg-core';
+import { foreignKey, pgEnum, pgTable, text, unique, varchar } from 'drizzle-orm/pg-core';
 
 import { SecretSantaStatus } from '../../src/secret-santa/domain/secret-santa-status.enum';
 import { tsEnumToPgEnum } from '../enum';
@@ -18,11 +18,13 @@ export const secretSanta = pgTable(
     description: text(),
     budget: numericNullable('budget'),
     status: secretSantaStatusEnum().notNull(),
+    shareToken: varchar('share_token', { length: 40 }),
     ...timestamps,
   },
   table => [
     foreignKey({ columns: [table.eventId], foreignColumns: [event.id] }).onDelete('cascade'),
     unique().on(table.eventId),
+    unique('secret_santa_share_token_key').on(table.shareToken),
   ],
 );
 

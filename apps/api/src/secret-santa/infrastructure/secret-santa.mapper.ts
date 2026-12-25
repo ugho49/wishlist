@@ -34,6 +34,7 @@ function toGqlSecretSanta(secretSanta: SecretSanta): GqlSecretSanta {
     description: secretSanta.description,
     budget: secretSanta.budget,
     status: toGqlSecretSantaStatus(secretSanta.status),
+    shareToken: secretSanta.shareToken,
     users: secretSanta.users.map(toGqlSecretSantaUser),
     createdAt: secretSanta.createdAt.toISOString(),
     updatedAt: secretSanta.updatedAt.toISOString(),
