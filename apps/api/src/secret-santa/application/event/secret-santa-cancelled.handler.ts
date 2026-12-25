@@ -30,7 +30,7 @@ export class SecretSantaCancelledHandler {
           type: NotificationType.SECRET_SANTA,
           recipient: { email, userId },
           mail: {
-            subject: "Le secret santa vient d'être annulé",
+            subject: 'Le Secret Santa est annulé',
             template: MailTemplate.SECRET_SANTA_CANCEL,
             context: { eventTitle, eventUrl },
           },

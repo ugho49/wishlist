@@ -26,8 +26,7 @@ export class SecretSantaStartedHandler {
       style: 'currency',
       currency: 'EUR',
     });
-    const budgetFormatted = budget ? eurosFormatter.format(budget) : 'non défini';
-    const descriptionFormatted = description || 'non définie';
+    const budgetFormatted = budget ? eurosFormatter.format(budget) : undefined;
 
     const chunks = createChunks(drawns, 10);
 
@@ -39,7 +38,7 @@ export class SecretSantaStartedHandler {
             type: NotificationType.SECRET_SANTA,
             recipient: { email, userId },
             mail: {
-              subject: 'Votre tirage au sort secret santa',
+              subject: 'Votre tirage Secret Santa vous attend',
               template: MailTemplate.SECRET_SANTA_DRAW,
               context: {
                 eventTitle,
@@ -47,7 +46,7 @@ export class SecretSantaStartedHandler {
                 eventUrl: !userId && revealToken ? routes.secretSanta.draw(revealToken) : eventUrl,
                 isStandalone,
                 budget: budgetFormatted,
-                description: descriptionFormatted,
+                description: description || undefined,
               },
             },
             push: {

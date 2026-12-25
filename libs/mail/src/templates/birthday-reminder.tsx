@@ -1,8 +1,5 @@
-import { Link, Section, Text } from 'react-email';
-
 import { EmailLayout } from '../components/layout';
-import { ButtonFallback, Callout, ContentSection, Heading, Paragraph, PrimaryButton } from '../components/ui';
-import * as styles from '../styles';
+import { Note, Panel, PanelRow, Paragraph, PrimaryButton, TextLink, Title } from '../components/ui';
 
 export interface BirthdayReminderEmailProps {
   readonly firstName: string;
@@ -16,41 +13,18 @@ export default function BirthdayReminderEmail({
   createWishlistUrl,
 }: BirthdayReminderEmailProps) {
   return (
-    <EmailLayout preview="Votre anniversaire est dans 30 jours" genie="hello">
-      <ContentSection>
-        <Heading>Votre anniversaire approche ! 🎂</Heading>
-        <Paragraph style={{ margin: 0 }}>
-          Bonjour <b>{firstName}</b>, dans 30 jours c'est votre anniversaire. C'est le bon moment pour préparer votre
-          événement et votre liste, afin que vos proches sachent quoi vous offrir.
-        </Paragraph>
-      </ContentSection>
-
-      <Callout background={styles.palette.reminder.background}>
-        <Text style={{ ...styles.calloutText(styles.palette.reminder.text), fontSize: '16px', lineHeight: '24px' }}>
-          Créez l'événement, puis ajoutez les souhaits que vous aimeriez recevoir.
-        </Text>
-      </Callout>
-
-      <ContentSection style={{ padding: '25px 30px 20px 30px' }}>
-        <Text style={styles.sectionTitle}>Pour bien préparer la fête :</Text>
-        <Text style={styles.listItem}>
-          <span style={styles.accent}>1.</span> <b>Créez votre événement</b> et invitez les personnes concernées
-        </Text>
-        <Text style={{ ...styles.listItem, margin: 0 }}>
-          <span style={styles.accent}>2.</span> <b>Créez votre liste</b> et ajoutez vos idées de cadeaux
-        </Text>
-      </ContentSection>
-
-      <Section style={styles.buttonSection}>
-        <PrimaryButton href={createEventUrl}>Créer mon événement</PrimaryButton>
-        <Text style={{ ...styles.paragraph, textAlign: 'center', margin: '20px 0 0 0' }}>
-          Vous avez déjà un événement ?{' '}
-          <Link href={createWishlistUrl} style={{ color: styles.colors.primary }}>
-            Créez votre liste de souhaits
-          </Link>
-        </Text>
-        <ButtonFallback href={createEventUrl} />
-      </Section>
+    <EmailLayout genie="hello" preview="C'est le bon moment pour noter vos idées de cadeaux.">
+      <Title>Bientôt votre anniversaire, {firstName} !</Title>
+      <Paragraph>
+        Créez l'évènement, invitez vos proches et notez ce qui vous ferait plaisir. Ils auront le temps de s'organiser.
+      </Paragraph>
+      <Panel>
+        <PanelRow badge="J-30" badgeTone="gold" text="Dans 30 jours" title="Votre anniversaire" />
+      </Panel>
+      <PrimaryButton href={createEventUrl}>Préparer mon anniversaire</PrimaryButton>
+      <Note>
+        L'évènement existe déjà ? <TextLink href={createWishlistUrl}>Créez votre liste</TextLink>
+      </Note>
     </EmailLayout>
   );
 }

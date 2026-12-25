@@ -38,7 +38,7 @@ export class UserCreatedHandler {
       this.logger.info('Sending welcome email to user...', { userId: params.user.id });
       await this.mailService.sendMail({
         to: params.user.email,
-        subject: 'Bienvenue !!!',
+        subject: 'Bienvenue sur Wishlist !',
         template: MailTemplate.WELCOME_USER,
         context: {
           mainUrl: this.frontendRoutes.routes.home(),

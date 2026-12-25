@@ -20,6 +20,11 @@ const payloads: MailPayload[] = [
       isStandalone: true,
     },
   },
+  {
+    ...base,
+    template: MailTemplate.SECRET_SANTA_DRAW,
+    context: { eventTitle: 'Noël', eventUrl: 'https://x/e', isStandalone: false },
+  },
   { ...base, template: MailTemplate.SECRET_SANTA_CANCEL, context: { eventTitle: 'Noël', eventUrl: 'https://x/e' } },
   {
     ...base,

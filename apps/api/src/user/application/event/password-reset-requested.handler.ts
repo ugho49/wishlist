@@ -20,7 +20,7 @@ export class PasswordResetRequestedHandler {
 
     await this.mailService.sendMail({
       to: params.email,
-      subject: 'Reinitialiser le mot de passe',
+      subject: 'Réinitialisez votre mot de passe',
       template: MailTemplate.RESET_PASSWORD,
       context: {
         url: this.frontendRoutes.routes.user.resetPassword({ email: params.email, token: params.token }),

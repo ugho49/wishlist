@@ -1,10 +1,5 @@
-import type { CSSProperties } from 'react';
-
-import { Link, Section, Text } from 'react-email';
-
 import { EmailLayout } from '../components/layout';
-import { Callout, ContentSection, Heading, Paragraph } from '../components/ui';
-import * as styles from '../styles';
+import { Panel, PanelRow, Paragraph, TextLink, Title } from '../components/ui';
 
 export interface NewItemsReminderEmailProps {
   readonly updates: ReadonlyArray<{
@@ -16,92 +11,41 @@ export interface NewItemsReminderEmailProps {
   }>;
 }
 
-// react-email's Link sets `text-decoration-line: none`; override it (plus the shorthand for older
-// clients) so readers see each list is clickable.
-const wishlistLink: CSSProperties = {
-  color: styles.colors.primary,
-  fontSize: '14px',
-  lineHeight: '20px',
-  fontWeight: 'bold',
-  textDecorationLine: 'underline',
-  textDecoration: 'underline',
-};
-
 function itemsLabel(nbItems: number): string {
   return nbItems === 1 ? '1 nouveau souhait' : `${nbItems} nouveaux souhaits`;
 }
 
-function eventsLabel(eventTitles: readonly string[]): string {
-  const label = eventTitles.length > 1 ? 'Événements' : 'Événement';
-  return `${label} : ${eventTitles.join(', ')}`;
-}
-
 function digestTitle(updates: NewItemsReminderEmailProps['updates']): string {
-  const ownerNames = [...new Set(updates.map(update => update.ownerName))];
-  if (ownerNames.length === 1) {
-    return `${ownerNames[0]} a ajouté des souhaits`;
-  }
+  const [first] = updates;
+  const isSameOwner = updates.every(update => update.ownerName === first?.ownerName);
 
-  return 'Nouveautés sur les listes';
+  return first && isSameOwner ? `${first.ownerName} a de nouvelles envies` : 'De nouvelles envies autour de vous';
 }
 
 export default function NewItemsReminderEmail({ updates }: NewItemsReminderEmailProps) {
-  const title = digestTitle(updates);
+  const nbItems = updates.reduce((total, update) => total + update.nbItems, 0);
 
   return (
-    <EmailLayout preview={title} genie="wishlist">
-      <ContentSection>
-        <Heading>{title}</Heading>
-        <Paragraph style={{ margin: 0 }}>
-          Depuis hier, des participants ont ajouté des souhaits à leurs listes :
-        </Paragraph>
-      </ContentSection>
-
-      <Callout background={styles.palette.reminder.background} style={{ padding: '20px 30px' }}>
+    <EmailLayout genie="wishlist" preview={`${itemsLabel(nbItems)} depuis hier.`}>
+      <Title>{digestTitle(updates)}</Title>
+      <Paragraph>Voici ce qui a été ajouté depuis hier. Une idée vous plaît ? Réservez-la avant les autres.</Paragraph>
+      <Panel>
         {updates.map((update, index) => (
-          <Text
+          <PanelRow
             key={update.wishlistUrl}
-            style={{
-              ...styles.calloutText(styles.palette.reminder.text),
-              fontSize: '16px',
-              lineHeight: '24px',
-              textAlign: 'left',
-              margin: index === updates.length - 1 ? 0 : '0 0 16px 0',
-            }}
-          >
-            <b>{update.ownerName}</b> a ajouté <b>{itemsLabel(update.nbItems)}</b> sur <b>{update.wishlistTitle}</b>
-            <br />
-            <span style={{ fontSize: '14px', lineHeight: '20px' }}>{eventsLabel(update.eventTitles)}</span>
-            <br />
-            <Link href={update.wishlistUrl} style={wishlistLink}>
-              {`Voir la liste de ${update.ownerName} →`}
-            </Link>
-          </Text>
+            badge={`+${update.nbItems}`}
+            divided={index > 0}
+            text={
+              <>
+                {[update.ownerName, ...update.eventTitles].join(' · ')}
+                <br />
+                <TextLink href={update.wishlistUrl}>Voir {itemsLabel(update.nbItems)}</TextLink>
+              </>
+            }
+            title={update.wishlistTitle}
+          />
         ))}
-      </Callout>
-
-      <ContentSection style={{ padding: '25px 30px 20px 30px' }}>
-        <Text style={styles.sectionTitle}>Pourquoi est-ce important ?</Text>
-        <Text style={styles.listItem}>
-          <span style={styles.accent}>•</span> Découvrez les nouvelles idées de cadeaux des participants
-        </Text>
-        <Text style={styles.listItem}>
-          <span style={styles.accent}>•</span> Réservez rapidement avant que d'autres ne le fassent
-        </Text>
-        <Text style={{ ...styles.listItem, margin: 0 }}>
-          <span style={styles.accent}>•</span> Soyez sûr(e) de faire plaisir avec le bon cadeau
-        </Text>
-      </ContentSection>
-
-      <Section style={{ ...styles.callout(styles.palette.neutral.background) }}>
-        <Text style={{ ...styles.sectionTitle, fontSize: '16px', lineHeight: '22px', margin: '0 0 10px 0' }}>
-          💡 Astuce :
-        </Text>
-        <Text style={{ ...styles.listItem, fontSize: '14px', lineHeight: '21px', margin: 0 }}>
-          Les articles les plus populaires peuvent être réservés rapidement ! Consultez les listes dès maintenant pour
-          avoir le plus grand choix de cadeaux disponibles.
-        </Text>
-      </Section>
+      </Panel>
     </EmailLayout>
   );
 }
