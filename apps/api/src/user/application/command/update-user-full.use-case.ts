@@ -46,9 +46,7 @@ export class UpdateUserFullUseCase {
     }
 
     let user = await this.userRepository.findByIdOrFail(userId);
-    const canUpdateUser = (currentUser.isSuperAdmin && !user.isSuperAdmin()) || !user.isAdmin();
-
-    if (!canUpdateUser) {
+    if (!user.canBeManagedBy(currentUser)) {
       throw new ForbiddenException('You cannot update this user');
     }
 

@@ -70,6 +70,7 @@ Reference domain: `src/event/`.
 
 - Schema-first: `{domain}.graphql` under `src/{domain}/infrastructure/`
 - Shared scalars, pagination, rejections: `src/core/graphql/base.graphql`
+- The ids of the arguments have their schemas in `core/graphql/id.schema.ts`, a page and its filters in `common-type.schema.ts` (`PaginationFiltersSchema`, to extend) and `pagination.ts` (`toGqlPagination`)
 - Operations return **result unions** (success + rejection types), not thrown GraphQL errors for expected failures
 - Fields resolved via DataLoaders / field resolvers must be marked `@resolved`. Codegen strips those fields from generated parent types (`codegen-schema-transform.ts`) so mappers do not populate them
 

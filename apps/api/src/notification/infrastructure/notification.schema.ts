@@ -1,8 +1,8 @@
-import { type PushSubscriptionId } from '@wishlist/common';
 import { match } from 'ts-pattern';
 import z from 'zod';
 
 import { SignedLinkTokenSchema } from '../../core/graphql/common-type.schema';
+import { PushSubscriptionIdSchema } from '../../core/graphql/id.schema';
 import {
   NotificationChannel as GqlNotificationChannel,
   NotificationType as GqlNotificationType,
@@ -82,7 +82,7 @@ export const SyncPushSubscriptionInputSchema = z.object({
 }) satisfies z.ZodType<SyncPushSubscriptionInput>;
 
 export const RemovePushDeviceInputSchema = z.object({
-  id: z.uuid().transform(id => id as PushSubscriptionId),
+  id: PushSubscriptionIdSchema,
 }) satisfies z.ZodType<RemovePushDeviceInput>;
 
 export const UnregisterPushSubscriptionInputSchema = z.object({

@@ -1,7 +1,9 @@
-import { type EventId, INPUT_LIMITS, type UserId, type WishlistId } from '@wishlist/common';
+import { INPUT_LIMITS } from '@wishlist/common';
 import { match } from 'ts-pattern';
 import z from 'zod';
 
+import { PaginationFiltersSchema } from '../../core/graphql/common-type.schema';
+import { UserIdSchema } from '../../core/graphql/id.schema';
 import {
   type AddWishlistCoOwnerInput,
   type AdminWishlistPaginationFilters,
@@ -10,10 +12,6 @@ import {
 } from '../../gql/generated-types';
 import { WishlistMode } from '../domain/wishlist-mode.enum';
 import { WishlistOccasion } from '../domain/wishlist-occasion.enum';
-
-export const WishlistIdSchema = z.string().transform(val => val as WishlistId);
-export const EventIdSchema = z.string().transform(val => val as EventId);
-export const UserIdSchema = z.string().transform(val => val as UserId);
 
 export const WishlistModeSchema = z.enum(GqlWishlistMode).transform(mode =>
   match(mode)
@@ -65,19 +63,16 @@ export const AddWishlistCoOwnerInputSchema = z.object({
   userId: UserIdSchema,
 }) satisfies z.ZodType<AddWishlistCoOwnerInput>;
 
-export const AdminWishlistPaginationFiltersSchema = z.object({
-  page: z.number().int().min(1).optional(),
-  limit: z.number().int().min(1).optional(),
+export const AdminWishlistPaginationFiltersSchema = PaginationFiltersSchema.extend({
   userId: UserIdSchema,
 }) satisfies z.ZodType<AdminWishlistPaginationFilters>;
 
+export type AdminWishlistFilters = z.output<typeof AdminWishlistPaginationFiltersSchema>;
+
 /** The rules between the fields (no co-owner in surprise mode, owner ≠ co-owner) are business rules of the use case. */
 export const AdminUpdateWishlistManagementInputSchema = z.object({
-  ownerId: z.uuid().transform(val => val as UserId),
-  coOwnerId: z
-    .uuid()
-    .transform(val => val as UserId)
-    .nullish(),
+  ownerId: UserIdSchema,
+  coOwnerId: UserIdSchema.nullish(),
   mode: WishlistModeSchema,
 });
 

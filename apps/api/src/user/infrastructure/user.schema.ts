@@ -1,7 +1,8 @@
-import { INPUT_LIMITS, type UserAccountId, type UserId, type UserSessionId } from '@wishlist/common';
+import { INPUT_LIMITS } from '@wishlist/common';
 import { match } from 'ts-pattern';
 import z from 'zod';
 
+import { UserAccountIdSchema, UserSessionIdSchema } from '../../core/graphql/id.schema';
 import {
   type ChangeUserPasswordInput,
   type ConfirmEmailChangeInput,
@@ -20,10 +21,6 @@ import {
   type VerifyEmailInput,
 } from '../../gql/generated-types';
 import { SignupSource } from '../domain/signup-source.enum';
-
-export const UserIdSchema = z.string().transform(val => val as UserId);
-
-export const UserSessionIdSchema = z.string().transform(val => val as UserSessionId);
 
 export const PasswordSchema = z.string().min(INPUT_LIMITS.passwordMin).max(INPUT_LIMITS.passwordMax);
 
@@ -95,7 +92,7 @@ export const ChangeUserPasswordInputSchema = z.object({
 }) satisfies z.ZodType<ChangeUserPasswordInput>;
 
 export const UpdateUserPictureFromAccountInputSchema = z.object({
-  accountId: z.string().transform(val => val as UserAccountId),
+  accountId: UserAccountIdSchema,
 }) satisfies z.ZodType<UpdateUserPictureFromAccountInput>;
 
 /** The spaces are those of a code copied from the email. */

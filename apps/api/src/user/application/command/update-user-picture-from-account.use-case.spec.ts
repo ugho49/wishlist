@@ -59,7 +59,7 @@ describe('UpdateUserPictureFromAccountUseCase', () => {
   it('should copy the account picture onto the user', async () => {
     await useCase.execute({ userId: user.id, accountId: account.id });
 
-    expect(bucketService.removeIfExist).not.toHaveBeenCalled();
+    expect(bucketService.removeUserPictures).not.toHaveBeenCalled();
     expect(userRepository.save.mock.calls[0]?.[0]?.pictureUrl).toBe('https://google/pic.png');
   });
 
@@ -69,7 +69,7 @@ describe('UpdateUserPictureFromAccountUseCase', () => {
 
     await useCase.execute({ userId: userWithPicture.id, accountId: account.id });
 
-    expect(bucketService.removeIfExist).toHaveBeenCalledTimes(2);
+    expect(bucketService.removeUserPictures).toHaveBeenCalledWith(user.id);
     expect(userRepository.save).toHaveBeenCalledTimes(1);
   });
 });

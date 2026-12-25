@@ -26,9 +26,8 @@ export class AdminRevokeUserSessionUseCase {
     this.logger.info('Admin revoke session request received', { userId: input.userId, sessionId: input.sessionId });
 
     const user = await this.userRepository.findByIdOrFail(input.userId);
-    const canManageUser = (input.currentUser.isSuperAdmin && !user.isSuperAdmin()) || !user.isAdmin();
 
-    if (input.userId === input.currentUser.id || !canManageUser) {
+    if (input.userId === input.currentUser.id || !user.canBeManagedBy(input.currentUser)) {
       throw new ForbiddenException('You cannot manage this user');
     }
 

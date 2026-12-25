@@ -5,6 +5,7 @@ import { Args, Mutation, Query, Resolver } from '@znight/graphql';
 import { Authenticated, Public } from '../../../auth/infrastructure/decorators/public.metadata';
 import { CurrentUser, OptionalCurrentUserId } from '../../../auth/infrastructure/decorators/user.decorator';
 import { FlagSchema } from '../../../core/graphql/common-type.schema';
+import { ItemIdSchema, WishlistIdSchema } from '../../../core/graphql/id.schema';
 import {
   type CreatePublicWishlistResult,
   type GetPublicWishlistResult,
@@ -12,7 +13,6 @@ import {
   type SetPublicItemReservationResult,
   type SetWishlistPublicResult,
 } from '../../../gql/generated-types';
-import { ItemIdSchema } from '../../../item/infrastructure/item.schema';
 import { CreatePublicWishlistUseCase } from '../../application/command/create-public-wishlist.use-case';
 import { RenewPublicWishlistLinkUseCase } from '../../application/command/renew-public-wishlist-link.use-case';
 import { SetPublicItemReservationUseCase } from '../../application/command/set-public-item-reservation.use-case';
@@ -23,7 +23,6 @@ import {
   CreatePublicWishlistInputSchema,
   type CreatePublicWishlistParsedInput,
   PublicTokenSchema,
-  WishlistIdSchema,
 } from '../wishlist.schema';
 
 /** The lists open to anyone holding their link, with or without an event. */

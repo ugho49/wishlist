@@ -48,13 +48,12 @@ export class AccountEraser {
 
       // Within the transaction: when a file cannot be deleted, nothing is, and the user can ask again
       this.logger.info('Removing the files of the user...', { userId, wishlists: deletedWishlists.length });
-      await Promise.all(
-        [
-          `pictures/${userId}/`, // TODO: to be removed
-          `pictures/users/${userId}/`,
-          ...deletedWishlists.map(wishlist => this.bucketService.getLogoDestination(wishlist.id)),
-        ].map(destination => this.bucketService.removeIfExist({ destination })),
-      );
+      await Promise.all([
+        this.bucketService.removeUserPictures(userId),
+        ...deletedWishlists.map(({ id }) =>
+          this.bucketService.removeIfExist({ destination: this.bucketService.getLogoDestination(id) }),
+        ),
+      ]);
     });
   }
 

@@ -1,15 +1,15 @@
 import type { ICurrentUser } from '@wishlist/common';
 
-import { createPagedResponse, type UserId, type UserSessionId } from '@wishlist/common';
+import { type UserId, type UserSessionId } from '@wishlist/common';
 import { Args, Loader, Mutation, Query, Resolver } from '@znight/graphql';
 import { NotFoundException } from '@znight/http';
 
 import { IsAdmin } from '../../../auth/infrastructure/decorators/admin.decorator';
 import { CurrentUser } from '../../../auth/infrastructure/decorators/user.decorator';
-import { DEFAULT_RESULT_NUMBER } from '../../../core/common/pagination';
+import { UserIdSchema, UserSessionIdSchema } from '../../../core/graphql/id.schema';
+import { toGqlPagination } from '../../../core/graphql/pagination';
 import {
   type AdminDeleteUserResult,
-  type AdminGetAllUsersPaginationFilters,
   type AdminGetAllUsersResult,
   type AdminGetUserByIdResult,
   type AdminRemoveUserPictureResult,
@@ -30,11 +30,11 @@ import { GetAdminUsersStatsUseCase } from '../../application/query/get-admin-use
 import { GetUsersPaginatedUseCase } from '../../application/query/get-users-paginated.use-case';
 import { UsersFullById } from '../user.dataloader';
 import { userMapper } from '../user.mapper';
-import { UserIdSchema, UserSessionIdSchema } from '../user.schema';
 import {
   AdminGetAllUsersPaginationFiltersSchema,
   AdminSetUserAdminIsAdminSchema,
   AdminUpdateUserProfileInputSchema,
+  type AdminUserFilters,
 } from '../user-admin.schema';
 
 @IsAdmin()
@@ -67,32 +67,18 @@ export class UserAdminResolver {
 
   @Query()
   async adminUsers(
-    @Args('input', AdminGetAllUsersPaginationFiltersSchema) input: AdminGetAllUsersPaginationFilters,
+    @Args('input', AdminGetAllUsersPaginationFiltersSchema) input: AdminUserFilters,
   ): Promise<AdminGetAllUsersResult> {
-    const pageSize = input.limit ?? DEFAULT_RESULT_NUMBER;
-    const pageNumber = input.page ?? 1;
-
     const { users, totalCount } = await this.getUsersPaginatedUseCase.execute({
-      criteria: input.criteria ?? undefined,
-      pageNumber,
-      pageSize,
-    });
-
-    const pagedResponse = createPagedResponse({
-      resources: users.map(user => userMapper.toGqlUserFull(user)),
-      options: { pageSize, totalElements: totalCount, pageNumber },
+      criteria: input.criteria,
+      pageNumber: input.page,
+      pageSize: input.limit,
     });
 
     return {
       __typename: 'AdminGetAllUsers',
-      data: pagedResponse.resources,
-      pagination: {
-        __typename: 'Pagination',
-        totalPages: pagedResponse.pagination.total_pages,
-        totalElements: pagedResponse.pagination.total_elements,
-        pageNumber: pagedResponse.pagination.page_number,
-        pageSize: pagedResponse.pagination.pages_size,
-      },
+      data: users.map(user => userMapper.toGqlUserFull(user)),
+      pagination: toGqlPagination(input, totalCount),
     };
   }
 

@@ -218,6 +218,15 @@ describe('WishlistResolver (GraphQL)', () => {
       });
     });
 
+    it('should return NotFoundRejection when the link of the page was cut', async () => {
+      const res = await request
+        .post('/graphql')
+        .send({ query, variables: { id: uuid().slice(0, 20) } })
+        .expect(200);
+
+      expect(res.body.data.wishlist).toMatchObject({ __typename: 'NotFoundRejection' });
+    });
+
     it('should return NotFoundRejection when the current user has no access to the wishlist (forbidden surfaced as not found)', async () => {
       const otherUserId = await fixtures.insertUser({
         email: 'stranger@test.com',

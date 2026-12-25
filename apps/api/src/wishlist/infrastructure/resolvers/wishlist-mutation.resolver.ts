@@ -5,6 +5,7 @@ import { Args, Mutation, Resolver } from '@znight/graphql';
 
 import { Authenticated } from '../../../auth/infrastructure/decorators/public.metadata';
 import { CurrentUser } from '../../../auth/infrastructure/decorators/user.decorator';
+import { EventIdSchema, WishlistIdSchema } from '../../../core/graphql/id.schema';
 import {
   type AddWishlistCoOwnerInput,
   type AddWishlistCoOwnerResult,
@@ -24,10 +25,8 @@ import { UnlinkWishlistFromEventUseCase } from '../../application/command/unlink
 import { UpdateWishlistUseCase } from '../../application/command/update-wishlist.use-case';
 import {
   AddWishlistCoOwnerInputSchema,
-  EventIdSchema,
   UpdateWishlistInputSchema,
   type UpdateWishlistParsedInput,
-  WishlistIdSchema,
 } from '../wishlist.schema';
 
 @Resolver()

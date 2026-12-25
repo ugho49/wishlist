@@ -5,6 +5,7 @@ import { Args, Mutation, Resolver } from '@znight/graphql';
 
 import { Authenticated } from '../../../auth/infrastructure/decorators/public.metadata';
 import { CurrentUser } from '../../../auth/infrastructure/decorators/user.decorator';
+import { AttendeeIdSchema, EventIdSchema } from '../../../core/graphql/id.schema';
 import {
   type AddEventAttendeeResult,
   type CreateEventResult,
@@ -28,10 +29,8 @@ import {
   AddEventAttendeeInputSchema,
   type AssignableGqlRole,
   AssignableRoleSchema,
-  AttendeeIdSchema,
   type CreateEventArgs,
   CreateEventInputSchema,
-  EventIdSchema,
   RemindEventAttendeeIdsSchema,
   toAssignableRole,
   toNewAttendee,

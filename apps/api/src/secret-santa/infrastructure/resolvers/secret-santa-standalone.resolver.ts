@@ -6,6 +6,7 @@ import { DateTime } from 'luxon';
 import { Authenticated, Public } from '../../../auth/infrastructure/decorators/public.metadata';
 import { CurrentUser } from '../../../auth/infrastructure/decorators/user.decorator';
 import { FlagSchema } from '../../../core/graphql/common-type.schema';
+import { EventIdSchema, SecretSantaIdSchema } from '../../../core/graphql/id.schema';
 import {
   type CreateStandaloneSecretSantaInput,
   type CreateStandaloneSecretSantaResult,
@@ -28,9 +29,7 @@ import { GetSecretSantaInvitationUseCase } from '../../application/query/get-sec
 import { secretSantaMapper } from '../secret-santa.mapper';
 import {
   CreateStandaloneSecretSantaInputSchema,
-  EventIdSchema,
   LinkTokenSchema,
-  SecretSantaIdSchema,
   SecretSantaParticipantsSchema,
 } from '../secret-santa.schema';
 
