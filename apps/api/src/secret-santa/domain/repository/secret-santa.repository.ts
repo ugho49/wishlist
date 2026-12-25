@@ -6,6 +6,7 @@ export interface SecretSantaRepository {
   newId(): SecretSantaId;
   findById(id: SecretSantaId): Promise<SecretSanta | undefined>;
   findByIdOrFail(id: SecretSantaId): Promise<SecretSanta>;
+  findByShareToken(shareToken: string): Promise<SecretSanta | undefined>;
   findForEvent(param: { eventId: EventId }): Promise<SecretSanta | undefined>;
   findByEventIds(eventIds: EventId[]): Promise<SecretSanta[]>;
   /** For each of these events whose Secret Santa is started, the users taking part in its draw. */

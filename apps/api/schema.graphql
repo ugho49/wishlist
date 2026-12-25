@@ -355,10 +355,6 @@ type Event {
   id: EventId!
   kind: EventKind!
   secretSanta: SecretSanta @resolved
-  """
-  The secret of the link to share. For a Secret Santa, anyone holding it can join before the draw.
-  """
-  shareToken: String
   title: String!
   updatedAt: String!
   wishlistIds: [WishlistId!]!
@@ -994,6 +990,10 @@ type SecretSanta {
   event: Event! @resolved
   eventId: EventId!
   id: SecretSantaId!
+  """
+  The secret of the invitation link, for a Secret Santa without an event: anyone holding it can join before the draw.
+  """
+  shareToken: String
   status: SecretSantaStatus!
   updatedAt: String!
   users: [SecretSantaUser!]!

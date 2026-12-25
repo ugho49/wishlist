@@ -40,8 +40,8 @@ describe('JoinSecretSantaUseCase', () => {
       .withUsers(container.attendees.map(a => new SecretSantaUserBuilder().withAttendeeId(a.id).build()));
 
   const use = (container: Event, santa = santaOf(container).build()) => {
-    eventRepository.findByShareToken.mockResolvedValue(container);
-    secretSantaRepository.findForEvent.mockResolvedValue(santa);
+    eventRepository.findByIdOrFail.mockResolvedValue(container);
+    secretSantaRepository.findByShareToken.mockResolvedValue(santa);
   };
 
   beforeEach(() => {
@@ -67,13 +67,7 @@ describe('JoinSecretSantaUseCase', () => {
   });
 
   it('should reject an unknown token', async () => {
-    eventRepository.findByShareToken.mockResolvedValueOnce(undefined);
-
-    await expect(join()).rejects.toThrow(NotFoundException);
-  });
-
-  it('should reject the token of a regular event', async () => {
-    eventRepository.findByShareToken.mockResolvedValueOnce(new EventBuilder().withCreator(organizer).build());
+    secretSantaRepository.findByShareToken.mockResolvedValueOnce(undefined);
 
     await expect(join()).rejects.toThrow(NotFoundException);
     expect(attendeeRepository.save).not.toHaveBeenCalled();

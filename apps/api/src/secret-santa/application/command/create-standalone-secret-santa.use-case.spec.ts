@@ -78,11 +78,11 @@ describe('CreateStandaloneSecretSantaUseCase', () => {
 
     const event = eventRepository.save.mock.calls[0]![0];
     expect(event.isStandaloneSecretSanta()).toBe(true);
-    expect(event.shareToken).toMatch(/^[0-9a-z]{20}$/);
     expect(event.attendees.map(attendee => attendee.getFullNameOrPendingEmail())).toEqual(
       expect.arrayContaining([`${friend.firstName} ${friend.lastName}`, 'Léa']),
     );
     expect(secretSanta.eventId).toBe(event.id);
+    expect(secretSanta.shareToken).toMatch(/^[0-9a-z]{20}$/);
     expect(secretSanta.budget).toBe(20);
     expect(secretSanta.users.map(user => user.attendeeId).toSorted()).toEqual(
       event.attendees.map(attendee => attendee.id).toSorted(),
