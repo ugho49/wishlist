@@ -1,11 +1,9 @@
-import type { SxProps, Theme } from '@mui/material';
-
-import { Box, styled } from '@mui/material';
-
 import logoDark from '../../assets/logo/logo-dark.webp';
 import logoLight from '../../assets/logo/logo-light.webp';
 import wordmarkDark from '../../assets/logo/wordmark-dark.webp';
 import wordmarkLight from '../../assets/logo/wordmark-light.webp';
+import { useAppTheme } from '../../theme/ThemeProvider';
+import { cn } from '../../utils/cn';
 
 /** Artwork and natural size, so the browser reserves the room before loading. */
 const LOGO_ARTWORK = {
@@ -19,31 +17,31 @@ const LOGO_ARTWORK = {
   },
 } as const;
 
-const LogoImage = styled('img')({
-  display: 'block',
-  width: 'auto',
-  maxWidth: '100%',
-  objectFit: 'contain',
-});
-
 interface LogoProps {
   /** `full`: genie + lettering, `wordmark`: the "wishlist" lettering alone (navigation bars). */
   variant?: 'full' | 'wordmark';
-  /** `dark`: white lettering for navy surfaces, `light`: navy lettering for white surfaces. */
-  tone?: keyof typeof LOGO_ARTWORK;
+  /**
+   * `auto` follows the theme (page and card surfaces). `dark`: white lettering for surfaces that are navy
+   * in both themes, `light`: navy lettering.
+   */
+  tone?: keyof typeof LOGO_ARTWORK | 'auto';
   /** Height in pixels; the width follows the artwork. */
   height?: number;
-  sx?: SxProps<Theme>;
+  className?: string;
 }
 
-export const Logo = ({ variant = 'full', tone = 'dark', height = 48, sx }: LogoProps) => (
-  <Box sx={sx}>
-    <LogoImage
-      src={LOGO_ARTWORK[tone][variant].src}
-      width={LOGO_ARTWORK[tone][variant].width}
-      height={LOGO_ARTWORK[tone][variant].height}
+export const Logo = ({ variant = 'full', tone = 'auto', height = 48, className }: LogoProps) => {
+  const { theme } = useAppTheme();
+  const artwork = LOGO_ARTWORK[tone === 'auto' ? theme : tone][variant];
+
+  return (
+    <img
+      src={artwork.src}
+      width={artwork.width}
+      height={artwork.height}
       alt="Wishlist"
+      className={cn('block w-auto max-w-full object-contain', className)}
       style={{ height }}
     />
-  </Box>
-);
+  );
+};

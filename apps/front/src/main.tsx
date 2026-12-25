@@ -1,4 +1,4 @@
-import { CssBaseline, ThemeProvider } from '@mui/material';
+import { ThemeProvider } from '@mui/material';
 import { LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterLuxon } from '@mui/x-date-pickers/AdapterLuxon';
 import { TanStackDevtools } from '@tanstack/react-devtools';
@@ -7,6 +7,7 @@ import { ReactQueryDevtoolsPanel } from '@tanstack/react-query-devtools';
 import { RouterProvider } from '@tanstack/react-router';
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools';
 import { LDProvider } from 'launchdarkly-react-client-sdk';
+import { type PropsWithChildren, useMemo } from 'react';
 import * as ReactDOM from 'react-dom/client';
 import { HelmetProvider } from 'react-helmet-async';
 import { Toaster } from 'react-hot-toast';
@@ -16,7 +17,15 @@ import { store } from './core/store';
 import { environment } from './environment';
 import { startPwa } from './pwa/pwa-install';
 import { router } from './router';
-import { theme } from './theme';
+import { createMuiTheme } from './theme';
+import { AppThemeProvider, useAppTheme } from './theme/ThemeProvider';
+
+const MuiTheme = ({ children }: PropsWithChildren) => {
+  const { theme } = useAppTheme();
+  const muiTheme = useMemo(() => createMuiTheme(theme), [theme]);
+
+  return <ThemeProvider theme={muiTheme}>{children}</ThemeProvider>;
+};
 
 function main() {
   const needRedirect =
@@ -61,29 +70,36 @@ function main() {
   root.render(
     <HelmetProvider>
       <LDProvider clientSideID={environment.launchdarklyClientSideiD} reactOptions={{ useCamelCaseFlagKeys: false }}>
-        <Toaster position="top-right" toastOptions={{ duration: 3_000 }} />
+        <Toaster
+          position="top-right"
+          toastOptions={{
+            duration: 3_000,
+            className: 'rounded-xl! border bg-popover! text-popover-foreground! shadow-lifted!',
+          }}
+        />
         <QueryClientProvider client={queryClient}>
           <ReduxProvider store={store}>
-            <ThemeProvider theme={theme}>
-              <CssBaseline />
-              <LocalizationProvider dateAdapter={AdapterLuxon} adapterLocale="fr">
-                <RouterProvider router={router} context={{ queryClient }} />
-                <TanStackDevtools
-                  plugins={[
-                    {
-                      name: 'TanStack Query',
-                      render: <ReactQueryDevtoolsPanel client={queryClient} />,
-                      defaultOpen: true,
-                    },
-                    {
-                      name: 'TanStack Router',
-                      render: <TanStackRouterDevtoolsPanel router={router} />,
-                      defaultOpen: false,
-                    },
-                  ]}
-                />
-              </LocalizationProvider>
-            </ThemeProvider>
+            <AppThemeProvider>
+              <MuiTheme>
+                <LocalizationProvider dateAdapter={AdapterLuxon} adapterLocale="fr">
+                  <RouterProvider router={router} context={{ queryClient }} />
+                  <TanStackDevtools
+                    plugins={[
+                      {
+                        name: 'TanStack Query',
+                        render: <ReactQueryDevtoolsPanel client={queryClient} />,
+                        defaultOpen: true,
+                      },
+                      {
+                        name: 'TanStack Router',
+                        render: <TanStackRouterDevtoolsPanel router={router} />,
+                        defaultOpen: false,
+                      },
+                    ]}
+                  />
+                </LocalizationProvider>
+              </MuiTheme>
+            </AppThemeProvider>
           </ReduxProvider>
         </QueryClientProvider>
       </LDProvider>

@@ -1578,9 +1578,10 @@ describe('ItemResolver (GraphQL)', () => {
           firstname: 'Ada',
           lastname: 'Lovelace',
         });
+        const eventDate = DateTime.now().plus({ days: 3 }).toFormat('yyyy-MM-dd');
         const { eventId } = await fixtures.insertEventWithMaintainer({
           title: 'Noël',
-          eventDate: new Date('2026-12-25T12:00:00.000Z'),
+          eventDate: new Date(`${eventDate}T12:00:00.000Z`),
           maintainerId: ownerId,
         });
         const wishlistId = await fixtures.insertWishlist({
@@ -1642,7 +1643,7 @@ describe('ItemResolver (GraphQL)', () => {
               wishlistTitle: 'Liste d Ada',
               ownerFirstName: 'Ada',
               ownerLastName: 'Lovelace',
-              events: [{ id: eventId, title: 'Noël', eventDate: '2026-12-25' }],
+              events: [{ id: eventId, title: 'Noël', eventDate }],
               takers: [
                 {
                   userId: currentUserId,
@@ -1671,7 +1672,7 @@ describe('ItemResolver (GraphQL)', () => {
         });
         const { eventId } = await fixtures.insertEventWithMaintainer({
           title: 'Mariage',
-          eventDate: new Date('2026-12-20T12:00:00.000Z'),
+          eventDate: DateTime.now().plus({ days: 3 }).toJSDate(),
           maintainerId: currentUserId,
         });
         const ownSharedWishlistId = await fixtures.insertWishlist({
