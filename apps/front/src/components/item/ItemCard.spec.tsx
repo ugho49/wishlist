@@ -163,4 +163,17 @@ describe('ItemCard', () => {
 
     expect(screen.getByRole('button', { name: 'Libérer : Un livre' })).toBeDefined();
   });
+
+  it('should show who reserved in a window, that still opens once closed', async () => {
+    api.setTakers([SOMEONE_ELSE]);
+    openList();
+
+    for (let opening = 0; opening < 2; opening++) {
+      fireEvent.click(await screen.findByRole('button', { name: /voir les réservations de Un livre/ }));
+      expect(await screen.findByRole('dialog', { name: 'Réservations' })).toBeDefined();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    }
+  });
 });

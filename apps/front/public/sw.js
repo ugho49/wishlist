@@ -1,19 +1,46 @@
-// Installability requires a fetch handler. This one only forwards navigations
-// to the network: authenticated API calls and hashed assets are never cached.
+// Shown when a page is opened without a network. A change of the page needs a new name here: the browsers only look for
+// a new version of this file.
+const OFFLINE_CACHE = 'offline-v1';
+const OFFLINE_PAGE = '/offline.html';
+
 self.addEventListener('install', event => {
-  event.waitUntil(self.skipWaiting());
+  event.waitUntil(
+    (async () => {
+      try {
+        const cache = await caches.open(OFFLINE_CACHE);
+        await cache.add(new Request(OFFLINE_PAGE, { cache: 'reload' }));
+      } catch {
+        // No room left, or a network already lost: the notifications work without this page
+      }
+      await self.skipWaiting();
+    })(),
+  );
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    (async () => {
+      const names = await caches.keys();
+      await Promise.all(names.filter(name => name !== OFFLINE_CACHE).map(name => caches.delete(name)));
+      await self.clients.claim();
+    })(),
+  );
 });
 
+// Only the pages go through here, always from the network. The answers of the API are never cached (they are private),
+// and the browser keeps the built files by itself.
 self.addEventListener('fetch', event => {
   if (event.request.mode !== 'navigate') {
     return;
   }
 
-  event.respondWith(fetch(event.request));
+  event.respondWith(
+    fetch(event.request).catch(async error => {
+      const offlinePage = await caches.match(OFFLINE_PAGE);
+      if (!offlinePage) throw error;
+      return offlinePage;
+    }),
+  );
 });
 
 // Web Push: the API sends { title, body, url, tag }, encrypted for this browser.
