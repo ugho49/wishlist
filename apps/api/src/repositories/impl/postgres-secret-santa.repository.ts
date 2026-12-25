@@ -110,10 +110,10 @@ export class PostgresSecretSantaRepository implements SecretSantaRepository {
     return PostgresSecretSantaRepository.toModel(secretSanta);
   }
 
-  async findByEventIds(eventIds: EventId[]): Promise<SecretSanta[]> {
+  async findByEventIds(eventIds: EventId[], tx?: DrizzleTransaction): Promise<SecretSanta[]> {
     if (eventIds.length === 0) return [];
 
-    const secretSantas = await this.db.query.secretSanta.findMany({
+    const secretSantas = await (tx ?? this.db).query.secretSanta.findMany({
       where: inArray(schema.secretSanta.eventId, eventIds),
       with: { secretSantaUsers: true },
     });

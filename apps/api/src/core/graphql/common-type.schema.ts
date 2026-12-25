@@ -13,4 +13,7 @@ export const UpcomingDateSchema = z.iso
   .date({ message: 'eventDate must be in format YYYY-MM-DD', abort: true })
   .refine(date => !isPastDay(new Date(date)), { message: 'eventDate must not be in the past' });
 
+/** The signed token of a link, as found in the address: one that was not signed here is simply not found. */
+export const SignedLinkTokenSchema = z.string().max(200);
+
 export const FlagSchema = z.boolean();

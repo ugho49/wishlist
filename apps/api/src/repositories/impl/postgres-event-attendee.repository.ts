@@ -57,6 +57,15 @@ export class PostgresEventAttendeeRepository implements EventAttendeeRepository 
     return attendees.map(PostgresEventAttendeeRepository.toModel);
   }
 
+  async findByPendingEmail(email: string, tx?: DrizzleTransaction): Promise<EventAttendee[]> {
+    const attendees = await (tx ?? this.db).query.eventAttendee.findMany({
+      where: eq(schema.eventAttendee.tempUserEmail, email),
+      with: { user: true },
+    });
+
+    return attendees.map(PostgresEventAttendeeRepository.toModel);
+  }
+
   async existByEventAndEmail(param: { eventId: EventId; email: string }): Promise<boolean> {
     const attendee = await this.db.query.eventAttendee.findFirst({
       columns: { id: true },

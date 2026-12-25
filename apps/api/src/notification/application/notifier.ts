@@ -1,4 +1,5 @@
-import type { UserId } from '@wishlist/common';
+import type { AttendeeId, UserId } from '@wishlist/common';
+import type { EmailFooterContent } from '@wishlist/mail';
 import type { MailPayload } from '../../core/mail/mail.type';
 import type { PushMessage } from '../../core/push/push.type';
 import type { NotificationPreferencesRepository } from '../domain/repository/notification-preferences.repository';
@@ -12,17 +13,31 @@ import { PushService } from '../../core/push/push.service';
 import { WebPushSender } from '../../core/push/web-push.sender';
 import { includesEmail, includesPush, NotificationChannel } from '../domain/notification-channel.enum';
 import { type NotificationType } from '../domain/notification-type.enum';
+import { type Guest, MailFooters } from './mail-footers';
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
-/** The email of a notification, without its recipient. */
-export type NotificationMail = DistributiveOmit<MailPayload, 'to'>;
+/** The email of a notification, without its recipient nor the foot that goes with them. */
+export type NotificationMail = DistributiveOmit<MailPayload, 'to' | 'footer'>;
 
 export type NotificationRecipient = {
   email: string;
-  /** Undefined for someone without an account (a temporary attendee): email only. */
-  userId?: UserId;
-};
+} & (
+  | { userId: UserId; guest?: undefined }
+  /** Someone without an account: email only, and it says where their address comes from. */
+  | { userId?: undefined; guest: Guest }
+);
+
+/** An attendee as the recipient of a notification about their event. */
+export function attendeeRecipient(
+  attendee: { attendeeId: AttendeeId; email: string; userId?: UserId },
+  event: { title: string; organizers: string[] },
+): NotificationRecipient {
+  const { attendeeId, email, userId } = attendee;
+  return userId
+    ? { email, userId }
+    : { email, guest: { attendeeId, invitedBy: event.organizers, eventTitle: event.title } };
+}
 
 export type Notification = {
   type: NotificationType;
@@ -46,13 +61,14 @@ export class Notifier {
     private readonly webPushSender: WebPushSender,
     private readonly notificationPreferencesRepository: NotificationPreferencesRepository,
     private readonly pushSubscriptionRepository: PushSubscriptionRepository,
+    private readonly mailFooters: MailFooters,
   ) {}
 
   async notify(notification: Notification): Promise<void> {
     const { type, recipient } = notification;
 
-    if (!recipient.userId) {
-      await this.sendMail(notification);
+    if (recipient.guest) {
+      await this.sendMail(notification, this.mailFooters.forGuest(recipient.guest));
       return;
     }
 
@@ -81,7 +97,7 @@ export class Notifier {
 
     // No push could leave (no device, push off on the server, queue down): the email goes instead
     if (includesEmail(channel) || queuedPushes === 0) {
-      await this.sendMail(notification);
+      await this.sendMail(notification, this.mailFooters.forUser(recipient.userId, type));
     }
 
     this.logger.info('Notification sent', {
@@ -92,7 +108,7 @@ export class Notifier {
     });
   }
 
-  private async sendMail(notification: Notification): Promise<void> {
-    await this.mailService.sendMail({ ...notification.mail, to: notification.recipient.email } as MailPayload);
+  private async sendMail({ mail, recipient }: Notification, footer: EmailFooterContent): Promise<void> {
+    await this.mailService.sendMail({ ...mail, to: recipient.email, footer } as MailPayload);
   }
 }

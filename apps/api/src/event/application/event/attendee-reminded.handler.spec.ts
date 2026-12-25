@@ -17,6 +17,7 @@ describe('AttendeeRemindedHandler', () => {
 
   const event = new EventBuilder()
     .withTitle('Noël')
+    .withCreator(new UserBuilder().withName({ firstName: 'Marie', lastName: 'Dupont' }).build())
     .withEventDate(DateTime.now().plus({ days: 3 }).toJSDate())
     .build();
   const withAccount = new EventAttendeeBuilder().withUser(new UserBuilder().withEmail('lea@test.fr').build()).build();
@@ -32,5 +33,16 @@ describe('AttendeeRemindedHandler', () => {
     expect(notification?.recipient.email).toBe(email);
     expect(notification?.mail.context).toMatchObject({ eventTitle: 'Noël', daysLeft: 3, hasAccount, url });
     expect(notification?.push.url).toBe(url);
+  });
+
+  it('should tell someone without an account who may have entered their address', async () => {
+    await handler.handle(
+      new AttendeeRemindedEvent({ event, attendee: withoutAccount, remindedBy: new UserBuilder().build() }),
+    );
+
+    expect(notifier.notify.mock.calls[0]?.[0].recipient).toEqual({
+      email: 'tom@test.fr',
+      guest: { attendeeId: withoutAccount.id, invitedBy: ['Marie Dupont'], eventTitle: 'Noël' },
+    });
   });
 });

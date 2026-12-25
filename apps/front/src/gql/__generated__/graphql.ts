@@ -951,6 +951,45 @@ export type JoinSecretSantaMutation = { joinSecretSanta:
     | { __typename: 'UnauthorizedRejection' }
    };
 
+export type GuestInvitationsQueryVariables = Exact<{
+  token: string;
+}>;
+
+
+export type GuestInvitationsQuery = { guestInvitations:
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode }
+    | { __typename: 'GuestInvitations', invitations: Array<{ eventTitle: string, eventDate: string, hasRunningDraw: boolean }> }
+    | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotFoundRejection' }
+    | { __typename: 'ValidationRejection' }
+   };
+
+export type EraseGuestMutationVariables = Exact<{
+  token: string;
+}>;
+
+
+export type EraseGuestMutation = { eraseGuest:
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode }
+    | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotFoundRejection' }
+    | { __typename: 'ValidationRejection' }
+    | { __typename: 'VoidOutput' }
+   };
+
+export type TurnOffNotificationMutationVariables = Exact<{
+  input: Types.TurnOffNotificationInput;
+}>;
+
+
+export type TurnOffNotificationMutation = { turnOffNotification:
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode }
+    | { __typename: 'InternalErrorRejection' }
+    | { __typename: 'NotFoundRejection' }
+    | { __typename: 'ValidationRejection' }
+    | { __typename: 'VoidOutput' }
+   };
+
 export type AdminUserMergeCandidateFieldsFragment = { reservedItemCount: number, user: { id: Ids["UserId"], firstName: string, lastName: string, email: string, birthday: string | null, pictureUrl: string | null, isEnabled: boolean, authorities: Array<Types.UserAuthorities>, createdAt: string, accounts: Array<{ id: Ids["UserAccountId"], provider: Types.UserAccountProvider, email: string, pictureUrl: string | null }> }, events: Array<{ id: Ids["EventId"], title: string, icon: string | null, eventDate: string, role: Types.AttendeeRole, inSecretSanta: boolean }>, wishlists: Array<{ id: Ids["WishlistId"], title: string, logoUrl: string | null, isCoOwner: boolean, eventIds: Array<Ids["EventId"]>, itemCount: number }> };
 
 export type AdminUserMergePreviewQueryVariables = Exact<{
@@ -4301,6 +4340,92 @@ export const useJoinSecretSantaMutation = <
       {
     mutationKey: ['JoinSecretSanta'],
     mutationFn: (variables?: JoinSecretSantaMutationVariables) => fetchGql<JoinSecretSantaMutation, JoinSecretSantaMutationVariables>(JoinSecretSantaDocument, variables)(),
+    ...options
+  }
+    )};
+
+export const GuestInvitationsDocument = new TypedDocumentString(`
+    query GuestInvitations($token: String!) {
+  guestInvitations(token: $token) {
+    __typename
+    ... on GuestInvitations {
+      invitations {
+        eventTitle
+        eventDate
+        hasRunningDraw
+      }
+    }
+    ... on BusinessRuleRejection {
+      code
+    }
+  }
+}
+    `);
+
+export const useGuestInvitationsQuery = <
+      TData = GuestInvitationsQuery,
+      TError = unknown
+    >(
+      variables: GuestInvitationsQueryVariables,
+      options?: Omit<UseQueryOptions<GuestInvitationsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<GuestInvitationsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<GuestInvitationsQuery, TError, TData>(
+      {
+    queryKey: ['GuestInvitations', variables],
+    queryFn: fetchGql<GuestInvitationsQuery, GuestInvitationsQueryVariables>(GuestInvitationsDocument, variables),
+    ...options
+  }
+    )};
+
+useGuestInvitationsQuery.getKey = (variables: GuestInvitationsQueryVariables) => ['GuestInvitations', variables];
+
+useGuestInvitationsQuery.rootKey = 'GuestInvitations';
+
+export const EraseGuestDocument = new TypedDocumentString(`
+    mutation EraseGuest($token: String!) {
+  eraseGuest(token: $token) {
+    __typename
+    ... on BusinessRuleRejection {
+      code
+    }
+  }
+}
+    `);
+
+export const useEraseGuestMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<EraseGuestMutation, TError, EraseGuestMutationVariables, TContext>) => {
+    
+    return useMutation<EraseGuestMutation, TError, EraseGuestMutationVariables, TContext>(
+      {
+    mutationKey: ['EraseGuest'],
+    mutationFn: (variables?: EraseGuestMutationVariables) => fetchGql<EraseGuestMutation, EraseGuestMutationVariables>(EraseGuestDocument, variables)(),
+    ...options
+  }
+    )};
+
+export const TurnOffNotificationDocument = new TypedDocumentString(`
+    mutation TurnOffNotification($input: TurnOffNotificationInput!) {
+  turnOffNotification(input: $input) {
+    __typename
+    ... on BusinessRuleRejection {
+      code
+    }
+  }
+}
+    `);
+
+export const useTurnOffNotificationMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<TurnOffNotificationMutation, TError, TurnOffNotificationMutationVariables, TContext>) => {
+    
+    return useMutation<TurnOffNotificationMutation, TError, TurnOffNotificationMutationVariables, TContext>(
+      {
+    mutationKey: ['TurnOffNotification'],
+    mutationFn: (variables?: TurnOffNotificationMutationVariables) => fetchGql<TurnOffNotificationMutation, TurnOffNotificationMutationVariables>(TurnOffNotificationDocument, variables)(),
     ...options
   }
     )};

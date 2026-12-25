@@ -385,6 +385,8 @@ union DeleteSecretSantaUserResult = BusinessRuleRejection | ForbiddenRejection |
 
 union DeleteWishlistResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
+union EraseGuestResult = BusinessRuleRejection | InternalErrorRejection | NotFoundRejection | ValidationRejection | VoidOutput
+
 type Event {
   attendees: [EventAttendee!]!
   """
@@ -406,7 +408,7 @@ type Event {
 
 type EventAttendee {
   """
-  False while the last wishlist reminder is too recent to send another one.
+  False while the last wishlist reminder is too recent to send another one, and after the only one of a guest without an account.
   """
   canBeReminded: Boolean!
   id: AttendeeId!
@@ -469,6 +471,8 @@ type GetEventsPagedResponse {
   pagination: Pagination!
 }
 
+union GetGuestInvitationsResult = BusinessRuleRejection | GuestInvitations | InternalErrorRejection | NotFoundRejection | ValidationRejection
+
 type GetImportableItemsOutput {
   items: [Item!]!
 }
@@ -516,6 +520,20 @@ union GetWishlistByIdResult = ForbiddenRejection | InternalErrorRejection | NotF
 type GetWishlistsPagedResponse {
   data: [Wishlist!]!
   pagination: Pagination!
+}
+
+"""
+An event that an address without an account is invited to, as its owner sees it from the link of an email
+"""
+type GuestInvitation {
+  eventDate: String!
+  eventTitle: String!
+  """Removing the address closes the only link to the draw they made."""
+  hasRunningDraw: Boolean!
+}
+
+type GuestInvitations {
+  invitations: [GuestInvitation!]!
 }
 
 type HealthResult {
@@ -668,6 +686,10 @@ type Mutation {
   deleteSecretSanta(id: SecretSantaId!): DeleteSecretSantaResult!
   deleteSecretSantaUser(id: SecretSantaId!, secretSantaUserId: SecretSantaUserId!): DeleteSecretSantaUserResult!
   deleteWishlist(id: WishlistId!): DeleteWishlistResult!
+  """
+  Public, like guestInvitations: removes the address from every event it was entered in.
+  """
+  eraseGuest(token: String!): EraseGuestResult!
   importItems(input: ImportItemsInput!): ImportItemsResult!
   inviteSecretSantaParticipants(id: SecretSantaId!, participants: [SecretSantaParticipantInput!]!): InviteSecretSantaParticipantsResult!
   joinSecretSanta(token: String!): JoinSecretSantaResult!
@@ -736,6 +758,10 @@ type Mutation {
   """
   syncPushSubscription(input: SyncPushSubscriptionInput!): SyncPushSubscriptionResult!
   toggleItem(itemId: ItemId!): ToggleItemResult!
+  """
+  Public: turns off, by email and push, one of the notifications whose canBeDisabled is true
+  """
+  turnOffNotification(input: TurnOffNotificationInput!): TurnOffNotificationResult!
   unlinkCurrentUserAccount(accountId: UserAccountId!): UnlinkCurrentUserAccountResult!
   unlinkWishlistFromEvent(eventId: EventId!, id: WishlistId!): UnlinkWishlistFromEventResult!
   """Turns push off in the current browser"""
@@ -916,6 +942,10 @@ type Query {
   currentUser: GetCurrentUserResult!
   event(id: EventId!): GetEventByIdResult
   events(filters: EventPaginationFilters!): GetMyEventsResult!
+  """
+  Public: the token comes from an email sent to someone without an account.
+  """
+  guestInvitations(token: String!): GetGuestInvitationsResult!
   health: HealthResult!
   importableItems(wishlistId: WishlistId!): GetImportableItemsResult!
   myReservedItems(filters: MyReservedItemsFilters!): GetMyReservedItemsResult!
@@ -1226,6 +1256,14 @@ type ToggleItemOutput {
 }
 
 union ToggleItemResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | ToggleItemOutput | UnauthorizedRejection | ValidationRejection
+
+input TurnOffNotificationInput {
+  """From the link of the email"""
+  token: String!
+  type: NotificationType!
+}
+
+union TurnOffNotificationResult = BusinessRuleRejection | InternalErrorRejection | NotFoundRejection | ValidationRejection | VoidOutput
 
 type UnauthorizedRejection {
   message: String!

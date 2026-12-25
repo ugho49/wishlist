@@ -1,7 +1,7 @@
 import { type ICurrentUser } from '@wishlist/common';
 import { Args, Ctx, type GraphQLContext, Mutation, Query, Resolver } from '@znight/graphql';
 
-import { Authenticated } from '../../../auth/infrastructure/decorators/public.metadata';
+import { Authenticated, Public } from '../../../auth/infrastructure/decorators/public.metadata';
 import { RateLimit } from '../../../auth/infrastructure/decorators/rate-limit.decorator';
 import { CurrentUser } from '../../../auth/infrastructure/decorators/user.decorator';
 import {
@@ -14,6 +14,7 @@ import {
   type SendTestPushNotificationResult,
   type SyncPushSubscriptionInput,
   type SyncPushSubscriptionResult,
+  type TurnOffNotificationResult,
   type UnregisterPushSubscriptionInput,
   type UnregisterPushSubscriptionResult,
   type UpdateNotificationPreferenceResult,
@@ -22,6 +23,7 @@ import { RegisterPushSubscriptionUseCase } from '../../application/command/regis
 import { RemovePushDeviceUseCase } from '../../application/command/remove-push-device.use-case';
 import { SendTestPushNotificationUseCase } from '../../application/command/send-test-push-notification.use-case';
 import { SyncPushSubscriptionUseCase } from '../../application/command/sync-push-subscription.use-case';
+import { TurnOffNotificationUseCase } from '../../application/command/turn-off-notification.use-case';
 import { UnregisterPushSubscriptionUseCase } from '../../application/command/unregister-push-subscription.use-case';
 import { UpdateNotificationPreferenceUseCase } from '../../application/command/update-notification-preference.use-case';
 import { GetNotificationSettingsUseCase } from '../../application/query/get-notification-settings.use-case';
@@ -31,6 +33,8 @@ import {
   RemovePushDeviceInputSchema,
   SendTestPushNotificationInputSchema,
   SyncPushSubscriptionInputSchema,
+  TurnOffNotificationInputSchema,
+  type TurnOffNotificationParsedInput,
   UnregisterPushSubscriptionInputSchema,
   UpdateNotificationPreferenceInputSchema,
   type UpdateNotificationPreferenceParsedInput,
@@ -42,6 +46,7 @@ export class NotificationResolver {
   constructor(
     private readonly getNotificationSettingsUseCase: GetNotificationSettingsUseCase,
     private readonly updateNotificationPreferenceUseCase: UpdateNotificationPreferenceUseCase,
+    private readonly turnOffNotificationUseCase: TurnOffNotificationUseCase,
     private readonly registerPushSubscriptionUseCase: RegisterPushSubscriptionUseCase,
     private readonly syncPushSubscriptionUseCase: SyncPushSubscriptionUseCase,
     private readonly unregisterPushSubscriptionUseCase: UnregisterPushSubscriptionUseCase,
@@ -66,6 +71,16 @@ export class NotificationResolver {
       channel: input.channel,
     });
     return notificationMapper.toGqlNotificationPreference(preference);
+  }
+
+  @Mutation()
+  @Public()
+  @RateLimit('emailLink')
+  async turnOffNotification(
+    @Args('input', TurnOffNotificationInputSchema) input: TurnOffNotificationParsedInput,
+  ): Promise<TurnOffNotificationResult> {
+    await this.turnOffNotificationUseCase.execute(input);
+    return { __typename: 'VoidOutput', success: true };
   }
 
   @Mutation()

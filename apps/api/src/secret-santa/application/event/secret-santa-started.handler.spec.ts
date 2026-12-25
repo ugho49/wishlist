@@ -1,4 +1,4 @@
-import type { EventId, UserId } from '@wishlist/common';
+import type { AttendeeId, EventId, UserId } from '@wishlist/common';
 import type { Notifier } from '../../../notification/application/notifier';
 
 import { times } from 'lodash';
@@ -11,8 +11,13 @@ import { describe, expect, it } from 'bun:test';
 
 type EventProps = ConstructorParameters<typeof SecretSantaStartedEvent>[0];
 
-const withAccount = { email: 'lea@test.fr', userId: 'lea' as UserId, revealToken: 'lea-token' };
-const withoutAccount = { email: 'tom@test.fr', revealToken: 'tom-token' };
+const withAccount = {
+  attendeeId: 'a1' as AttendeeId,
+  email: 'lea@test.fr',
+  userId: 'lea' as UserId,
+  revealToken: 'lea-token',
+};
+const withoutAccount = { attendeeId: 'a2' as AttendeeId, email: 'tom@test.fr', revealToken: 'tom-token' };
 
 describe('SecretSantaStartedHandler', () => {
   const notifier = createMock<Notifier>();
@@ -23,6 +28,7 @@ describe('SecretSantaStartedHandler', () => {
       new SecretSantaStartedEvent({
         eventId: 'e1' as EventId,
         eventTitle: 'Noël',
+        organizers: ['Marie Dupont'],
         isStandalone: true,
         drawns: [withAccount],
         ...props,
@@ -45,7 +51,10 @@ describe('SecretSantaStartedHandler', () => {
   it.each([true, false])('should give the others a link that needs no account (standalone: %p)', async isStandalone => {
     const [notification] = await handle({ isStandalone, drawns: [withoutAccount] });
 
-    expect(notification?.recipient).toEqual({ email: 'tom@test.fr', userId: undefined });
+    expect(notification?.recipient).toEqual({
+      email: 'tom@test.fr',
+      guest: { attendeeId: withoutAccount.attendeeId, invitedBy: ['Marie Dupont'], eventTitle: 'Noël' },
+    });
     expect(notification?.mail.context).toMatchObject({ eventUrl: 'https://app.test/secret-santas/draw/tom-token' });
   });
 
@@ -59,7 +68,11 @@ describe('SecretSantaStartedHandler', () => {
   });
 
   it('should tell every participant, each one alone', async () => {
-    const drawns = times(23, index => ({ email: `guest${index}@test.fr`, revealToken: `token${index}` }));
+    const drawns = times(23, index => ({
+      attendeeId: `a${index}` as AttendeeId,
+      email: `guest${index}@test.fr`,
+      revealToken: `token${index}`,
+    }));
 
     const notifications = await handle({ drawns });
 

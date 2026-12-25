@@ -32,7 +32,7 @@ type EventAttendee {
   role: AttendeeRole!
   "When an admin of the event last reminded the attendee to fill their wishlist."
   lastRemindedAt: String
-  "False while the last wishlist reminder is too recent to send another one."
+  "False while the last wishlist reminder is too recent to send another one, and after the only one of a guest without an account."
   canBeReminded: Boolean!
 }
 
@@ -70,6 +70,20 @@ type AdminEventsStats {
   createdByMonth: [AdminMonthlyCount!]!
 }
 
+"""
+An event that an address without an account is invited to, as its owner sees it from the link of an email
+"""
+type GuestInvitation {
+  eventTitle: String!
+  eventDate: String!
+  "Removing the address closes the only link to the draw they made."
+  hasRunningDraw: Boolean!
+}
+
+type GuestInvitations {
+  invitations: [GuestInvitation!]!
+}
+
 input EventPaginationFilters {
   page: Int
   limit: Int
@@ -84,6 +98,13 @@ union GetEventByIdResult =
   | ForbiddenRejection
   | InternalErrorRejection
   | NotFoundRejection
+
+union GetGuestInvitationsResult =
+  | GuestInvitations
+  | ValidationRejection
+  | BusinessRuleRejection
+  | NotFoundRejection
+  | InternalErrorRejection
 
 union GetMyEventsResult = GetEventsPagedResponse | UnauthorizedRejection | ForbiddenRejection | InternalErrorRejection
 
@@ -188,6 +209,13 @@ union RemindEventAttendeesResult =
   | NotFoundRejection
   | InternalErrorRejection
 
+union EraseGuestResult =
+  | VoidOutput
+  | ValidationRejection
+  | BusinessRuleRejection
+  | NotFoundRejection
+  | InternalErrorRejection
+
 union AdminGetEventByIdResult =
   | Event
   | ValidationRejection
@@ -242,6 +270,8 @@ union AdminUpdateEventAttendeeRoleResult =
 extend type Query {
   event(id: EventId!): GetEventByIdResult
   events(filters: EventPaginationFilters!): GetMyEventsResult!
+  "Public: the token comes from an email sent to someone without an account."
+  guestInvitations(token: String!): GetGuestInvitationsResult!
   adminEvent(id: EventId!): AdminGetEventByIdResult!
   adminEvents(filters: AdminEventPaginationFilters!): AdminGetEventsResult!
   adminEventsStats: AdminEventsStatsResult!
@@ -259,6 +289,8 @@ extend type Mutation {
     role: AttendeeRole!
   ): UpdateEventAttendeeRoleResult!
   remindEventAttendees(eventId: EventId!, attendeeIds: [AttendeeId!]!): RemindEventAttendeesResult!
+  "Public, like guestInvitations: removes the address from every event it was entered in."
+  eraseGuest(token: String!): EraseGuestResult!
   adminUpdateEvent(id: EventId!, input: UpdateEventInput!): AdminUpdateEventResult!
   adminDeleteEvent(id: EventId!): AdminDeleteEventResult!
   adminDeleteEventAttendee(eventId: EventId!, attendeeId: AttendeeId!): AdminDeleteEventAttendeeResult!

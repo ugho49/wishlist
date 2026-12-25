@@ -29,6 +29,8 @@ type AttendeeWithoutWishlist = Extract<
 const attendeeStatus = (attendee: AttendeeWithoutWishlist): string => {
   const lastReminder = attendee.lastRemindedAt ? DateTime.fromISO(attendee.lastRemindedAt).toRelative() : undefined;
 
+  // Someone without an account gets a single reminder
+  if (!attendee.canBeReminded && !attendee.user) return 'Pas encore de compte, déjà relancé une fois';
   if (!attendee.canBeReminded) return `Déjà relancé ${lastReminder ?? 'récemment'}, réessayez plus tard`;
 
   const status = attendee.user ? "N'a pas encore rempli sa liste" : 'Invitation en attente : pas encore de compte';

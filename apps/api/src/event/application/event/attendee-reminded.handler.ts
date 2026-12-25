@@ -4,7 +4,7 @@ import { DateTime } from 'luxon';
 
 import { FrontendRoutesService } from '../../../core/frontend-routes/frontend-routes.service';
 import { MailTemplate } from '../../../core/mail/mail.type';
-import { Notifier } from '../../../notification/application/notifier';
+import { attendeeRecipient, Notifier } from '../../../notification/application/notifier';
 import { NotificationType } from '../../../notification/domain/notification-type.enum';
 import { AttendeeRemindedEvent } from '../../domain/event/attendee-reminded.event';
 
@@ -42,7 +42,10 @@ export class AttendeeRemindedHandler {
     try {
       await this.notifier.notify({
         type: NotificationType.WISHLIST_REMINDER,
-        recipient: { email: attendee.getEmail(), userId: attendee.user?.id },
+        recipient: attendeeRecipient(
+          { attendeeId: attendee.id, email: attendee.getEmail(), userId: attendee.user?.id },
+          { title: event.event.title, organizers: event.event.organizerNames() },
+        ),
         mail: {
           subject: `N'oubliez pas votre liste pour ${event.event.title}`,
           template: MailTemplate.WISHLIST_REMINDER,

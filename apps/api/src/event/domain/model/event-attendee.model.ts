@@ -144,10 +144,14 @@ export class EventAttendee {
     });
   }
 
-  /** False while the last wishlist reminder is under the cooldown: the attendee is not reminded twice in a row. */
+  /**
+   * False while the last wishlist reminder is under the cooldown: the attendee is not reminded twice in a row. Someone
+   * without an account never asked for these emails: they get a single reminder.
+   */
   canBeRemindedAt(now: Date): boolean {
     if (this.hasLeft()) return false;
     if (!this.lastRemindedAt) return true;
+    if (this.isTemporaryAttendee()) return false;
     return now.getTime() - this.lastRemindedAt.getTime() >= WISHLIST_REMINDER_COOLDOWN_IN_MS;
   }
 

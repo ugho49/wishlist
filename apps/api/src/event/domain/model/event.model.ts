@@ -142,6 +142,13 @@ export class Event {
     return this.attendees.some(attendee => attendee.isTemporaryAttendee());
   }
 
+  /** Those who may have entered the address of a guest, as they are named to them. */
+  organizerNames(): string[] {
+    return this.attendees.flatMap(({ user, role }) =>
+      user && role !== AttendeeRole.PARTICIPANT ? [`${user.firstName} ${user.lastName}`] : [],
+    );
+  }
+
   /** Who takes the event over when this attendee deletes their account: an admin of it first, always with an account. */
   findSuccessorOf(leaver: EventAttendee): EventAttendee | undefined {
     const candidates = this.attendees.filter(attendee => attendee.isLinkedToUser() && attendee.id !== leaver.id);

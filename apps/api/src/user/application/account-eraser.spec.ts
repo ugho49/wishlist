@@ -13,6 +13,7 @@ import { UserBuilder } from '../../../test-utils/builders/user.builder';
 import { WishlistBuilder } from '../../../test-utils/builders/wishlist.builder';
 import { createMock } from '../../../test-utils/mocks';
 import { BucketService } from '../../core/bucket/bucket.service';
+import { EventDeparture } from '../../event/application/event-departure';
 import { AttendeeRole } from '../../event/domain/attendee-role.enum';
 import { Event } from '../../event/domain/model/event.model';
 import { EventAttendee } from '../../event/domain/model/event-attendee.model';
@@ -62,10 +63,9 @@ describe('AccountEraser', () => {
       userRepository,
       eventRepository,
       attendeeRepository,
-      secretSantaRepository,
-      secretSantaUserRepository,
       wishlistRepository,
       bucketService,
+      new EventDeparture(eventRepository, attendeeRepository, secretSantaRepository, secretSantaUserRepository),
       transactionManager,
     );
   });

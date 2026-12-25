@@ -3,7 +3,7 @@ import type { MailPayload } from './mail.type';
 import { render } from '@wishlist/mail';
 import { unescape as unescapeHtml } from 'lodash';
 
-import { mapPayloadToTemplate } from './mail.mapper';
+import { mapPayloadToEmail } from './mail.mapper';
 import { MailTemplate } from './mail.type';
 
 const base = { to: 'test@test.fr', subject: 'Test' };
@@ -114,14 +114,14 @@ const textLinksOf = (html: string): string[] =>
     .filter(([, , content]) => content?.replace(/<!--.*?-->|<[^>]+>|\s|&\w+;/gs, ''))
     .map(([, link]) => unescapeHtml(link));
 
-describe('mapPayloadToTemplate', () => {
+describe('mapPayloadToEmail', () => {
   it('maps every MailTemplate value to a payload (exhaustive coverage)', () => {
     const covered = new Set(payloads.map(p => p.template));
     expect(covered).toEqual(new Set(Object.values(MailTemplate)));
   });
 
   it.each(payloads.map(p => [p.template, p] as const))('renders %s to non-empty html', async (_template, payload) => {
-    const html = await render(mapPayloadToTemplate(payload));
+    const html = await render(mapPayloadToEmail(payload));
 
     expect(html).toContain('<html');
     expect(html).toContain('Wishlist');
@@ -130,8 +130,48 @@ describe('mapPayloadToTemplate', () => {
   it.each(
     payloads.flatMap(payload => linksOf(payload.context).map(link => [payload.template, link, payload] as const)),
   )('makes %s open %s', async (_template, link, payload) => {
-    const html = await render(mapPayloadToTemplate(payload));
+    const html = await render(mapPayloadToEmail(payload));
 
     expect(textLinksOf(html)).toContain(link);
+  });
+
+  describe('foot of the email', () => {
+    const [, payload] = payloads as [MailPayload, MailPayload];
+    const textOf = (html: string) =>
+      unescapeHtml(html.replace(/<!--.*?-->|<[^>]+>/gs, '')).replaceAll(/&nbsp;|\u00a0/g, ' ');
+
+    it('should tell a guest who entered their address, and how to take it back', async () => {
+      const removeUrl = 'https://x/stop-emails/invitations/t';
+      const privacyUrl = 'https://x/privacy';
+      const html = await render(
+        mapPayloadToEmail({
+          ...payload,
+          footer: { audience: 'guest', invitedBy: 'Marie Dupont', eventTitle: 'Noël', removeUrl, privacyUrl },
+        }),
+      );
+
+      expect(textOf(html)).toContain('Votre adresse a été saisie par Marie Dupont pour « Noël ».');
+      expect(textLinksOf(html)).toEqual(expect.arrayContaining([removeUrl, privacyUrl]));
+    });
+
+    it('should link a user to their settings, and to the end of the emails that can be turned off', async () => {
+      const settingsUrl = 'https://x/settings';
+      const unsubscribeUrl = 'https://x/stop-emails/notifications/new_items/t';
+      const optional = await render(
+        mapPayloadToEmail({ ...payload, footer: { audience: 'user', settingsUrl, unsubscribeUrl } }),
+      );
+      const mandatory = await render(mapPayloadToEmail({ ...payload, footer: { audience: 'user', settingsUrl } }));
+
+      expect(textLinksOf(optional)).toEqual(expect.arrayContaining([settingsUrl, unsubscribeUrl]));
+      expect(textLinksOf(mandatory)).toContain(settingsUrl);
+      expect(textOf(mandatory)).not.toContain('Ne plus recevoir');
+    });
+
+    it('should leave the emails about the account without any setting', async () => {
+      const text = textOf(await render(mapPayloadToEmail(payload)));
+
+      expect(text).toContain('Mail automatique');
+      expect(text).not.toMatch(/Ne plus recevoir|Gérer mes notifications/);
+    });
   });
 });

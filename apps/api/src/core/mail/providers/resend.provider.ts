@@ -26,7 +26,7 @@ export class ResendMailProvider implements MailProvider {
       },
     });
 
-    const { from, html } = await getMailPayloadFromMailOptions(options);
+    const { from, html, headers } = await getMailPayloadFromMailOptions(options);
 
     const { data, error } = await this.resend.emails.send(
       {
@@ -34,6 +34,7 @@ export class ResendMailProvider implements MailProvider {
         to: options.to,
         subject: options.subject,
         html,
+        headers,
       },
       options.idempotencyKey ? { idempotencyKey: options.idempotencyKey } : undefined,
     );

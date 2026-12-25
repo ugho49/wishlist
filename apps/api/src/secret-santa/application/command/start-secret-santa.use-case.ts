@@ -73,13 +73,23 @@ export class StartSecretSantaUseCase {
     const { event, secretSanta } = started;
     const drawns = secretSanta.users.flatMap(user => {
       const attendee = event.attendees.find(a => a.id === user.attendeeId);
-      return attendee ? [{ email: attendee.getEmail(), userId: attendee.user?.id, revealToken: user.revealToken }] : [];
+      if (!attendee) return [];
+
+      return [
+        {
+          attendeeId: attendee.id,
+          email: attendee.getEmail(),
+          userId: attendee.user?.id,
+          revealToken: user.revealToken,
+        },
+      ];
     });
 
     await this.eventBus.publish(
       new SecretSantaStartedEvent({
         eventTitle: event.title,
         eventId: event.id,
+        organizers: event.organizerNames(),
         budget: secretSanta.budget ?? undefined,
         description: secretSanta.description ?? undefined,
         isStandalone: event.isStandaloneSecretSanta(),

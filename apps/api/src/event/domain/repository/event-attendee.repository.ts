@@ -9,6 +9,8 @@ export interface EventAttendeeRepository {
   findByIdOrFail(id: AttendeeId): Promise<EventAttendee>;
   findByIds(ids: AttendeeId[]): Promise<EventAttendee[]>;
   findByEventId(eventId: EventId): Promise<EventAttendee[]>;
+  /** Every invitation sent to an address without an account. */
+  findByPendingEmail(email: string, tx?: DrizzleTransaction): Promise<EventAttendee[]>;
   existByEventAndEmail(param: { eventId: EventId; email: string }): Promise<boolean>;
   /**
    * Gives a user the invitations sent to their address before they had an account. Only once they proved

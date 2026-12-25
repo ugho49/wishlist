@@ -4,11 +4,13 @@ import { getLogger } from '@znight/observability';
 import { FrontendRoutesService } from '../../../core/frontend-routes/frontend-routes.service';
 import { MailService } from '../../../core/mail/mail.service';
 import { MailTemplate } from '../../../core/mail/mail.type';
+import { MailFooters } from '../../../notification/application/mail-footers';
 import { Notifier } from '../../../notification/application/notifier';
 import { NotificationType } from '../../../notification/domain/notification-type.enum';
 import { type User } from '../../../user/domain/model/user.model';
 import { AttendeeAddedEvent } from '../../domain/event/attendee-added.event';
 import { Event } from '../../domain/model/event.model';
+import { type EventAttendee } from '../../domain/model/event-attendee.model';
 
 const SUBJECT = 'Vous participez à un nouvel événement';
 
@@ -18,6 +20,7 @@ export class AttendeeAddedHandler {
   constructor(
     private readonly mailService: MailService,
     private readonly notifier: Notifier,
+    private readonly mailFooters: MailFooters,
     private readonly frontendRoutes: FrontendRoutesService,
   ) {}
 
@@ -35,7 +38,7 @@ export class AttendeeAddedHandler {
         await this.notifyExistingUser({ user: event.newAttendee.user, event: event.event, invitedBy });
       } else {
         await this.sendEmailForNotExistingAttendee({
-          email: event.newAttendee.getEmail(),
+          attendee: event.newAttendee,
           event: event.event,
           invitedBy,
         });
@@ -67,12 +70,12 @@ export class AttendeeAddedHandler {
 
   /** Without an account there is no preference nor device: the invitation to register goes by email. */
   private async sendEmailForNotExistingAttendee(params: {
-    email: string;
+    attendee: EventAttendee;
     event: Event;
     invitedBy: string;
   }): Promise<void> {
     await this.mailService.sendMail({
-      to: params.email,
+      to: params.attendee.getEmail(),
       subject: SUBJECT,
       template: MailTemplate.ADDED_TO_EVENT_NEW_USER,
       context: {
@@ -80,6 +83,11 @@ export class AttendeeAddedHandler {
         registerUrl: this.frontendRoutes.routes.user.register(),
         invitedBy: params.invitedBy,
       },
+      footer: this.mailFooters.forGuest({
+        attendeeId: params.attendee.id,
+        invitedBy: [params.invitedBy],
+        eventTitle: params.event.title,
+      }),
     });
   }
 }

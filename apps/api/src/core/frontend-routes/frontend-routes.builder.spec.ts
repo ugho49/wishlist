@@ -17,6 +17,13 @@ describe('frontendRoutesBuilder', () => {
     ['a Secret Santa', routes.secretSanta.byEventId('e1' as EventId), 'https://app.test/secret-santas/e1'],
     ['the invitation to a Secret Santa', routes.secretSanta.join('tok'), 'https://app.test/secret-santas/join/tok'],
     ['a draw without account', routes.secretSanta.draw('tok'), 'https://app.test/secret-santas/draw/tok'],
+    ['the privacy policy', routes.privacy(), 'https://app.test/privacy'],
+    ['the removal of a guest', routes.stopEmails.guest('tok'), 'https://app.test/stop-emails/invitations/tok'],
+    [
+      'the end of a notification',
+      routes.stopEmails.notification({ type: 'new_items', token: 'tok' }),
+      'https://app.test/stop-emails/notifications/new_items/tok',
+    ],
     ['the registration', routes.user.register(), 'https://app.test/register'],
     [
       'the notification settings',

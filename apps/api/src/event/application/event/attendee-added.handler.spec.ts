@@ -6,6 +6,7 @@ import { EventBuilder } from '../../../../test-utils/builders/event.builder';
 import { EventAttendeeBuilder } from '../../../../test-utils/builders/event-attendee.builder';
 import { UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { createFrontendRoutes } from '../../../../test-utils/frontend-routes';
+import { createLinkSigner, createMailFooters } from '../../../../test-utils/mail-footers';
 import { createMock } from '../../../../test-utils/mocks';
 import { MailTemplate } from '../../../core/mail/mail.type';
 import { AttendeeAddedEvent } from '../../domain/event/attendee-added.event';
@@ -15,14 +16,15 @@ import { describe, expect, it } from 'bun:test';
 describe('AttendeeAddedHandler', () => {
   const mailService = createMock<MailService>();
   const notifier = createMock<Notifier>();
-  const handler = new AttendeeAddedHandler(mailService, notifier, createFrontendRoutes());
+  const handler = new AttendeeAddedHandler(mailService, notifier, createMailFooters(), createFrontendRoutes());
 
   const event = new EventBuilder().withTitle('Noël').build();
   const user = new UserBuilder().withEmail('lea@test.fr').build();
+  const marie = new UserBuilder().withName({ firstName: 'Marie', lastName: 'Dupont' }).build();
   const pending = new EventAttendeeBuilder().withPendingEmail('tom@test.fr').build();
 
   const add = (newAttendee = pending, to: Event = event) =>
-    handler.handle(new AttendeeAddedEvent({ event: to, newAttendee, invitedBy: new UserBuilder().build() }));
+    handler.handle(new AttendeeAddedEvent({ event: to, newAttendee, invitedBy: marie }));
 
   it('should link someone with an account to the event', async () => {
     await add(new EventAttendeeBuilder().withUser(user).build());
@@ -42,6 +44,12 @@ describe('AttendeeAddedHandler', () => {
       to: 'tom@test.fr',
       template: MailTemplate.ADDED_TO_EVENT_NEW_USER,
       context: { eventTitle: 'Noël', registerUrl: 'https://app.test/register' },
+      footer: {
+        audience: 'guest',
+        invitedBy: 'Marie Dupont',
+        eventTitle: 'Noël',
+        removeUrl: `https://app.test/stop-emails/invitations/${createLinkSigner().sign('guest', pending.id)}`,
+      },
     });
     expect(notifier.notify).not.toHaveBeenCalled();
   });

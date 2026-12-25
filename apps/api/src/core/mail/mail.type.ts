@@ -1,3 +1,5 @@
+import type { EmailFooterContent } from '@wishlist/mail';
+
 /**
  * The sender email address.
  * Each new domain addition must be validated by the email provider.
@@ -113,6 +115,8 @@ export type WishlistReminderContext = {
 type BaseMailPayload = {
   to: string | string[];
   subject: string;
+  /** Left out of the emails about the account itself: nobody can turn them off. */
+  footer?: EmailFooterContent;
   idempotencyKey?: string;
 };
 

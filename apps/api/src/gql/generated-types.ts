@@ -400,6 +400,8 @@ export type DeleteSecretSantaUserResult = BusinessRuleRejection | ForbiddenRejec
 
 export type DeleteWishlistResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
+export type EraseGuestResult = BusinessRuleRejection | InternalErrorRejection | NotFoundRejection | ValidationRejection | VoidOutput;
+
 export type Event = {
   __typename: 'Event';
   attendees: Array<EventAttendee>;
@@ -416,7 +418,7 @@ export type Event = {
 
 export type EventAttendee = {
   __typename: 'EventAttendee';
-  /** False while the last wishlist reminder is too recent to send another one. */
+  /** False while the last wishlist reminder is too recent to send another one, and after the only one of a guest without an account. */
   canBeReminded: Scalars['Boolean']['output'];
   id: Scalars['AttendeeId']['output'];
   /** When an admin of the event last reminded the attendee to fill their wishlist. */
@@ -473,6 +475,8 @@ export type GetEventsPagedResponse = {
   pagination: Pagination;
 };
 
+export type GetGuestInvitationsResult = BusinessRuleRejection | GuestInvitations | InternalErrorRejection | NotFoundRejection | ValidationRejection;
+
 export type GetImportableItemsOutput = {
   __typename: 'GetImportableItemsOutput';
   items: Array<Item>;
@@ -522,6 +526,20 @@ export type GetWishlistsPagedResponse = {
   __typename: 'GetWishlistsPagedResponse';
   data: Array<Wishlist>;
   pagination: Pagination;
+};
+
+/** An event that an address without an account is invited to, as its owner sees it from the link of an email */
+export type GuestInvitation = {
+  __typename: 'GuestInvitation';
+  eventDate: Scalars['String']['output'];
+  eventTitle: Scalars['String']['output'];
+  /** Removing the address closes the only link to the draw they made. */
+  hasRunningDraw: Scalars['Boolean']['output'];
+};
+
+export type GuestInvitations = {
+  __typename: 'GuestInvitations';
+  invitations: Array<GuestInvitation>;
 };
 
 export type HealthResult = {
@@ -678,6 +696,8 @@ export type Mutation = {
   deleteSecretSanta: DeleteSecretSantaResult;
   deleteSecretSantaUser: DeleteSecretSantaUserResult;
   deleteWishlist: DeleteWishlistResult;
+  /** Public, like guestInvitations: removes the address from every event it was entered in. */
+  eraseGuest: EraseGuestResult;
   importItems: ImportItemsResult;
   inviteSecretSantaParticipants: InviteSecretSantaParticipantsResult;
   joinSecretSanta: JoinSecretSantaResult;
@@ -732,6 +752,8 @@ export type Mutation = {
    */
   syncPushSubscription: SyncPushSubscriptionResult;
   toggleItem: ToggleItemResult;
+  /** Public: turns off, by email and push, one of the notifications whose canBeDisabled is true */
+  turnOffNotification: TurnOffNotificationResult;
   unlinkCurrentUserAccount: UnlinkCurrentUserAccountResult;
   unlinkWishlistFromEvent: UnlinkWishlistFromEventResult;
   /** Turns push off in the current browser */
@@ -928,6 +950,11 @@ export type MutationDeleteWishlistArgs = {
 };
 
 
+export type MutationEraseGuestArgs = {
+  token: Scalars['String']['input'];
+};
+
+
 export type MutationImportItemsArgs = {
   input: ImportItemsInput;
 };
@@ -1103,6 +1130,11 @@ export type MutationSyncPushSubscriptionArgs = {
 
 export type MutationToggleItemArgs = {
   itemId: Scalars['ItemId']['input'];
+};
+
+
+export type MutationTurnOffNotificationArgs = {
+  input: TurnOffNotificationInput;
 };
 
 
@@ -1340,6 +1372,8 @@ export type Query = {
   currentUser: GetCurrentUserResult;
   event?: Maybe<GetEventByIdResult>;
   events: GetMyEventsResult;
+  /** Public: the token comes from an email sent to someone without an account. */
+  guestInvitations: GetGuestInvitationsResult;
   health: HealthResult;
   importableItems: GetImportableItemsResult;
   myReservedItems: GetMyReservedItemsResult;
@@ -1411,6 +1445,11 @@ export type QueryEventArgs = {
 
 export type QueryEventsArgs = {
   filters: EventPaginationFilters;
+};
+
+
+export type QueryGuestInvitationsArgs = {
+  token: Scalars['String']['input'];
 };
 
 
@@ -1745,6 +1784,14 @@ export type ToggleItemOutput = {
 };
 
 export type ToggleItemResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | ToggleItemOutput | UnauthorizedRejection | ValidationRejection;
+
+export type TurnOffNotificationInput = {
+  /** From the link of the email */
+  token: Scalars['String']['input'];
+  type: NotificationType;
+};
+
+export type TurnOffNotificationResult = BusinessRuleRejection | InternalErrorRejection | NotFoundRejection | ValidationRejection | VoidOutput;
 
 export type UnauthorizedRejection = {
   __typename: 'UnauthorizedRejection';

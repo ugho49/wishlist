@@ -26,7 +26,7 @@ export class MaildevMailProvider implements MailProvider {
       },
     });
 
-    const { from, html } = await getMailPayloadFromMailOptions(options);
+    const { from, html, headers } = await getMailPayloadFromMailOptions(options);
 
     try {
       await this.transporter.sendMail({
@@ -34,6 +34,7 @@ export class MaildevMailProvider implements MailProvider {
         to: options.to,
         subject: options.subject,
         html,
+        headers,
       });
     } catch (error) {
       this.logger.error('Failed to send email with Maildev', { error });

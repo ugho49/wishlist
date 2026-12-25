@@ -5,11 +5,11 @@ type Attendee = {
   user?: { firstName: string; lastName: string } | null;
 };
 
-/** Under the name of someone who deleted their account after a draw they took part in. */
-export const LEFT_ATTENDEE_DETAIL = 'A supprimé son compte';
+/** Under the name of someone who deleted their account, or took their address back, after a draw they took part in. */
+export const LEFT_ATTENDEE_DETAIL = 'Ne participe plus';
 
 /** To whoever drew them. */
-export const DRAWN_LEFT_MESSAGE = 'Cette personne a supprimé son compte. Il faut refaire le tirage.';
+export const DRAWN_LEFT_MESSAGE = "Cette personne s'est retirée. Il faut refaire le tirage.";
 
 /** The name of the account, else how the organizer called them, else their email. */
 export const attendeeName = ({ user, pendingName, pendingEmail }: Attendee) =>

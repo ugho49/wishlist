@@ -16,6 +16,7 @@ From the repo root: `bun mail:preview` (`bun nx run mail:preview`).
 
 - Reuse `EmailLayout` and the UI primitives; do not duplicate header/footer markup in each template.
 - Keep templates presentational. The API maps domain events to template props.
+- The foot of an email depends on who receives it, not on the template: `EmailFooterProvider`, that the API puts around every template. Its links for a user (« Gérer mes notifications ») or a guest without an account (who entered their address, how to take it back) come from `MailFooters` in the API
 - Export `render` from `react-email` via `src/index.ts` — that is the API entry point to turn a template into HTML.
 
 ## Design
