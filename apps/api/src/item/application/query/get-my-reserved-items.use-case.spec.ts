@@ -1,3 +1,4 @@
+import type { ItemId, WishlistId } from '@wishlist/common';
 import type { WishlistItemRepository } from '../../domain/wishlist-item.repository';
 
 import { uuid } from '@wishlist/common';
@@ -21,11 +22,12 @@ describe('GetMyReservedItemsUseCase', () => {
     itemRepository.findReservedByUserPaginated.mockResolvedValue({
       items: [
         {
-          id: uuid(),
+          id: uuid() as ItemId,
           name: 'Un livre',
           takenAt: new Date('2026-01-02T00:00:00.000Z'),
-          wishlistId: uuid(),
+          wishlistId: uuid() as WishlistId,
           wishlistTitle: 'Noel',
+          hasWishlistAccess: true,
           ownerFirstName: 'Ada',
           ownerLastName: 'Lovelace',
           events: [],

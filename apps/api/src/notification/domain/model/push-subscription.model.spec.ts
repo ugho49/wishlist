@@ -3,6 +3,7 @@ import type { PushSubscriptionId, UserId } from '@wishlist/common';
 import { uuid } from '@wishlist/common';
 
 import { IPHONE_USER_AGENT } from '../../../../test-utils/builders/push-subscription.builder';
+import { UserSessionDeviceType } from '../../../user/domain/user-session-device-type.enum';
 import { PushSubscription } from './push-subscription.model';
 import { describe, expect, it } from 'bun:test';
 
@@ -26,7 +27,7 @@ describe('PushSubscription', () => {
         browser: 'Mobile Safari',
         os: 'iOS',
         osVersion: '18.1',
-        type: 'mobile',
+        type: UserSessionDeviceType.MOBILE,
         vendor: 'Apple',
         model: 'iPhone',
         label: 'Apple iPhone',
@@ -40,7 +41,7 @@ describe('PushSubscription', () => {
       expect(subscription.device).toEqual({
         browser: 'Navigateur inconnu',
         os: 'Système inconnu',
-        type: 'unknown',
+        type: UserSessionDeviceType.UNKNOWN,
         label: 'Appareil inconnu',
       });
     });

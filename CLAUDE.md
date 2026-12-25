@@ -32,7 +32,7 @@ After changing API `.graphql` schema files or frontend operation documents:
 
 - `bun test:unit` — Unit tests (bun:test for API and libs, Vitest for the front)
 - `bun test:int` — API integration tests with Docker Compose
-- `bun typecheck` — TypeScript across all projects
+- `bun typecheck` — TypeScript across all projects, tests included
 - `bun check` / `bun check:fix` — Biome (replaces ESLint / Prettier)
 - Single test: `nx test <project-name>`
 - Pre-commit: lint-staged + Biome; conventional commits via commitlint

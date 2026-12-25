@@ -38,10 +38,10 @@
     },
     "typecheck": {
       "cache": true,
-      "inputs": ["production", "^production", { "externalDependencies": ["typescript"] }],
+      "inputs": ["default", "^production", { "externalDependencies": ["typescript"] }],
       "executor": "nx:run-commands",
       "options": {
-        "command": "znight generate && tsc --noEmit -p tsconfig.app.json",
+        "command": "znight generate && tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.spec.json",
         "cwd": "{projectRoot}"
       }
     },

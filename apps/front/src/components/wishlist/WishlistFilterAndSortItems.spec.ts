@@ -1,3 +1,4 @@
+import type { ItemId } from '@wishlist/common';
 import type { WishlistItem } from './wishlist.types';
 
 import { applySort } from './WishlistFilterAndSortItems';
@@ -14,8 +15,8 @@ const item = (overrides: Pick<WishlistItem, 'id' | 'name'> & Partial<WishlistIte
 
 describe('applySort', () => {
   const sameDate = '2024-06-01T12:00:00.000Z';
-  const older = item({ id: 'item-b', name: 'Vélo', createdAt: sameDate });
-  const newer = item({ id: 'item-a', name: 'Appareil photo', createdAt: sameDate });
+  const older = item({ id: 'item-b' as ItemId, name: 'Vélo', createdAt: sameDate });
+  const newer = item({ id: 'item-a' as ItemId, name: 'Appareil photo', createdAt: sameDate });
 
   it('keeps a stable order when createdAt is identical, whatever the input order', () => {
     const ascending = [newer, older].toSorted((a, b) => applySort(a, b, SortType.CREATED_AT_DESC));
