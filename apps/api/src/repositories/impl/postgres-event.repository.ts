@@ -64,15 +64,6 @@ export class PostgresEventRepository implements EventRepository {
     return event;
   }
 
-  async findByShareToken(shareToken: string): Promise<Event | undefined> {
-    const result = await this.db.query.event.findFirst({
-      where: eq(schema.event.shareToken, shareToken),
-      with: { attendees: { with: { user: true } }, eventWishlists: true },
-    });
-
-    return result ? PostgresEventRepository.toModel(result) : undefined;
-  }
-
   async findAllPaginated(params: {
     pagination: { take: number; skip: number };
     criteria?: string;
@@ -192,7 +183,6 @@ export class PostgresEventRepository implements EventRepository {
           icon: event.icon,
           eventDate: event.eventDate.toISOString().split('T')[0] as string, // Convert to YYYY-MM-DD format
           kind: event.kind,
-          shareToken: event.shareToken,
           createdAt: event.createdAt,
           updatedAt: event.updatedAt,
         })
@@ -203,7 +193,6 @@ export class PostgresEventRepository implements EventRepository {
             description: event.description ?? null,
             icon: event.icon ?? null,
             eventDate: event.eventDate.toISOString().split('T')[0] as string, // Convert to YYYY-MM-DD format
-            shareToken: event.shareToken ?? null,
             updatedAt: event.updatedAt,
           },
         });
@@ -241,7 +230,6 @@ export class PostgresEventRepository implements EventRepository {
       icon: row.icon ?? undefined,
       eventDate: new Date(row.eventDate),
       kind: row.kind,
-      shareToken: row.shareToken ?? undefined,
       attendees: row.attendees.map(attendee => PostgresEventAttendeeRepository.toModel(attendee)),
       wishlistIds: row.eventWishlists.map(eventWishlist => eventWishlist.wishlistId),
       createdAt: row.createdAt,

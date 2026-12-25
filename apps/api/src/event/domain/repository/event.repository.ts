@@ -7,7 +7,6 @@ export interface EventRepository {
   newId(): EventId;
   findById(id: EventId): Promise<Event | undefined>;
   findByIds(ids: EventId[]): Promise<Event[]>;
-  findByShareToken(shareToken: string): Promise<Event | undefined>;
   findByIdOrFail(id: EventId): Promise<Event>;
   findByUserIdPaginated(params: {
     userId: UserId;

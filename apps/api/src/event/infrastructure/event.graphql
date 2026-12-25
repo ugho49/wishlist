@@ -33,8 +33,6 @@ type Event {
   icon: String
   eventDate: String!
   kind: EventKind!
-  "The secret of the link to share. For a Secret Santa, anyone holding it can join before the draw."
-  shareToken: String
   wishlistIds: [WishlistId!]!
   wishlists: [Wishlist!]! @resolved
   attendees: [EventAttendee!]!

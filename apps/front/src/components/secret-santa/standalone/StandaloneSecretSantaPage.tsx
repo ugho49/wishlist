@@ -54,14 +54,14 @@ const SecretSantaContent = ({ event, secretSanta }: { event: SecretSantaEvent; s
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  const { users, budget, description } = secretSanta;
+  const { users, budget, description, shareToken } = secretSanta;
   const started = secretSanta.status === SecretSantaStatus.Started;
   const isPast = DateTime.fromISO(event.eventDate).endOf('day') < DateTime.now();
   const isOrganizer = event.attendees.some(
     ({ user, role }) => user?.id === currentUserId && ORGANIZER_ROLES.includes(role),
   );
   const isParticipant = users.some(({ attendee }) => attendee.user?.id === currentUserId);
-  const canJoin = !started && !isPast && event.shareToken;
+  const canJoin = !started && !isPast && shareToken;
 
   return (
     <div className="flex flex-col gap-4">
@@ -88,7 +88,7 @@ const SecretSantaContent = ({ event, secretSanta }: { event: SecretSantaEvent; s
       <ParticipantsCard
         users={users}
         title={event.title}
-        joinUrl={canJoin ? `${globalThis.location.origin}/secret-santas/join/${event.shareToken}` : undefined}
+        joinUrl={canJoin ? `${globalThis.location.origin}/secret-santas/join/${shareToken}` : undefined}
         justCreated={created === true}
         actions={isOrganizer ? actions : undefined}
       />

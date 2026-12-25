@@ -34,6 +34,7 @@ export class PostgresSecretSantaRepository implements SecretSantaRepository {
         description: secretSanta.description,
         budget: secretSanta.budget,
         status: secretSanta.status,
+        shareToken: secretSanta.shareToken,
         createdAt: secretSanta.createdAt,
         updatedAt: secretSanta.updatedAt,
       })
@@ -43,6 +44,7 @@ export class PostgresSecretSantaRepository implements SecretSantaRepository {
           description: secretSanta.description,
           budget: secretSanta.budget,
           status: secretSanta.status,
+          shareToken: secretSanta.shareToken ?? null,
           updatedAt: secretSanta.updatedAt,
         },
       });
@@ -76,6 +78,15 @@ export class PostgresSecretSantaRepository implements SecretSantaRepository {
     }
 
     return secretSanta;
+  }
+
+  async findByShareToken(shareToken: string): Promise<SecretSanta | undefined> {
+    const secretSanta = await this.db.query.secretSanta.findFirst({
+      where: eq(schema.secretSanta.shareToken, shareToken),
+      with: { secretSantaUsers: true },
+    });
+
+    return secretSanta ? PostgresSecretSantaRepository.toModel(secretSanta) : undefined;
   }
 
   async findForEvent(param: { eventId: EventId }): Promise<SecretSanta | undefined> {
@@ -229,6 +240,7 @@ export class PostgresSecretSantaRepository implements SecretSantaRepository {
       description: secretSanta.description || undefined,
       budget: secretSanta.budget || undefined,
       status: secretSanta.status,
+      shareToken: secretSanta.shareToken ?? undefined,
       users: secretSanta.secretSantaUsers.map(user => PostgresSecretSantaUserRepository.toModel(user)),
       createdAt: secretSanta.createdAt,
       updatedAt: secretSanta.updatedAt,

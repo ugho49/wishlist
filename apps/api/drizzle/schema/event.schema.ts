@@ -1,5 +1,5 @@
 import { relations, sql } from 'drizzle-orm';
-import { date, index, pgEnum, pgTable, text, unique, varchar } from 'drizzle-orm/pg-core';
+import { date, index, pgEnum, pgTable, text, varchar } from 'drizzle-orm/pg-core';
 
 import { EventKind } from '../../src/event/domain/event-kind.enum';
 import { tsEnumToPgEnum } from '../enum';
@@ -20,13 +20,9 @@ export const event = pgTable(
     icon: varchar({ length: 10 }),
     eventDate: date('event_date').notNull(),
     kind: eventKindEnum().default(EventKind.EVENT).notNull(),
-    shareToken: varchar('share_token', { length: 40 }),
     ...timestamps,
   },
-  table => [
-    index('event_title_trgm_idx').using('gin', sql`${table.title} gin_trgm_ops`),
-    unique('event_share_token_key').on(table.shareToken),
-  ],
+  table => [index('event_title_trgm_idx').using('gin', sql`${table.title} gin_trgm_ops`)],
 );
 
 export const eventRelations = relations(event, ({ many }) => ({

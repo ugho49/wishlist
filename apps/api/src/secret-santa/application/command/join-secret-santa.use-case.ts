@@ -40,14 +40,10 @@ export class JoinSecretSantaUseCase {
 
   async execute(input: JoinSecretSantaInput): Promise<JoinSecretSantaOutput> {
     const { currentUser, token } = input;
-    const event = await this.eventRepository.findByShareToken(token);
-    const secretSanta = event?.isStandaloneSecretSanta()
-      ? await this.secretSantaRepository.findForEvent({ eventId: event.id })
-      : undefined;
+    const secretSanta = await this.secretSantaRepository.findByShareToken(token);
+    if (!secretSanta) throw new NotFoundException('Secret santa not found');
 
-    if (!event || !secretSanta) {
-      throw new NotFoundException('Secret santa not found');
-    }
+    const event = await this.eventRepository.findByIdOrFail(secretSanta.eventId);
 
     this.logger.info('Join secret santa request received', { secretSantaId: secretSanta.id, userId: currentUser.id });
 
