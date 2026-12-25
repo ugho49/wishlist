@@ -1,5 +1,5 @@
 name: Deploy to VPS
-description: Deploy an application to the VPS via the Dokploy API
+description: Deploy an application to the VPS via the Dokploy API, and wait until the new version answers
 
 inputs:
   application-id:
@@ -16,6 +16,9 @@ inputs:
     required: true
   vps-api-key:
     description: The VPS API key
+    required: true
+  health-url:
+    description: The public health check, whose JSON answer holds `status` and `version`
     required: true
 
 runs:
@@ -48,3 +51,22 @@ runs:
             \"title\": \"Deploy ${{ inputs.version }} from GitHub Actions\",
             \"description\": \"Version ${{ inputs.version }} (commit: ${SHORT_SHA})\"
           }"
+
+    # Dokploy only acknowledges the request: the container is replaced afterwards.
+    - name: Wait for the new version
+      shell: bash
+      env:
+        HEALTH_URL: ${{ inputs.health-url }}
+        VERSION: ${{ inputs.version }}
+      run: |
+        for _ in $(seq 1 60); do
+          HEALTH=$(curl -s --max-time 5 "$HEALTH_URL" || true)
+          if jq -e --arg version "$VERSION" '.status == "ok" and .version == $version' <<< "$HEALTH" > /dev/null 2>&1; then
+            echo "Version ${VERSION} is running"
+            exit 0
+          fi
+          sleep 5
+        done
+        echo "::error::Version ${VERSION} does not answer after 5 minutes. Last answer: ${HEALTH:-none}"
+        echo "An older version in the answer means that the new container did not start: see its logs in Dokploy."
+        exit 1

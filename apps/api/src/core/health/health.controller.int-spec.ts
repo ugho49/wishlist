@@ -11,6 +11,7 @@ describe('HealthController', () => {
       .expect(200)
       .expect({
         status: 'ok',
+        version: '0.0.0',
         info: {
           database: {
             status: 'up',

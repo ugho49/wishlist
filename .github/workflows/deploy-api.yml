@@ -59,6 +59,7 @@ jobs:
           docker-image: ughoste/wishlist-api
           vps-api-url: ${{ secrets.VPS_API_URL }}
           vps-api-key: ${{ secrets.VPS_API_KEY }}
+          health-url: https://api.wishlistapp.fr/health
 
   release:
     name: Create GitHub Release
@@ -68,6 +69,15 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Tag the image as latest
+        run: docker buildx imagetools create --tag ughoste/wishlist-api:latest "ughoste/wishlist-api:${{ inputs.version }}"
 
       - name: Create release
         env:
