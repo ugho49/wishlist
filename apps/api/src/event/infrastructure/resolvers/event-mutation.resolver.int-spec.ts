@@ -522,6 +522,21 @@ describe('EventMutationResolver (GraphQL)', () => {
         currentUserId = await fixtures.getSignedUserId('BASE_USER');
       });
 
+      it('should refuse to invite someone as the creator of the event', async () => {
+        const { eventId } = await fixtures.insertEventWithMaintainer({ title: 'Event', maintainerId: currentUserId });
+
+        const res = await request
+          .post(GRAPHQL_PATH)
+          .send({ query: mutation, variables: { eventId, input: { email: 'lea@test.com', role: 'CREATOR' } } })
+          .expect(200);
+
+        expect(res.body.data.addEventAttendee).toMatchObject({
+          __typename: 'ValidationRejection',
+          errors: [{ field: 'role' }],
+        });
+        await expectTable(Fixtures.EVENT_ATTENDEE_TABLE).hasNumberOfRows(1);
+      });
+
       it('should invite someone once when they are added several times at the same time', async () => {
         const { eventId } = await fixtures.insertEventWithMaintainer({ title: 'Event', maintainerId: currentUserId });
         const variables = { eventId, input: { email: 'invited@test.com', role: 'PARTICIPANT' } };
@@ -905,6 +920,22 @@ describe('EventMutationResolver (GraphQL)', () => {
           id: attendeeId,
           role: 'admin',
         });
+      });
+
+      it('should refuse to make someone the creator of the event', async () => {
+        const { eventId } = await fixtures.insertEventWithMaintainer({ title: 'Event', maintainerId: currentUserId });
+        const attendeeId = await fixtures.insertPendingAttendee({ eventId, tempUserEmail: 'pending@test.com' });
+
+        const res = await request
+          .post(GRAPHQL_PATH)
+          .send({ query: mutation, variables: { eventId, attendeeId, role: 'CREATOR' } })
+          .expect(200);
+
+        expect(res.body.data.updateEventAttendeeRole).toEqual({ __typename: 'ValidationRejection' });
+        await expectTable(Fixtures.EVENT_ATTENDEE_TABLE)
+          .hasNumberOfRows(2)
+          .row(1)
+          .toMatchObject({ id: attendeeId, role: 'participant' });
       });
 
       it('should return ForbiddenRejection when the user is not a creator or admin', async () => {

@@ -2,9 +2,10 @@ import type { UserAccountRepository } from '../../domain/repository/user-account
 
 import { type UserAccountId, type UserId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { BadRequestException, NotFoundException } from '@znight/http';
+import { NotFoundException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
+import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { UserAccountProvider } from '../../domain/user-account-provider.enum';
 
 export type UnlinkUserAccountInput = {
@@ -28,7 +29,7 @@ export class UnlinkUserAccountUseCase {
     if (!account) throw new NotFoundException('This account id does not exist');
 
     if (account.provider === UserAccountProvider.PASSWORD) {
-      throw new BadRequestException('Cannot unlink a password account');
+      throw new BusinessRuleException('PASSWORD_CANNOT_BE_UNLINKED', 'Cannot unlink a password account');
     }
 
     this.logger.info('Deleting user account...', { userId, accountId });

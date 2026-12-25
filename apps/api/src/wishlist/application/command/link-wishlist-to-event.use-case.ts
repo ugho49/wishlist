@@ -2,7 +2,7 @@ import type { WishlistRepository } from '../../domain/wishlist.repository';
 
 import { type EventId, type ICurrentUser, MAX_EVENTS_BY_LIST, type WishlistId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { BadRequestException, ForbiddenException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
@@ -42,6 +42,9 @@ export class LinkWishlistToEventUseCase {
         throw new ForbiddenException('You cannot add the wishlist to this event');
       }
 
+      // Asked twice, or by the co-owner too: what is wanted is done
+      if (wishlist.isLinkedToEvent(eventId)) return;
+
       if (!event.accepts(wishlist)) {
         throw new BusinessRuleException(
           'SURPRISE_LIST_REQUIRED',
@@ -54,10 +57,6 @@ export class LinkWishlistToEventUseCase {
           'TOO_MANY_EVENTS',
           `You cannot link your list to more than ${MAX_EVENTS_BY_LIST} events`,
         );
-      }
-
-      if (wishlist.isLinkedToEvent(eventId)) {
-        throw new BadRequestException('Wishlist is already linked to this event');
       }
 
       const updatedWishlist = wishlist.linkEvent(eventId);

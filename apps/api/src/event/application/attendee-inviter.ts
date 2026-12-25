@@ -5,11 +5,10 @@ import type { UserRepository } from '../../user/domain/repository/user.repositor
 import type { EventAttendeeRepository } from '../domain/repository/event-attendee.repository';
 
 import { Injectable } from '@znight/core';
-import { BadRequestException } from '@znight/http';
 import { uniqBy } from 'lodash';
 
 import { RateLimitConfig } from '../../core/rate-limit/rate-limit.config';
-import { AttendeeRole } from '../domain/attendee-role.enum';
+import { type AssignableRole, AttendeeRole } from '../domain/attendee-role.enum';
 import { EventAttendee } from '../domain/model/event-attendee.model';
 import { invitationRateLimitRule } from './invitation-rate-limit';
 
@@ -18,7 +17,7 @@ export type Invitation = {
   /** How the organizer calls them: shown until they have an account. */
   name?: string;
   /** A participant when left out. */
-  role?: AttendeeRole;
+  role?: AssignableRole;
 };
 
 /** Each email once, without the ones to leave out (the organizer, people already there). */
@@ -43,10 +42,6 @@ export class AttendeeInviter {
   ): Promise<EventAttendee[]> {
     const { eventId, invitedBy, invitations } = params;
     if (invitations.length === 0) return [];
-
-    if (invitations.some(({ role }) => role === AttendeeRole.CREATOR)) {
-      throw new BadRequestException('Cannot assign the creator role to an invited attendee');
-    }
 
     await this.rateLimiter.consume([invitationRateLimitRule(invitedBy, this.rateLimitConfig)], invitations.length);
 

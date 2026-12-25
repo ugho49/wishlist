@@ -3,9 +3,10 @@ import type { SecretSantaRepository } from '../../domain/repository/secret-santa
 import type { SecretSantaUserRepository } from '../../domain/repository/secret-santa-user.repository';
 
 import { Injectable } from '@znight/core';
-import { BadRequestException, ForbiddenException } from '@znight/http';
+import { ForbiddenException, NotFoundException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
+import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { type EventRepository } from '../../../event/domain/repository/event.repository';
 import { SecretSantaUser } from '../../domain/model/secret-santa-user.model';
@@ -44,12 +45,12 @@ export class AddSecretSantaUsersUseCase {
       secretSanta.assertCanBeModified();
 
       if (!secretSanta.canAddUsers(command.attendeeIds)) {
-        throw new BadRequestException('One attendee is already in the secret santa');
+        throw new BusinessRuleException('ALREADY_IN_SECRET_SANTA', 'One attendee is already in the secret santa');
       }
 
       for (const attendeeId of command.attendeeIds) {
         if (!event.attendees.some(a => a.id === attendeeId)) {
-          throw new BadRequestException(`Attendee ${attendeeId} not found for event`);
+          throw new NotFoundException(`Attendee ${attendeeId} not found for event`);
         }
       }
 

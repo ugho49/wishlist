@@ -5,7 +5,7 @@ import type { SecretSantaRepository } from '../../domain/repository/secret-santa
 import type { SecretSantaUserRepository } from '../../domain/repository/secret-santa-user.repository';
 
 import { uuid } from '@wishlist/common';
-import { BadRequestException, ForbiddenException } from '@znight/http';
+import { ForbiddenException, NotFoundException } from '@znight/http';
 
 import { EventBuilder } from '../../../../test-utils/builders/event.builder';
 import { SecretSantaBuilder } from '../../../../test-utils/builders/secret-santa.builder';
@@ -89,7 +89,7 @@ describe('AddSecretSantaUsersUseCase', () => {
         secretSantaId: santa.id,
         attendeeIds: [event.attendees[0]!.id],
       }),
-    ).rejects.toThrow(BadRequestException);
+    ).rejects.toMatchObject({ code: 'ALREADY_IN_SECRET_SANTA' });
     expect(secretSantaRepository.save).not.toHaveBeenCalled();
   });
 
@@ -102,7 +102,7 @@ describe('AddSecretSantaUsersUseCase', () => {
         secretSantaId: santa.id,
         attendeeIds: [unknownAttendeeId],
       }),
-    ).rejects.toThrow(BadRequestException);
+    ).rejects.toThrow(NotFoundException);
     expect(secretSantaRepository.save).not.toHaveBeenCalled();
   });
 

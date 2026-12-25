@@ -7,7 +7,7 @@ import type { EventAttendeeRepository } from '../../domain/repository/event-atte
 
 import { uuid } from '@wishlist/common';
 import { EventPublisher } from '@znight/events';
-import { BadRequestException, ForbiddenException, NotFoundException } from '@znight/http';
+import { ForbiddenException, NotFoundException } from '@znight/http';
 
 import { EventBuilder } from '../../../../test-utils/builders/event.builder';
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
@@ -84,17 +84,6 @@ describe('AddAttendeeUseCase', () => {
         newAttendee: { email: creator.email },
       }),
     ).rejects.toMatchObject({ code: 'ATTENDEE_ALREADY_INVITED' });
-    expect(attendeeRepository.save).not.toHaveBeenCalled();
-  });
-
-  it('should reject when assigning the creator role', async () => {
-    await expect(
-      useCase.execute({
-        currentUser: toCurrentUser(creator),
-        eventId: event.id,
-        newAttendee: { email: 'invite@test.fr', role: AttendeeRole.CREATOR },
-      }),
-    ).rejects.toThrow(BadRequestException);
     expect(attendeeRepository.save).not.toHaveBeenCalled();
   });
 

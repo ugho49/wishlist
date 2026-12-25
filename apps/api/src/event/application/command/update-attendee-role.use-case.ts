@@ -3,18 +3,18 @@ import type { EventAttendeeRepository } from '../../domain/repository/event-atte
 
 import { type AttendeeId, type EventId, type ICurrentUser } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { BadRequestException, ForbiddenException, NotFoundException } from '@znight/http';
+import { ForbiddenException, NotFoundException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { TransactionManager } from '../../../core/database/transaction-manager';
-import { AttendeeRole } from '../../domain/attendee-role.enum';
+import { type AssignableRole } from '../../domain/attendee-role.enum';
 import { assertRegularEvent } from '../regular-event';
 
 export type UpdateAttendeeRoleInput = {
   currentUser: ICurrentUser;
   eventId: EventId;
   attendeeId: AttendeeId;
-  role: AttendeeRole;
+  role: AssignableRole;
 };
 
 @Injectable()
@@ -52,14 +52,6 @@ export class UpdateAttendeeRoleUseCase {
 
       if (attendee.isCreator()) {
         throw new ForbiddenException('You cannot change the creator role');
-      }
-
-      if (role === AttendeeRole.CREATOR) {
-        throw new BadRequestException('Cannot assign the creator role to an attendee');
-      }
-
-      if (role !== AttendeeRole.ADMIN && role !== AttendeeRole.PARTICIPANT) {
-        throw new BadRequestException('Role must be admin or participant');
       }
 
       this.logger.info('Saving attendee role...', { attendeeId, eventId, role });

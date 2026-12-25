@@ -4,7 +4,6 @@ import type { UserRepository } from '../../user/domain/repository/user.repositor
 import type { EventAttendeeRepository } from '../domain/repository/event-attendee.repository';
 
 import { uuid } from '@wishlist/common';
-import { BadRequestException } from '@znight/http';
 
 import { UserBuilder } from '../../../test-utils/builders/user.builder';
 import { createMock } from '../../../test-utils/mocks';
@@ -45,11 +44,6 @@ describe('AttendeeInviter', () => {
 
   it('should count nothing when nobody is invited', async () => {
     expect(await invite()).toEqual([]);
-    expect(rateLimiter.consume).not.toHaveBeenCalled();
-  });
-
-  it('should not make anyone the creator of the event', async () => {
-    await expect(invite({ email: 'lea@test.fr', role: AttendeeRole.CREATOR })).rejects.toThrow(BadRequestException);
     expect(rateLimiter.consume).not.toHaveBeenCalled();
   });
 

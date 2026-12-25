@@ -94,8 +94,8 @@ export class PostgresSecretSantaRepository implements SecretSantaRepository {
       });
   }
 
-  async existsForEvent(eventId: EventId): Promise<boolean> {
-    const result = await this.db.query.secretSanta.findFirst({
+  async existsForEvent(eventId: EventId, tx?: DrizzleTransaction): Promise<boolean> {
+    const result = await (tx ?? this.db).query.secretSanta.findFirst({
       columns: { id: true },
       where: eq(schema.secretSanta.eventId, eventId),
     });

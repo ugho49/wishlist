@@ -4,7 +4,7 @@ import type { UserRepository } from '../../../user/domain/repository/user.reposi
 import type { WishlistRepository } from '../../domain/wishlist.repository';
 
 import { EventPublisher } from '@znight/events';
-import { BadRequestException, ForbiddenException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builder';
@@ -87,7 +87,7 @@ describe('AddCoOwnerUseCase', () => {
         wishlistId: wishlist.id,
         coOwnerId: coOwner.id,
       }),
-    ).rejects.toThrow(BadRequestException);
+    ).rejects.toMatchObject({ code: 'INVALID_WISHLIST_MANAGEMENT' });
     expect(wishlistRepository.save).not.toHaveBeenCalled();
   });
 
@@ -98,7 +98,7 @@ describe('AddCoOwnerUseCase', () => {
         wishlistId: wishlist.id,
         coOwnerId: owner.id,
       }),
-    ).rejects.toThrow(BadRequestException);
+    ).rejects.toMatchObject({ code: 'INVALID_WISHLIST_MANAGEMENT' });
     expect(wishlistRepository.save).not.toHaveBeenCalled();
   });
 

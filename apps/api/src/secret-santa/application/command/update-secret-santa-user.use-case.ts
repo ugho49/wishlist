@@ -2,9 +2,10 @@ import type { ICurrentUser, SecretSantaId, SecretSantaUserId } from '@wishlist/c
 import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
 
 import { Injectable } from '@znight/core';
-import { BadRequestException, ForbiddenException } from '@znight/http';
+import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
+import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { type EventRepository } from '../../../event/domain/repository/event.repository';
 
@@ -38,7 +39,10 @@ export class UpdateSecretSantaUserUseCase {
       secretSanta.assertCanBeModified();
 
       if (command.exclusions.includes(command.secretSantaUserId)) {
-        throw new BadRequestException('Secret santa user cannot exclude himself');
+        throw new BusinessRuleException(
+          'INVALID_SECRET_SANTA_EXCLUSION',
+          'Someone cannot be excluded from their own draw',
+        );
       }
 
       const updatedSecretSanta = secretSanta.updateUserExclusions(command.secretSantaUserId, command.exclusions);

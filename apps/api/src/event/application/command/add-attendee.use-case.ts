@@ -10,7 +10,7 @@ import { getLogger } from '@znight/observability';
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { type UserRepository } from '../../../user/domain/repository/user.repository';
-import { AttendeeRole } from '../../domain/attendee-role.enum';
+import { type AssignableRole } from '../../domain/attendee-role.enum';
 import { AttendeeAddedEvent } from '../../domain/event/attendee-added.event';
 import { EventAttendee } from '../../domain/model/event-attendee.model';
 import { AttendeeInviter } from '../attendee-inviter';
@@ -20,7 +20,7 @@ import { assertRegularEvent } from '../regular-event';
 export type AddAttendeeInput = {
   currentUser: ICurrentUser;
   eventId: EventId;
-  newAttendee: Invitee & { role?: AttendeeRole };
+  newAttendee: Invitee & { role?: AssignableRole };
 };
 
 export type AddAttendeeOutput = {

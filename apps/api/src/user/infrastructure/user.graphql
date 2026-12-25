@@ -256,6 +256,7 @@ union SetSignupSourceResult =
 union UnlinkCurrentUserAccountResult =
   | VoidOutput
   | ValidationRejection
+  | BusinessRuleRejection
   | UnauthorizedRejection
   | ForbiddenRejection
   | InternalErrorRejection

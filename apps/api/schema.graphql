@@ -35,7 +35,7 @@ input AddWishlistCoOwnerInput {
   userId: UserId!
 }
 
-union AddWishlistCoOwnerResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
+union AddWishlistCoOwnerResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
 union AdminDeleteEventAttendeeResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
@@ -228,6 +228,7 @@ enum AttendeeRole {
 }
 
 enum BusinessRuleCode {
+  ALREADY_IN_SECRET_SANTA
   ATTENDEE_ALREADY_INVITED
   EMAIL_ALREADY_TAKEN
   EMAIL_CHANGE_ALREADY_PENDING
@@ -237,16 +238,21 @@ enum BusinessRuleCode {
   EVENT_HAS_STARTED_SECRET_SANTA
   EVENT_HAS_WISHLISTS
   GOOGLE_ACCOUNT_ALREADY_LINKED
+  GOOGLE_ACCOUNT_UNKNOWN
   GOOGLE_EMAIL_NOT_VERIFIED
+  GOOGLE_PROFILE_INCOMPLETE
   IDENTITY_NOT_CONFIRMED
+  INVALID_SECRET_SANTA_EXCLUSION
   INVALID_USER_MERGE
   INVALID_VERIFICATION_CODE
   INVALID_VERIFICATION_LINK
   INVALID_WISHLIST_MANAGEMENT
   ITEM_ALREADY_RESERVED
   NOTIFICATION_CANNOT_BE_DISABLED
+  PASSWORD_CANNOT_BE_UNLINKED
   PUSH_NOT_CONFIGURED
   RATE_LIMITED
+  SECRET_SANTA_ALREADY_EXISTS
   SECRET_SANTA_ALREADY_STARTED
   SECRET_SANTA_DRAW_IMPOSSIBLE
   SURPRISE_LIST_REQUIRED
@@ -333,7 +339,7 @@ input CreateSecretSantaInput {
   eventId: EventId!
 }
 
-union CreateSecretSantaResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | SecretSanta | UnauthorizedRejection | ValidationRejection
+union CreateSecretSantaResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | SecretSanta | UnauthorizedRejection | ValidationRejection
 
 """A Secret Santa without an event: everything it needs in one go."""
 input CreateStandaloneSecretSantaInput {
@@ -1289,7 +1295,7 @@ type UnauthorizedRejection {
   message: String!
 }
 
-union UnlinkCurrentUserAccountResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
+union UnlinkCurrentUserAccountResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
 union UnlinkWishlistFromEventResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 

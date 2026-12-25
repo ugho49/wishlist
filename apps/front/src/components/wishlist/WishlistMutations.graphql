@@ -70,6 +70,9 @@ mutation AddWishlistCoOwner($id: WishlistId!, $input: AddWishlistCoOwnerInput!) 
         message
       }
     }
+    ... on BusinessRuleRejection {
+      code
+    }
   }
 }
 

@@ -6,7 +6,6 @@ import type { EventAttendeeRepository } from '../../domain/repository/event-atte
 
 import { uuid } from '@wishlist/common';
 import { EventPublisher } from '@znight/events';
-import { BadRequestException } from '@znight/http';
 
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { createMock } from '../../../../test-utils/mocks';
@@ -52,22 +51,6 @@ describe('CreateEventUseCase', () => {
       new InviteeEmails(userRepository),
       new AttendeeInviter(userRepository, attendeeRepository, rateLimiter, rateLimitConfig),
     );
-  });
-
-  it('should reject when assigning the creator role to an invited attendee', async () => {
-    await expect(
-      useCase.execute({
-        currentUser: toCurrentUser(creator),
-        newEvent: {
-          title: 'Anniversaire',
-          eventDate: new Date(Date.now() + 86_400_000),
-          attendees: [{ email: 'invite@test.fr', role: AttendeeRole.CREATOR }],
-        },
-      }),
-    ).rejects.toThrow(BadRequestException);
-    expect(rateLimiter.consume).not.toHaveBeenCalled();
-    expect(eventRepository.create).not.toHaveBeenCalled();
-    expect(eventBus.publish).not.toHaveBeenCalled();
   });
 
   it('should not create the event when the invitation quota of the current user is reached', async () => {

@@ -4,7 +4,7 @@ import type { EventRepository } from '../../../event/domain/repository/event.rep
 import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
 
 import { uuid } from '@wishlist/common';
-import { BadRequestException, ForbiddenException, NotFoundException } from '@znight/http';
+import { ForbiddenException, NotFoundException } from '@znight/http';
 
 import { EventBuilder } from '../../../../test-utils/builders/event.builder';
 import { SecretSantaBuilder } from '../../../../test-utils/builders/secret-santa.builder';
@@ -89,7 +89,7 @@ describe('UpdateSecretSantaUserUseCase', () => {
         secretSantaUserId: santaUser.id,
         exclusions: [santaUser.id],
       }),
-    ).rejects.toThrow(BadRequestException);
+    ).rejects.toMatchObject({ code: 'INVALID_SECRET_SANTA_EXCLUSION' });
     expect(secretSantaRepository.save).not.toHaveBeenCalled();
   });
 

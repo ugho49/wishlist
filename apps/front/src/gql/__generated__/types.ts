@@ -44,7 +44,7 @@ export type AddWishlistCoOwnerInput = {
   userId: Scalars['UserId']['input'];
 };
 
-export type AddWishlistCoOwnerResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
+export type AddWishlistCoOwnerResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
 export type AdminDeleteEventAttendeeResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
@@ -243,6 +243,7 @@ export enum AttendeeRole {
 }
 
 export enum BusinessRuleCode {
+  AlreadyInSecretSanta = 'ALREADY_IN_SECRET_SANTA',
   AttendeeAlreadyInvited = 'ATTENDEE_ALREADY_INVITED',
   EmailAlreadyTaken = 'EMAIL_ALREADY_TAKEN',
   EmailChangeAlreadyPending = 'EMAIL_CHANGE_ALREADY_PENDING',
@@ -252,16 +253,21 @@ export enum BusinessRuleCode {
   EventHasStartedSecretSanta = 'EVENT_HAS_STARTED_SECRET_SANTA',
   EventHasWishlists = 'EVENT_HAS_WISHLISTS',
   GoogleAccountAlreadyLinked = 'GOOGLE_ACCOUNT_ALREADY_LINKED',
+  GoogleAccountUnknown = 'GOOGLE_ACCOUNT_UNKNOWN',
   GoogleEmailNotVerified = 'GOOGLE_EMAIL_NOT_VERIFIED',
+  GoogleProfileIncomplete = 'GOOGLE_PROFILE_INCOMPLETE',
   IdentityNotConfirmed = 'IDENTITY_NOT_CONFIRMED',
+  InvalidSecretSantaExclusion = 'INVALID_SECRET_SANTA_EXCLUSION',
   InvalidUserMerge = 'INVALID_USER_MERGE',
   InvalidVerificationCode = 'INVALID_VERIFICATION_CODE',
   InvalidVerificationLink = 'INVALID_VERIFICATION_LINK',
   InvalidWishlistManagement = 'INVALID_WISHLIST_MANAGEMENT',
   ItemAlreadyReserved = 'ITEM_ALREADY_RESERVED',
   NotificationCannotBeDisabled = 'NOTIFICATION_CANNOT_BE_DISABLED',
+  PasswordCannotBeUnlinked = 'PASSWORD_CANNOT_BE_UNLINKED',
   PushNotConfigured = 'PUSH_NOT_CONFIGURED',
   RateLimited = 'RATE_LIMITED',
+  SecretSantaAlreadyExists = 'SECRET_SANTA_ALREADY_EXISTS',
   SecretSantaAlreadyStarted = 'SECRET_SANTA_ALREADY_STARTED',
   SecretSantaDrawImpossible = 'SECRET_SANTA_DRAW_IMPOSSIBLE',
   SurpriseListRequired = 'SURPRISE_LIST_REQUIRED',
@@ -348,7 +354,7 @@ export type CreateSecretSantaInput = {
   eventId: Scalars['EventId']['input'];
 };
 
-export type CreateSecretSantaResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | SecretSanta | UnauthorizedRejection | ValidationRejection;
+export type CreateSecretSantaResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | SecretSanta | UnauthorizedRejection | ValidationRejection;
 
 /** A Secret Santa without an event: everything it needs in one go. */
 export type CreateStandaloneSecretSantaInput = {
@@ -1816,7 +1822,7 @@ export type UnauthorizedRejection = {
   message: Scalars['String']['output'];
 };
 
-export type UnlinkCurrentUserAccountResult = ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
+export type UnlinkCurrentUserAccountResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 
 export type UnlinkWishlistFromEventResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput;
 

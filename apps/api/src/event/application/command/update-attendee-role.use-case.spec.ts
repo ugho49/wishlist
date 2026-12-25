@@ -7,7 +7,7 @@ import type { EventRepository } from '../../domain/repository/event.repository';
 import type { EventAttendeeRepository } from '../../domain/repository/event-attendee.repository';
 
 import { uuid } from '@wishlist/common';
-import { BadRequestException, ForbiddenException, NotFoundException } from '@znight/http';
+import { ForbiddenException, NotFoundException } from '@znight/http';
 
 import { EventBuilder } from '../../../../test-utils/builders/event.builder';
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
@@ -140,30 +140,6 @@ describe('UpdateAttendeeRoleUseCase', () => {
         role: AttendeeRole.ADMIN,
       }),
     ).rejects.toThrow(ForbiddenException);
-    expect(attendeeRepository.save).not.toHaveBeenCalled();
-  });
-
-  it('should reject when assigning the creator role', async () => {
-    await expect(
-      useCase.execute({
-        currentUser: toCurrentUser(creator),
-        eventId: event.id,
-        attendeeId: participantAttendee.id,
-        role: AttendeeRole.CREATOR,
-      }),
-    ).rejects.toThrow(BadRequestException);
-    expect(attendeeRepository.save).not.toHaveBeenCalled();
-  });
-
-  it('should reject when the role is not admin or participant', async () => {
-    await expect(
-      useCase.execute({
-        currentUser: toCurrentUser(creator),
-        eventId: event.id,
-        attendeeId: participantAttendee.id,
-        role: 'unknown' as AttendeeRole,
-      }),
-    ).rejects.toThrow(BadRequestException);
     expect(attendeeRepository.save).not.toHaveBeenCalled();
   });
 

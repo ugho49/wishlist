@@ -95,6 +95,14 @@ const BUSINESS_RULE_MESSAGES: Record<BusinessRuleCode, string> = {
     "Le tirage est impossible : avec ces exclusions, quelqu'un n'aurait personne à qui offrir",
   [BusinessRuleCode.TooManyEvents]: "Cette liste est déjà liée au nombre maximum d'évènements",
   [BusinessRuleCode.SurpriseListRequired]: 'Dans un Secret Santa sans évènement, les listes restent en mode surprise',
+  [BusinessRuleCode.SecretSantaAlreadyExists]: 'Cet évènement a déjà un Secret Santa : actualisez la page pour le voir',
+  [BusinessRuleCode.AlreadyInSecretSanta]: 'Une de ces personnes participe déjà au Secret Santa',
+  [BusinessRuleCode.InvalidSecretSantaExclusion]: "On ne peut pas s'exclure soi-même du tirage",
+  [BusinessRuleCode.GoogleProfileIncomplete]:
+    'Google ne nous a pas donné votre nom complet ou votre adresse : inscrivez-vous plutôt avec votre email',
+  [BusinessRuleCode.GoogleAccountUnknown]:
+    "Aucun compte Wishlist n'utilise cette adresse Google : créez d'abord un compte",
+  [BusinessRuleCode.PasswordCannotBeUnlinked]: 'La connexion par mot de passe ne peut pas être retirée',
 };
 
 export type ExplainableRejection =

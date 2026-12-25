@@ -4,7 +4,6 @@ import type { UserAccountRepository } from '../../domain/repository/user-account
 import { type UserId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
 import { EventPublisher } from '@znight/events';
-import { BadRequestException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { GoogleAuthService } from '../../../auth/infrastructure/social/google-auth.service';
@@ -68,7 +67,7 @@ export class LinkUserToGoogleUseCase {
     }
 
     if (!payload.email) {
-      throw new BadRequestException('Email is not given by Google');
+      throw new BusinessRuleException('GOOGLE_PROFILE_INCOMPLETE', 'Email is not given by Google');
     }
 
     // The same address proves that it is theirs. Another one would keep a way in to an account that may not be theirs.

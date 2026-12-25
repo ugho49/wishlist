@@ -426,6 +426,9 @@ describe('SecretSantaResolver (GraphQL)', () => {
           ... on ForbiddenRejection {
             message
           }
+          ... on BusinessRuleRejection {
+            code
+          }
         }
       }
     `;
@@ -554,7 +557,27 @@ describe('SecretSantaResolver (GraphQL)', () => {
         .send({ query, variables: { input: { eventId, description: 'Test Secret Santa', budget: 50 } } })
         .expect(200);
 
-      expectNotSuccess(res, 'createSecretSanta');
+      expect(res.body.data.createSecretSanta).toEqual({
+        __typename: 'BusinessRuleRejection',
+        code: 'SECRET_SANTA_ALREADY_EXISTS',
+      });
+      await expectTable(Fixtures.SECRET_SANTA_TABLE).hasNumberOfRows(1);
+    });
+
+    it('should tell that it exists to the second of two organizers who create it at once', async () => {
+      const { eventId } = await fixtures.insertEventWithMaintainer({
+        title: 'Test Event',
+        description: 'Test Description',
+        maintainerId: currentUserId,
+      });
+      const create = () =>
+        request.post('/graphql').send({ query, variables: { input: { eventId, description: 'Test Secret Santa' } } });
+
+      const responses = await Promise.all([create(), create()]);
+
+      const results = responses.map(res => res.body.data.createSecretSanta);
+      expect(results).toContainEqual(expect.objectContaining({ __typename: 'SecretSanta' }));
+      expect(results).toContainEqual({ __typename: 'BusinessRuleRejection', code: 'SECRET_SANTA_ALREADY_EXISTS' });
       await expectTable(Fixtures.SECRET_SANTA_TABLE).hasNumberOfRows(1);
     });
   });

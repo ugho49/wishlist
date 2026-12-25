@@ -713,6 +713,7 @@ export type CreateSecretSantaMutationVariables = Exact<{
 
 
 export type CreateSecretSantaMutation = { createSecretSanta:
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'NotFoundRejection' }
@@ -1283,6 +1284,7 @@ export type UnlinkCurrentUserAccountMutationVariables = Exact<{
 
 
 export type UnlinkCurrentUserAccountMutation = { unlinkCurrentUserAccount:
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'UnauthorizedRejection' }
@@ -1447,6 +1449,7 @@ export type AddWishlistCoOwnerMutationVariables = Exact<{
 
 
 export type AddWishlistCoOwnerMutation = { addWishlistCoOwner:
+    | { __typename: 'BusinessRuleRejection', code: Types.BusinessRuleCode }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'NotFoundRejection' }
@@ -3674,6 +3677,9 @@ export const CreateSecretSantaDocument = new TypedDocumentString(`
         message
       }
     }
+    ... on BusinessRuleRejection {
+      code
+    }
   }
 }
     fragment SecretSantaUserItem on SecretSantaUser {
@@ -5269,6 +5275,9 @@ export const UnlinkCurrentUserAccountDocument = new TypedDocumentString(`
     ... on VoidOutput {
       success
     }
+    ... on BusinessRuleRejection {
+      code
+    }
   }
 }
     `);
@@ -5634,6 +5643,9 @@ export const AddWishlistCoOwnerDocument = new TypedDocumentString(`
         field
         message
       }
+    }
+    ... on BusinessRuleRejection {
+      code
     }
   }
 }
