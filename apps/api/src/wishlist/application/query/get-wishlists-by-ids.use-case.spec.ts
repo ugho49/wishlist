@@ -49,6 +49,15 @@ describe('GetWishlistsByIdsUseCase', () => {
     expect(result).toEqual([]);
   });
 
+  it('should keep the accessible wishlists when the batch mixes both', async () => {
+    const other = new WishlistBuilder().build();
+    wishlistRepository.hasAccess.mockImplementation(async ({ wishlistId }) => wishlistId === wishlist.id);
+
+    await useCase.execute({ currentUser: toCurrentUser(user), wishlistIds: [other.id, wishlist.id] });
+
+    expect(wishlistRepository.findByIds).toHaveBeenCalledWith([wishlist.id]);
+  });
+
   it('should skip access checks for admins', async () => {
     const admin = new UserBuilder().asAdmin().build();
     wishlistRepository.hasAccess.mockResolvedValueOnce(false);
