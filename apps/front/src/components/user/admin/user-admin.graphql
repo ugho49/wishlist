@@ -7,6 +7,7 @@ query AdminUsersList($input: AdminGetAllUsersPaginationFilters) {
         firstName
         lastName
         email
+        emailVerifiedAt
         pictureUrl
         isEnabled
         createdAt
@@ -35,6 +36,7 @@ query AdminUserDetail($userId: UserId!) {
       firstName
       lastName
       email
+      emailVerifiedAt
       birthday
       signupSource
       signupSourceDetail

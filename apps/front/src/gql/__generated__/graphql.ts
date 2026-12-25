@@ -990,7 +990,7 @@ export type AdminUsersListQueryVariables = Exact<{
 
 
 export type AdminUsersListQuery = { adminUsers:
-    | { __typename: 'AdminGetAllUsers', data: Array<{ id: Ids["UserId"], firstName: string, lastName: string, email: string, pictureUrl: string | null, isEnabled: boolean, createdAt: string, sessions: Array<{ lastUsedAt: string }>, pushDevices: Array<{ id: Ids["PushSubscriptionId"] }> }>, pagination: { totalPages: number, totalElements: number, pageNumber: number, pageSize: number } }
+    | { __typename: 'AdminGetAllUsers', data: Array<{ id: Ids["UserId"], firstName: string, lastName: string, email: string, emailVerifiedAt: string | null, pictureUrl: string | null, isEnabled: boolean, createdAt: string, sessions: Array<{ lastUsedAt: string }>, pushDevices: Array<{ id: Ids["PushSubscriptionId"] }> }>, pagination: { totalPages: number, totalElements: number, pageNumber: number, pageSize: number } }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'UnauthorizedRejection' }
@@ -1007,7 +1007,7 @@ export type AdminUserDetailQuery = { adminUser:
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'NotFoundRejection' }
     | { __typename: 'UnauthorizedRejection' }
-    | { __typename: 'UserFull', id: Ids["UserId"], firstName: string, lastName: string, email: string, birthday: string | null, signupSource: Types.SignupSource | null, signupSourceDetail: string | null, pictureUrl: string | null, isEnabled: boolean, authorities: Array<Types.UserAuthorities>, createdAt: string, accounts: Array<{ id: Ids["UserAccountId"], provider: Types.UserAccountProvider, email: string, pictureUrl: string | null, createdAt: string }>, sessions: Array<{ id: Ids["UserSessionId"], ip: string | null, createdAt: string, lastUsedAt: string, expiresAt: string, current: boolean, device: { browser: string, browserVersion: string | null, os: string, osVersion: string | null, type: Types.UserSessionDeviceType, label: string } }>, pushDevices: Array<{ id: Ids["PushSubscriptionId"], service: Types.PushService, createdAt: string, updatedAt: string, device: { browser: string, browserVersion: string | null, os: string, osVersion: string | null, type: Types.UserSessionDeviceType, vendor: string | null, model: string | null, label: string } }>, notificationPreferences: Array<{ type: Types.NotificationType, channel: Types.NotificationChannel, canBeDisabled: boolean }> }
+    | { __typename: 'UserFull', id: Ids["UserId"], firstName: string, lastName: string, email: string, emailVerifiedAt: string | null, birthday: string | null, signupSource: Types.SignupSource | null, signupSourceDetail: string | null, pictureUrl: string | null, isEnabled: boolean, authorities: Array<Types.UserAuthorities>, createdAt: string, accounts: Array<{ id: Ids["UserAccountId"], provider: Types.UserAccountProvider, email: string, pictureUrl: string | null, createdAt: string }>, sessions: Array<{ id: Ids["UserSessionId"], ip: string | null, createdAt: string, lastUsedAt: string, expiresAt: string, current: boolean, device: { browser: string, browserVersion: string | null, os: string, osVersion: string | null, type: Types.UserSessionDeviceType, label: string } }>, pushDevices: Array<{ id: Ids["PushSubscriptionId"], service: Types.PushService, createdAt: string, updatedAt: string, device: { browser: string, browserVersion: string | null, os: string, osVersion: string | null, type: Types.UserSessionDeviceType, vendor: string | null, model: string | null, label: string } }>, notificationPreferences: Array<{ type: Types.NotificationType, channel: Types.NotificationChannel, canBeDisabled: boolean }> }
     | { __typename: 'ValidationRejection' }
    };
 
@@ -4414,6 +4414,7 @@ export const AdminUsersListDocument = new TypedDocumentString(`
         firstName
         lastName
         email
+        emailVerifiedAt
         pictureUrl
         isEnabled
         createdAt
@@ -4464,6 +4465,7 @@ export const AdminUserDetailDocument = new TypedDocumentString(`
       firstName
       lastName
       email
+      emailVerifiedAt
       birthday
       signupSource
       signupSourceDetail

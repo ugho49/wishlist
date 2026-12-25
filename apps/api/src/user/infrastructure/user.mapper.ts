@@ -77,6 +77,7 @@ function toGqlUserFull(user: User): GqlUserFull {
   return {
     ...toGqlCurrentUser(user),
     __typename: 'UserFull',
+    emailVerifiedAt: user.emailVerifiedAt?.toISOString(),
     authorities,
   };
 }

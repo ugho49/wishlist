@@ -34,6 +34,7 @@ describe('UserAdminResolver (GraphQL)', () => {
             firstName
             lastName
             email
+            emailVerifiedAt
             birthday
             isEnabled
             pictureUrl
@@ -120,10 +121,31 @@ describe('UserAdminResolver (GraphQL)', () => {
           firstName: 'Target',
           lastName: 'User',
           email: 'target@test.fr',
+          emailVerifiedAt: expect.toBeDateString(),
           birthday: null,
           isEnabled: true,
           pictureUrl: null,
           authorities: [Authorities.ROLE_USER],
+        });
+      });
+
+      it('should return no verification date while the email is not verified', async () => {
+        const targetUserId = await fixtures.insertUser({
+          email: 'unverified@test.fr',
+          firstname: 'Unverified',
+          lastname: 'User',
+          isEmailVerified: false,
+        });
+
+        const res = await request
+          .post(GRAPHQL_PATH)
+          .send({ query, variables: { userId: targetUserId } })
+          .expect(200);
+
+        expect(res.body.data.adminUser).toMatchObject({
+          __typename: 'UserFull',
+          email: 'unverified@test.fr',
+          emailVerifiedAt: null,
         });
       });
 
