@@ -1,4 +1,4 @@
-import type { WishlistRepository } from '../../domain/wishlist.repository';
+import type { WishlistRepository } from '../../domain/repository/wishlist.repository';
 
 import { type EventId, type ICurrentUser } from '@wishlist/common';
 import { Injectable } from '@znight/core';
@@ -10,7 +10,7 @@ import { BucketService } from '../../../core/bucket/bucket.service';
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { type EventRepository } from '../../../event/domain/repository/event.repository';
 import { type UserRepository } from '../../../user/domain/repository/user.repository';
-import { Wishlist } from '../../domain/wishlist.model';
+import { Wishlist } from '../../domain/model/wishlist.model';
 import { WishlistMode } from '../../domain/wishlist-mode.enum';
 
 export type CreateWishlistInput = {

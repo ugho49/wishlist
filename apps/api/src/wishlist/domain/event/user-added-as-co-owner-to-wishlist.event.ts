@@ -1,6 +1,6 @@
 import type { User } from '../../../user/domain/model/user.model';
 
-import { Wishlist } from '../wishlist.model';
+import { Wishlist } from '../model/wishlist.model';
 
 export class UserAddedAsCoOwnerToWishlistEvent {
   public readonly wishlist: Wishlist;

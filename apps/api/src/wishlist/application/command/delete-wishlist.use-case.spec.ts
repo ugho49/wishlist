@@ -1,5 +1,5 @@
 import type { BucketService } from '../../../core/bucket/bucket.service';
-import type { WishlistRepository } from '../../domain/wishlist.repository';
+import type { WishlistRepository } from '../../domain/repository/wishlist.repository';
 
 import { ForbiddenException } from '@znight/http';
 
@@ -7,7 +7,7 @@ import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user
 import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builder';
 import { createMock } from '../../../../test-utils/mocks';
 import { User } from '../../../user/domain/model/user.model';
-import { Wishlist } from '../../domain/wishlist.model';
+import { Wishlist } from '../../domain/model/wishlist.model';
 import { DeleteWishlistUseCase } from './delete-wishlist.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 

@@ -1,8 +1,8 @@
-import { toCurrentUser, UserBuilder } from '../../../test-utils/builders/user.builder';
-import { WishlistBuilder } from '../../../test-utils/builders/wishlist.builder';
-import { WishlistItemBuilder } from '../../../test-utils/builders/wishlist-item.builder';
-import { WishlistItem } from '../../item/domain/wishlist-item.model';
-import { WishlistMode } from './wishlist-mode.enum';
+import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
+import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builder';
+import { WishlistItemBuilder } from '../../../../test-utils/builders/wishlist-item.builder';
+import { WishlistItem } from '../../../item/domain/model/wishlist-item.model';
+import { WishlistMode } from '../wishlist-mode.enum';
 import { describe, expect, it } from 'bun:test';
 
 describe('Wishlist mode', () => {

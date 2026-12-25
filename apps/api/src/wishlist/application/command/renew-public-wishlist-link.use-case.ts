@@ -1,6 +1,6 @@
 import type { ICurrentUser, WishlistId } from '@wishlist/common';
-import type { Wishlist } from '../../domain/wishlist.model';
-import type { WishlistRepository } from '../../domain/wishlist.repository';
+import type { Wishlist } from '../../domain/model/wishlist.model';
+import type { WishlistRepository } from '../../domain/repository/wishlist.repository';
 
 import { Injectable } from '@znight/core';
 import { ForbiddenException } from '@znight/http';

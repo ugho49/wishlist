@@ -1,7 +1,7 @@
 import type { AttendeeId } from '@wishlist/common';
 import type { RateLimiter } from '../../../core/rate-limit/rate-limiter';
 import type { UserRepository } from '../../../user/domain/repository/user.repository';
-import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
+import type { WishlistRepository } from '../../../wishlist/domain/repository/wishlist.repository';
 import type { EventRepository } from '../../domain/repository/event.repository';
 import type { EventAttendeeRepository } from '../../domain/repository/event-attendee.repository';
 

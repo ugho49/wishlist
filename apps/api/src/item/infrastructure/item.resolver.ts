@@ -36,7 +36,7 @@ import { GetAnonymousReserversUseCase } from '../application/query/get-anonymous
 import { GetImportableItemsUseCase } from '../application/query/get-importable-items.use-case';
 import { GetMyReservedItemsUseCase } from '../application/query/get-my-reserved-items.use-case';
 import { ScanItemUrlUseCase } from '../application/query/scan-item-url.use-case';
-import { type ReservedItemPeriod } from '../domain/wishlist-item.repository';
+import { type ReservedItemPeriod } from '../domain/repository/wishlist-item.repository';
 import { itemMapper } from './item.mapper';
 import {
   CreateItemInputSchema,

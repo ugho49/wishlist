@@ -1,5 +1,5 @@
 import type { EventRepository } from '../../../event/domain/repository/event.repository';
-import type { WishlistRepository } from '../../domain/wishlist.repository';
+import type { WishlistRepository } from '../../domain/repository/wishlist.repository';
 
 import { type EventId, type ICurrentUser, type WishlistId } from '@wishlist/common';
 import { Injectable } from '@znight/core';

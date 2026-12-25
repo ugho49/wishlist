@@ -1,11 +1,5 @@
 # common
 
-This library was generated with [Nx](https://nx.dev).
+Shared by the API and the frontend: see [`CLAUDE.md`](CLAUDE.md) for what belongs here.
 
-## Running unit tests
-
-Run `nx test common` to execute the unit tests via [Vitest](https://vitest.dev/).
-
-## Running lint
-
-Run `nx lint common` to execute the lint via [ESLint](https://eslint.org/).
+`nx test common` runs the unit tests (`bun:test`), `bun check` the lint (Biome).

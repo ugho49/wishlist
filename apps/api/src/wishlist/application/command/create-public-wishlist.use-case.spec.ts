@@ -1,6 +1,6 @@
 import type { WishlistId } from '@wishlist/common';
 import type { UserRepository } from '../../../user/domain/repository/user.repository';
-import type { WishlistRepository } from '../../domain/wishlist.repository';
+import type { WishlistRepository } from '../../domain/repository/wishlist.repository';
 
 import { uuid } from '@wishlist/common';
 

@@ -1,7 +1,7 @@
 import type { ItemId } from '@wishlist/common';
 import type { TransactionManager } from '../../../core/database/transaction-manager';
-import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
-import type { WishlistItemRepository } from '../../domain/wishlist-item.repository';
+import type { WishlistRepository } from '../../../wishlist/domain/repository/wishlist.repository';
+import type { WishlistItemRepository } from '../../domain/repository/wishlist-item.repository';
 
 import { uuid } from '@wishlist/common';
 import { ForbiddenException } from '@znight/http';
@@ -11,8 +11,8 @@ import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builde
 import { WishlistItemBuilder } from '../../../../test-utils/builders/wishlist-item.builder';
 import { createMock } from '../../../../test-utils/mocks';
 import { User } from '../../../user/domain/model/user.model';
-import { Wishlist } from '../../../wishlist/domain/wishlist.model';
-import { WishlistItem } from '../../domain/wishlist-item.model';
+import { Wishlist } from '../../../wishlist/domain/model/wishlist.model';
+import { WishlistItem } from '../../domain/model/wishlist-item.model';
 import { ImportItemsUseCase } from './import-items.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 

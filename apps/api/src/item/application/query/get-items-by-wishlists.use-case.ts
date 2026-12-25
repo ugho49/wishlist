@@ -1,6 +1,6 @@
 import type { ICurrentUser, WishlistId } from '@wishlist/common';
-import type { WishlistItem } from '../../domain/wishlist-item.model';
-import type { WishlistItemRepository } from '../../domain/wishlist-item.repository';
+import type { WishlistItem } from '../../domain/model/wishlist-item.model';
+import type { WishlistItemRepository } from '../../domain/repository/wishlist-item.repository';
 
 import { Injectable } from '@znight/core';
 import { getLogger } from '@znight/observability';

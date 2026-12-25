@@ -3,7 +3,7 @@ import type { DrizzleDatabase } from '../../core/database/database.factory';
 import type { DrizzleTransaction } from '../../core/database/transaction-manager';
 
 import { schema } from '@wishlist/api-drizzle';
-import { type EventId, type SecretSantaId, type SecretSantaUserId, type UserId, uuid } from '@wishlist/common';
+import { type EventId, type SecretSantaUserId, type UserId, uuid } from '@wishlist/common';
 import { Injectable } from '@znight/core';
 import { and, eq } from 'drizzle-orm';
 
@@ -32,14 +32,6 @@ export class PostgresSecretSantaUserRepository implements SecretSantaUserReposit
     });
 
     return user ? PostgresSecretSantaUserRepository.toModel(user) : undefined;
-  }
-
-  async findBySecretSantaId(secretSantaId: SecretSantaId): Promise<SecretSantaUser[]> {
-    const users = await this.db.query.secretSantaUser.findMany({
-      where: eq(schema.secretSantaUser.secretSantaId, secretSantaId),
-    });
-
-    return users.map(PostgresSecretSantaUserRepository.toModel);
   }
 
   async findParticipantForEvent(param: { eventId: EventId; userId: UserId }): Promise<SecretSantaUser | undefined> {

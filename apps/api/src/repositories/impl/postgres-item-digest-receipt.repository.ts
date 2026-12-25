@@ -5,7 +5,7 @@ import { type UserId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
 import { and, eq } from 'drizzle-orm';
 
-import { type ItemDigestReceiptRepository } from '../../item/domain/item-digest-receipt.repository';
+import { type ItemDigestReceiptRepository } from '../../item/domain/repository/item-digest-receipt.repository';
 
 @Injectable()
 export class PostgresItemDigestReceiptRepository implements ItemDigestReceiptRepository {

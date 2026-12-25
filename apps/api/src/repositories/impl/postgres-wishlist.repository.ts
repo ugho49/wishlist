@@ -7,8 +7,8 @@ import { NotFoundException } from '@znight/http';
 import { and, count, desc, eq, exists, inArray, notInArray, or, type SQL, sql } from 'drizzle-orm';
 
 import { type DrizzleTransaction } from '../../core/database/transaction-manager';
-import { Wishlist } from '../../wishlist/domain/wishlist.model';
-import { type WishlistRepository } from '../../wishlist/domain/wishlist.repository';
+import { Wishlist } from '../../wishlist/domain/model/wishlist.model';
+import { type WishlistRepository } from '../../wishlist/domain/repository/wishlist.repository';
 
 @Injectable()
 export class PostgresWishlistRepository implements WishlistRepository {

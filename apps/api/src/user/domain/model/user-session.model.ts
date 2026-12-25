@@ -112,14 +112,6 @@ export class UserSession {
     return this.isActive(now) && now.getTime() - this.lastUsedAt.getTime() > SIMULTANEOUS_RENEWAL_MS;
   }
 
-  touch(params: { ip?: string }): UserSession {
-    return new UserSession({
-      ...this,
-      ip: params.ip ?? this.ip,
-      lastUsedAt: new Date(),
-    });
-  }
-
   rotate(params: { tokenHash: string; tokenFamilyHash?: string; expiresAt: Date; ip?: string }): UserSession {
     return new UserSession({
       ...this,

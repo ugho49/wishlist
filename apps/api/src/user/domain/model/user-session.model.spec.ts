@@ -50,21 +50,4 @@ describe('UserSession', () => {
     expect(rotated.ip).toBe('10.0.0.2');
     expect(rotated.tokenHash).toBe('b'.repeat(64));
   });
-
-  it('should not update the user agent or parsed device on touch', () => {
-    const session = UserSession.create({
-      id: uuid() as never,
-      userId: user.id,
-      tokenHash: 'a'.repeat(64),
-      userAgent: CHROME_MAC,
-      ip: '127.0.0.1',
-      expiresAt: new Date(Date.now() + 60_000),
-    });
-
-    const touched = session.touch({ ip: '10.0.0.3' });
-
-    expect(touched.userAgent).toBe(CHROME_MAC);
-    expect(touched.browser).toBe('Chrome');
-    expect(touched.ip).toBe('10.0.0.3');
-  });
 });

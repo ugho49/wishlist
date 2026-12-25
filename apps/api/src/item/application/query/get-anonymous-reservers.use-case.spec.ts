@@ -2,8 +2,8 @@ import type { EventId, UserId } from '@wishlist/common';
 import type { FeatureFlagProvider } from '../../../core/feature-flag/feature-flag.provider';
 import type { SecretSantaRepository } from '../../../secret-santa/domain/repository/secret-santa.repository';
 import type { User } from '../../../user/domain/model/user.model';
-import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
-import type { WishlistItemRepository } from '../../domain/wishlist-item.repository';
+import type { WishlistRepository } from '../../../wishlist/domain/repository/wishlist.repository';
+import type { WishlistItemRepository } from '../../domain/repository/wishlist-item.repository';
 
 import { FeatureFlags, uuid } from '@wishlist/common';
 

@@ -1,12 +1,12 @@
 import type { ICurrentUser } from '@wishlist/common';
 import type { UserRepository } from '../../../user/domain/repository/user.repository';
-import type { WishlistRepository } from '../../domain/wishlist.repository';
+import type { WishlistRepository } from '../../domain/repository/wishlist.repository';
 import type { WishlistOccasion } from '../../domain/wishlist-occasion.enum';
 
 import { Injectable } from '@znight/core';
 import { getLogger } from '@znight/observability';
 
-import { Wishlist } from '../../domain/wishlist.model';
+import { Wishlist } from '../../domain/model/wishlist.model';
 import { WishlistMode } from '../../domain/wishlist-mode.enum';
 
 export type CreatePublicWishlistInput = {

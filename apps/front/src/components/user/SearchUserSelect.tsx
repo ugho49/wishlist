@@ -1,7 +1,6 @@
 import type { UserId } from '@wishlist/common';
 import type { SearchUsersSelectQuery } from '../../gql';
 
-import { isValidEmail } from '@wishlist/common';
 import uniqBy from 'lodash/uniqBy';
 import { Mail } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -13,6 +12,7 @@ import {
   useUserByEmailQuery,
   useUserClosestFriendsQuery,
 } from '../../gql';
+import { isValidEmail } from '../../utils/validation';
 import { Avatar } from '../ui/avatar';
 import { Combobox } from '../ui/combobox';
 

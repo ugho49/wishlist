@@ -41,10 +41,6 @@ export class PostgresUserSessionRepository implements UserSessionRepository {
     return row ? PostgresUserSessionRepository.toModel(row) : undefined;
   }
 
-  findActiveByUserId(userId: UserId): Promise<UserSession[]> {
-    return this.findActiveByUserIds([userId]);
-  }
-
   async findActiveByUserIds(userIds: UserId[]): Promise<UserSession[]> {
     if (userIds.length === 0) return [];
 

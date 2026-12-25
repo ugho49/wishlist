@@ -1,9 +1,9 @@
 import type { EventId, ICurrentUser, UserId, WishlistId } from '@wishlist/common';
-import type { User } from '../../user/domain/model/user.model';
+import type { User } from '../../../user/domain/model/user.model';
 
-import { generateRandomToken } from '../../core/common/random-token';
-import { WishlistMode } from './wishlist-mode.enum';
-import { WishlistOccasion } from './wishlist-occasion.enum';
+import { generateRandomToken } from '../../../core/common/random-token';
+import { WishlistMode } from '../wishlist-mode.enum';
+import { WishlistOccasion } from '../wishlist-occasion.enum';
 
 const PUBLIC_TOKEN_LENGTH = 24;
 

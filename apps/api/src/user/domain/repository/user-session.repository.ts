@@ -7,7 +7,6 @@ export interface UserSessionRepository {
   findById(id: UserSessionId): Promise<UserSession | undefined>;
   findByTokenHash(tokenHash: string): Promise<UserSession | undefined>;
   findByTokenFamilyHash(tokenFamilyHash: string): Promise<UserSession | undefined>;
-  findActiveByUserId(userId: UserId): Promise<UserSession[]>;
   findActiveByUserIds(userIds: UserId[]): Promise<UserSession[]>;
   save(session: UserSession, tx?: DrizzleTransaction): Promise<void>;
   /** False, with nothing saved, when the session was closed or its token already replaced meanwhile. */

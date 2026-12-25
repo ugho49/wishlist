@@ -16,7 +16,7 @@ Types only: no decorators, no `class-validator`. The API validates the multipart
 
 - Do **not** add REST DTOs for GraphQL operations. GraphQL types are generated in `apps/api` and `apps/front`.
 - Do **not** put domain enums here. Domain enums live in `apps/api/src/{domain}/domain/`. The frontend uses GraphQL-generated enums.
-- Do **not** put framework (Znight) or React code here.
+- Do **not** put framework (Znight) or React code here, nor a helper that a single app uses: it lives in that app.
 
 ## IDs
 

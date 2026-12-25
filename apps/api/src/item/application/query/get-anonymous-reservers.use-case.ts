@@ -4,9 +4,9 @@ import { FeatureFlags } from '@wishlist/common';
 import { Injectable } from '@znight/core';
 
 import { type FeatureFlagProvider } from '../../../core/feature-flag/feature-flag.provider';
-import { type WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
+import { type WishlistRepository } from '../../../wishlist/domain/repository/wishlist.repository';
 import { WishlistMode } from '../../../wishlist/domain/wishlist-mode.enum';
-import { type WishlistItemRepository } from '../../domain/wishlist-item.repository';
+import { type WishlistItemRepository } from '../../domain/repository/wishlist-item.repository';
 import { RunningDrawParticipants } from '../running-draw-participants';
 
 export type GetAnonymousReserversInput = {

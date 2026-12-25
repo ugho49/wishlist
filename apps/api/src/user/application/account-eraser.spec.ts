@@ -1,9 +1,9 @@
 import type { TransactionManager } from '../../core/database/transaction-manager';
 import type { EventRepository } from '../../event/domain/repository/event.repository';
 import type { EventAttendeeRepository } from '../../event/domain/repository/event-attendee.repository';
-import type { WishlistItemRepository } from '../../item/domain/wishlist-item.repository';
+import type { WishlistItemRepository } from '../../item/domain/repository/wishlist-item.repository';
 import type { SecretSantaRepository } from '../../secret-santa/domain/repository/secret-santa.repository';
-import type { WishlistRepository } from '../../wishlist/domain/wishlist.repository';
+import type { WishlistRepository } from '../../wishlist/domain/repository/wishlist.repository';
 import type { UserRepository } from '../domain/repository/user.repository';
 
 import { EventBuilder } from '../../../test-utils/builders/event.builder';

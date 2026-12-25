@@ -1,9 +1,9 @@
-import type { WishlistRepository } from '../../domain/wishlist.repository';
+import type { WishlistRepository } from '../../domain/repository/wishlist.repository';
 
 import { type UserId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
 
-import { Wishlist } from '../../domain/wishlist.model';
+import { Wishlist } from '../../domain/model/wishlist.model';
 
 export type GetWishlistsByUserInput = {
   userId: UserId;

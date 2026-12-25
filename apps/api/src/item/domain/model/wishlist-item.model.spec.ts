@@ -1,6 +1,6 @@
-import { UserBuilder } from '../../../test-utils/builders/user.builder';
-import { WishlistItemBuilder } from '../../../test-utils/builders/wishlist-item.builder';
-import { User } from '../../user/domain/model/user.model';
+import { UserBuilder } from '../../../../test-utils/builders/user.builder';
+import { WishlistItemBuilder } from '../../../../test-utils/builders/wishlist-item.builder';
+import { User } from '../../../user/domain/model/user.model';
 import { beforeEach, describe, expect, it } from 'bun:test';
 
 describe('WishlistItem purchase', () => {

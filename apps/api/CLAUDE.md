@@ -41,7 +41,7 @@ Do **not** add new REST endpoints unless the operation requires a file upload. S
 - **Who sees an email** — attending the same event shares a name, not an address. `User.email` and `EventAttendee.pendingEmail` are field resolvers (`VisibleEmailsByUserId`, `VisiblePendingEmailsByAttendeeId`), null unless the viewer is that user, organizes an event they attend, or is an admin of the site. A search or a business rule must not tell such an email either: someone of the circle is invited by their id (`InviteeEmails`). Only exception: whoever draws a guest without a name sees their address in place of it, as nothing else says who it is
 - **Links that work without signing in** (`LinkSigner`) — the id and its signature, for one purpose, never stored and never expired: only for what is harmless to whoever holds the email (forget a guest, turn a notification off). The page asks before it acts, because some mailboxes open the links by themselves. What gives access to an account keeps a stored token that expires
 - **Standalone Secret Santa** — a Secret Santa made without an event still lives in an `event`, a hidden container with `kind = SECRET_SANTA` (so attendees, draw, exclusions and emails are the same code). The event list takes a `kind` filter. `secret_santa.share_token` is the join link, shown to the organizers only: `setSecretSantaJoinLink` closes it or opens a new one, and removing a participant replaces it; `secret_santa_user.reveal_token` is the personal link that shows a draw to a participant without account, renewed by each draw and cleared by a cancellation. Every participant with an account has one list there, in `SURPRISE` mode: `openMySecretSantaWishlist` creates it the first time and gives it back afterwards, no other mode can be linked to such an event, and a list left empty goes away with the Secret Santa. Being added sends nothing, the draw is the first message a participant gets. The two token queries (`secretSantaInvitation`, `secretSantaGuestDraw`) are `@Public()` and must expose nothing more than their page shows
-- **Public lists** — a wishlist with `is_public` is readable by anyone holding `public_token` (`publicWishlist`, `@Public()`), and only a public list may have no event. The page never says who reserved, and hides the reservations from the managers of a `SURPRISE` list. Reserving needs an account and goes through `setPublicItemReservation`: it states the wanted result (a reservation asked before signing up is replayed on return) and allows one person per item, unlike `toggleItem` (whose optional `reserved` is the wanted result too: always give it). `WishlistRepository.hasAccess` is unchanged: holding the link does not open the signed-in list page. Reopening a list gives the same link again (it may be printed on an invitation), only `renewPublicWishlistLink` replaces it
+- **Public lists** — a wishlist with `is_public` is readable by anyone holding `public_token` (`publicWishlist`, `@Public()`), and needs no event. A private list may have none either: its managers are then alone to see it. The page never says who reserved, and hides the reservations from the managers of a `SURPRISE` list. Reserving needs an account and goes through `setPublicItemReservation`: it states the wanted result (a reservation asked before signing up is replayed on return) and allows one person per item, unlike `toggleItem` (whose optional `reserved` is the wanted result too: always give it). `WishlistRepository.hasAccess` is unchanged: holding the link does not open the signed-in list page. Reopening a list gives the same link again (it may be printed on an invitation), only `renewPublicWishlistLink` replaces it
 - **Database** — PostgreSQL + Drizzle, branded UUIDs
 - **Transactions** — `TransactionManager`
 - **Clearing a field** — Drizzle skips `undefined` in an update: an optional column is written `value ?? null`, or emptying it does nothing
@@ -295,9 +295,10 @@ src/{domain-name}/
     ├── {domain}.graphql
     ├── {domain}.schema.ts
     ├── {domain}.mapper.ts
-    ├── {domain}.dataloader.ts
-    └── repository/
+    └── {domain}.dataloader.ts
 ```
+
+The implementations of the repositories are the only ones out of their domain, all in `src/repositories/impl/` (`postgres-{entity}.repository.ts`): their queries join the tables of several domains. The enums sit at the root of `domain/`.
 
 ### Naming
 
@@ -357,7 +358,7 @@ Nothing to register: `@Injectable()` classes, resolvers, controllers and `@OnEve
 
 ### Rules
 
-1. **Security** — always pass `currentUser` (or `currentUserId`) on user-scoped use cases. Authorization in domain models (`canBeViewedBy`, `canBeModifiedBy`). Return 404 / `NotFoundRejection` instead of 403.
+1. **Security** — always pass `currentUser` (or `currentUserId`) on user-scoped use cases. Authorization in domain models (`event.canEdit`, `wishlist.isOwnerOrCoOwner`, `user.canBeManagedBy`). Return 404 / `NotFoundRejection` instead of 403.
 2. **Types** — branded IDs, input/output next to the use case, readonly domain props. GraphQL parents must not include `@resolved` fields.
 3. **Transactions** — `TransactionManager.runInTransaction` only for multiple SQL queries. Pass tx context when needed.
 4. **Events** — `await this.eventBus.publish(...)` (`EventPublisher`) after successful commands; use for emails and other side effects.

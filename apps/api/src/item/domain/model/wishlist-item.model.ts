@@ -1,5 +1,5 @@
 import type { ItemId, UserId, WishlistId } from '@wishlist/common';
-import type { User } from '../../user/domain/model/user.model';
+import type { User } from '../../../user/domain/model/user.model';
 
 export type ItemTaker = {
   userId: UserId;
