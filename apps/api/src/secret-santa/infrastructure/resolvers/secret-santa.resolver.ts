@@ -1,16 +1,10 @@
 import type { ICurrentUser } from '@wishlist/common';
 
-import {
-  createPagedResponse,
-  type EventId,
-  type SecretSantaId,
-  type SecretSantaUserId,
-  type UserId,
-} from '@wishlist/common';
+import { createPagedResponse, type EventId, type SecretSantaId, type SecretSantaUserId } from '@wishlist/common';
 import { Args, Mutation, Query, Resolver } from '@znight/graphql';
 
 import { Authenticated } from '../../../auth/infrastructure/decorators/public.metadata';
-import { CurrentUser, CurrentUserId } from '../../../auth/infrastructure/decorators/user.decorator';
+import { CurrentUser } from '../../../auth/infrastructure/decorators/user.decorator';
 import { DEFAULT_RESULT_NUMBER } from '../../../core/common/pagination';
 import { PaginationFiltersSchema } from '../../../core/graphql/common-type.schema';
 import { eventMapper } from '../../../event/infrastructure/event.mapper';
@@ -101,13 +95,13 @@ export class SecretSantaResolver {
   @Query()
   async mySecretSantas(
     @Args('filters', PaginationFiltersSchema) filters: PaginationFilters,
-    @CurrentUserId() currentUserId: UserId,
+    @CurrentUser() currentUser: ICurrentUser,
   ): Promise<GetMySecretSantasResult> {
     const pageSize = filters.limit ?? DEFAULT_RESULT_NUMBER;
     const pageNumber = filters.page ?? 1;
 
     const { secretSantas, totalCount } = await this.getMySecretSantasUseCase.execute({
-      userId: currentUserId,
+      currentUser,
       pageNumber,
       pageSize,
     });

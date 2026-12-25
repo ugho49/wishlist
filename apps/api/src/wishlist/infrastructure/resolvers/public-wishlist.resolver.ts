@@ -4,14 +4,17 @@ import { Args, Mutation, Query, Resolver } from '@znight/graphql';
 
 import { Authenticated, Public } from '../../../auth/infrastructure/decorators/public.metadata';
 import { CurrentUser, OptionalCurrentUserId } from '../../../auth/infrastructure/decorators/user.decorator';
+import { FlagSchema } from '../../../core/graphql/common-type.schema';
 import {
   type CreatePublicWishlistResult,
   type GetPublicWishlistResult,
+  type RenewPublicWishlistLinkResult,
   type SetPublicItemReservationResult,
   type SetWishlistPublicResult,
 } from '../../../gql/generated-types';
 import { ItemIdSchema } from '../../../item/infrastructure/item.schema';
 import { CreatePublicWishlistUseCase } from '../../application/command/create-public-wishlist.use-case';
+import { RenewPublicWishlistLinkUseCase } from '../../application/command/renew-public-wishlist-link.use-case';
 import { SetPublicItemReservationUseCase } from '../../application/command/set-public-item-reservation.use-case';
 import { SetWishlistPublicUseCase } from '../../application/command/set-wishlist-public.use-case';
 import { GetPublicWishlistUseCase } from '../../application/query/get-public-wishlist.use-case';
@@ -19,7 +22,6 @@ import { wishlistMapper } from '../wishlist.mapper';
 import {
   CreatePublicWishlistInputSchema,
   type CreatePublicWishlistParsedInput,
-  FlagSchema,
   PublicTokenSchema,
   WishlistIdSchema,
 } from '../wishlist.schema';
@@ -32,6 +34,7 @@ export class PublicWishlistResolver {
     private readonly getPublicWishlistUseCase: GetPublicWishlistUseCase,
     private readonly createPublicWishlistUseCase: CreatePublicWishlistUseCase,
     private readonly setWishlistPublicUseCase: SetWishlistPublicUseCase,
+    private readonly renewPublicWishlistLinkUseCase: RenewPublicWishlistLinkUseCase,
     private readonly setPublicItemReservationUseCase: SetPublicItemReservationUseCase,
   ) {}
 
@@ -68,6 +71,15 @@ export class PublicWishlistResolver {
     @CurrentUser() currentUser: ICurrentUser,
   ): Promise<SetWishlistPublicResult> {
     const wishlist = await this.setWishlistPublicUseCase.execute({ currentUser, wishlistId, isPublic });
+    return wishlistMapper.toGqlWishlist({ wishlist });
+  }
+
+  @Mutation()
+  async renewPublicWishlistLink(
+    @Args('id', WishlistIdSchema) wishlistId: WishlistId,
+    @CurrentUser() currentUser: ICurrentUser,
+  ): Promise<RenewPublicWishlistLinkResult> {
+    const wishlist = await this.renewPublicWishlistLinkUseCase.execute({ currentUser, wishlistId });
     return wishlistMapper.toGqlWishlist({ wishlist });
   }
 

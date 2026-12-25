@@ -3,18 +3,18 @@ import type { SecretSantaUserItem } from '../secret-santa.types';
 import type { SecretSantaActions } from '../useSecretSantaActions';
 
 import { Link } from '@tanstack/react-router';
-import { EllipsisVertical, UserMinus, UserPlus, UserX } from 'lucide-react';
+import { EllipsisVertical, UserMinus, UserX } from 'lucide-react';
 import { useState } from 'react';
 
+import { AttendeeRole } from '../../../gql';
 import { Card } from '../../common/Card';
-import { ShareLink } from '../../common/ShareLink';
 import { attendeeInitials, attendeeName } from '../../event/attendee-name';
 import { Avatar } from '../../ui/avatar';
 import { Button } from '../../ui/button';
 import { ConfirmDialog } from '../../ui/confirm-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../../ui/dropdown-menu';
 import { ExclusionsDialog } from '../ExclusionsDialog';
-import { InviteDialog } from './InviteDialog';
+import { InviteSection } from './InviteSection';
 import { findFilledWishlist, type SecretSantaWishlist } from './secret-santa-wishlist';
 
 type ParticipantsCardProps = {
@@ -23,10 +23,10 @@ type ParticipantsCardProps = {
   wishlists: SecretSantaWishlist[];
   currentUserId?: UserId;
   title: string;
-  /** Undefined once nobody can join anymore. */
+  /** Undefined when the invitation link is closed, or not theirs to share. */
   joinUrl?: string;
   justCreated: boolean;
-  /** Undefined for a participant, who only reads. */
+  /** Undefined when nothing can change anymore, and for a participant, who only reads. */
   actions?: SecretSantaActions;
 };
 
@@ -41,7 +41,18 @@ const wishesLabel = ({ attendee }: SecretSantaUserItem, wishlist: SecretSantaWis
   return `${wishlist.items.length} souhait${wishlist.items.length > 1 ? 's' : ''}`;
 };
 
-/** Who takes part, their lists, and how to bring the others in: the link to share, or their emails. */
+/** Removing someone replaces the link they came with. The organizer stays theirs, and can come back. */
+const removalText = ({ attendee }: SecretSantaUserItem, isLinkOpen: boolean) =>
+  [
+    `${attendeeName(attendee)} ne participera plus au Secret Santa.`,
+    isLinkOpen && attendee.role !== AttendeeRole.Creator
+      ? "Le lien d'invitation va changer : envoyez le nouveau à ceux qui n'ont pas encore rejoint."
+      : undefined,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+/** Who takes part, their lists, and, for the organizer, how to bring the others in. */
 export const ParticipantsCard = ({
   eventId,
   users,
@@ -52,35 +63,15 @@ export const ParticipantsCard = ({
   justCreated,
   actions,
 }: ParticipantsCardProps) => {
-  const [inviting, setInviting] = useState(false);
   const [excludingId, setExcludingId] = useState<SecretSantaUserId>();
   const [removing, setRemoving] = useState<SecretSantaUserItem>();
-  const editable = actions !== undefined && joinUrl !== undefined;
+  const editable = actions !== undefined;
   const excluding = users.find(({ id }) => id === excludingId);
 
   return (
     <Card asChild className="flex flex-col gap-4">
       <section>
-        {joinUrl ? (
-          <div className="flex flex-col gap-3">
-            <div>
-              <h2 className="text-lg">
-                {justCreated ? "C'est prêt ! Invitez votre monde" : 'Inviter des participants'}
-              </h2>
-              <p className="mt-0.5 text-muted-foreground text-sm">
-                Envoyez ce lien dans votre groupe : chacun rejoint le Secret Santa en un instant.
-              </p>
-            </div>
-            <ShareLink url={joinUrl} text={`Participe au Secret Santa « ${title} » !`} />
-            {editable ? (
-              <Button variant="link" className="self-start" onClick={() => setInviting(true)}>
-                <UserPlus />
-                Ou les ajouter par email
-              </Button>
-            ) : null}
-            <hr />
-          </div>
-        ) : null}
+        {actions ? <InviteSection title={title} joinUrl={joinUrl} justCreated={justCreated} actions={actions} /> : null}
 
         <h2 className="text-lg">
           Participants <span className="text-muted-foreground">{users.length}</span>
@@ -147,7 +138,6 @@ export const ParticipantsCard = ({
 
         {actions ? (
           <>
-            {inviting ? <InviteDialog onClose={() => setInviting(false)} actions={actions} /> : null}
             {excluding ? (
               <ExclusionsDialog
                 user={excluding}
@@ -164,7 +154,7 @@ export const ParticipantsCard = ({
                 setRemoving(undefined);
               }}
               title="Retirer ce participant ?"
-              text={removing ? `${attendeeName(removing.attendee)} ne participera plus au Secret Santa.` : ''}
+              text={removing ? removalText(removing, joinUrl !== undefined) : ''}
               confirmLabel="Retirer"
               destructive
             />

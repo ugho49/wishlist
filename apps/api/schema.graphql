@@ -675,6 +675,10 @@ type Mutation {
   removeUserPicture: RemoveUserPictureResult!
   removeWishlistCoOwner(id: WishlistId!): RemoveWishlistCoOwnerResult!
   removeWishlistLogo(id: WishlistId!): RemoveWishlistLogoResult!
+  """
+  Gives the list a new public link. The previous one stops working for good.
+  """
+  renewPublicWishlistLink(id: WishlistId!): RenewPublicWishlistLinkResult!
   requestEmailChange(input: RequestEmailChangeInput!): RequestEmailChangeResult!
   resetPassword(input: ResetPasswordInput!): ResetPasswordResult!
   revealMySecretSantaDraw(eventId: EventId!): RevealMySecretSantaDrawResult!
@@ -692,6 +696,10 @@ type Mutation {
   Reserves an item of a public list, or gives it back. Asking twice for the same thing changes nothing.
   """
   setPublicItemReservation(itemId: ItemId!, reserved: Boolean!, token: String!): SetPublicItemReservationResult!
+  """
+  Opens or closes the invitation link of a standalone Secret Santa. Reopening gives a new link.
+  """
+  setSecretSantaJoinLink(id: SecretSantaId!, isOpen: Boolean!): SetSecretSantaJoinLinkResult!
   setSignupSource(input: SetSignupSourceInput!): SetSignupSourceResult!
   """Opens or closes the public link. Reopening gives the same link again."""
   setWishlistPublic(id: WishlistId!, isPublic: Boolean!): SetWishlistPublicResult!
@@ -963,6 +971,8 @@ union RemoveWishlistCoOwnerResult = ForbiddenRejection | InternalErrorRejection 
 
 union RemoveWishlistLogoResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
+union RenewPublicWishlistLinkResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | Wishlist
+
 input RequestEmailChangeInput {
   """
   The code of a login with the linked Google account, when the account has no password
@@ -1071,6 +1081,7 @@ type SecretSanta {
   id: SecretSantaId!
   """
   The secret of the invitation link, for a Secret Santa without an event: anyone holding it can join before the draw.
+  Null when the link is closed, and for someone who does not organize the Secret Santa.
   """
   shareToken: String
   status: SecretSantaStatus!
@@ -1118,6 +1129,9 @@ enum SecretSantaStatus {
 type SecretSantaUser {
   attendee: EventAttendee! @resolved
   attendeeId: AttendeeId!
+  """
+  Who they must not draw. Always empty for someone who does not organize the Secret Santa.
+  """
   exclusions: [SecretSantaUserId!]!
   id: SecretSantaUserId!
 }
@@ -1150,6 +1164,8 @@ type SetItemsPurchasedOutput {
 union SetItemsPurchasedResult = InternalErrorRejection | NotFoundRejection | SetItemsPurchasedOutput | UnauthorizedRejection | ValidationRejection
 
 union SetPublicItemReservationResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | PublicWishlistItem | UnauthorizedRejection
+
+union SetSecretSantaJoinLinkResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | VoidOutput
 
 input SetSignupSourceInput {
   detail: String

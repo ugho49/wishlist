@@ -35,6 +35,7 @@ describe('JoinSecretSantaUseCase', () => {
   const join = (user = visitor) => useCase.execute({ currentUser: toCurrentUser(user), token: 'token' });
   const santaOf = (container: Event) =>
     new SecretSantaBuilder()
+      .withShareToken('token')
       .withEventId(container.id)
       .withUsers(container.attendees.map(a => new SecretSantaUserBuilder().withAttendeeId(a.id).build()));
 
@@ -70,6 +71,16 @@ describe('JoinSecretSantaUseCase', () => {
     secretSantaRepository.findByShareToken.mockResolvedValueOnce(undefined);
 
     await expect(join()).rejects.toThrow(NotFoundException);
+    expect(attendeeRepository.save).not.toHaveBeenCalled();
+  });
+
+  it('should reject a link closed or replaced while they were joining', async () => {
+    secretSantaRepository.lockByIdOrFail.mockResolvedValue(santaOf(event).build().openJoinLink());
+    await expect(join()).rejects.toThrow(NotFoundException);
+
+    secretSantaRepository.lockByIdOrFail.mockResolvedValue(santaOf(event).build().closeJoinLink());
+    await expect(join()).rejects.toThrow(NotFoundException);
+
     expect(attendeeRepository.save).not.toHaveBeenCalled();
   });
 
@@ -155,7 +166,7 @@ describe('JoinSecretSantaUseCase', () => {
 
   it('should let the organizer join their own secret santa', async () => {
     userRepository.findByIdOrFail.mockResolvedValueOnce(organizer);
-    use(event, new SecretSantaBuilder().withEventId(event.id).build());
+    use(event, new SecretSantaBuilder().withShareToken('token').withEventId(event.id).build());
 
     await join(organizer);
 

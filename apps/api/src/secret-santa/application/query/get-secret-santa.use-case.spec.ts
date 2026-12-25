@@ -31,7 +31,11 @@ describe('GetSecretSantaUseCase', () => {
     participant = new UserBuilder().withEmail('participant@test.fr').build();
     event = new EventBuilder().withCreator(creator).withAttendee(participant).build();
     const users = event.attendees.map(a => new SecretSantaUserBuilder().withAttendeeId(a.id).build());
-    santa = new SecretSantaBuilder().withEventId(event.id).withUsers(users).build();
+    santa = new SecretSantaBuilder()
+      .withEventId(event.id)
+      .withShareToken('token')
+      .withUsers([users[0]!.updateExclusions([users[1]!.id]), users[1]!])
+      .build();
 
     secretSantaRepository.findForEvent.mockResolvedValue(santa);
     eventRepository.findByIdOrFail.mockResolvedValue(event);
@@ -56,9 +60,19 @@ describe('GetSecretSantaUseCase', () => {
     );
   });
 
-  it('should return the secret santa when the user can view the event', async () => {
-    const result = await useCase.execute({ currentUser: toCurrentUser(participant), eventId: event.id });
+  it('should return everything to an organizer', async () => {
+    const result = await useCase.execute({ currentUser: toCurrentUser(creator), eventId: event.id });
 
     expect(result.secretSanta).toBe(santa);
+  });
+
+  it('should keep the invitation link and the exclusions from a participant', async () => {
+    const { secretSanta } = await useCase.execute({ currentUser: toCurrentUser(participant), eventId: event.id });
+
+    expect(secretSanta?.id).toBe(santa.id);
+    expect(secretSanta?.shareToken).toBeUndefined();
+    expect(secretSanta?.users.map(({ id, exclusions }) => ({ id, exclusions }))).toEqual(
+      santa.users.map(({ id }) => ({ id, exclusions: [] })),
+    );
   });
 });

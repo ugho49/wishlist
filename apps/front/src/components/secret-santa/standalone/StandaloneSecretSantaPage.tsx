@@ -68,7 +68,6 @@ const SecretSantaContent = ({ event, secretSanta }: { event: SecretSantaEvent; s
   const myWishes = myWishlistId ? (
     <MyWishesCard eventId={event.id} wishlistId={myWishlistId} started={started} />
   ) : null;
-  const canJoin = !started && !isPast && shareToken;
 
   return (
     <div className="flex flex-col gap-4">
@@ -101,9 +100,9 @@ const SecretSantaContent = ({ event, secretSanta }: { event: SecretSantaEvent; s
         wishlists={event.wishlists}
         currentUserId={currentUserId}
         title={event.title}
-        joinUrl={canJoin ? `${globalThis.location.origin}/secret-santas/join/${shareToken}` : undefined}
+        joinUrl={shareToken ? `${globalThis.location.origin}/secret-santas/join/${shareToken}` : undefined}
         justCreated={created === true}
-        actions={isOrganizer ? actions : undefined}
+        actions={isOrganizer && !started && !isPast ? actions : undefined}
       />
 
       {isOrganizer ? <DrawCard users={users} started={started} isPast={isPast} actions={actions} /> : null}

@@ -89,6 +89,24 @@ export class SecretSanta {
     });
   }
 
+  /** Gives a new link each time: one that was closed, or replaced, never works again. */
+  openJoinLink(): SecretSanta {
+    return new SecretSanta({ ...this, shareToken: generateRandomToken(SHARE_TOKEN_LENGTH), updatedAt: new Date() });
+  }
+
+  closeJoinLink(): SecretSanta {
+    return new SecretSanta({ ...this, shareToken: undefined, updatedAt: new Date() });
+  }
+
+  /** What to show someone who only takes part: not the link that lets people in, nor who must not draw whom. */
+  asSeenByParticipant(): SecretSanta {
+    return new SecretSanta({
+      ...this,
+      shareToken: undefined,
+      users: this.users.map(user => user.withoutExclusions()),
+    });
+  }
+
   hasUser(attendeeId: AttendeeId): boolean {
     return this.users.some(user => user.attendeeId === attendeeId);
   }

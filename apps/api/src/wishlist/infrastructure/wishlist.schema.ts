@@ -44,8 +44,6 @@ export const CreatePublicWishlistInputSchema = z.object({
 
 export type CreatePublicWishlistParsedInput = z.output<typeof CreatePublicWishlistInputSchema>;
 
-export const FlagSchema = z.boolean();
-
 /** The secret of the public link, as found in the address: anything else than a known token is simply not found. */
 export const PublicTokenSchema = z.string().max(40);
 

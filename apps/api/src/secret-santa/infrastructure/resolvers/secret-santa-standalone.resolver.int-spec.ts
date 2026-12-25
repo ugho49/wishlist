@@ -33,6 +33,16 @@ describe('SecretSantaStandaloneResolver (GraphQL)', () => {
     }
   `;
 
+  const joinMutation = /* GraphQL */ `
+    mutation Join($token: String!) {
+      joinSecretSanta(token: $token) {
+        __typename
+        ... on JoinSecretSantaOutput { eventId }
+        ... on BusinessRuleRejection { code }
+      }
+    }
+  `;
+
   const input = (overrides: Record<string, unknown> = {}) => ({
     title: 'Noël des collègues',
     eventDate,
@@ -49,8 +59,8 @@ describe('SecretSantaStandaloneResolver (GraphQL)', () => {
     event: { kind: string };
   };
 
-  const create = async (overrides: Record<string, unknown> = {}): Promise<Created> => {
-    const { data } = await send(request, createMutation, { input: input(overrides) });
+  const create = async (overrides: Record<string, unknown> = {}, organizer = request): Promise<Created> => {
+    const { data } = await send(organizer, createMutation, { input: input(overrides) });
     return data!['createStandaloneSecretSanta'] as Created;
   };
 
@@ -167,16 +177,6 @@ describe('SecretSantaStandaloneResolver (GraphQL)', () => {
         }
       }
     `;
-    const joinMutation = /* GraphQL */ `
-      mutation Join($token: String!) {
-        joinSecretSanta(token: $token) {
-          __typename
-          ... on JoinSecretSantaOutput { eventId }
-          ... on BusinessRuleRejection { code }
-        }
-      }
-    `;
-
     it('should show the invitation without an account', async () => {
       const { shareToken } = await create();
       const { data } = await send(await getRequest(), invitationQuery, { token: shareToken });
@@ -245,6 +245,102 @@ describe('SecretSantaStandaloneResolver (GraphQL)', () => {
         __typename: 'BusinessRuleRejection',
         code: 'SECRET_SANTA_ALREADY_STARTED',
       });
+      await expectTable(Fixtures.SECRET_SANTA_USER_TABLE).hasNumberOfRows(2).check();
+    });
+  });
+
+  describe('The invitation link and the exclusions', () => {
+    const readQuery = /* GraphQL */ `
+      query Read($eventId: EventId!) {
+        secretSanta(eventId: $eventId) { ... on SecretSanta { shareToken users { id exclusions attendee { user { id } } } } }
+        event(id: $eventId) { ... on Event { secretSanta { shareToken users { exclusions } } } }
+        mySecretSantas(filters: {}) {
+          ... on GetSecretSantasPagedResponse { data { shareToken users { exclusions } } }
+        }
+      }
+    `;
+    const joinLinkMutation = /* GraphQL */ `
+      mutation SetLink($id: SecretSantaId!, $isOpen: Boolean!) {
+        setSecretSantaJoinLink(id: $id, isOpen: $isOpen) { __typename }
+      }
+    `;
+    const removeMutation = /* GraphQL */ `
+      mutation Remove($id: SecretSantaId!, $secretSantaUserId: SecretSantaUserId!) {
+        deleteSecretSantaUser(id: $id, secretSantaUserId: $secretSantaUserId) { __typename }
+      }
+    `;
+    type Read = { shareToken: string | null; users: { id: string; attendee: { user: { id: string } | null } }[] };
+
+    const read = async (eventId: string, client = request) =>
+      (await send(client, readQuery, { eventId })).data!['secretSanta'] as unknown as Read;
+    const join = async (client: RequestApp, token: string | null) =>
+      (await send(client, joinMutation, { token })).data?.['joinSecretSanta']?.['__typename'];
+
+    it('should be shown to the organizer only', async () => {
+      // An admin of the site may edit everything: the one who only takes part must not be one
+      const organizer = await getRequest({ signedAs: 'ADMIN_USER' });
+      const { id, eventId, shareToken, users } = await create({}, organizer);
+      const [first, second] = users.map(user => user.id);
+      await send(
+        organizer,
+        /* GraphQL */ `
+          mutation Exclude($id: SecretSantaId!, $userId: SecretSantaUserId!, $input: UpdateSecretSantaUserInput!) {
+            updateSecretSantaUser(id: $id, secretSantaUserId: $userId, input: $input) { __typename }
+          }
+        `,
+        { id, userId: first, input: { exclusions: [second] } },
+      );
+      await join(request, shareToken);
+
+      const asOrganizer = JSON.stringify((await send(organizer, readQuery, { eventId })).data);
+      const asParticipant = JSON.stringify((await send(request, readQuery, { eventId })).data);
+
+      expect(asOrganizer.split(`"shareToken":"${shareToken}"`)).toHaveLength(4);
+      expect(asOrganizer.split(`"exclusions":["${second}"]`)).toHaveLength(4);
+      expect(asParticipant.split('"shareToken":null')).toHaveLength(4);
+      expect(asParticipant).not.toContain('"exclusions":["');
+    });
+
+    it('should not let anyone in once closed, and give another link when it reopens', async () => {
+      const { id, eventId, shareToken } = await create();
+      const visitor = await getRequest({ signedAs: 'ADMIN_USER' });
+
+      await send(request, joinLinkMutation, { id, isOpen: false });
+
+      expect((await read(eventId)).shareToken).toBeNull();
+      expect(await join(visitor, shareToken)).toBe('NotFoundRejection');
+
+      await send(request, joinLinkMutation, { id, isOpen: true });
+      const reopened = await read(eventId);
+
+      expect(reopened.shareToken).not.toBe(shareToken);
+      expect(await join(visitor, shareToken)).toBe('NotFoundRejection');
+      expect(await join(visitor, reopened.shareToken)).toBe('JoinSecretSantaOutput');
+    });
+
+    it('should not be closed by a participant', async () => {
+      const organizer = await getRequest({ signedAs: 'ADMIN_USER' });
+      const { id, eventId, shareToken } = await create({}, organizer);
+      await join(request, shareToken);
+
+      const { data } = await send(request, joinLinkMutation, { id, isOpen: false });
+
+      expect(data?.['setSecretSantaJoinLink']).toEqual({ __typename: 'ForbiddenRejection' });
+      expect((await read(eventId, organizer)).shareToken).toBe(shareToken);
+    });
+
+    it('should not bring back someone who was removed', async () => {
+      const { id, eventId, shareToken } = await create();
+      const visitor = await getRequest({ signedAs: 'ADMIN_USER' });
+      const visitorId = await fixtures.getSignedUserId('ADMIN_USER');
+      await join(visitor, shareToken);
+      const joined = (await read(eventId)).users.find(({ attendee }) => attendee.user?.id === visitorId);
+
+      const { data } = await send(request, removeMutation, { id, secretSantaUserId: joined?.id });
+
+      expect(data?.['deleteSecretSantaUser']).toEqual({ __typename: 'VoidOutput' });
+      expect((await read(eventId)).shareToken).not.toBe(shareToken);
+      expect(await join(visitor, shareToken)).toBe('NotFoundRejection');
       await expectTable(Fixtures.SECRET_SANTA_USER_TABLE).hasNumberOfRows(2).check();
     });
   });

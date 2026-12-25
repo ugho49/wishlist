@@ -11,6 +11,7 @@ type SecretSantaBuilderData = {
   description?: string;
   budget?: number;
   status: SecretSantaStatus;
+  shareToken?: string;
   users: SecretSantaUser[];
 };
 
@@ -41,6 +42,11 @@ export class SecretSantaBuilder {
     return this;
   }
 
+  withShareToken(shareToken: string): this {
+    this.data.shareToken = shareToken;
+    return this;
+  }
+
   started(): this {
     this.data.status = SecretSantaStatus.STARTED;
     return this;
@@ -58,6 +64,7 @@ export class SecretSantaBuilder {
     return new SecretSanta({
       ...created,
       status: this.data.status,
+      shareToken: this.data.shareToken,
       users: this.data.users,
       createdAt: now,
       updatedAt: now,

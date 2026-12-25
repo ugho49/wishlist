@@ -66,6 +66,8 @@ export class DeleteSecretSantaUserUseCase {
       // In a standalone Secret Santa, someone who no longer takes part has nothing left to see. The organizer stays.
       if (event.isStandaloneSecretSanta() && attendee && !attendee.isCreator()) {
         await this.attendeeRepository.delete(attendee.id, tx);
+        // They may still hold the invitation link, which would bring them back
+        if (secretSanta.shareToken) await this.secretSantaRepository.save(secretSanta.openJoinLink(), tx);
       }
     });
   }
