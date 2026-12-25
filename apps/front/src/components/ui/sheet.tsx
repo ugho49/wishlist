@@ -24,7 +24,7 @@ export const Sheet = ({ open, onClose, title, side = 'left', className, children
         className={cn(
           'fixed inset-y-0 z-40 flex w-[78vw] max-w-80 flex-col bg-card text-card-foreground shadow-lifted outline-none duration-250 data-[state=closed]:animate-out data-[state=open]:animate-in',
           side === 'left'
-            ? 'data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left left-0'
+            ? 'data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left left-0 pl-[env(safe-area-inset-left)]'
             : 'data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right right-0 pr-[env(safe-area-inset-right)]',
           className,
         )}

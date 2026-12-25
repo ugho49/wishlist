@@ -1,6 +1,7 @@
 import type { RootState } from '../../core/store';
 
 import { Link } from '@tanstack/react-router';
+import { Menu } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 
 import { openDrawer } from '../../core/store/features/drawerSlice';
@@ -22,10 +23,13 @@ export const MobileTopBar = () => {
         aria-label="Ouvrir le menu"
         aria-haspopup="dialog"
         aria-expanded={isDrawerOpen}
-        className="absolute right-[max(0.5rem,env(safe-area-inset-right))] bottom-1.5 flex size-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-white"
+        className="group absolute bottom-1.5 left-[max(0.75rem,env(safe-area-inset-left))] flex h-11 items-center rounded-full text-brand-foreground focus-visible:outline-2 focus-visible:outline-white"
         onClick={() => dispatch(openDrawer())}
       >
-        <Avatar src={pictureUrl} className="size-8 ring-2 ring-white/40" />
+        <span className="flex items-center gap-1.5 rounded-full bg-white/12 p-1 pl-2.5 transition-colors group-active:bg-white/25">
+          <Menu aria-hidden className="size-5" />
+          <Avatar src={pictureUrl} className="size-7" />
+        </span>
       </button>
     </header>
   );

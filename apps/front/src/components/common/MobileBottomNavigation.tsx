@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router';
 
 import { NAVIGATION_ITEMS } from './navigation-items';
 
-/** The four main screens under the thumb; profile, theme and logout are behind the picture of the top bar. */
+/** The four main screens under the thumb; profile, theme and logout are in the menu of the top bar. */
 export const MobileBottomNavigation = () => (
   <>
     {/* Fades the page out behind the floating bar */}
