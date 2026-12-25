@@ -14,6 +14,7 @@ import { Route as AnonymousWithLayoutRouteImport } from './routes/_anonymous-wit
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as ConfirmEmailChangeRouteImport } from './routes/confirm-email-change'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as RefuseEmailChangeRouteImport } from './routes/refuse-email-change'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AnonymousWithLayoutLoginRouteImport } from './routes/_anonymous-with-layout/login'
 import { Route as AnonymousWithLayoutRegisterRouteImport } from './routes/_anonymous-with-layout/register'
@@ -68,6 +69,11 @@ const ConfirmEmailChangeRoute = ConfirmEmailChangeRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RefuseEmailChangeRoute = RefuseEmailChangeRouteImport.update({
+  id: '/refuse-email-change',
+  path: '/refuse-email-change',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsRoute = TermsRouteImport.update({
@@ -258,6 +264,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/confirm-email-change': typeof ConfirmEmailChangeRoute
   '/privacy': typeof PrivacyRoute
+  '/refuse-email-change': typeof RefuseEmailChangeRoute
   '/terms': typeof TermsRoute
   '/login': typeof AnonymousWithLayoutLoginRoute
   '/register': typeof AnonymousWithLayoutRegisterRoute
@@ -294,6 +301,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/confirm-email-change': typeof ConfirmEmailChangeRoute
   '/privacy': typeof PrivacyRoute
+  '/refuse-email-change': typeof RefuseEmailChangeRoute
   '/terms': typeof TermsRoute
   '/login': typeof AnonymousWithLayoutLoginRoute
   '/register': typeof AnonymousWithLayoutRegisterRoute
@@ -332,6 +340,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/confirm-email-change': typeof ConfirmEmailChangeRoute
   '/privacy': typeof PrivacyRoute
+  '/refuse-email-change': typeof RefuseEmailChangeRoute
   '/terms': typeof TermsRoute
   '/_anonymous-with-layout/login': typeof AnonymousWithLayoutLoginRoute
   '/_anonymous-with-layout/register': typeof AnonymousWithLayoutRegisterRoute
@@ -371,6 +380,7 @@ export interface FileRouteTypes {
     | '/'
     | '/confirm-email-change'
     | '/privacy'
+    | '/refuse-email-change'
     | '/terms'
     | '/login'
     | '/register'
@@ -407,6 +417,7 @@ export interface FileRouteTypes {
     | '/'
     | '/confirm-email-change'
     | '/privacy'
+    | '/refuse-email-change'
     | '/terms'
     | '/login'
     | '/register'
@@ -444,6 +455,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/confirm-email-change'
     | '/privacy'
+    | '/refuse-email-change'
     | '/terms'
     | '/_anonymous-with-layout/login'
     | '/_anonymous-with-layout/register'
@@ -484,6 +496,7 @@ export interface RootRouteChildren {
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   ConfirmEmailChangeRoute: typeof ConfirmEmailChangeRoute
   PrivacyRoute: typeof PrivacyRoute
+  RefuseEmailChangeRoute: typeof RefuseEmailChangeRoute
   TermsRoute: typeof TermsRoute
   ListsTokenRoute: typeof ListsTokenRoute
   ListsNewRoute: typeof ListsNewRoute
@@ -527,6 +540,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/refuse-email-change': {
+      id: '/refuse-email-change'
+      path: '/refuse-email-change'
+      fullPath: '/refuse-email-change'
+      preLoaderRoute: typeof RefuseEmailChangeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -879,6 +899,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   ConfirmEmailChangeRoute: ConfirmEmailChangeRoute,
   PrivacyRoute: PrivacyRoute,
+  RefuseEmailChangeRoute: RefuseEmailChangeRoute,
   TermsRoute: TermsRoute,
   ListsTokenRoute: ListsTokenRoute,
   ListsNewRoute: ListsNewRoute,

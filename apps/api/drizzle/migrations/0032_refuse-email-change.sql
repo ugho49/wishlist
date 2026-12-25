@@ -1,0 +1,3 @@
+ALTER TABLE "user_email_change_verification" ADD COLUMN "refusal_token_hash" varchar(64);--> statement-breakpoint
+ALTER TABLE "user_email_change_verification" ADD COLUMN "requested_by_session_id" uuid;--> statement-breakpoint
+ALTER TABLE "user_email_change_verification" ADD CONSTRAINT "user_email_change_verification_session_id_fkey" FOREIGN KEY ("requested_by_session_id") REFERENCES "public"."user_session"("id") ON DELETE set null ON UPDATE no action;

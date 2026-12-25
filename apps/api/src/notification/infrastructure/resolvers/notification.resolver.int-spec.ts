@@ -228,6 +228,7 @@ describe('NotificationResolver (GraphQL)', () => {
 
     it.each([
       { case: 'an http endpoint', input: { endpoint: 'http://push.example.com/1', p256dh: P256DH, auth: AUTH } },
+      { case: 'an unknown server', input: { endpoint: 'https://push.example.com/1', p256dh: P256DH, auth: AUTH } },
       { case: 'an endpoint that is not a URL', input: { endpoint: 'not-a-url', p256dh: P256DH, auth: AUTH } },
       { case: 'a key that is not base64url', input: { endpoint: ENDPOINT, p256dh: 'abc+/def', auth: AUTH } },
       { case: 'a too long key', input: { endpoint: ENDPOINT, p256dh: P256DH, auth: 'a'.repeat(201) } },
@@ -324,6 +325,7 @@ describe('NotificationResolver (GraphQL)', () => {
 
     it.each([
       { case: 'an http endpoint', input: { endpoint: 'http://push.example.com/1', p256dh: P256DH, auth: AUTH } },
+      { case: 'an unknown server', input: { endpoint: 'https://push.example.com/1', p256dh: P256DH, auth: AUTH } },
       { case: 'a key that is not base64url', input: { endpoint: ENDPOINT, p256dh: 'abc+/def', auth: AUTH } },
     ])('should reject $case', async ({ input }) => {
       const res = await sync(request, input);

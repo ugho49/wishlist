@@ -1,5 +1,6 @@
 import type { UserRepository } from '../../domain/repository/user.repository';
 import type { UserEmailChangeVerificationRepository } from '../../domain/repository/user-email-change-verification.repository';
+import type { UserSessionRepository } from '../../domain/repository/user-session.repository';
 
 import { Injectable } from '@znight/core';
 import { EventPublisher } from '@znight/events';
@@ -22,6 +23,7 @@ export class ConfirmEmailChangeUseCase {
   constructor(
     private readonly userRepository: UserRepository,
     private readonly emailChangeVerificationRepository: UserEmailChangeVerificationRepository,
+    private readonly sessionRepository: UserSessionRepository,
     private readonly transactionManager: TransactionManager,
     private readonly eventBus: EventPublisher,
   ) {}
@@ -31,43 +33,33 @@ export class ConfirmEmailChangeUseCase {
     // Normalize email to lowercase
     const newEmail = input.newEmail.toLowerCase();
 
-    const verification = await this.emailChangeVerificationRepository.findByTokenHashAndEmail(
-      hashToken(input.token),
-      newEmail,
-    );
+    const change = await this.transactionManager.runInTransaction(async tx => {
+      const verification = await this.emailChangeVerificationRepository.lockByTokenHashAndEmail(
+        hashToken(input.token),
+        newEmail,
+        tx,
+      );
 
-    if (!verification) {
-      throw new BusinessRuleException('INVALID_VERIFICATION_LINK', 'This email change verification is not valid');
-    }
+      if (!verification || verification.isExpired()) {
+        throw new BusinessRuleException('INVALID_VERIFICATION_LINK', 'This email change verification is not valid');
+      }
 
-    if (verification.isExpired()) {
-      throw new BusinessRuleException('INVALID_VERIFICATION_LINK', 'This email change verification has expired');
-    }
+      // Check if the new email is still available
+      const existingUser = await this.userRepository.findByEmail(newEmail, tx);
+      if (existingUser && existingUser.id !== verification.user.id) {
+        throw new BusinessRuleException('EMAIL_ALREADY_TAKEN', 'This email is already in use by another user');
+      }
 
-    // Check if the new email is still available
-    const existingUser = await this.userRepository.findByEmail(newEmail);
-    if (existingUser && existingUser.id !== verification.user.id) {
-      throw new BusinessRuleException('EMAIL_ALREADY_TAKEN', 'This email is already in use by another user');
-    }
+      const userId = verification.user.id;
+      this.logger.info('Updating user email, invalidating verification and closing the other sessions...', { userId });
+      await this.userRepository.save(verification.user.updateEmail(newEmail), tx);
+      await this.emailChangeVerificationRepository.save(verification.invalidate(), tx);
+      await this.sessionRepository.revokeAllByUserId(userId, { exceptId: verification.requestedBySessionId, tx });
 
-    const oldEmail = verification.user.email;
-    const updatedUser = verification.user.updateEmail(newEmail);
-    const invalidatedVerification = verification.invalidate();
-
-    this.logger.info('Updating user email and invalidating verification...', { userId: updatedUser.id });
-    // Update user email and invalidate verification in a transaction
-    await this.transactionManager.runInTransaction(async tx => {
-      await this.userRepository.save(updatedUser, tx);
-      await this.emailChangeVerificationRepository.save(invalidatedVerification, tx);
+      return { userId, oldEmail: verification.user.email };
     });
 
     // Publish event to notify of email change
-    await this.eventBus.publish(
-      new EmailChangedEvent({
-        userId: updatedUser.id,
-        oldEmail,
-        newEmail,
-      }),
-    );
+    await this.eventBus.publish(new EmailChangedEvent({ ...change, newEmail }));
   }
 }

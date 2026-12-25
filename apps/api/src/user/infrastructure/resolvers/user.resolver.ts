@@ -18,6 +18,8 @@ import {
   type LinkUserToGoogleInput,
   type LinkUserToGoogleResult,
   type PendingEmailChange,
+  type RefuseEmailChangeInput,
+  type RefuseEmailChangeResult,
   type RegisterUserInput,
   type RegisterUserResult,
   type RemoveUserPictureResult,
@@ -45,6 +47,7 @@ import { CreateEmailChangeVerificationUseCase } from '../../application/command/
 import { CreatePasswordVerificationUseCase } from '../../application/command/create-password-verification.use-case';
 import { CreateUserUseCase } from '../../application/command/create-user.use-case';
 import { LinkUserToGoogleUseCase } from '../../application/command/link-user-to-google.use-case';
+import { RefuseEmailChangeUseCase } from '../../application/command/refuse-email-change.use-case';
 import { RemoveUserPictureUseCase } from '../../application/command/remove-user-picture.use-case';
 import { ResetUserPasswordUseCase } from '../../application/command/reset-user-password.use-case';
 import { RevokeUserSessionUseCase } from '../../application/command/revoke-user-session.use-case';
@@ -65,6 +68,7 @@ import {
   ClosestFriendsLimitSchema,
   ConfirmEmailChangeInputSchema,
   LinkUserToGoogleInputSchema,
+  RefuseEmailChangeInputSchema,
   RegisterUserInputSchema,
   RequestEmailChangeInputSchema,
   ResetPasswordInputSchema,
@@ -93,6 +97,7 @@ export class UserResolver {
     private readonly createEmailChangeVerificationUseCase: CreateEmailChangeVerificationUseCase,
     private readonly cancelEmailChangeUseCase: CancelEmailChangeUseCase,
     private readonly confirmEmailChangeUseCase: ConfirmEmailChangeUseCase,
+    private readonly refuseEmailChangeUseCase: RefuseEmailChangeUseCase,
     private readonly getPendingEmailChangeUseCase: GetPendingEmailChangeUseCase,
     private readonly createPasswordVerificationUseCase: CreatePasswordVerificationUseCase,
     private readonly resetUserPasswordUseCase: ResetUserPasswordUseCase,
@@ -236,6 +241,7 @@ export class UserResolver {
   }
 
   @Mutation()
+  @RateLimit('identityCheck')
   async changeUserPassword(
     @Args('input', ChangeUserPasswordInputSchema) input: ChangeUserPasswordInput,
     @CurrentUser() currentUser: ICurrentUser,
@@ -284,6 +290,7 @@ export class UserResolver {
   }
 
   @Mutation()
+  @RateLimit('identityCheck')
   async requestEmailChange(
     @Args('input', RequestEmailChangeInputSchema) input: RequestEmailChangeInput,
     @CurrentUser() currentUser: ICurrentUser,
@@ -291,6 +298,8 @@ export class UserResolver {
     await this.createEmailChangeVerificationUseCase.execute({
       currentUser,
       newEmail: input.newEmail,
+      password: input.password ?? undefined,
+      googleCode: input.googleCode ?? undefined,
     });
     return { __typename: 'VoidOutput', success: true };
   }
@@ -303,6 +312,7 @@ export class UserResolver {
 
   @Public()
   @Mutation()
+  @RateLimit('emailLink')
   async confirmEmailChange(
     @Args('input', ConfirmEmailChangeInputSchema) input: ConfirmEmailChangeInput,
   ): Promise<ConfirmEmailChangeResult> {
@@ -310,6 +320,16 @@ export class UserResolver {
       newEmail: input.newEmail,
       token: input.token,
     });
+    return { __typename: 'VoidOutput', success: true };
+  }
+
+  @Public()
+  @Mutation()
+  @RateLimit('emailLink')
+  async refuseEmailChange(
+    @Args('input', RefuseEmailChangeInputSchema) input: RefuseEmailChangeInput,
+  ): Promise<RefuseEmailChangeResult> {
+    await this.refuseEmailChangeUseCase.execute({ token: input.token });
     return { __typename: 'VoidOutput', success: true };
   }
 
@@ -325,6 +345,7 @@ export class UserResolver {
 
   @Public()
   @Mutation()
+  @RateLimit('emailLink')
   async resetPassword(
     @Args('input', ResetPasswordInputSchema) input: ResetPasswordInput,
   ): Promise<ResetPasswordResult> {

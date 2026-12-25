@@ -79,6 +79,7 @@ export type ConfirmEmailChangeContext = {
 
 export type EmailChangeNotificationContext = {
   newEmail: string;
+  refuseUrl: string;
 };
 
 export type EmailChangedConfirmationContext = {

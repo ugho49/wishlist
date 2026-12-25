@@ -30,6 +30,25 @@ const POLICIES = {
     { by: 'email', limit: config.loginPerEmail, windowSeconds: FIFTEEN_MINUTES_IN_SECONDS },
     { by: 'ip', limit: config.loginPerIp, windowSeconds: FIFTEEN_MINUTES_IN_SECONDS },
   ],
+  /** Login with Google: every call asks Google to check a code. */
+  googleLogin: (config: RateLimitConfig): RateLimitPolicyRule[] => [
+    { by: 'ip', limit: config.googleLoginPerIp, windowSeconds: FIFTEEN_MINUTES_IN_SECONDS },
+  ],
+  /** Renewal of a session: high, as a refusal here keeps people out of the app. */
+  refreshSession: (config: RateLimitConfig): RateLimitPolicyRule[] => [
+    { by: 'ip', limit: config.refreshSessionPerIp, windowSeconds: FIFTEEN_MINUTES_IN_SECONDS },
+  ],
+  /** Password asked again to a signed-in user: against a brute force from a session left open. */
+  identityCheck: (config: RateLimitConfig): RateLimitPolicyRule[] => [
+    { by: 'user', limit: config.identityCheckPerUser, windowSeconds: FIFTEEN_MINUTES_IN_SECONDS },
+  ],
+  /**
+   * The secret of a link received by email (new password, new address). Not counted per email: the
+   * secret cannot be guessed, and anyone could then lock the reset of somebody else.
+   */
+  emailLink: (config: RateLimitConfig): RateLimitPolicyRule[] => [
+    { by: 'ip', limit: config.emailLinkPerIp, windowSeconds: FIFTEEN_MINUTES_IN_SECONDS },
+  ],
   /** Account creation, by sign-up or by a first Google login (one counter for both). */
   signUp: (config: RateLimitConfig): RateLimitPolicyRule[] => [
     { by: 'ip', limit: config.signUpPerIp, windowSeconds: ONE_HOUR_IN_SECONDS },
@@ -42,6 +61,10 @@ const POLICIES = {
   /** Reading a shop page for its picture: the server loads and parses a page chosen by the user. */
   scanItemUrl: (config: RateLimitConfig): RateLimitPolicyRule[] => [
     { by: 'user', limit: config.scanItemUrlPerUser, windowSeconds: ONE_HOUR_IN_SECONDS },
+  ],
+  /** Test notification: a request to a push service at each call. */
+  testPush: (config: RateLimitConfig): RateLimitPolicyRule[] => [
+    { by: 'user', limit: config.testPushPerUser, windowSeconds: ONE_HOUR_IN_SECONDS },
   ],
 } satisfies Record<string, (config: RateLimitConfig) => RateLimitPolicyRule[]>;
 

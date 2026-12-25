@@ -1,3 +1,4 @@
+import type { RateLimiter } from '../../../core/rate-limit/rate-limiter';
 import type { WishlistRepository } from '../../domain/wishlist.repository';
 
 import { type ICurrentUser, type UserId, type WishlistId } from '@wishlist/common';
@@ -6,6 +7,8 @@ import { EventPublisher } from '@znight/events';
 import { BadRequestException, ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
+import { RateLimitConfig } from '../../../core/rate-limit/rate-limit.config';
+import { invitationRateLimitRule } from '../../../event/application/invitation-rate-limit';
 import { type UserRepository } from '../../../user/domain/repository/user.repository';
 import { UserAddedAsCoOwnerToWishlistEvent } from '../../domain/event/user-added-as-co-owner-to-wishlist.event';
 
@@ -23,6 +26,8 @@ export class AddCoOwnerUseCase {
     private readonly wishlistRepository: WishlistRepository,
     private readonly userRepository: UserRepository,
     private readonly eventBus: EventPublisher,
+    private readonly rateLimiter: RateLimiter,
+    private readonly rateLimitConfig: RateLimitConfig,
   ) {}
 
   async execute(command: AddCoOwnerInput): Promise<void> {
@@ -46,6 +51,9 @@ export class AddCoOwnerUseCase {
 
     // Fetch the co-owner user
     const coOwner = await this.userRepository.findByIdOrFail(command.coOwnerId);
+
+    // They get an email each time, and removing them has no limit
+    await this.rateLimiter.consume([invitationRateLimitRule(command.currentUser.id, this.rateLimitConfig)]);
 
     const updatedWishlist = wishlist.addCoOwner(coOwner);
 

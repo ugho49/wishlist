@@ -14,6 +14,7 @@ import {
 } from '../../gql/generated-types';
 import { NotificationChannel } from '../domain/notification-channel.enum';
 import { NotificationType } from '../domain/notification-type.enum';
+import { PushService, pushServiceOf } from '../domain/push-service.enum';
 
 const toNotificationType = (type: GqlNotificationType): NotificationType =>
   match(type)
@@ -33,8 +34,13 @@ const toNotificationChannel = (channel: GqlNotificationChannel): NotificationCha
     .with(GqlNotificationChannel.None, () => NotificationChannel.NONE)
     .exhaustive();
 
-/** Push services only take https endpoints (Apple, Google, Mozilla, Microsoft). */
 const PushEndpointSchema = z.url({ protocol: /^https$/ }).max(1000);
+
+/** The API sends requests to it: only the servers of Apple, Google, Mozilla and Microsoft. */
+const PushServiceEndpointSchema = PushEndpointSchema.refine(
+  endpoint => pushServiceOf(endpoint) !== PushService.OTHER,
+  'must be the address of a push service',
+);
 
 /** Base64url keys of the browser: 65-byte public key (p256dh) and 16-byte secret (auth). */
 const Base64UrlKeySchema = z
@@ -55,13 +61,13 @@ export const UpdateNotificationPreferenceInputSchema = z
 export type UpdateNotificationPreferenceParsedInput = z.output<typeof UpdateNotificationPreferenceInputSchema>;
 
 export const RegisterPushSubscriptionInputSchema = z.object({
-  endpoint: PushEndpointSchema,
+  endpoint: PushServiceEndpointSchema,
   p256dh: Base64UrlKeySchema,
   auth: Base64UrlKeySchema,
 }) satisfies z.ZodType<RegisterPushSubscriptionInput>;
 
 export const SyncPushSubscriptionInputSchema = z.object({
-  endpoint: PushEndpointSchema,
+  endpoint: PushServiceEndpointSchema,
   p256dh: Base64UrlKeySchema,
   auth: Base64UrlKeySchema,
 }) satisfies z.ZodType<SyncPushSubscriptionInput>;

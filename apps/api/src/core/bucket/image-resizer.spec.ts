@@ -66,12 +66,9 @@ describe('ImageResizer', () => {
     await expect(resizer.resize(file, size)).rejects.toThrow(IMAGE_TYPE_NOT_SUPPORTED_MESSAGE);
   });
 
-  it('should keep the original bytes with the detected type when the image cannot be decoded', async () => {
-    const truncated = PNG_BYTES.subarray(0, 16);
+  it('should refuse an image that cannot be decoded, rather than keep it with its metadata', async () => {
+    const truncated = new File([PNG_BYTES.subarray(0, 16)], 'a.png', { type: 'image/png' });
 
-    const result = await resizer.resize(new File([truncated], 'a.gif', { type: 'image/gif' }), size);
-
-    expect(result.type).toBe('image/png');
-    expect(new Uint8Array(await result.arrayBuffer())).toEqual(truncated);
+    await expect(resizer.resize(truncated, size)).rejects.toThrow(IMAGE_TYPE_NOT_SUPPORTED_MESSAGE);
   });
 });

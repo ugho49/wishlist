@@ -51,6 +51,7 @@ export class AuthResolver {
   }
 
   @Mutation()
+  @RateLimit('googleLogin')
   async loginWithGoogle(
     @Args('input', LoginWithGoogleInputSchema) input: LoginWithGoogleInput,
     @Ctx() ctx: GraphQLContext,
@@ -72,6 +73,7 @@ export class AuthResolver {
   }
 
   @Mutation()
+  @RateLimit('refreshSession')
   async refreshSession(
     @Args('input', RefreshSessionInputSchema) input: RefreshSessionInput,
     @Ctx() ctx: GraphQLContext,

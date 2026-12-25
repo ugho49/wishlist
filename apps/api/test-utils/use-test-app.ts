@@ -142,9 +142,7 @@ export function useTestApp() {
       await valkey.set(`${RATE_LIMIT_KEY_PREFIX}${key}`, hits, 'EX', 3600);
     },
     /** Runs raw SQL with several statements allowed, such as a data migration file. */
-    runSql: async (query: string): Promise<void> => {
-      await sql.unsafe(query);
-    },
+    runSql: async (query: string): Promise<Record<string, unknown>[]> => [...(await sql.unsafe(query))],
     getRequest: async (options?: { signedAs?: SignedAs }): Promise<RequestApp> => {
       const requestAppServer = request.agent(baseUrl);
       let token = '';

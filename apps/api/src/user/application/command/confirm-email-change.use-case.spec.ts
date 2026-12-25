@@ -1,6 +1,8 @@
 import type { UserRepository } from '../../domain/repository/user.repository';
 import type { UserEmailChangeVerificationRepository } from '../../domain/repository/user-email-change-verification.repository';
+import type { UserSessionRepository } from '../../domain/repository/user-session.repository';
 
+import { type UserSessionId, uuid } from '@wishlist/common';
 import { EventPublisher } from '@znight/events';
 
 import { UserBuilder } from '../../../../test-utils/builders/user.builder';
@@ -17,12 +19,14 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test';
 describe('ConfirmEmailChangeUseCase', () => {
   const userRepository = createMock<UserRepository>();
   const emailChangeVerificationRepository = createMock<UserEmailChangeVerificationRepository>();
+  const sessionRepository = createMock<UserSessionRepository>();
   const transactionManager = createMock<TransactionManager>();
   const eventBus = createMock<EventPublisher>();
 
   let useCase: ConfirmEmailChangeUseCase;
   let user: User;
   let verification: UserEmailChangeVerification;
+  const sessionId = uuid() as UserSessionId;
 
   beforeEach(() => {
     mock.clearAllMocks();
@@ -32,32 +36,34 @@ describe('ConfirmEmailChangeUseCase', () => {
       .withUser(user)
       .withNewEmail('new@test.fr')
       .withToken('valid-token')
+      .withRequestedBySessionId(sessionId)
       .build();
 
-    emailChangeVerificationRepository.findByTokenHashAndEmail.mockResolvedValue(verification);
+    emailChangeVerificationRepository.lockByTokenHashAndEmail.mockResolvedValue(verification);
     userRepository.findByEmail.mockResolvedValue(undefined);
     transactionManager.runInTransaction.mockImplementation(async callback => callback(undefined as never));
 
     useCase = new ConfirmEmailChangeUseCase(
       userRepository,
       emailChangeVerificationRepository,
+      sessionRepository,
       transactionManager,
       eventBus,
     );
   });
 
   it('should reject when the verification is not found', async () => {
-    emailChangeVerificationRepository.findByTokenHashAndEmail.mockResolvedValueOnce(undefined);
+    emailChangeVerificationRepository.lockByTokenHashAndEmail.mockResolvedValueOnce(undefined);
 
     await expect(useCase.execute({ newEmail: 'new@test.fr', token: 'valid-token' })).rejects.toMatchObject({
       code: 'INVALID_VERIFICATION_LINK',
     });
-    expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
+    expect(userRepository.save).not.toHaveBeenCalled();
     expect(eventBus.publish).not.toHaveBeenCalled();
   });
 
   it('should reject when the verification is expired', async () => {
-    emailChangeVerificationRepository.findByTokenHashAndEmail.mockResolvedValueOnce(
+    emailChangeVerificationRepository.lockByTokenHashAndEmail.mockResolvedValueOnce(
       new UserEmailChangeVerificationBuilder()
         .withUser(user)
         .withNewEmail('new@test.fr')
@@ -69,7 +75,7 @@ describe('ConfirmEmailChangeUseCase', () => {
     await expect(useCase.execute({ newEmail: 'new@test.fr', token: 'valid-token' })).rejects.toMatchObject({
       code: 'INVALID_VERIFICATION_LINK',
     });
-    expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
+    expect(userRepository.save).not.toHaveBeenCalled();
   });
 
   it('should reject when the new email is already used by another user', async () => {
@@ -78,15 +84,16 @@ describe('ConfirmEmailChangeUseCase', () => {
     await expect(useCase.execute({ newEmail: 'new@test.fr', token: 'valid-token' })).rejects.toMatchObject({
       code: 'EMAIL_ALREADY_TAKEN',
     });
-    expect(transactionManager.runInTransaction).not.toHaveBeenCalled();
+    expect(userRepository.save).not.toHaveBeenCalled();
   });
 
   it('should update the email, invalidate the verification and publish an event', async () => {
     await useCase.execute({ newEmail: 'NEW@test.fr', token: 'valid-token' });
 
-    expect(emailChangeVerificationRepository.findByTokenHashAndEmail).toHaveBeenCalledWith(
+    expect(emailChangeVerificationRepository.lockByTokenHashAndEmail).toHaveBeenCalledWith(
       hashToken('valid-token'),
       'new@test.fr',
+      undefined,
     );
     expect(userRepository.save).toHaveBeenCalledTimes(1);
     const savedUser = userRepository.save.mock.calls[0]?.[0];
@@ -94,8 +101,11 @@ describe('ConfirmEmailChangeUseCase', () => {
     expect(emailChangeVerificationRepository.save).toHaveBeenCalledTimes(1);
     const savedVerification = emailChangeVerificationRepository.save.mock.calls[0]?.[0];
     expect(savedVerification?.expiredAt.getTime()).toBeLessThan(verification.expiredAt.getTime());
+    expect(sessionRepository.revokeAllByUserId).toHaveBeenCalledWith(user.id, { exceptId: sessionId, tx: undefined });
     expect(eventBus.publish).toHaveBeenCalledTimes(1);
-    expect(eventBus.publish.mock.calls[0]?.[0]).toBeInstanceOf(EmailChangedEvent);
+    expect(eventBus.publish.mock.calls[0]?.[0]).toEqual(
+      new EmailChangedEvent({ userId: user.id, oldEmail: 'jean@test.fr', newEmail: 'new@test.fr' }),
+    );
   });
 
   it('should allow confirming when the new email still belongs to the same user', async () => {

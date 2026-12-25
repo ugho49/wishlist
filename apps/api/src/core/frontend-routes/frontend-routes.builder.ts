@@ -33,5 +33,10 @@ export const frontendRoutesBuilder = (baseUrl: string) => ({
       url.searchParams.append('token', params.token);
       return url.toString();
     },
+    refuseEmailChange: (params: { token: string }) => {
+      const url = new URL(`${baseUrl}/refuse-email-change`);
+      url.searchParams.append('token', params.token);
+      return url.toString();
+    },
   },
 });

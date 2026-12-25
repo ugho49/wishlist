@@ -41,6 +41,7 @@ export class EmailChangeVerificationCreatedHandler {
         template: MailTemplate.EMAIL_CHANGE_NOTIFICATION,
         context: {
           newEmail: params.newEmail,
+          refuseUrl: this.frontendRoutes.routes.user.refuseEmailChange({ token: params.refusalToken }),
         },
       }),
     ]);

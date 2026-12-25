@@ -225,6 +225,13 @@
       "when": 1798192795372,
       "tag": "0031_guard-concurrent-writes",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798193704501,
+      "tag": "0032_refuse-email-change",
+      "breakpoints": true
     }
   ]
 }

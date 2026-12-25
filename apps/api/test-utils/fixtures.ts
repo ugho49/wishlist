@@ -360,14 +360,24 @@ export class Fixtures {
     userId: string;
     newEmail: string;
     token: string;
+    refusalToken?: string;
+    requestedBySessionId?: string;
     expiredAt: Date;
   }): Promise<string> {
-    const { userId, newEmail, token, expiredAt } = parameters;
+    const { userId, newEmail, token, refusalToken, requestedBySessionId, expiredAt } = parameters;
     const id = uuid();
 
     await this.sql.unsafe(
-      `INSERT INTO ${Fixtures.USER_EMAIL_CHANGE_VERIFICATION_TABLE} (id, user_id, new_email, token, expired_at) VALUES ($1, $2, $3, $4, $5)`,
-      [id, userId, newEmail, hashToken(token), expiredAt],
+      `INSERT INTO ${Fixtures.USER_EMAIL_CHANGE_VERIFICATION_TABLE} (id, user_id, new_email, token, refusal_token_hash, requested_by_session_id, expired_at) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [
+        id,
+        userId,
+        newEmail,
+        hashToken(token),
+        refusalToken ? hashToken(refusalToken) : null,
+        requestedBySessionId ?? null,
+        expiredAt,
+      ],
     );
 
     return id;

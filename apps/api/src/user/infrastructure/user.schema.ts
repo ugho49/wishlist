@@ -7,6 +7,7 @@ import {
   type ConfirmEmailChangeInput,
   SignupSource as GqlSignupSource,
   type LinkUserToGoogleInput,
+  type RefuseEmailChangeInput,
   type RegisterUserInput,
   type RequestEmailChangeInput,
   type ResetPasswordInput,
@@ -97,12 +98,18 @@ export const UpdateUserPictureFromAccountInputSchema = z.object({
 
 export const RequestEmailChangeInputSchema = z.object({
   newEmail: z.email().max(INPUT_LIMITS.email).toLowerCase(),
+  password: z.string().nonempty().optional(),
+  googleCode: z.string().nonempty().optional(),
 }) satisfies z.ZodType<RequestEmailChangeInput>;
 
 export const ConfirmEmailChangeInputSchema = z.object({
   newEmail: z.email().toLowerCase(),
   token: z.string().nonempty(),
 }) satisfies z.ZodType<ConfirmEmailChangeInput>;
+
+export const RefuseEmailChangeInputSchema = z.object({
+  token: z.string().nonempty(),
+}) satisfies z.ZodType<RefuseEmailChangeInput>;
 
 export const SendResetPasswordEmailInputSchema = z.object({
   email: z.email().toLowerCase(),

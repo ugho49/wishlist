@@ -25,7 +25,7 @@ export const AttendeeIdSchema = z.string().transform(val => val as AttendeeId);
 
 export const CreateSecretSantaInputSchema = z.object({
   eventId: EventIdSchema,
-  description: z.string().optional(),
+  description: z.string().max(INPUT_LIMITS.description).optional(),
   budget: z.number().int().positive().optional(),
 }) satisfies z.ZodType<CreateSecretSantaInput>;
 
@@ -52,7 +52,7 @@ export const CreateStandaloneSecretSantaInputSchema = z.object({
 export const LinkTokenSchema = z.string().max(40);
 
 export const UpdateSecretSantaInputSchema = z.object({
-  description: z.string().optional(),
+  description: z.string().max(INPUT_LIMITS.description).optional(),
   budget: z.number().int().positive().optional(),
 }) satisfies z.ZodType<UpdateSecretSantaInput>;
 

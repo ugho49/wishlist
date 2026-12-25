@@ -85,6 +85,7 @@ const BUSINESS_RULE_MESSAGES: Record<BusinessRuleCode, string> = {
   [BusinessRuleCode.EmailUnchanged]: "C'est déjà votre adresse email",
   [BusinessRuleCode.EmailChangeAlreadyPending]:
     'Un changement est déjà en attente : ouvrez le lien reçu par email, ou annulez-le',
+  [BusinessRuleCode.IdentityNotConfirmed]: "Nous n'avons pas pu vérifier que c'est bien vous",
   [BusinessRuleCode.InvalidVerificationLink]: "Ce lien n'est plus valable, demandez-en un nouveau",
   [BusinessRuleCode.GoogleAccountAlreadyLinked]: 'Ce compte Google est déjà lié à un compte Wishlist',
   [BusinessRuleCode.GoogleEmailNotVerified]: "L'adresse email de ce compte Google n'est pas vérifiée",

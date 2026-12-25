@@ -2,6 +2,7 @@ import { type ICurrentUser } from '@wishlist/common';
 import { Args, Ctx, type GraphQLContext, Mutation, Query, Resolver } from '@znight/graphql';
 
 import { Authenticated } from '../../../auth/infrastructure/decorators/public.metadata';
+import { RateLimit } from '../../../auth/infrastructure/decorators/rate-limit.decorator';
 import { CurrentUser } from '../../../auth/infrastructure/decorators/user.decorator';
 import {
   type GetNotificationSettingsResult,
@@ -118,6 +119,7 @@ export class NotificationResolver {
   }
 
   @Mutation()
+  @RateLimit('testPush')
   async sendTestPushNotification(
     @Args('input', SendTestPushNotificationInputSchema) input: SendTestPushNotificationInput,
     @CurrentUser() currentUser: ICurrentUser,

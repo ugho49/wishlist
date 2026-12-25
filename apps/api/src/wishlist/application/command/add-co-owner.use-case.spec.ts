@@ -1,3 +1,4 @@
+import type { RateLimiter } from '../../../core/rate-limit/rate-limiter';
 import type { UserRepository } from '../../../user/domain/repository/user.repository';
 import type { WishlistRepository } from '../../domain/wishlist.repository';
 
@@ -7,6 +8,8 @@ import { BadRequestException, ForbiddenException } from '@znight/http';
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builder';
 import { createMock } from '../../../../test-utils/mocks';
+import { BusinessRuleException } from '../../../core/common/business-rule.exception';
+import { RateLimitConfig } from '../../../core/rate-limit/rate-limit.config';
 import { User } from '../../../user/domain/model/user.model';
 import { UserAddedAsCoOwnerToWishlistEvent } from '../../domain/event/user-added-as-co-owner-to-wishlist.event';
 import { Wishlist } from '../../domain/wishlist.model';
@@ -18,6 +21,7 @@ describe('AddCoOwnerUseCase', () => {
   const wishlistRepository = createMock<WishlistRepository>();
   const userRepository = createMock<UserRepository>();
   const eventBus = createMock<EventPublisher>();
+  const rateLimiter = createMock<RateLimiter>();
 
   let useCase: AddCoOwnerUseCase;
   let owner: User;
@@ -34,7 +38,20 @@ describe('AddCoOwnerUseCase', () => {
     wishlistRepository.findByIdOrFail.mockResolvedValue(wishlist);
     userRepository.findByIdOrFail.mockResolvedValue(coOwner);
 
-    useCase = new AddCoOwnerUseCase(wishlistRepository, userRepository, eventBus);
+    useCase = new AddCoOwnerUseCase(wishlistRepository, userRepository, eventBus, rateLimiter, new RateLimitConfig());
+  });
+
+  it('should count against the invitations of the day, and stop over the limit', async () => {
+    rateLimiter.consume.mockRejectedValueOnce(new BusinessRuleException('RATE_LIMITED', 'Too many requests'));
+
+    await expect(
+      useCase.execute({ currentUser: toCurrentUser(owner), wishlistId: wishlist.id, coOwnerId: coOwner.id }),
+    ).rejects.toMatchObject({ code: 'RATE_LIMITED' });
+    expect(rateLimiter.consume).toHaveBeenCalledWith([
+      { key: `invitation:user:${owner.id}`, limit: 100, windowSeconds: 86_400 },
+    ]);
+    expect(wishlistRepository.save).not.toHaveBeenCalled();
+    expect(eventBus.publish).not.toHaveBeenCalled();
   });
 
   it('should reject when the current user is not the owner', async () => {

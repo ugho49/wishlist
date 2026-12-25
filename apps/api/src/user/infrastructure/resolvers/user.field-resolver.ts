@@ -25,6 +25,15 @@ export class UserFieldResolver {
   }
 
   @ResolveField()
+  async hasPassword(
+    @Parent() user: GqlCurrentUser,
+    @Loader() userAccountsLoader: Loader<UserAccountsByUserId>,
+  ): Promise<boolean> {
+    const accounts = await userAccountsLoader.load(user.id);
+    return accounts.some(account => account.provider === UserAccountProvider.Password);
+  }
+
+  @ResolveField()
   async sessions(
     @Parent() user: GqlCurrentUser,
     @CurrentUserId() currentUserId: UserId,

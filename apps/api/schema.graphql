@@ -231,6 +231,7 @@ enum BusinessRuleCode {
   EVENT_HAS_WISHLISTS
   GOOGLE_ACCOUNT_ALREADY_LINKED
   GOOGLE_EMAIL_NOT_VERIFIED
+  IDENTITY_NOT_CONFIRMED
   INVALID_USER_MERGE
   INVALID_VERIFICATION_LINK
   INVALID_WISHLIST_MANAGEMENT
@@ -340,11 +341,15 @@ union CreateStandaloneSecretSantaResult = BusinessRuleRejection | ForbiddenRejec
 The logged-in user, with their private data. Only returned to that user.
 """
 type CurrentUser {
+  """
+  The accounts linked to sign in, like Google. The password is not one of them, see `hasPassword`
+  """
   accounts: [UserAccount!] @resolved
   birthday: String
   createdAt: String!
   email: String!
   firstName: String!
+  hasPassword: Boolean! @resolved
   id: UserId!
   isEnabled: Boolean!
   lastName: String!
@@ -645,6 +650,10 @@ type Mutation {
   openMySecretSantaWishlist(eventId: EventId!): OpenMySecretSantaWishlistResult!
   refreshSession(input: RefreshSessionInput!): RefreshSessionResult!
   """
+  From the link sent to the current address: forgets the change and closes every session
+  """
+  refuseEmailChange(input: RefuseEmailChangeInput!): RefuseEmailChangeResult!
+  """
   Subscribes the current browser to push when the user turns it on; moves it to the current user when
   another account subscribed it before. The device is read from the request's user agent
   """
@@ -893,7 +902,13 @@ input RefreshSessionInput {
   refreshToken: String!
 }
 
-union RefreshSessionResult = InternalErrorRejection | LoginOutput | UnauthorizedRejection | ValidationRejection
+union RefreshSessionResult = BusinessRuleRejection | InternalErrorRejection | LoginOutput | UnauthorizedRejection | ValidationRejection
+
+input RefuseEmailChangeInput {
+  token: String!
+}
+
+union RefuseEmailChangeResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
 """The subscription returned by PushManager.subscribe() in the browser"""
 input RegisterPushSubscriptionInput {
@@ -938,7 +953,13 @@ union RemoveWishlistCoOwnerResult = ForbiddenRejection | InternalErrorRejection 
 union RemoveWishlistLogoResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput
 
 input RequestEmailChangeInput {
+  """
+  The code of a login with the linked Google account, when the account has no password
+  """
+  googleCode: String
   newEmail: String!
+  """Asked again to prove who is there, when the account has a password"""
+  password: String
 }
 
 union RequestEmailChangeResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection | VoidOutput

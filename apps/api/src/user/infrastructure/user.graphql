@@ -79,7 +79,11 @@ type CurrentUser {
   isEnabled: Boolean!
   createdAt: String!
   updatedAt: String!
+  """
+  The accounts linked to sign in, like Google. The password is not one of them, see `hasPassword`
+  """
   accounts: [UserAccount!] @resolved
+  hasPassword: Boolean! @resolved
   sessions: [UserSession!] @resolved
 }
 
@@ -167,10 +171,22 @@ input UpdateUserPictureFromAccountInput {
 
 input RequestEmailChangeInput {
   newEmail: String!
+  """
+  Asked again to prove who is there, when the account has a password
+  """
+  password: String
+  """
+  The code of a login with the linked Google account, when the account has no password
+  """
+  googleCode: String
 }
 
 input ConfirmEmailChangeInput {
   newEmail: String!
+  token: String!
+}
+
+input RefuseEmailChangeInput {
   token: String!
 }
 
@@ -262,6 +278,14 @@ union CancelEmailChangeResult =
   | NotFoundRejection
   | InternalErrorRejection
 
+union RefuseEmailChangeResult =
+  | VoidOutput
+  | ValidationRejection
+  | UnauthorizedRejection
+  | ForbiddenRejection
+  | BusinessRuleRejection
+  | InternalErrorRejection
+
 union ConfirmEmailChangeResult =
   | VoidOutput
   | ValidationRejection
@@ -323,6 +347,10 @@ extend type Mutation {
   """
   cancelEmailChange: CancelEmailChangeResult!
   confirmEmailChange(input: ConfirmEmailChangeInput!): ConfirmEmailChangeResult!
+  """
+  From the link sent to the current address: forgets the change and closes every session
+  """
+  refuseEmailChange(input: RefuseEmailChangeInput!): RefuseEmailChangeResult!
   sendResetPasswordEmail(input: SendResetPasswordEmailInput!): SendResetPasswordEmailResult!
   resetPassword(input: ResetPasswordInput!): ResetPasswordResult!
   revokeSession(input: RevokeSessionInput!): RevokeSessionResult!

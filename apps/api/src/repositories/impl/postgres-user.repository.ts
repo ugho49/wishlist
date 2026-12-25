@@ -37,8 +37,8 @@ export class PostgresUserRepository implements UserRepository {
     return user;
   }
 
-  async findByEmail(email: string): Promise<User | undefined> {
-    const user = await this.db.query.user.findFirst({ where: eq(schema.user.email, email) });
+  async findByEmail(email: string, tx?: DrizzleTransaction): Promise<User | undefined> {
+    const user = await (tx ?? this.db).query.user.findFirst({ where: eq(schema.user.email, email) });
     return user ? PostgresUserRepository.toModel(user) : undefined;
   }
 
