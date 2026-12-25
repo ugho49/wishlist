@@ -49,7 +49,7 @@ export class CreateSecretSantaUseCase {
       description: command.description,
     });
 
-    this.logger.info('Saving secret santa...', { secretSantaId: secretSanta.id, secretSanta });
+    this.logger.info('Saving secret santa...', { secretSantaId: secretSanta.id });
     await this.secretSantaRepository.save(secretSanta);
 
     return { secretSanta };

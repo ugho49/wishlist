@@ -1,4 +1,6 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
+
+import { hashToken } from '../../../core/common/random-token';
 
 const DURATION_MULTIPLIERS = {
   ms: 1,
@@ -15,9 +17,7 @@ export const RefreshTokenManager = {
     return randomBytes(32).toString('base64url');
   },
 
-  hash(raw: string): string {
-    return createHash('sha256').update(raw).digest('hex');
-  },
+  hash: hashToken,
 
   durationToDate(duration: string, from = new Date()): Date {
     return new Date(from.getTime() + durationToMs(duration));

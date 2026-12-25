@@ -11,7 +11,8 @@ export const userEmailChangeVerification = pgTable(
     id: userEmailChangeVerificationId().primaryKey().notNull(),
     userId: userId('user_id').notNull(),
     newEmail: varchar('new_email', { length: 200 }).notNull(),
-    token: varchar({ length: 200 }).notNull(),
+    /** The SHA-256 of the token sent by email */
+    tokenHash: varchar('token', { length: 200 }).notNull(),
     expiredAt: timestampWithTimezone('expired_at').notNull(),
     ...timestamps,
   },

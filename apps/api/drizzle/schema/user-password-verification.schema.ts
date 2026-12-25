@@ -10,7 +10,8 @@ export const userPasswordVerification = pgTable(
   {
     id: userPasswordVerificationId().primaryKey().notNull(),
     userId: userId('user_id').notNull(),
-    token: varchar({ length: 200 }).notNull(),
+    /** The SHA-256 of the token sent by email */
+    tokenHash: varchar('token', { length: 200 }).notNull(),
     expiredAt: timestampWithTimezone('expired_at').notNull(),
     ...timestamps,
   },

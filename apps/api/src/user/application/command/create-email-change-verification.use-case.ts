@@ -7,6 +7,7 @@ import { EventPublisher } from '@znight/events';
 import { DateTime } from 'luxon';
 
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
+import { generateRandomToken } from '../../../core/common/random-token';
 import { EmailChangeVerificationCreatedEvent } from '../../domain/event/email-change-verification-created.event';
 import { UserEmailChangeVerification } from '../../domain/model/user-email-change-verification.model';
 import { UserConfig } from '../../infrastructure/user.config';
@@ -54,10 +55,12 @@ export class CreateEmailChangeVerificationUseCase {
     }
 
     // Create the email change verification
+    const token = generateRandomToken(20);
     const emailChangeVerification = UserEmailChangeVerification.create({
       id: this.emailChangeVerificationRepository.newId(),
       user: currentUser,
       newEmail,
+      token,
       expiredAt: DateTime.now().plus({ minute: this.config.emailChangeVerificationTokenDurationInMinutes }).toJSDate(),
     });
 
@@ -69,7 +72,7 @@ export class CreateEmailChangeVerificationUseCase {
         userId: currentUser.id,
         oldEmail: currentUser.email,
         newEmail,
-        token: emailChangeVerification.token,
+        token,
       }),
     );
   }

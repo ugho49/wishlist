@@ -12,7 +12,7 @@ export class EmailChangedhandler {
 
   @OnEvent({ detached: true })
   async handle(params: EmailChangedEvent) {
-    this.logger.info('Email changed event received, sending confirmation emails...', { params });
+    this.logger.info('Email changed event received, sending confirmation emails...', { userId: params.userId });
 
     await Promise.all([
       // Send confirmation email to the old email address

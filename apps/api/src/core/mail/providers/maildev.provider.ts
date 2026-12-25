@@ -23,7 +23,6 @@ export class MaildevMailProvider implements MailProvider {
       mail: {
         to: options.to,
         template: options.template,
-        context: options.context,
       },
     });
 

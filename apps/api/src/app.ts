@@ -55,6 +55,11 @@ export function createPlugins(options: AppPluginsOptions = {}): Plugin[] {
       graphiql: !container.get(CoreConfig).isProduction,
       introspection: !container.get(CoreConfig).isProduction,
     })),
-    OpenApiPlugin.configure({ ui: 'swagger', uiPath: '/swagger', meta: [Public.meta()] }),
+    OpenApiPlugin.configure(container => ({
+      enabled: !container.get(CoreConfig).isProduction,
+      ui: 'swagger',
+      uiPath: '/swagger',
+      meta: [Public.meta()],
+    })),
   ];
 }

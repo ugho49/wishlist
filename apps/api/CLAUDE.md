@@ -356,6 +356,8 @@ Nothing to register: `@Injectable()` classes, resolvers, controllers and `@OnEve
 
 `private readonly logger = getLogger(MyClass.name)` (`@znight/observability`): `info`, `warn`, `error`, `debug` with a message and an object of fields (`this.logger.error('Fail to send mail', { error })`). Request entries carry `requestId`, `ip` and `currentUser`; `/health` is not logged.
 
+Log ids and counts, never a secret (password, token, code, link that holds one), the content of a message or who drew whom. `maskSecrets` (`src/core/logging/`) masks the known secret fields and links of every entry: it is a safety net, not a reason to log them. The same goes for the jobs of a queue: `MESSAGE_RETENTION` for those that hold a message to someone.
+
 ### Dependency injection
 
 - Inject repositories by their interface (`private readonly eventRepository: EventRepository`): no token, no `@Inject`

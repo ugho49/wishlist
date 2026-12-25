@@ -1,4 +1,5 @@
 import data from '@emoji-mart/data';
+import frenchTexts from '@emoji-mart/data/i18n/fr.json';
 import Picker from '@emoji-mart/react';
 import { SmilePlus, X } from 'lucide-react';
 import { useState } from 'react';
@@ -41,6 +42,8 @@ export const EmojiSelector = ({ value, onChange, disabled }: EmojiSelectorProps)
             maxFrequentRows={0}
             searchPosition="sticky"
             locale="fr"
+            // Without it, the picker downloads them from a CDN
+            i18n={frenchTexts}
           />
         </PopoverContent>
       </Popover>

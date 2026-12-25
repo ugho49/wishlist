@@ -9,7 +9,7 @@ export class CoreConfig {
   /** Runtime environment: `development` locally, `test` in the integration tests; unset, the API runs as in production. */
   @Env('NODE_ENV') environment = 'production';
 
-  /** Production (or `NODE_ENV` unset): JSON logs, no GraphiQL. */
+  /** Production (or `NODE_ENV` unset): JSON logs, no GraphiQL, no Swagger. */
   get isProduction(): boolean {
     return this.environment === 'production';
   }

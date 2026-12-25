@@ -16,7 +16,9 @@ export class EmailChangeVerificationCreatedHandler {
 
   @OnEvent({ detached: true })
   async handle(params: EmailChangeVerificationCreatedEvent) {
-    this.logger.info('Email change verification created event received, sending confirmation emails...', { params });
+    this.logger.info('Email change verification created event received, sending confirmation emails...', {
+      userId: params.userId,
+    });
 
     const confirmationUrl = this.frontendRoutes.routes.user.confirmEmailChange({
       email: params.newEmail,

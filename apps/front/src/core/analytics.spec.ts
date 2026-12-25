@@ -1,0 +1,60 @@
+import { createMemoryHistory } from '@tanstack/react-router';
+
+import { holdsSecret, startAnalytics } from './analytics';
+
+const DISABLED = 'ga-disable-G-F80Q6QS9RW';
+const tag = () => document.head.querySelector('script[src*="googletagmanager"]');
+const isDisabled = () => (window as unknown as Record<string, unknown>)[DISABLED] === true;
+
+describe('holdsSecret', () => {
+  it.each([
+    '/secret-santas/join/abc?join=true',
+    '/secret-santas/draw/abc',
+    '/lists/abc',
+    '/forgot-password/renew?email=lea%40test.fr&token=abc',
+    '/confirm-email-change?email=lea%40test.fr&token=abc',
+    '/register?redirectUrl=%2Fsecret-santas%2Fjoin%2Fabc%3Fjoin%3Dtrue',
+  ])('should be true for %s', href => {
+    expect(holdsSecret(href)).toBe(true);
+  });
+
+  it.each([
+    '/',
+    '/lists/new',
+    '/lists/new?resume=true',
+    '/secret-santas/0199b0c2',
+    '/forgot-password',
+    '/login?redirectUrl=%2Fevents',
+  ])('should be false for %s', href => {
+    expect(holdsSecret(href)).toBe(false);
+  });
+});
+
+describe('startAnalytics', () => {
+  afterEach(() => {
+    tag()?.remove();
+    Object.assign(window, { [DISABLED]: undefined });
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('should not load the tag on a page whose address holds a secret', () => {
+    window.history.replaceState(null, '', '/lists/abc');
+
+    startAnalytics(createMemoryHistory());
+
+    expect(tag()).toBeNull();
+  });
+
+  it('should load the tag, then silence it for good when a secret address is opened', () => {
+    const history = createMemoryHistory();
+    startAnalytics(history);
+
+    history.push('/events');
+    expect(tag()).not.toBeNull();
+    expect(isDisabled()).toBe(false);
+
+    history.push('/secret-santas/join/abc');
+    history.push('/events');
+    expect(isDisabled()).toBe(true);
+  });
+});

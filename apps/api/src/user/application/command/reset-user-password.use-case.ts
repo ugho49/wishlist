@@ -31,7 +31,7 @@ export class ResetUserPasswordUseCase {
   ) {}
 
   async execute(input: ResetUserPasswordInput): Promise<void> {
-    this.logger.info('Reset user password request received', { email: input.email, token: input.token });
+    this.logger.info('Reset user password request received');
     const user = await this.userRepository.findByEmail(input.email);
 
     if (!user) {
@@ -40,7 +40,7 @@ export class ResetUserPasswordUseCase {
 
     const passwordVerifications = await this.passwordVerificationRepository.findByUserId(user.id);
 
-    const passwordVerification = passwordVerifications.find(verification => verification.token === input.token);
+    const passwordVerification = passwordVerifications.find(verification => verification.matches(input.token));
 
     if (!passwordVerification) {
       throw new BusinessRuleException('INVALID_VERIFICATION_LINK', 'This reset code is not valid');
@@ -64,10 +64,10 @@ export class ResetUserPasswordUseCase {
           passwordHash,
         });
 
-    this.logger.info('Saving password account and deleting password verification...', { userId: user.id });
+    this.logger.info('Saving password account and deleting password verifications...', { userId: user.id });
     await this.transactionManager.runInTransaction(async tx => {
       await this.userAccountRepository.save(passwordAccount, tx);
-      await this.passwordVerificationRepository.delete(passwordVerification.id, tx);
+      await this.passwordVerificationRepository.deleteByUserId(user.id, tx);
       await this.sessionRepository.revokeAllByUserId(user.id, { tx });
     });
   }

@@ -52,7 +52,7 @@ export class LoginWithGoogleUseCase extends CommonLoginUseCase {
 
   async execute(command: LoginWithGoogleInput): Promise<LoginOutput> {
     const { code, ip, userAgent, createUserIfNotExists } = command;
-    this.logger.info('Login with Google request received', { code });
+    this.logger.info('Login with Google request received');
     const payload = await this.googleAuthService.getGoogleAccountFromCode(code);
 
     if (!payload.email) {
@@ -122,7 +122,7 @@ export class LoginWithGoogleUseCase extends CommonLoginUseCase {
     userAgent?: string;
   }): Promise<LoginOutput> {
     const { payload, ip, userAgent } = params;
-    this.logger.info('Creating user with Google and login...', { payload, ip });
+    this.logger.info('Creating user with Google and login...', { ip });
 
     if (!payload.given_name) {
       throw new BadRequestException('Given name is not given by Google');
@@ -170,7 +170,7 @@ export class LoginWithGoogleUseCase extends CommonLoginUseCase {
     userAgent?: string;
   }): Promise<LoginOutput> {
     const { user, payload, ip, userAgent } = params;
-    this.logger.info('Linking user to Google and login...', { user, payload, ip });
+    this.logger.info('Linking user to Google and login...', { userId: user.id, ip });
 
     this.checkUserIsEnabled(user);
 

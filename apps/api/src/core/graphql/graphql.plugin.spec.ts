@@ -58,6 +58,11 @@ describe('GraphQL Plugin', () => {
       'credentials',
       'currentPassword',
       'newPassword',
+      'oldPassword',
+      'code',
+      'endpoint',
+      'p256dh',
+      'auth',
     ])('should obfuscate field: %s', fieldName => {
       const input = { [fieldName]: 'sensitive-value' };
 
@@ -70,7 +75,7 @@ describe('GraphQL Plugin', () => {
       const input = {
         user: {
           email: 'test@test.fr',
-          auth: {
+          login: {
             password: 'secret',
             apiKey: 'key123',
           },
@@ -80,7 +85,7 @@ describe('GraphQL Plugin', () => {
       expect(obfuscateSensitiveData(input)).toEqual({
         user: {
           email: 'test@test.fr',
-          auth: {
+          login: {
             password: '[REDACTED]',
             apiKey: '[REDACTED]',
           },
@@ -271,7 +276,7 @@ describe('GraphQL Plugin', () => {
     it('should handle nested input objects', () => {
       const query = parse(`
       mutation {
-        createUser(input: {profile: {name: "John"}, auth: {password: "secret123"}}) {
+        createUser(input: {profile: {name: "John"}, login: {password: "secret123"}}) {
           id
         }
       }

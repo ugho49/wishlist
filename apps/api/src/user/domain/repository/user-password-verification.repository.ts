@@ -6,5 +6,6 @@ export interface UserPasswordVerificationRepository {
   newId(): UserPasswordVerificationId;
   findByUserId(userId: UserId): Promise<UserPasswordVerification[]>;
   save(userPasswordVerification: UserPasswordVerification, tx?: DrizzleTransaction): Promise<void>;
-  delete(id: UserPasswordVerificationId, tx?: DrizzleTransaction): Promise<void>;
+  /** Every link sent, not only the one that was used. */
+  deleteByUserId(userId: UserId, tx?: DrizzleTransaction): Promise<void>;
 }

@@ -61,7 +61,7 @@ export class AddSecretSantaUsersUseCase {
       }),
     );
 
-    this.logger.info('Creating secret santa users...', { secretSantaId: secretSanta.id, users });
+    this.logger.info('Creating secret santa users...', { secretSantaId: secretSanta.id, count: users.length });
     await this.secretSantaUserRepository.saveAll(users);
 
     return { users };

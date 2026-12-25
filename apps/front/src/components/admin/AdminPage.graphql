@@ -27,3 +27,12 @@ query AdminDashboardEventsStats {
     }
   }
 }
+
+query AdminDashboardQueues {
+  adminQueues {
+    __typename
+    ... on AdminQueues {
+      dashboardUrl
+    }
+  }
+}

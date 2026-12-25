@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import tracer from 'dd-trace';
 
 import { CLIENT_IP_SCOPE_TOKEN, CURRENT_USER_SCOPE_TOKEN } from './auth/infrastructure/auth.context';
+import { maskSecrets } from './core/logging/mask-secrets';
 import { QUEUE_JOB_SCOPE_TOKEN, QUEUE_MESSAGE_ID_SCOPE_TOKEN } from './core/queue/queue.context';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -40,10 +41,15 @@ export function renameErrKey(entry: Record<string, unknown>): Record<string, unk
   return { ...rest, error: err };
 }
 
+/** Last step of every entry: whatever a caller logs, no secret is written. */
+export function formatLogEntry(entry: Record<string, unknown>): Record<string, unknown> {
+  return maskSecrets(renameErrKey(entry)) as Record<string, unknown>;
+}
+
 /**
  * Logs shaped for Datadog, close to the previous pino-http setup: `message` / `error` keys, ISO
  * `timestamp`, level label, request id, client IP and current user in the request entries, message id
- * and job in the BullMQ job entries, Datadog trace ids, `/health` not logged. `pretty`: human-readable
+ * and job in the BullMQ job entries, Datadog trace ids, `/health` not logged, secrets masked. `pretty`: human-readable
  * output through pino-pretty (outside production), JSON otherwise.
  */
 export function loggingOptions(options: { pretty: boolean; serviceName: string }): LoggingOptions {
@@ -69,7 +75,7 @@ export function loggingOptions(options: { pretty: boolean; serviceName: string }
     pino: {
       errorKey: 'error', // For Datadog's error tracking
       timestamp: () => `,"timestamp":"${new Date().toISOString()}"`,
-      formatters: { level: (label: string) => ({ level: label }), log: renameErrKey },
+      formatters: { level: (label: string) => ({ level: label }), log: formatLogEntry },
     },
   };
 }
