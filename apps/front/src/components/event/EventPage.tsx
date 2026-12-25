@@ -53,6 +53,7 @@ export const EventPage = ({ eventId }: EventPageProps) => {
     eventId: eventId,
     eventTitle: event?.title,
     eventDate: event?.eventDate,
+    hasSecretSanta: Boolean(event?.secretSanta),
     currentUserCanEdit,
   });
 

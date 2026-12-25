@@ -1,5 +1,4 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useCallback, useEffect, useRef } from 'react';
 import { match } from 'ts-pattern';
 
 import {
@@ -11,6 +10,7 @@ import {
   useSecretSantaInvitationQuery,
 } from '../../../gql';
 import { useIsSignedIn } from '../../../hooks/useIsSignedIn';
+import { useResumeAfterSignIn } from '../../../hooks/useResumeAfterSignIn';
 import { useToast } from '../../../hooks/useToast';
 import { isPastDay } from '../../../utils/date.utils';
 import { Genie } from '../../common/Genie';
@@ -29,7 +29,6 @@ export const SecretSantaInvitationPage = ({ token }: { token: string }) => {
   const navigate = useNavigate();
   const isSignedIn = useIsSignedIn();
   const { addToast } = useToast();
-  const joinedRef = useRef(false);
   const { data, isLoading } = useSecretSantaInvitationQuery({ token }, { select: d => d.secretSantaInvitation });
   const invitation = data && !isRejection(data) ? data : undefined;
 
@@ -37,7 +36,7 @@ export const SecretSantaInvitationPage = ({ token }: { token: string }) => {
     onError: () => addToast({ message: "Une erreur s'est produite", variant: 'error' }),
   });
 
-  const join = useCallback(async () => {
+  const join = async () => {
     const res = await mutateAsync({ token });
     match(res.joinSecretSanta)
       .with({ __typename: 'JoinSecretSantaOutput' }, ({ eventId }) => {
@@ -49,13 +48,9 @@ export const SecretSantaInvitationPage = ({ token }: { token: string }) => {
       )
       .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
       .exhaustive();
-  }, [mutateAsync, token, addToast, navigate]);
+  };
 
-  useEffect(() => {
-    if (!joinRequested || !isSignedIn || joinedRef.current) return;
-    joinedRef.current = true;
-    void join();
-  }, [joinRequested, isSignedIn, join]);
+  useResumeAfterSignIn(joinRequested === true, () => void join());
 
   const redirectUrl = `/secret-santas/join/${token}?join=true`;
 

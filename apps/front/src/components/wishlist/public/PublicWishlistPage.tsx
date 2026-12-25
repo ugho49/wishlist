@@ -4,10 +4,11 @@ import type { PublicItemFragment } from '../../../gql';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { CalendarDays, Gift } from 'lucide-react';
 import { DateTime } from 'luxon';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { isRejection, usePublicWishlistQuery, WishlistMode } from '../../../gql';
 import { useIsSignedIn } from '../../../hooks/useIsSignedIn';
+import { useResumeAfterSignIn } from '../../../hooks/useResumeAfterSignIn';
 import { cn } from '../../../utils/cn';
 import { MarkdownContent } from '../../common/MarkdownContent';
 import { PublicPage } from '../../common/PublicPage';
@@ -37,14 +38,11 @@ export const PublicWishlistPage = ({ token }: { token: string }) => {
   const { data, isLoading } = usePublicWishlistQuery({ token }, { select: d => d.publicWishlist });
   const wishlist = data && !isRejection(data) ? data : undefined;
   const isLoaded = wishlist !== undefined;
-  const resumedRef = useRef(false);
 
-  useEffect(() => {
-    if (!reserve || !isSignedIn || !isLoaded || resumedRef.current) return;
-    resumedRef.current = true;
-    void setReservation(reserve, true);
+  useResumeAfterSignIn(reserve !== undefined && isLoaded, () => {
+    if (reserve) void setReservation(reserve, true);
     void navigate({ to: '/lists/$token', params: { token }, replace: true });
-  }, [reserve, isSignedIn, isLoaded, setReservation, navigate, token]);
+  });
 
   // Sorted when the page opens only: reserving must not move the cards
   const order = useMemo(

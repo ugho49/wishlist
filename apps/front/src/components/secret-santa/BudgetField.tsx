@@ -1,6 +1,6 @@
-import { cn } from '../../../utils/cn';
-import { wholeEurosFormatter } from '../../../utils/currency.utils';
-import { TextField } from '../../ui/field';
+import { cn } from '../../utils/cn';
+import { wholeEurosFormatter } from '../../utils/currency.utils';
+import { TextField } from '../ui/field';
 
 const SUGGESTIONS = ['10', '20', '30', '50'];
 

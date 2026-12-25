@@ -104,17 +104,22 @@ export const SecretSanta = ({ secretSanta, event }: SecretSantaProps) => {
   const updateSecretSanta = useCallback(
     async (input: SecretSantaFormInput) => {
       const res = await updateMutation({ id: secretSanta.id, input });
-      await match(res.updateSecretSanta)
+      return match(res.updateSecretSanta)
         .with({ __typename: 'VoidOutput' }, async () => {
           setBudget(input.budget ?? null);
           setDescription(input.description ?? null);
           addToast({ message: 'Le secret santa a été modifié', variant: 'success' });
           await invalidate();
+          return true;
         })
-        .with({ __typename: 'ValidationRejection' }, rejection =>
-          addToast({ message: validationMessage(rejection), variant: 'error' }),
-        )
-        .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
+        .with({ __typename: 'ValidationRejection' }, rejection => {
+          addToast({ message: validationMessage(rejection), variant: 'error' });
+          return false;
+        })
+        .with(rejectionPattern, rejection => {
+          addToast({ message: rejectionMessage(rejection), variant: 'error' });
+          return false;
+        })
         .exhaustive();
     },
     [updateMutation, secretSanta.id, addToast, invalidate],
@@ -264,10 +269,7 @@ export const SecretSanta = ({ secretSanta, event }: SecretSantaProps) => {
         title="Modifier le secret santa"
         open={openEditModal}
         saveButtonText="Modifier"
-        handleSubmit={input => {
-          setOpenEditModal(false);
-          void updateSecretSanta(input);
-        }}
+        handleSubmit={updateSecretSanta}
         handleClose={() => setOpenEditModal(false)}
         input={{ budget, description }}
       />

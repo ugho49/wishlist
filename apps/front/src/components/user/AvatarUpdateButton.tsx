@@ -8,6 +8,7 @@ import { type UserAccount, UserAccountProvider } from '../../gql';
 import { useToast } from '../../hooks/useToast';
 import { cn } from '../../utils/cn';
 import { ACCEPT_IMG, sanitizeImgToUrl } from '../../utils/images.utils';
+import { errorMessage } from '../../utils/user-facing-error';
 import { AvatarCropperModal } from '../common/AvatarCropperModal';
 import { CustomIcon } from '../common/CustomIcon';
 import { Avatar } from '../ui/avatar';
@@ -15,6 +16,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Spinner } from '../ui/feedback';
 
 export type AvatarUpdateButtonProps = {
+  // The three handlers throw when nothing changed, a `UserFacingError` to say why
   uploadPictureHandler: (file: File) => Promise<UpdateUserPictureHttpResponse>;
   updatePictureFromAccountHandler: (accountId: UserAccountId) => Promise<void>;
   deletePictureHandler: () => Promise<void>;
@@ -47,8 +49,8 @@ export const AvatarUpdateButton = ({
     try {
       await deletePictureHandler();
       onPictureUpdated(undefined);
-    } catch {
-      addToast({ message: "Une erreur s'est produite", variant: 'error' });
+    } catch (error) {
+      addToast({ message: errorMessage(error), variant: 'error' });
     } finally {
       setLoading(false);
     }
@@ -75,10 +77,8 @@ export const AvatarUpdateButton = ({
     try {
       const res = await uploadPictureHandler(file);
       onPictureUpdated(res.picture_url);
-    } catch (e) {
-      // biome-ignore lint/suspicious/noExplicitAny: wtf
-      const error = (e as any)?.response?.data?.message as string;
-      addToast({ message: error || "Une erreur s'est produite", variant: 'error' });
+    } catch (error) {
+      addToast({ message: errorMessage(error), variant: 'error' });
     } finally {
       setLoading(false);
     }
@@ -92,8 +92,8 @@ export const AvatarUpdateButton = ({
     try {
       await updatePictureFromAccountHandler(account.id);
       onPictureUpdated(account.pictureUrl!);
-    } catch {
-      addToast({ message: "Une erreur s'est produite", variant: 'error' });
+    } catch (error) {
+      addToast({ message: errorMessage(error), variant: 'error' });
     } finally {
       setLoading(false);
     }

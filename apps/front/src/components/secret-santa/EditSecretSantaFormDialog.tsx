@@ -1,12 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Save } from 'lucide-react';
-import { useEffect, useId } from 'react';
-import { useForm } from 'react-hook-form';
+import { useId } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
-import { TextareaField, TextField } from '../ui/field';
+import { TextareaField } from '../ui/field';
+import { BudgetField } from './BudgetField';
+import { budgetSchema, toBudget } from './budget';
 
 export type SecretSantaFormInput = {
   budget?: number;
@@ -21,16 +23,8 @@ export type SecretSantaFormValues = {
 };
 
 const schema = z.object({
-  budget: z
-    .number()
-    .gt(0, 'Le budget doit être supérieur à 0')
-    .optional()
-    .or(z.nan().transform(() => undefined)),
-  description: z
-    .string()
-    .max(2000, 'Nombre de caractères maximum 2000')
-    .transform(v => (v === '' ? undefined : v))
-    .optional(),
+  budget: budgetSchema,
+  description: z.string().trim().max(2000, '2000 caractères maximum'),
 });
 
 type FormFields = z.infer<typeof schema>;
@@ -40,7 +34,8 @@ export type EditSecretSantaFormDialogProps = {
   title: string;
   saveButtonText: string;
   input: SecretSantaFormValues;
-  handleSubmit: (output: SecretSantaFormInput) => void;
+  /** Answers whether it was saved: otherwise the dialog stays open, still filled. */
+  handleSubmit: (output: SecretSantaFormInput) => Promise<boolean>;
   handleClose: () => void;
 };
 
@@ -55,36 +50,26 @@ export const EditSecretSantaFormDialog = ({
   const formId = useId();
   const {
     register,
+    control,
     handleSubmit: handleFormSubmit,
-    formState: { errors: formErrors },
-    setValue,
+    formState: { errors, isSubmitting },
     reset,
   } = useForm<FormFields>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      budget: input.budget ?? undefined,
-      description: input.description ?? undefined,
-    },
+    values: { budget: input.budget ? String(input.budget) : '', description: input.description ?? '' },
+    // The page refreshes on its own: never over what is being typed
+    resetOptions: { keepDirtyValues: true },
   });
-
-  const onSubmit = (data: FormFields) => {
-    handleSubmit({
-      budget: data.budget ?? undefined,
-      description: data.description ?? undefined,
-    });
-  };
 
   const onClose = () => {
     reset();
     handleClose();
   };
 
-  useEffect(() => {
-    if (!input) return;
-
-    setValue('description', input.description ?? undefined);
-    setValue('budget', input.budget ?? undefined);
-  }, [input]);
+  const onSubmit = async ({ budget, description }: FormFields) => {
+    const saved = await handleSubmit({ budget: toBudget(budget), description: description || undefined });
+    if (saved) onClose();
+  };
 
   return (
     <Dialog
@@ -93,21 +78,19 @@ export const EditSecretSantaFormDialog = ({
       title={title}
       description="Toutes les valeurs sont optionnelles"
       footer={
-        <Button type="submit" form={formId} size="lg" fullWidth>
+        <Button type="submit" form={formId} size="lg" fullWidth loading={isSubmitting}>
           <Save />
           {saveButtonText}
         </Button>
       }
     >
       <form id={formId} onSubmit={handleFormSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
-        <TextField
-          {...register('budget', { valueAsNumber: true })}
-          label="Budget Max (€)"
-          type="number"
-          inputMode="numeric"
-          placeholder="Budget Max"
-          error={!!formErrors.budget}
-          helperText={formErrors.budget?.message}
+        <Controller
+          control={control}
+          name="budget"
+          render={({ field }) => (
+            <BudgetField value={field.value} onChange={field.onChange} error={errors.budget?.message} />
+          )}
         />
 
         <TextareaField
@@ -115,8 +98,8 @@ export const EditSecretSantaFormDialog = ({
           label="Description"
           autoComplete="off"
           placeholder="Une petite description à mettre dans le mail lors du tirage..."
-          error={!!formErrors.description}
-          helperText={formErrors.description?.message}
+          error={!!errors.description}
+          helperText={errors.description?.message}
         />
 
         <p className="text-muted-foreground text-sm leading-relaxed">

@@ -1,3 +1,4 @@
+import { PICTURE_REFUSALS } from '@wishlist/common';
 import { Injectable } from '@znight/core';
 import { BadRequestException } from '@znight/http';
 import { getLogger } from '@znight/observability';
@@ -5,8 +6,8 @@ import { getLogger } from '@znight/observability';
 /** Maximum size of an uploaded picture. */
 export const MAX_IMAGE_SIZE = '6mb';
 
-export const IMAGE_TOO_LARGE_MESSAGE = 'Le fichier doit faire 6 Mo au maximum';
-export const IMAGE_TYPE_NOT_SUPPORTED_MESSAGE = "Le fichier n'est pas une image supportée par le serveur";
+export const IMAGE_TOO_LARGE_MESSAGE = PICTURE_REFUSALS.tooLarge;
+export const IMAGE_TYPE_NOT_SUPPORTED_MESSAGE = PICTURE_REFUSALS.notSupported;
 
 /** Brands of the ISO base media file format (`ftyp` box) used by AVIF and HEIC/HEIF pictures. */
 const ISO_BMFF_IMAGE_BRANDS: Readonly<Record<string, string>> = {

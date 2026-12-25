@@ -1,12 +1,12 @@
 import type { WishlistOccasion } from '../../../gql';
 import type { PublicWishlistForm } from './public-wishlist-draft';
 
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { MessageSquareText } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { useState } from 'react';
+import { Controller, useWatch } from 'react-hook-form';
 
+import { useDraftedForm } from '../../../hooks/useDraftedForm';
 import { useIsSignedIn } from '../../../hooks/useIsSignedIn';
 import { Genie } from '../../common/Genie';
 import { PublicPage } from '../../common/PublicPage';
@@ -31,9 +31,14 @@ export const CreatePublicWishlistPage = () => {
   const navigate = useNavigate();
   const isSignedIn = useIsSignedIn();
   const { create, isPending } = useCreatePublicWishlist();
-  const [draft] = useState(() => publicWishlistDrafts.read());
-  const [resuming, setResuming] = useState(resume === true && isSignedIn && draft !== undefined);
-  const resumedRef = useRef(false);
+  const { form, draft, resuming } = useDraftedForm({
+    drafts: publicWishlistDrafts,
+    schema: publicWishlistFormSchema,
+    emptyForm: () => emptyPublicWishlistForm(askedOccasion),
+    isUnrelated: saved => askedOccasion !== undefined && saved.occasion !== askedOccasion,
+    resume: resume === true,
+    create,
+  });
   const [noteShown, setNoteShown] = useState(Boolean(draft?.description));
 
   const {
@@ -42,31 +47,23 @@ export const CreatePublicWishlistPage = () => {
     handleSubmit,
     setValue,
     formState: { errors, isSubmitting, dirtyFields },
-  } = useForm<PublicWishlistForm>({
-    resolver: zodResolver(publicWishlistFormSchema),
-    defaultValues: draft ?? emptyPublicWishlistForm(askedOccasion),
-  });
+  } = form;
   const occasion = useWatch({ control, name: 'occasion' });
   const { titleExample, dateLabel } = OCCASIONS[occasion];
-
-  useEffect(() => {
-    if (!resuming || !draft || resumedRef.current) return;
-    resumedRef.current = true;
-    // On failure the form shows up again, still filled
-    void create(draft).finally(() => setResuming(false));
-  }, [resuming, draft, create]);
 
   const chooseOccasion = (next: WishlistOccasion) => {
     setValue('occasion', next);
     if (!dirtyFields.surprise) setValue('surprise', OCCASIONS[next].surprise);
+    // The address follows, so that coming back to it after signing in finds this draft
+    void navigate({ to: '/lists/new', search: { occasion: next }, replace: true });
   };
 
-  const onSubmit = async (form: PublicWishlistForm) => {
+  const onSubmit = async (values: PublicWishlistForm) => {
     if (isSignedIn) {
-      await create(form);
+      await create(values);
       return;
     }
-    publicWishlistDrafts.save(form);
+    publicWishlistDrafts.save(values);
     await navigate({ to: '/register', search: { redirectUrl: '/lists/new?resume=true' } });
   };
 

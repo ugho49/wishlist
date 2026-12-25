@@ -57,6 +57,26 @@ describe('UpdateWishlistUseCase', () => {
     expect(savedWishlist?.description).toBe('Une description');
   });
 
+  it('should only touch what is given', async () => {
+    const described = wishlist.update({ description: 'Une description' });
+    wishlistRepository.findByIdOrFail.mockResolvedValue(described);
+
+    await useCase.execute({
+      currentUser: toCurrentUser(owner),
+      wishlistId: wishlist.id,
+      updateWishlist: { occasionDate: '2027-06-12' },
+    });
+    await useCase.execute({
+      currentUser: toCurrentUser(owner),
+      wishlistId: wishlist.id,
+      updateWishlist: { description: null },
+    });
+
+    const [untouched, cleared] = wishlistRepository.save.mock.calls.map(([saved]) => saved);
+    expect(untouched).toMatchObject({ title: wishlist.title, description: 'Une description' });
+    expect(cleared).toMatchObject({ title: wishlist.title, description: undefined });
+  });
+
   it('should update the wishlist when the co-owner requests it', async () => {
     await useCase.execute({
       currentUser: toCurrentUser(coOwner),

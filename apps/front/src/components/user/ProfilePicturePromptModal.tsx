@@ -13,7 +13,7 @@ import {
   useUpdateUserPictureFromAccountMutation,
   useUserProfileCurrentUserQuery,
 } from '../../gql';
-import { useToast } from '../../hooks/useToast';
+import { UserFacingError } from '../../utils/user-facing-error';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 import { AvatarUpdateButton } from './AvatarUpdateButton';
@@ -28,7 +28,6 @@ const mapState = (state: RootState) => state.userProfile.pictureUrl;
 export const ProfilePicturePromptModal = ({ open, onClose }: ProfilePicturePromptModalProps) => {
   const dispatch = useDispatch();
   const queryClient = useQueryClient();
-  const { addToast } = useToast();
   const { data } = useUserProfileCurrentUserQuery(undefined, {
     select: d => d.currentUser,
   });
@@ -68,9 +67,7 @@ export const ProfilePicturePromptModal = ({ open, onClose }: ProfilePicturePromp
           match(res.updateUserPictureFromAccount)
             .with({ __typename: 'VoidOutput' }, () => undefined)
             .with(rejectionPattern, rejection => {
-              addToast({ message: rejectionMessage(rejection), variant: 'error' });
-              // AvatarUpdateButton applies the new picture unless the handler throws
-              throw new Error(rejectionMessage(rejection));
+              throw new UserFacingError(rejectionMessage(rejection));
             })
             .exhaustive();
         }}
@@ -79,9 +76,7 @@ export const ProfilePicturePromptModal = ({ open, onClose }: ProfilePicturePromp
           match(res.removeUserPicture)
             .with({ __typename: 'VoidOutput' }, () => undefined)
             .with(rejectionPattern, rejection => {
-              addToast({ message: rejectionMessage(rejection), variant: 'error' });
-              // AvatarUpdateButton removes the picture unless the handler throws
-              throw new Error(rejectionMessage(rejection));
+              throw new UserFacingError(rejectionMessage(rejection));
             })
             .exhaustive();
         }}

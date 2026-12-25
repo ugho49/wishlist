@@ -1202,12 +1202,14 @@ input UpdateUserProfileInput {
 union UpdateUserProfileResult = CurrentUser | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection
 
 input UpdateWishlistInput {
+  """Null removes it, left out it does not change."""
   description: String
   """Null removes it, left out it does not change."""
   occasion: WishlistOccasion
   """YYYY-MM-DD. Null removes it, left out it does not change."""
   occasionDate: String
-  title: String!
+  """Left out it does not change."""
+  title: String
 }
 
 union UpdateWishlistResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | ValidationRejection | VoidOutput

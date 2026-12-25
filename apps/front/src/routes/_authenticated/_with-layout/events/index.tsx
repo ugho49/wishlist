@@ -3,10 +3,11 @@ import { SEO } from '@wishlist/front-components/SEO';
 import z from 'zod';
 
 import { EventListPage } from '../../../../components/event/EventListPage';
+import { pageSearchParam } from '../../../../utils/validation';
 
 export const Route = createFileRoute('/_authenticated/_with-layout/events/')({
   validateSearch: z.object({
-    page: z.number().optional().default(1),
+    page: pageSearchParam(),
   }),
   component: () => (
     <>

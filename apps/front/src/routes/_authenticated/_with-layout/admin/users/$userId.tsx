@@ -4,13 +4,15 @@ import { createFileRoute } from '@tanstack/react-router';
 import z from 'zod';
 
 import { AdminUserPage, AdminUserTab } from '../../../../../components/user/admin/AdminUserPage';
+import { pageSearchParam } from '../../../../../utils/validation';
 
 export const Route = createFileRoute('/_authenticated/_with-layout/admin/users/$userId')({
   params: {
     parse: params => ({ userId: params.userId as UserId }),
   },
   validateSearch: z.object({
-    eventPage: z.number().optional().default(1),
+    eventPage: pageSearchParam(),
+    wishlistPage: pageSearchParam(),
     eventSearch: z.string().optional().default(''),
     tab: z.enum(AdminUserTab).optional().catch(AdminUserTab.profile).default(AdminUserTab.profile),
   }),

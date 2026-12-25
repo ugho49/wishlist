@@ -25,7 +25,7 @@ export const SessionWatcher: React.FC = () => {
     await logout();
   }, [addToast, logout]);
 
-  const checkTokenExpiration = useCallback(async () => {
+  const endSessionIfExpired = useCallback(async () => {
     const refreshToken = authService.refreshTokenService.getTokenFromLocalStorage();
 
     if (
@@ -49,13 +49,11 @@ export const SessionWatcher: React.FC = () => {
     }
   }, [accessToken, expireSession]);
 
-  useEffect(() => {
-    void checkTokenExpiration();
-  }, [checkTokenExpiration]);
+  // The API could not answer: the session may still be good, the next check tries again
+  const checkSession = useCallback(() => void endSessionIfExpired().catch(() => undefined), [endSessionIfExpired]);
 
-  useInterval(() => {
-    void checkTokenExpiration();
-  }, CHECK_INTERVAL_MS);
+  useEffect(checkSession, [checkSession]);
+  useInterval(checkSession, CHECK_INTERVAL_MS);
 
   return null;
 };

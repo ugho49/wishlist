@@ -2,10 +2,11 @@ import type { FormEvent } from 'react';
 import type { AdminUsersListQuery } from '../../../gql';
 import type { DataTableColumn } from '../../ui/data-table';
 
+import { keepPreviousData } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { BellRing, Merge } from 'lucide-react';
 import { DateTime } from 'luxon';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { isRejection, rejectionMessage, useAdminUsersListQuery, useAdminUsersStatsQuery } from '../../../gql';
 import { AdminListPage } from '../../admin/AdminListPage';
@@ -120,27 +121,18 @@ const columns: DataTableColumn<AdminUserRow>[] = [
 ];
 
 export const AdminListUsers = () => {
-  const [totalElements, setTotalElements] = useState(0);
-  const [pageSize, setPageSize] = useState(10);
   const { page: currentPage, search } = useSearch({ from: '/_authenticated/_with-layout/admin/users/' });
   const [inputSearch, setInputSearch] = useState(search);
   const navigate = useNavigate();
 
   const { data, isLoading: loading } = useAdminUsersListQuery(
     { input: { page: currentPage, criteria: search } },
-    { select: d => d.adminUsers },
+    { select: d => d.adminUsers, placeholderData: keepPreviousData },
   );
   const { data: statsData } = useAdminUsersStatsQuery({}, { select: d => d.adminUsersStats });
   const value = data?.__typename === 'AdminGetAllUsers' ? data : undefined;
   const queryRejection = data && isRejection(data) ? data : undefined;
   const stats = statsData?.__typename === 'AdminUsersStats' ? statsData : undefined;
-
-  useEffect(() => {
-    if (value) {
-      setTotalElements(value.pagination.totalElements);
-      setPageSize(value.pagination.pageSize);
-    }
-  }, [value]);
 
   const applySearch = (e: FormEvent) => {
     e.preventDefault();
@@ -187,13 +179,14 @@ export const AdminListUsers = () => {
           onRowClick={user => navigate({ to: '/admin/users/$userId', params: { userId: user.id } })}
           loading={loading}
           emptyText="Aucun utilisateur"
-          pagination={{
-            page: currentPage,
-            pageSize,
-            totalElements,
-            onPageChange: page =>
-              void navigate({ to: '/admin/users', search: prev => ({ ...prev, page, search }), replace: true }),
-          }}
+          pagination={
+            value && {
+              ...value.pagination,
+              page: currentPage,
+              onPageChange: page =>
+                void navigate({ to: '/admin/users', search: prev => ({ ...prev, page, search }), replace: true }),
+            }
+          }
         />
       )}
     </AdminListPage>

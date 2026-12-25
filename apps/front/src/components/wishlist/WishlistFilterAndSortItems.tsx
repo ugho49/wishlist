@@ -15,7 +15,7 @@ import {
 
 type SelectOption<T> = {
   value: T;
-  label: string | React.ReactNode;
+  label: string;
   icon?: React.ReactNode;
 };
 
@@ -39,7 +39,7 @@ export enum SortType {
 export const filterOptions: SelectOption<FilterType>[] = [
   {
     value: FilterType.NONE,
-    label: <em>Aucun filtre</em>,
+    label: 'Aucun filtre',
   },
   {
     value: FilterType.CHECKED,
@@ -62,6 +62,8 @@ export const filterOptions: SelectOption<FilterType>[] = [
     icon: <UserRound />,
   },
 ];
+
+export const filterLabel = (filter: FilterType) => filterOptions.find(({ value }) => value === filter)?.label ?? '';
 
 export const sortOptions: SelectOption<SortType>[] = [
   {

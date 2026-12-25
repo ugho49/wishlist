@@ -1,23 +1,25 @@
 import type { RootState } from '../../core/store';
 import type { DetailedWishlist, WishlistItem } from './wishlist.types';
 
-import { useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { FeatureFlags } from '@wishlist/common';
-import { Plus } from 'lucide-react';
+import { ListX, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { WishlistMode } from '../../gql';
 import { useFeatureFlag } from '../../hooks/useFeatureFlag';
+import { EmptyState } from '../common/EmptyState';
 import { FabAutoGrow } from '../common/FabAutoGrow';
 import { ItemCard } from '../item/ItemCard';
 import { ItemCardSkeleton } from '../item/ItemCardSkeleton';
 import { ItemFormDialog } from '../item/ItemFormDialog';
+import { Button } from '../ui/button';
 import { EmptyItemsState } from './EmptyItemsState';
 import { SecretSantaReservationsBanner } from './SecretSantaReservationsBanner';
 import { SharedReservationIntro } from './SharedReservationIntro';
 import { findListSecretSanta } from './secret-santa-list';
-import { applyFilter, applySort } from './WishlistFilterAndSortItems';
+import { applyFilter, applySort, FilterType, filterLabel } from './WishlistFilterAndSortItems';
 import { WishlistImageDialog } from './WishlistImageDialog';
 
 const SKELETON_KEYS = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'] as const;
@@ -57,6 +59,8 @@ const WishlistItemsLoaded = ({
   const { sort, filter } = useSearch({
     from: '/_authenticated/_with-layout/wishlists/$wishlistId/',
   });
+  const navigate = useNavigate({ from: '/wishlists/$wishlistId/' });
+  const removeFilter = () => void navigate({ search: prev => ({ ...prev, filter: FilterType.NONE }), replace: true });
   const nbOfItems = useMemo(() => wishlist.items.length, [wishlist.items]);
   const ownerOrCoOwnerOfTheList = currentUserId === wishlist.owner.id || wishlist.coOwner?.id === currentUserId;
   const canReserveItems = !ownerOrCoOwnerOfTheList || wishlist.mode === WishlistMode.Shared;
@@ -82,6 +86,23 @@ const WishlistItemsLoaded = ({
           {/* On the public page, a gift is reserved by one person */}
           {canReserveItems && !wishlist.isPublic && <SharedReservationIntro />}
           {hasAnonymousReservations ? <SecretSantaReservationsBanner /> : null}
+          <p role="status" className="mb-3 text-muted-foreground text-sm empty:hidden">
+            {filter === FilterType.NONE
+              ? null
+              : `${filterLabel(filter)} : ${itemsFilteredAndSorted.length} sur ${nbOfItems}`}
+          </p>
+          {itemsFilteredAndSorted.length === 0 && (
+            <EmptyState
+              className="mt-8"
+              title="Aucun souhait avec ce filtre"
+              actions={
+                <Button variant="outline" onClick={removeFilter}>
+                  <ListX />
+                  Retirer le filtre
+                </Button>
+              }
+            />
+          )}
           <div className={GRID}>
             {itemsFilteredAndSorted.map(item => (
               <ItemCard

@@ -33,10 +33,7 @@ export const NoSecretSanta = ({ eventId }: NoSecretSantaProps) => {
         title="Créer un secret santa"
         open={openModal}
         saveButtonText="Créer"
-        handleSubmit={input => {
-          setOpenModal(false);
-          void createSecretSanta(input);
-        }}
+        handleSubmit={createSecretSanta}
         handleClose={() => setOpenModal(false)}
         input={{}}
       />

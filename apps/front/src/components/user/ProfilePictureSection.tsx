@@ -12,7 +12,7 @@ import {
   useRemoveCurrentUserPictureMutation,
   useUpdateUserPictureFromAccountMutation,
 } from '../../gql';
-import { useToast } from '../../hooks/useToast';
+import { UserFacingError } from '../../utils/user-facing-error';
 import { Loader } from '../common/Loader';
 import { AvatarUpdateButton } from './AvatarUpdateButton';
 
@@ -22,7 +22,6 @@ export const ProfilePictureSection = () => {
   const dispatch = useDispatch();
   const userState = useSelector(mapState);
   const queryClient = useQueryClient();
-  const { addToast } = useToast();
 
   const { mutateAsync: updatePictureFromAccount } = useUpdateUserPictureFromAccountMutation();
   const { mutateAsync: removePicture } = useRemoveCurrentUserPictureMutation();
@@ -46,9 +45,7 @@ export const ProfilePictureSection = () => {
           match(res.updateUserPictureFromAccount)
             .with({ __typename: 'VoidOutput' }, () => undefined)
             .with(rejectionPattern, rejection => {
-              addToast({ message: rejectionMessage(rejection), variant: 'error' });
-              // AvatarUpdateButton applies the new picture unless the handler throws
-              throw new Error(rejectionMessage(rejection));
+              throw new UserFacingError(rejectionMessage(rejection));
             })
             .exhaustive();
         }}
@@ -57,9 +54,7 @@ export const ProfilePictureSection = () => {
           match(res.removeUserPicture)
             .with({ __typename: 'VoidOutput' }, () => undefined)
             .with(rejectionPattern, rejection => {
-              addToast({ message: rejectionMessage(rejection), variant: 'error' });
-              // AvatarUpdateButton removes the picture unless the handler throws
-              throw new Error(rejectionMessage(rejection));
+              throw new UserFacingError(rejectionMessage(rejection));
             })
             .exhaustive();
         }}

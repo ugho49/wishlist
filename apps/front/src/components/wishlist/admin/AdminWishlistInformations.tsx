@@ -104,7 +104,7 @@ export const AdminWishlistInformations = ({ wishlist, onChanged }: AdminWishlist
       id: wishlist.id,
       input: {
         title: formValues.title,
-        description: formValues.description === '' ? undefined : formValues.description,
+        description: formValues.description || null,
       },
     });
     match(res.adminUpdateWishlist)

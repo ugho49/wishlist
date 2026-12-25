@@ -57,6 +57,9 @@ function storedUsableAccessToken(): string | undefined {
   return access && authService.accessTokenService.isUsable(access.rawToken) ? access.rawToken : undefined;
 }
 
+/** The API says the session is over. Any other answer than new tokens is a passing failure. */
+const REFUSALS = new Set(['UnauthorizedRejection', 'ValidationRejection']);
+
 async function doRefresh(): Promise<string | undefined> {
   const refreshToken = authService.refreshTokenService.getTokenFromLocalStorage();
   if (!refreshToken) return undefined;
@@ -69,7 +72,9 @@ async function doRefresh(): Promise<string | undefined> {
   const sessionChanged = authService.refreshTokenService.getTokenFromLocalStorage() !== refreshToken;
 
   if (payload?.__typename !== 'LoginOutput' || !payload.accessToken || !payload.refreshToken) {
-    return sessionChanged ? storedUsableAccessToken() : undefined;
+    if (sessionChanged) return storedUsableAccessToken();
+    if (payload && REFUSALS.has(payload.__typename)) return undefined;
+    throw new Error('The session could not be refreshed for now');
   }
 
   if (sessionChanged) {
@@ -82,6 +87,7 @@ async function doRefresh(): Promise<string | undefined> {
   return payload.accessToken;
 }
 
+/** Undefined when the session is over. Throws when the API cannot answer: the session may still be good. */
 export function refreshSessionTokens(): Promise<string | undefined> {
   if (!inflight) {
     inflight = doRefresh().finally(() => {

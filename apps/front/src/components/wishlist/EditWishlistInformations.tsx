@@ -18,6 +18,7 @@ import {
   useUpdateWishlistMutation,
 } from '../../gql';
 import { useToast } from '../../hooks/useToast';
+import { errorMessage } from '../../utils/user-facing-error';
 import { zodRequiredString } from '../../utils/validation';
 import { Card } from '../common/Card';
 import { ConfirmButton } from '../common/ConfirmButton';
@@ -71,7 +72,7 @@ export const EditWishlistInformations = ({ wishlist }: EditWishlistInformationsP
 
   const { mutateAsync: uploadLogo, isPending: uploadLogoPending } = useMutation({
     mutationFn: (file: File) => uploadWishlistLogo(wishlist.id, file),
-    onError: () => addToast({ message: "Une erreur s'est produite", variant: 'error' }),
+    onError: error => addToast({ message: errorMessage(error), variant: 'error' }),
     onSuccess: output => {
       setLogoUrl(output.logo_url);
       addToast({ message: 'Logo mis à jour', variant: 'info' });
@@ -121,7 +122,7 @@ export const EditWishlistInformations = ({ wishlist }: EditWishlistInformationsP
   const onSubmit = async (data: FormFields) => {
     const res = await updateWishlistMutation({
       id: wishlist.id,
-      input: { title: data.title, description: data.description === '' ? undefined : data.description },
+      input: { title: data.title, description: data.description || null },
     });
     match(res.updateWishlist)
       .with({ __typename: 'VoidOutput' }, () => {

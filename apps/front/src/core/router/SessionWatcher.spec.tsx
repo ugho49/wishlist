@@ -50,6 +50,17 @@ describe('SessionWatcher', () => {
     expect(addToast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'warning' }));
   });
 
+  it('should keep the session when the API cannot answer', async () => {
+    refreshSessionTokens.mockRejectedValue(new Error('502'));
+
+    renderWatcher();
+
+    await waitFor(() => expect(refreshSessionTokens).toHaveBeenCalled());
+    await act(async () => undefined);
+    expect(logout).not.toHaveBeenCalled();
+    expect(addToast).not.toHaveBeenCalled();
+  });
+
   it('should not expire a session that was logged out while refreshing', async () => {
     const refresh = Promise.withResolvers<string | undefined>();
     refreshSessionTokens.mockReturnValue(refresh.promise);

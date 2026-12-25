@@ -3,6 +3,7 @@ import { SEO } from '@wishlist/front-components/SEO';
 import z from 'zod';
 
 import { WishlistListPage } from '../../../../components/wishlist/WishlistListPage';
+import { pageSearchParam } from '../../../../utils/validation';
 
 export const Route = createFileRoute('/_authenticated/_with-layout/wishlists/')({
   component: () => (
@@ -16,6 +17,6 @@ export const Route = createFileRoute('/_authenticated/_with-layout/wishlists/')(
     </>
   ),
   validateSearch: z.object({
-    page: z.number().optional().catch(1).default(1),
+    page: pageSearchParam(),
   }),
 });

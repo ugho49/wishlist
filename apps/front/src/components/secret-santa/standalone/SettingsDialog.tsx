@@ -8,7 +8,8 @@ import { Controller, useForm } from 'react-hook-form';
 import { Button } from '../../ui/button';
 import { Dialog } from '../../ui/dialog';
 import { TextareaField, TextField } from '../../ui/field';
-import { BudgetField } from './BudgetField';
+import { BudgetField } from '../BudgetField';
+import { toBudget } from '../budget';
 import { secretSantaFormSchema, today } from './secret-santa-draft';
 
 const schema = secretSantaFormSchema.pick({ title: true, eventDate: true, budget: true, description: true });
@@ -55,7 +56,7 @@ export const SettingsDialog = ({
       title: form.title,
       eventDate: form.eventDate,
       icon,
-      budget: form.budget ? Number(form.budget) : undefined,
+      budget: toBudget(form.budget),
       description: form.description || undefined,
     });
     if (saved) onClose();

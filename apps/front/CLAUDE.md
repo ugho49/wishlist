@@ -22,6 +22,16 @@ React app (Vite, Tailwind CSS, TanStack Router). Server data comes from GraphQL;
 
 Updating query params on the current route (page, search, sort, filter, tab) passes `replace: true`, so back leaves the page. A new history entry per change makes back step through each update and feels broken. Navigating to a different route still pushes an entry.
 
+## Forms
+
+- React Hook Form + Zod. Never copy server data into the form with an effect: pass it as `values`, with `resetOptions: { keepDirtyValues: true }` in a dialog, so that a refetch never erases what is being typed
+- A dialog closes once the save worked, not before: its submit handler answers `Promise<boolean>`
+
+## Session
+
+- `/login` and `/register` choose where to go after signing in; their layout only redirects people already signed in as they arrive
+- Only a refusal of the API ends the session (`session-refresh.ts`). An error or no answer at all is a passing failure, tried again
+
 ## GraphQL
 
 - Colocate operations next to the UI: `src/components/**/*.graphql`
@@ -64,6 +74,8 @@ GraphQL is JSON-only here. File uploads stay on REST (`src/api/upload.ts`):
 
 Do not add new REST helpers unless the operation needs a file.
 
+A refused picture throws a `UserFacingError`, whose message is for the user (`errorMessage(error)` in the toast). Its texts are shared with the API (`PICTURE_REFUSALS` in `libs/common`).
+
 ## Styling
 
 - Start from `src/components/ui` (button, field, dialog, select, tabs…) and `src/components/common` (Title, Card, PageHero, EmptyState…) before writing a new element
@@ -103,7 +115,7 @@ Nested containers are fine when they differ by semantics (`<section><ul>`), anim
 ## Pages open without an account
 
 - The pages opened from a link (`routes/lists`, `routes/secret-santas/new`, `join/$token`, `draw/$token`) are outside `_authenticated` and use `PublicPage` (header, « Se connecter » or « Mon espace »)
-- **Fill first, sign up next**: a form filled without an account is saved on the device (`DraftService`), then `/register?redirectUrl=…` brings back to the page with a search param (`resume`, `join`, `reserve`) that finishes the action. `redirectUrl` always goes through `safeRedirectUrl`
+- **Fill first, sign up next**: a form filled without an account is saved on the device as it is typed (`useDraftedForm`, over `DraftService`), then `/register?redirectUrl=…` brings back to the page with a search param (`resume`, `join`, `reserve`) that finishes the action, once (`useResumeAfterSignIn`). The schema of a draft only checks types: a form half filled is a good draft. `redirectUrl` always goes through `safeRedirectUrl`
 - Profile picture and push prompts wait while the user is in the middle of such a flow (`MID_FLOW_PATH` in `AuthenticatedContainerOutlet`)
 - A Secret Santa made on its own lives in an event of kind `SECRET_SANTA`: its page is `/secret-santas/$eventId` (`components/secret-santa/standalone`), and the lists of events ask for `EventKind.Event`. The participant's own list opens by itself there (`useMySecretSantaWishlist`): never ask to create or link one. It is read and edited on the page of any other list (`/wishlists/$wishlistId`), which `findListSecretSanta` adapts: way back to the Secret Santa, no events, no public link
 - The draw is revealed by `components/secret-santa/reveal` (`DrawReveal`): a full-screen illustration, at night in both themes, so its colors are fixed. One animation loop (`reveal-scene.ts`) draws the WebGL bauble and the snow, and sets the CSS variables the styles follow. Without WebGL the bauble is a gradient; with reduced motion it opens on a tap

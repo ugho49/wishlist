@@ -1,11 +1,11 @@
 import type { SecretSantaForm } from './secret-santa-draft';
 
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { MessageSquareText } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { Controller, useFieldArray, useForm } from 'react-hook-form';
+import { useState } from 'react';
+import { Controller, useFieldArray } from 'react-hook-form';
 
+import { useDraftedForm } from '../../../hooks/useDraftedForm';
 import { useIsSignedIn } from '../../../hooks/useIsSignedIn';
 import { Genie } from '../../common/Genie';
 import { PublicPage } from '../../common/PublicPage';
@@ -14,8 +14,8 @@ import { Button } from '../../ui/button';
 import { ChoiceLabel, Switch } from '../../ui/choice';
 import { Spinner } from '../../ui/feedback';
 import { TextareaField, TextField } from '../../ui/field';
+import { BudgetField } from '../BudgetField';
 import { CreateSecretSantaFromEventDialog } from '../CreateSecretSantaFromEventDialog';
-import { BudgetField } from './BudgetField';
 import { ParticipantRows } from './ParticipantRows';
 import { emptySecretSantaForm, secretSantaDrafts, secretSantaFormSchema, today } from './secret-santa-draft';
 import { useCreateStandaloneSecretSanta } from './useCreateStandaloneSecretSanta';
@@ -31,9 +31,13 @@ export const CreateStandaloneSecretSantaPage = () => {
   const navigate = useNavigate();
   const isSignedIn = useIsSignedIn();
   const { create, isPending } = useCreateStandaloneSecretSanta();
-  const [draft] = useState(() => secretSantaDrafts.read());
-  const [resuming, setResuming] = useState(resume === true && isSignedIn && draft !== undefined);
-  const resumedRef = useRef(false);
+  const { form, draft, resuming } = useDraftedForm({
+    drafts: secretSantaDrafts,
+    schema: secretSantaFormSchema,
+    emptyForm: emptySecretSantaForm,
+    resume: resume === true,
+    create,
+  });
   const [noteShown, setNoteShown] = useState(Boolean(draft?.description));
   const [fromEventOpen, setFromEventOpen] = useState(false);
 
@@ -42,25 +46,15 @@ export const CreateStandaloneSecretSantaPage = () => {
     control,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<SecretSantaForm>({
-    resolver: zodResolver(secretSantaFormSchema),
-    defaultValues: draft ?? emptySecretSantaForm(),
-  });
+  } = form;
   const participants = useFieldArray({ control, name: 'participants' });
 
-  useEffect(() => {
-    if (!resuming || !draft || resumedRef.current) return;
-    resumedRef.current = true;
-    // On failure the form shows up again, still filled
-    void create(draft).finally(() => setResuming(false));
-  }, [resuming, draft, create]);
-
-  const onSubmit = async (form: SecretSantaForm) => {
+  const onSubmit = async (values: SecretSantaForm) => {
     if (isSignedIn) {
-      await create(form);
+      await create(values);
       return;
     }
-    secretSantaDrafts.save(form);
+    secretSantaDrafts.save(values);
     await navigate({ to: '/register', search: { redirectUrl: '/secret-santas/new?resume=true' } });
   };
 
