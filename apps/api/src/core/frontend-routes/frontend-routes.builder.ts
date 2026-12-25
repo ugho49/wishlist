@@ -2,6 +2,7 @@ import type { EventId, WishlistId } from '@wishlist/common';
 
 export const frontendRoutesBuilder = (baseUrl: string) => ({
   home: () => baseUrl,
+  privacy: () => `${baseUrl}/privacy`,
   wishlist: {
     byId: (wishlistId: WishlistId) => `${baseUrl}/wishlists/${wishlistId}`,
     create: () => `${baseUrl}/wishlists/new`,
@@ -17,6 +18,13 @@ export const frontendRoutesBuilder = (baseUrl: string) => ({
     join: (token: string) => `${baseUrl}/secret-santas/join/${token}`,
     /** Shows the draw of one participant, without an account. */
     draw: (token: string) => `${baseUrl}/secret-santas/draw/${token}`,
+  },
+  /** Pages that work without an account, from the links at the foot of the emails. */
+  stopEmails: {
+    /** Someone without an account takes their address back. */
+    guest: (token: string) => `${baseUrl}/stop-emails/invitations/${token}`,
+    notification: (params: { type: string; token: string }) =>
+      `${baseUrl}/stop-emails/notifications/${params.type}/${params.token}`,
   },
   user: {
     register: () => `${baseUrl}/register`,

@@ -2,6 +2,7 @@ import { type PushSubscriptionId } from '@wishlist/common';
 import { match } from 'ts-pattern';
 import z from 'zod';
 
+import { SignedLinkTokenSchema } from '../../core/graphql/common-type.schema';
 import {
   NotificationChannel as GqlNotificationChannel,
   NotificationType as GqlNotificationType,
@@ -9,6 +10,7 @@ import {
   type RemovePushDeviceInput,
   type SendTestPushNotificationInput,
   type SyncPushSubscriptionInput,
+  type TurnOffNotificationInput,
   type UnregisterPushSubscriptionInput,
   type UpdateNotificationPreferenceInput,
 } from '../../gql/generated-types';
@@ -59,6 +61,13 @@ export const UpdateNotificationPreferenceInputSchema = z
   })) satisfies z.ZodType<unknown, UpdateNotificationPreferenceInput>;
 
 export type UpdateNotificationPreferenceParsedInput = z.output<typeof UpdateNotificationPreferenceInputSchema>;
+
+export const TurnOffNotificationInputSchema = z.object({
+  type: z.enum(GqlNotificationType).transform(toNotificationType),
+  token: SignedLinkTokenSchema,
+}) satisfies z.ZodType<unknown, TurnOffNotificationInput>;
+
+export type TurnOffNotificationParsedInput = z.output<typeof TurnOffNotificationInputSchema>;
 
 export const RegisterPushSubscriptionInputSchema = z.object({
   endpoint: PushServiceEndpointSchema,

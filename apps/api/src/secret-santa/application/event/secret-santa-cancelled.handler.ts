@@ -3,7 +3,7 @@ import { getLogger } from '@znight/observability';
 
 import { FrontendRoutesService } from '../../../core/frontend-routes/frontend-routes.service';
 import { MailTemplate } from '../../../core/mail/mail.type';
-import { Notifier } from '../../../notification/application/notifier';
+import { attendeeRecipient, Notifier } from '../../../notification/application/notifier';
 import { NotificationType } from '../../../notification/domain/notification-type.enum';
 import { SecretSantaCancelledEvent } from '../../domain/event/secret-santa-cancelled.event';
 
@@ -18,17 +18,17 @@ export class SecretSantaCancelledHandler {
   @OnEvent({ detached: true })
   async handle(params: SecretSantaCancelledEvent) {
     this.logger.info('Secret santa cancelled event received', { eventId: params.eventId });
-    const { eventTitle, eventId, attendees, isStandalone } = params;
+    const { eventTitle, eventId, organizers, attendees, isStandalone } = params;
     const { routes } = this.frontendRoutes;
     const eventUrl = isStandalone ? routes.secretSanta.byEventId(eventId) : routes.event.byId(eventId);
 
     // One notification per attendee: each one chose their own channel, and nobody sees the others' email.
     this.logger.info('Notifying attendees...', { eventId, count: attendees.length });
     await Promise.all(
-      attendees.map(({ email, userId }) =>
+      attendees.map(attendee =>
         this.notifier.notify({
           type: NotificationType.SECRET_SANTA,
-          recipient: { email, userId },
+          recipient: attendeeRecipient(attendee, { title: eventTitle, organizers }),
           mail: {
             subject: 'Le Secret Santa est annulé',
             template: MailTemplate.SECRET_SANTA_CANCEL,

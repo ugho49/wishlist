@@ -2,10 +2,11 @@ import type { RouterHistory } from '@tanstack/react-router';
 
 const MEASUREMENT_ID = 'G-F80Q6QS9RW';
 
-/** Pages whose address is enough to act: reset a password, see a draw, join a Secret Santa, open a public list. */
+/** Pages whose address is enough to act: reset a password, see a draw, join a Secret Santa, stop some emails… */
 const SECRET_PATHS = [
   /^\/secret-santas\/(join|draw)\/./,
   /^\/lists\/(?!new$)./,
+  /^\/stop-emails\/./,
   /^\/forgot-password\/renew/,
   /^\/(confirm|refuse)-email-change/,
 ];

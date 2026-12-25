@@ -11,6 +11,7 @@ import {
   EmailChangedConfirmationEmail,
   EmailChangedSuccessEmail,
   EmailChangeNotificationEmail,
+  EmailFooterProvider,
   NewItemsReminderEmail,
   ResetPasswordEmail,
   SecretSantaCancelEmail,
@@ -23,11 +24,16 @@ import { match } from 'ts-pattern';
 
 import { type MailPayload, MailTemplate } from './mail.type';
 
+/** The whole email: the component of its template, and the foot that depends on who receives it. */
+export const mapPayloadToEmail = (payload: MailPayload): ReactElement => (
+  <EmailFooterProvider content={payload.footer}>{mapPayloadToTemplate(payload)}</EmailFooterProvider>
+);
+
 /**
  * Maps a queued mail payload to its react-email component, narrowing the
  * `context` to the right shape per template thanks to the discriminated union.
  */
-export const mapPayloadToTemplate = (payload: MailPayload): ReactElement =>
+const mapPayloadToTemplate = (payload: MailPayload): ReactElement =>
   match(payload)
     .with({ template: MailTemplate.VERIFY_EMAIL }, ({ context }) => (
       <VerifyEmailEmail code={context.verificationCode} url={context.url} />

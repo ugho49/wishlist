@@ -114,6 +114,14 @@ input UpdateNotificationPreferenceInput {
   channel: NotificationChannel!
 }
 
+input TurnOffNotificationInput {
+  type: NotificationType!
+  """
+  From the link of the email
+  """
+  token: String!
+}
+
 """
 The subscription returned by PushManager.subscribe() in the browser
 """
@@ -156,6 +164,13 @@ union UpdateNotificationPreferenceResult =
   | BusinessRuleRejection
   | UnauthorizedRejection
   | ForbiddenRejection
+  | InternalErrorRejection
+
+union TurnOffNotificationResult =
+  | VoidOutput
+  | ValidationRejection
+  | BusinessRuleRejection
+  | NotFoundRejection
   | InternalErrorRejection
 
 union RegisterPushSubscriptionResult =
@@ -204,6 +219,10 @@ extend type Query {
 
 extend type Mutation {
   updateNotificationPreference(input: UpdateNotificationPreferenceInput!): UpdateNotificationPreferenceResult!
+  """
+  Public: turns off, by email and push, one of the notifications whose canBeDisabled is true
+  """
+  turnOffNotification(input: TurnOffNotificationInput!): TurnOffNotificationResult!
   """
   Subscribes the current browser to push when the user turns it on; moves it to the current user when
   another account subscribed it before. The device is read from the request's user agent

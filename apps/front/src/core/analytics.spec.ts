@@ -11,6 +11,8 @@ describe('holdsSecret', () => {
     '/secret-santas/join/abc?join=true',
     '/secret-santas/draw/abc',
     '/lists/abc',
+    '/stop-emails/invitations/abc',
+    '/stop-emails/notifications/new_items/abc',
     '/forgot-password/renew?email=lea%40test.fr&token=abc',
     '/confirm-email-change?email=lea%40test.fr&token=abc',
     '/refuse-email-change?token=abc',

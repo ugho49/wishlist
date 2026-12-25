@@ -3,6 +3,7 @@
 // Render helper from react-email — single entry point for turning a template into HTML.
 export { render } from 'react-email';
 
+export { type EmailFooterContent, EmailFooterProvider } from './components/footer';
 export { EmailLayout } from './components/layout';
 export {
   Code,

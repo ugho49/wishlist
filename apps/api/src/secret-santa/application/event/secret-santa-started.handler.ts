@@ -4,7 +4,7 @@ import { chunk as createChunks } from 'lodash';
 
 import { FrontendRoutesService } from '../../../core/frontend-routes/frontend-routes.service';
 import { MailTemplate } from '../../../core/mail/mail.type';
-import { Notifier } from '../../../notification/application/notifier';
+import { attendeeRecipient, Notifier } from '../../../notification/application/notifier';
 import { NotificationType } from '../../../notification/domain/notification-type.enum';
 import { SecretSantaStartedEvent } from '../../domain/event/secret-santa-started.event';
 
@@ -19,7 +19,7 @@ export class SecretSantaStartedHandler {
   @OnEvent({ detached: true })
   async handle(params: SecretSantaStartedEvent) {
     this.logger.info('Secret santa started event received', { eventId: params.eventId });
-    const { eventTitle, eventId, drawns, isStandalone, budget, description } = params;
+    const { eventTitle, eventId, organizers, drawns, isStandalone, budget, description } = params;
     const { routes } = this.frontendRoutes;
     const eventUrl = isStandalone ? routes.secretSanta.byEventId(eventId) : routes.event.byId(eventId);
     const eurosFormatter = Intl.NumberFormat('fr-FR', {
@@ -33,10 +33,10 @@ export class SecretSantaStartedHandler {
     this.logger.info('Notifying attendees...', { eventTitle, eventId, count: drawns.length });
     for (const chunk of chunks) {
       await Promise.all(
-        chunk.map(({ email, userId, revealToken }) =>
+        chunk.map(({ attendeeId, email, userId, revealToken }) =>
           this.notifier.notify({
             type: NotificationType.SECRET_SANTA,
-            recipient: { email, userId },
+            recipient: attendeeRecipient({ attendeeId, email, userId }, { title: eventTitle, organizers }),
             mail: {
               subject: 'Votre tirage Secret Santa vous attend',
               template: MailTemplate.SECRET_SANTA_DRAW,

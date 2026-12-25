@@ -1,0 +1,33 @@
+query GuestInvitations($token: String!) {
+  guestInvitations(token: $token) {
+    __typename
+    ... on GuestInvitations {
+      invitations {
+        eventTitle
+        eventDate
+        hasRunningDraw
+      }
+    }
+    ... on BusinessRuleRejection {
+      code
+    }
+  }
+}
+
+mutation EraseGuest($token: String!) {
+  eraseGuest(token: $token) {
+    __typename
+    ... on BusinessRuleRejection {
+      code
+    }
+  }
+}
+
+mutation TurnOffNotification($input: TurnOffNotificationInput!) {
+  turnOffNotification(input: $input) {
+    __typename
+    ... on BusinessRuleRejection {
+      code
+    }
+  }
+}

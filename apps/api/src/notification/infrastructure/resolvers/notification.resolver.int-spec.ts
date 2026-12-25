@@ -4,6 +4,8 @@ import { Fixtures, useTestApp } from '@wishlist/api-test-utils';
 import { uuid } from '@wishlist/common';
 import { DateTime } from 'luxon';
 
+import { AuthConfig } from '../../../auth/infrastructure/auth.config';
+import { LinkSigner } from '../../../auth/infrastructure/link-signer';
 import { NotificationChannel } from '../../domain/notification-channel.enum';
 import { NotificationType } from '../../domain/notification-type.enum';
 
@@ -188,6 +190,44 @@ describe('NotificationResolver (GraphQL)', () => {
         __typename: 'BusinessRuleRejection',
         code: 'NOTIFICATION_CANNOT_BE_DISABLED',
       });
+      await expectTable(Fixtures.USER_NOTIFICATION_PREFERENCE_TABLE).hasNumberOfRows(0);
+    });
+  });
+
+  describe('Mutation turnOffNotification', () => {
+    const mutation = /* GraphQL */ `
+      mutation TurnOffNotification($input: TurnOffNotificationInput!) {
+        turnOffNotification(input: $input) {
+          __typename
+        }
+      }
+    `;
+    const signer = new LinkSigner(
+      Object.assign(new AuthConfig(), { accessTokenSecret: process.env['AUTH_ACCESS_TOKEN_SECRET'] }),
+    );
+    const turnOff = async (input: { type: string; token: string }) => {
+      const res = await (await getRequest())
+        .post(GRAPHQL_PATH)
+        .send({ query: mutation, variables: { input } })
+        .expect(200);
+      return res.body.data.turnOffNotification.__typename;
+    };
+
+    it('should turn the notification off without signing in, with the token of its email', async () => {
+      const token = signer.sign('notification:new_items', currentUserId);
+
+      expect(await turnOff({ type: 'NEW_ITEMS', token })).toBe('VoidOutput');
+
+      await expectTable(Fixtures.USER_NOTIFICATION_PREFERENCE_TABLE)
+        .hasNumberOfRows(1)
+        .row(0)
+        .toMatchObject({ user_id: currentUserId, type: NotificationType.NEW_ITEMS, channel: NotificationChannel.NONE });
+    });
+
+    it('should refuse the token of another notification', async () => {
+      const token = signer.sign('notification:birthday_reminder', currentUserId);
+
+      expect(await turnOff({ type: 'NEW_ITEMS', token })).toBe('NotFoundRejection');
       await expectTable(Fixtures.USER_NOTIFICATION_PREFERENCE_TABLE).hasNumberOfRows(0);
     });
   });

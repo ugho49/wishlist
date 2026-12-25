@@ -1,8 +1,9 @@
 import type { ReactElement, ReactNode } from 'react';
 
-import { Body, Column, Container, Head, Html, Img, Preview, Row, Section, Text } from 'react-email';
+import { Body, Column, Container, Head, Html, Img, Preview, Row, Section } from 'react-email';
 
 import * as styles from '../styles';
+import { EmailFooter } from './footer';
 
 /** Displayed width of each genie, all 118px tall. The tail is cut so that it rises out of the card. */
 const GENIE_WIDTHS = { calendar: 127, hello: 140, lost: 117, wishlist: 136 } as const;
@@ -71,11 +72,7 @@ export function EmailLayout({ preview, genie, illustration, children }: EmailLay
               </Column>
             </Row>
           </Section>
-          <Text className="d-text" style={styles.footer}>
-            Wishlist, partagez vos souhaits avec simplicité.
-            <br />
-            Mail automatique, merci de ne pas y répondre.
-          </Text>
+          <EmailFooter />
         </Container>
       </Body>
     </Html>

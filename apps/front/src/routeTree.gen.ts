@@ -29,6 +29,7 @@ import { Route as AnonymousWithLayoutForgotPasswordRenewRouteImport } from './ro
 import { Route as AuthenticatedWithLayoutAdminRouteImport } from './routes/_authenticated/_with-layout/admin'
 import { Route as SecretSantasDrawTokenRouteImport } from './routes/secret-santas/draw/$token'
 import { Route as SecretSantasJoinTokenRouteImport } from './routes/secret-santas/join/$token'
+import { Route as StopEmailsInvitationsTokenRouteImport } from './routes/stop-emails/invitations/$token'
 import { Route as AuthenticatedWithLayoutAdminIndexRouteImport } from './routes/_authenticated/_with-layout/admin/index'
 import { Route as AuthenticatedWithLayoutEventsIndexRouteImport } from './routes/_authenticated/_with-layout/events/index'
 import { Route as AuthenticatedWithLayoutEventsNewRouteImport } from './routes/_authenticated/_with-layout/events/new'
@@ -38,6 +39,7 @@ import { Route as AuthenticatedWithLayoutSecretSantasEventIdRouteImport } from '
 import { Route as AuthenticatedWithLayoutUserProfileRouteImport } from './routes/_authenticated/_with-layout/user/profile'
 import { Route as AuthenticatedWithLayoutWishlistsIndexRouteImport } from './routes/_authenticated/_with-layout/wishlists/index'
 import { Route as AuthenticatedWithLayoutWishlistsNewRouteImport } from './routes/_authenticated/_with-layout/wishlists/new'
+import { Route as StopEmailsNotificationsTypeTokenRouteImport } from './routes/stop-emails/notifications/$type/$token'
 import { Route as AuthenticatedWithLayoutAdminEventsIndexRouteImport } from './routes/_authenticated/_with-layout/admin/events/index'
 import { Route as AuthenticatedWithLayoutAdminEventsEventIdRouteImport } from './routes/_authenticated/_with-layout/admin/events/$eventId'
 import { Route as AuthenticatedWithLayoutAdminUsersIndexRouteImport } from './routes/_authenticated/_with-layout/admin/users/index'
@@ -152,6 +154,12 @@ const SecretSantasJoinTokenRoute = SecretSantasJoinTokenRouteImport.update({
   path: '/secret-santas/join/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StopEmailsInvitationsTokenRoute =
+  StopEmailsInvitationsTokenRouteImport.update({
+    id: '/stop-emails/invitations/$token',
+    path: '/stop-emails/invitations/$token',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthenticatedWithLayoutAdminIndexRoute =
   AuthenticatedWithLayoutAdminIndexRouteImport.update({
     id: '/',
@@ -205,6 +213,12 @@ const AuthenticatedWithLayoutWishlistsNewRoute =
     id: '/wishlists/new',
     path: '/wishlists/new',
     getParentRoute: () => AuthenticatedWithLayoutRoute,
+  } as any)
+const StopEmailsNotificationsTypeTokenRoute =
+  StopEmailsNotificationsTypeTokenRouteImport.update({
+    id: '/stop-emails/notifications/$type/$token',
+    path: '/stop-emails/notifications/$type/$token',
+    getParentRoute: () => rootRouteImport,
   } as any)
 const AuthenticatedWithLayoutAdminEventsIndexRoute =
   AuthenticatedWithLayoutAdminEventsIndexRouteImport.update({
@@ -284,11 +298,13 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedWithLayoutAdminRouteWithChildren
   '/secret-santas/draw/$token': typeof SecretSantasDrawTokenRoute
   '/secret-santas/join/$token': typeof SecretSantasJoinTokenRoute
+  '/stop-emails/invitations/$token': typeof StopEmailsInvitationsTokenRoute
   '/forgot-password/': typeof AnonymousWithLayoutForgotPasswordIndexRoute
   '/events/new': typeof AuthenticatedWithLayoutEventsNewRoute
   '/secret-santas/$eventId': typeof AuthenticatedWithLayoutSecretSantasEventIdRoute
   '/user/profile': typeof AuthenticatedWithLayoutUserProfileRoute
   '/wishlists/new': typeof AuthenticatedWithLayoutWishlistsNewRoute
+  '/stop-emails/notifications/$type/$token': typeof StopEmailsNotificationsTypeTokenRoute
   '/admin/': typeof AuthenticatedWithLayoutAdminIndexRoute
   '/events/': typeof AuthenticatedWithLayoutEventsIndexRoute
   '/reserved-items/': typeof AuthenticatedWithLayoutReservedItemsIndexRoute
@@ -321,11 +337,13 @@ export interface FileRoutesByTo {
   '/forgot-password/renew': typeof AnonymousWithLayoutForgotPasswordRenewRoute
   '/secret-santas/draw/$token': typeof SecretSantasDrawTokenRoute
   '/secret-santas/join/$token': typeof SecretSantasJoinTokenRoute
+  '/stop-emails/invitations/$token': typeof StopEmailsInvitationsTokenRoute
   '/forgot-password': typeof AnonymousWithLayoutForgotPasswordIndexRoute
   '/events/new': typeof AuthenticatedWithLayoutEventsNewRoute
   '/secret-santas/$eventId': typeof AuthenticatedWithLayoutSecretSantasEventIdRoute
   '/user/profile': typeof AuthenticatedWithLayoutUserProfileRoute
   '/wishlists/new': typeof AuthenticatedWithLayoutWishlistsNewRoute
+  '/stop-emails/notifications/$type/$token': typeof StopEmailsNotificationsTypeTokenRoute
   '/admin': typeof AuthenticatedWithLayoutAdminIndexRoute
   '/events': typeof AuthenticatedWithLayoutEventsIndexRoute
   '/reserved-items': typeof AuthenticatedWithLayoutReservedItemsIndexRoute
@@ -363,11 +381,13 @@ export interface FileRoutesById {
   '/_authenticated/_with-layout/admin': typeof AuthenticatedWithLayoutAdminRouteWithChildren
   '/secret-santas/draw/$token': typeof SecretSantasDrawTokenRoute
   '/secret-santas/join/$token': typeof SecretSantasJoinTokenRoute
+  '/stop-emails/invitations/$token': typeof StopEmailsInvitationsTokenRoute
   '/_anonymous-with-layout/forgot-password/': typeof AnonymousWithLayoutForgotPasswordIndexRoute
   '/_authenticated/_with-layout/events/new': typeof AuthenticatedWithLayoutEventsNewRoute
   '/_authenticated/_with-layout/secret-santas/$eventId': typeof AuthenticatedWithLayoutSecretSantasEventIdRoute
   '/_authenticated/_with-layout/user/profile': typeof AuthenticatedWithLayoutUserProfileRoute
   '/_authenticated/_with-layout/wishlists/new': typeof AuthenticatedWithLayoutWishlistsNewRoute
+  '/stop-emails/notifications/$type/$token': typeof StopEmailsNotificationsTypeTokenRoute
   '/_authenticated/_with-layout/admin/': typeof AuthenticatedWithLayoutAdminIndexRoute
   '/_authenticated/_with-layout/events/': typeof AuthenticatedWithLayoutEventsIndexRoute
   '/_authenticated/_with-layout/reserved-items/': typeof AuthenticatedWithLayoutReservedItemsIndexRoute
@@ -403,11 +423,13 @@ export interface FileRouteTypes {
     | '/admin'
     | '/secret-santas/draw/$token'
     | '/secret-santas/join/$token'
+    | '/stop-emails/invitations/$token'
     | '/forgot-password/'
     | '/events/new'
     | '/secret-santas/$eventId'
     | '/user/profile'
     | '/wishlists/new'
+    | '/stop-emails/notifications/$type/$token'
     | '/admin/'
     | '/events/'
     | '/reserved-items/'
@@ -440,11 +462,13 @@ export interface FileRouteTypes {
     | '/forgot-password/renew'
     | '/secret-santas/draw/$token'
     | '/secret-santas/join/$token'
+    | '/stop-emails/invitations/$token'
     | '/forgot-password'
     | '/events/new'
     | '/secret-santas/$eventId'
     | '/user/profile'
     | '/wishlists/new'
+    | '/stop-emails/notifications/$type/$token'
     | '/admin'
     | '/events'
     | '/reserved-items'
@@ -481,11 +505,13 @@ export interface FileRouteTypes {
     | '/_authenticated/_with-layout/admin'
     | '/secret-santas/draw/$token'
     | '/secret-santas/join/$token'
+    | '/stop-emails/invitations/$token'
     | '/_anonymous-with-layout/forgot-password/'
     | '/_authenticated/_with-layout/events/new'
     | '/_authenticated/_with-layout/secret-santas/$eventId'
     | '/_authenticated/_with-layout/user/profile'
     | '/_authenticated/_with-layout/wishlists/new'
+    | '/stop-emails/notifications/$type/$token'
     | '/_authenticated/_with-layout/admin/'
     | '/_authenticated/_with-layout/events/'
     | '/_authenticated/_with-layout/reserved-items/'
@@ -516,6 +542,8 @@ export interface RootRouteChildren {
   SecretSantasNewRoute: typeof SecretSantasNewRoute
   SecretSantasDrawTokenRoute: typeof SecretSantasDrawTokenRoute
   SecretSantasJoinTokenRoute: typeof SecretSantasJoinTokenRoute
+  StopEmailsInvitationsTokenRoute: typeof StopEmailsInvitationsTokenRoute
+  StopEmailsNotificationsTypeTokenRoute: typeof StopEmailsNotificationsTypeTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -660,6 +688,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SecretSantasJoinTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/stop-emails/invitations/$token': {
+      id: '/stop-emails/invitations/$token'
+      path: '/stop-emails/invitations/$token'
+      fullPath: '/stop-emails/invitations/$token'
+      preLoaderRoute: typeof StopEmailsInvitationsTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/_with-layout/admin/': {
       id: '/_authenticated/_with-layout/admin/'
       path: '/'
@@ -722,6 +757,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/wishlists/new'
       preLoaderRoute: typeof AuthenticatedWithLayoutWishlistsNewRouteImport
       parentRoute: typeof AuthenticatedWithLayoutRoute
+    }
+    '/stop-emails/notifications/$type/$token': {
+      id: '/stop-emails/notifications/$type/$token'
+      path: '/stop-emails/notifications/$type/$token'
+      fullPath: '/stop-emails/notifications/$type/$token'
+      preLoaderRoute: typeof StopEmailsNotificationsTypeTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/_with-layout/admin/events/': {
       id: '/_authenticated/_with-layout/admin/events/'
@@ -928,6 +970,8 @@ const rootRouteChildren: RootRouteChildren = {
   SecretSantasNewRoute: SecretSantasNewRoute,
   SecretSantasDrawTokenRoute: SecretSantasDrawTokenRoute,
   SecretSantasJoinTokenRoute: SecretSantasJoinTokenRoute,
+  StopEmailsInvitationsTokenRoute: StopEmailsInvitationsTokenRoute,
+  StopEmailsNotificationsTypeTokenRoute: StopEmailsNotificationsTypeTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

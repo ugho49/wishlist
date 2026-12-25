@@ -1,4 +1,4 @@
-import type { UserId } from '@wishlist/common';
+import type { AttendeeId, UserId } from '@wishlist/common';
 import type { NotificationPreferencesRepository } from '../domain/repository/notification-preferences.repository';
 import type { PushSubscriptionRepository } from '../domain/repository/push-subscription.repository';
 import type { Notification } from './notifier';
@@ -6,6 +6,7 @@ import type { Notification } from './notifier';
 import { uuid } from '@wishlist/common';
 
 import { PushSubscriptionBuilder } from '../../../test-utils/builders/push-subscription.builder';
+import { createLinkSigner, createMailFooters } from '../../../test-utils/mail-footers';
 import { createMock } from '../../../test-utils/mocks';
 import { MailService } from '../../core/mail/mail.service';
 import { MailTemplate } from '../../core/mail/mail.type';
@@ -31,6 +32,20 @@ describe('Notifier', () => {
   const preferencesWith = (channel: NotificationChannel) =>
     NotificationPreferences.defaults(userId).withChannel(NotificationType.NEW_ITEMS, channel);
 
+  /** The emails of new items can be turned off from the email itself. */
+  const expectedMail = () => {
+    const token = createLinkSigner().sign('notification:new_items', userId);
+    return {
+      ...notification.mail,
+      to: 'recipient@test.fr',
+      footer: {
+        audience: 'user',
+        settingsUrl: 'https://app.test/user/profile?tab=notifications',
+        unsubscribeUrl: `https://app.test/stop-emails/notifications/new_items/${token}`,
+      },
+    } as never;
+  };
+
   beforeEach(() => {
     mock.clearAllMocks();
     userId = uuid() as UserId;
@@ -55,13 +70,30 @@ describe('Notifier', () => {
       webPushSender,
       notificationPreferencesRepository,
       pushSubscriptionRepository,
+      createMailFooters(),
     );
   });
 
-  it('should only send the email to a recipient without account', async () => {
-    await notifier.notify({ ...notification, recipient: { email: 'guest@test.fr' } });
+  it('should only send the email to a recipient without account, with where their address comes from', async () => {
+    const guest = {
+      attendeeId: 'attendee-1' as AttendeeId,
+      invitedBy: ['Marie Dupont', 'Paul Martin'],
+      eventTitle: 'Noël',
+    };
 
-    expect(mailService.sendMail).toHaveBeenCalledWith({ ...notification.mail, to: 'guest@test.fr' });
+    await notifier.notify({ ...notification, recipient: { email: 'guest@test.fr', guest } });
+
+    expect(mailService.sendMail).toHaveBeenCalledWith({
+      ...notification.mail,
+      to: 'guest@test.fr',
+      footer: {
+        audience: 'guest',
+        invitedBy: 'Marie Dupont ou Paul Martin',
+        eventTitle: 'Noël',
+        removeUrl: `https://app.test/stop-emails/invitations/${createLinkSigner().sign('guest', 'attendee-1')}`,
+        privacyUrl: 'https://app.test/privacy',
+      },
+    });
     expect(notificationPreferencesRepository.findByUserId).not.toHaveBeenCalled();
     expect(pushService.sendPush).not.toHaveBeenCalled();
   });
@@ -80,9 +112,18 @@ describe('Notifier', () => {
 
     await notifier.notify(notification);
 
-    expect(mailService.sendMail).toHaveBeenCalledWith({ ...notification.mail, to: 'recipient@test.fr' });
+    expect(mailService.sendMail).toHaveBeenCalledWith(expectedMail());
     expect(pushSubscriptionRepository.findByUserId).not.toHaveBeenCalled();
     expect(pushService.sendPush).not.toHaveBeenCalled();
+  });
+
+  it('should only link to the settings when the notification cannot be turned off', async () => {
+    await notifier.notify({ ...notification, type: NotificationType.SECRET_SANTA });
+
+    expect(mailService.sendMail.mock.calls[0]?.[0].footer).toEqual({
+      audience: 'user',
+      settingsUrl: 'https://app.test/user/profile?tab=notifications',
+    });
   });
 
   it('should send the email and a push to every device by default', async () => {
@@ -115,7 +156,7 @@ describe('Notifier', () => {
     await notifier.notify(notification);
 
     expect(pushService.sendPush).not.toHaveBeenCalled();
-    expect(mailService.sendMail).toHaveBeenCalledWith({ ...notification.mail, to: 'recipient@test.fr' });
+    expect(mailService.sendMail).toHaveBeenCalledWith(expectedMail());
   });
 
   it('should fall back to the email when push is not configured on the server', async () => {
@@ -137,7 +178,7 @@ describe('Notifier', () => {
 
     await notifier.notify(notification);
 
-    expect(mailService.sendMail).toHaveBeenCalledWith({ ...notification.mail, to: 'recipient@test.fr' });
+    expect(mailService.sendMail).toHaveBeenCalledWith(expectedMail());
   });
 
   it('should not send the email when at least one push was queued', async () => {

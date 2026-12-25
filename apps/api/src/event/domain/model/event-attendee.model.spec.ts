@@ -41,6 +41,14 @@ describe('EventAttendee', () => {
       expect(reminded.remind(cooldownEnd).lastRemindedAt).toEqual(cooldownEnd);
     });
 
+    it('reminds someone without an account only once', () => {
+      const pending = new EventAttendeeBuilder().withPendingEmail('pending@test.fr').build();
+      const aMonthLater = new Date(now.getTime() + 30 * 24 * ONE_HOUR_IN_MS);
+
+      expect(pending.canBeRemindedAt(now)).toBe(true);
+      expect(pending.remind(now).canBeRemindedAt(aMonthLater)).toBe(false);
+    });
+
     it('keeps the reminder date when a pending attendee signs up', () => {
       const pending = new EventAttendeeBuilder().withPendingEmail('pending@test.fr').build().remind(now);
 
