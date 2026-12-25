@@ -51,7 +51,7 @@ When bumping: raise `@typescript/native` for the compiler, and the `typescript` 
 ### Database
 
 - `bun nx run api:drizzle:studio` — Drizzle Studio
-- `bun nx run api:drizzle:generate --name <migration-name>`
+- `bun nx run api:drizzle:generate <migration-name>`
 - `bun nx run api:drizzle:migrate` / `bun db:migrate`
 - `bun nx run api:drizzle:seed` / `bun db:seed`
 - Schema: `apps/api/drizzle/schema/` (barrel: `index.ts`)

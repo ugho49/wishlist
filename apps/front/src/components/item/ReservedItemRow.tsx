@@ -60,7 +60,7 @@ export const ReservedItemRow = ({ item, onPurchasedChange }: ReservedItemRowProp
             {item.name}
           </span>
           <span className={META}>
-            Pour {item.ownerFirstName} {item.ownerLastName} · {item.wishlistTitle}
+            Pour {[item.ownerFirstName, item.ownerLastName].filter(Boolean).join(' ')} · {item.wishlistTitle}
           </span>
           <span className={META}>
             {status}

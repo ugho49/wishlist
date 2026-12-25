@@ -1,6 +1,8 @@
 import type { UserRepository } from '../../domain/repository/user.repository';
 
-import { UserBuilder } from '../../../../test-utils/builders/user.builder';
+import { ForbiddenException } from '@znight/http';
+
+import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { createMock } from '../../../../test-utils/mocks';
 import { BucketService } from '../../../core/bucket/bucket.service';
 import { User } from '../../domain/model/user.model';
@@ -24,10 +26,37 @@ describe('RemoveUserPictureUseCase', () => {
   });
 
   it('should remove pictures from the bucket and persist the user without a picture', async () => {
-    await useCase.execute({ userId: user.id });
+    await useCase.execute({ currentUser: toCurrentUser(user), userId: user.id });
 
-    expect(bucketService.removeIfExist).toHaveBeenCalledTimes(2);
+    // The folder where `UpdateUserPictureUseCase` uploads
+    expect(bucketService.removeIfExist).toHaveBeenCalledWith({ destination: `pictures/users/${user.id}/` });
     expect(userRepository.save).toHaveBeenCalledTimes(1);
     expect(userRepository.save.mock.calls[0]?.[0]?.pictureUrl).toBeUndefined();
+  });
+
+  describe('when the current user is an admin', () => {
+    const admin = new UserBuilder().withEmail('admin@test.fr').asAdmin().build();
+
+    it('should accept the picture of a user they manage', async () => {
+      const target = new UserBuilder().withEmail('target@test.fr').build();
+      userRepository.findByIdOrFail.mockResolvedValueOnce(target);
+
+      await useCase.execute({ currentUser: toCurrentUser(admin), userId: target.id });
+
+      expect(userRepository.save).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['another admin', new UserBuilder().withEmail('other-admin@test.fr').asAdmin().build()],
+      ['the super-admin', new UserBuilder().withEmail('super@test.fr').asSuperAdmin().build()],
+    ])('should reject the picture of %s', async (_, target) => {
+      userRepository.findByIdOrFail.mockResolvedValueOnce(target);
+
+      await expect(useCase.execute({ currentUser: toCurrentUser(admin), userId: target.id })).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(bucketService.removeIfExist).not.toHaveBeenCalled();
+      expect(userRepository.save).not.toHaveBeenCalled();
+    });
   });
 });

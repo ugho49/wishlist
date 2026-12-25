@@ -100,8 +100,8 @@ describe('ItemResolver (GraphQL)', () => {
           description: 'Should be importable',
         });
 
-        // Taken item -> not importable
-        await fixtures.insertItem({
+        // Offered like the others: leaving it out would tell the owner that someone reserved it
+        const reservedItemId = await fixtures.insertItem({
           wishlistId: oldWishlistId,
           name: 'Taken Item',
           takerId: currentUserId,
@@ -113,15 +113,17 @@ describe('ItemResolver (GraphQL)', () => {
           .send({ query, variables: { wishlistId: targetWishlistId } })
           .expect(200);
 
+        expect(res.body.data.importableItems.items).toHaveLength(2);
         expect(res.body.data.importableItems).toMatchObject({
           __typename: 'GetImportableItemsOutput',
-          items: [
+          items: expect.arrayContaining([
             {
               id: importableItemId,
               name: 'Importable Item',
               description: 'Should be importable',
             },
-          ],
+            expect.objectContaining({ id: reservedItemId, name: 'Taken Item' }),
+          ]),
         });
       });
 

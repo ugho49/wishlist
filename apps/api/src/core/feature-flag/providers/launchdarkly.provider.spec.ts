@@ -41,6 +41,12 @@ describe('LaunchDarklyFeatureFlagProvider', () => {
 
       expect(init).not.toHaveBeenCalled();
     });
+
+    it('should answer what the caller asked for when the flag is unavailable', async () => {
+      const provider = new LaunchDarklyFeatureFlagProvider(configWith(undefined));
+
+      expect(await provider.isEnabled(flag, user, { whenUnavailable: true })).toBe(true);
+    });
   });
 
   describe('with SDK key', () => {
@@ -57,6 +63,16 @@ describe('LaunchDarklyFeatureFlagProvider', () => {
       const provider = new LaunchDarklyFeatureFlagProvider(configWith('sdk-key'));
 
       expect(await provider.isEnabled(flag, user)).toBe(false);
+    });
+
+    it('should fall back to what the caller asked for, in the SDK and when the evaluation fails', async () => {
+      const provider = new LaunchDarklyFeatureFlagProvider(configWith('sdk-key'));
+
+      await provider.isEnabled(flag, user, { whenUnavailable: true });
+      expect(client.boolVariation).toHaveBeenLastCalledWith(flag, expect.anything(), true);
+
+      client.boolVariation.mockRejectedValueOnce(new Error('LaunchDarkly down'));
+      expect(await provider.isEnabled(flag, user, { whenUnavailable: true })).toBe(true);
     });
 
     it('should start even when LaunchDarkly does not answer in time', async () => {

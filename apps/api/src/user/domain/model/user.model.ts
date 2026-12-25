@@ -98,6 +98,11 @@ export class User {
     return !this.isAdmin() || currentUser.isSuperAdmin;
   }
 
+  /** Everyone changes their own picture; an admin also changes the one of the users they manage. */
+  canHavePictureChangedBy(currentUser: ICurrentUser): boolean {
+    return this.id === currentUser.id || (currentUser.isAdmin && this.canBeManagedBy(currentUser));
+  }
+
   /**
    * Profile of this (kept) user once `source` is merged into it. Identity, access rights and status stay
    * the kept user's; the signup source falls back to the merged user's when the kept user has none.

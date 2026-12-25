@@ -204,6 +204,13 @@
       "when": 1797981205917,
       "tag": "0028_public-lists",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1798191323454,
+      "tag": "0029_keep-draw-reservations-secret",
+      "breakpoints": true
     }
   ]
 }

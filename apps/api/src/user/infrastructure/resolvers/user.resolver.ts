@@ -261,8 +261,8 @@ export class UserResolver {
   }
 
   @Mutation()
-  async removeUserPicture(@CurrentUserId() currentUserId: UserId): Promise<RemoveUserPictureResult> {
-    await this.removeUserPictureUseCase.execute({ userId: currentUserId });
+  async removeUserPicture(@CurrentUser() currentUser: ICurrentUser): Promise<RemoveUserPictureResult> {
+    await this.removeUserPictureUseCase.execute({ currentUser, userId: currentUser.id });
     return { __typename: 'VoidOutput', success: true };
   }
 

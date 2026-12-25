@@ -5,7 +5,7 @@ import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repos
 import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
 import type { SecretSantaUserRepository } from '../../domain/repository/secret-santa-user.repository';
 
-import { ForbiddenException } from '@znight/http';
+import { ForbiddenException, NotFoundException } from '@znight/http';
 
 import { EventBuilder } from '../../../../test-utils/builders/event.builder';
 import { SecretSantaBuilder } from '../../../../test-utils/builders/secret-santa.builder';
@@ -93,6 +93,20 @@ describe('DeleteSecretSantaUserUseCase', () => {
     expect(secretSantaUserRepository.delete).not.toHaveBeenCalled();
   });
 
+  it('should not find a participant of another secret santa', async () => {
+    const foreignParticipant = new SecretSantaUserBuilder().build();
+
+    await expect(
+      useCase.execute({
+        currentUser: toCurrentUser(creator),
+        secretSantaId: santa.id,
+        secretSantaUserId: foreignParticipant.id,
+      }),
+    ).rejects.toThrow(NotFoundException);
+    expect(secretSantaUserRepository.delete).not.toHaveBeenCalled();
+    expect(attendeeRepository.delete).not.toHaveBeenCalled();
+  });
+
   it('should delete the secret santa user', async () => {
     await useCase.execute({
       currentUser: toCurrentUser(creator),
@@ -100,7 +114,10 @@ describe('DeleteSecretSantaUserUseCase', () => {
       secretSantaUserId: santaUser.id,
     });
 
-    expect(secretSantaUserRepository.delete).toHaveBeenCalledWith(santaUser.id, expect.anything());
+    expect(secretSantaUserRepository.delete).toHaveBeenCalledWith(
+      { id: santaUser.id, secretSantaId: santa.id },
+      expect.anything(),
+    );
     expect(attendeeRepository.delete).not.toHaveBeenCalled();
   });
 
@@ -126,7 +143,10 @@ describe('DeleteSecretSantaUserUseCase', () => {
         secretSantaUserId: removed.id,
       });
 
-      expect(secretSantaUserRepository.delete).toHaveBeenCalledWith(removed.id, expect.anything());
+      expect(secretSantaUserRepository.delete).toHaveBeenCalledWith(
+        { id: removed.id, secretSantaId: santa.id },
+        expect.anything(),
+      );
       expect(attendeeRepository.delete).toHaveBeenCalledWith(removed.attendeeId, expect.anything());
     });
 
@@ -159,7 +179,10 @@ describe('DeleteSecretSantaUserUseCase', () => {
         secretSantaUserId: removed.id,
       });
 
-      expect(secretSantaUserRepository.delete).toHaveBeenCalledWith(removed.id, expect.anything());
+      expect(secretSantaUserRepository.delete).toHaveBeenCalledWith(
+        { id: removed.id, secretSantaId: santa.id },
+        expect.anything(),
+      );
       expect(attendeeRepository.delete).not.toHaveBeenCalled();
     });
   });

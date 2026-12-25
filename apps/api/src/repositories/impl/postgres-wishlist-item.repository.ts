@@ -105,6 +105,23 @@ export class PostgresWishlistItemRepository implements WishlistItemRepository {
     return result.map(PostgresWishlistItemRepository.toModel);
   }
 
+  async findReserversDuringDraw(wishlistIds: WishlistId[]): Promise<Map<WishlistId, UserId[]>> {
+    const reservers = new Map<WishlistId, UserId[]>();
+    if (wishlistIds.length === 0) return reservers;
+
+    const rows = await this.db
+      .selectDistinct({ wishlistId: schema.item.wishlistId, userId: schema.itemTaker.userId })
+      .from(schema.itemTaker)
+      .innerJoin(schema.item, eq(schema.item.id, schema.itemTaker.itemId))
+      .where(and(inArray(schema.item.wishlistId, wishlistIds), eq(schema.itemTaker.madeDuringDraw, true)));
+
+    for (const { wishlistId, userId } of rows) {
+      reservers.set(wishlistId, [...(reservers.get(wishlistId) ?? []), userId]);
+    }
+
+    return reservers;
+  }
+
   async findNewItemNotifications(since: Date): Promise<NewItemNotificationRow[]> {
     const owner = alias(schema.user, 'owner');
     const recipient = alias(schema.user, 'recipient');
@@ -197,7 +214,8 @@ export class PostgresWishlistItemRepository implements WishlistItemRepository {
       .where(and(eq(schema.item.wishlistId, wishlistId), sql`${schema.item.importSourceId} IS NOT NULL`))
       .as('already_imported_items');
 
-    // Get all items from these wishlists that are not taken, not suggested, and not already imported
+    // Get all items from these wishlists that are not suggested, and not already imported. Whether an item was
+    // reserved must not show: the owner could link a current list to an old event to find out.
     const result = await this.db
       .select({
         item: schema.item,
@@ -205,13 +223,7 @@ export class PostgresWishlistItemRepository implements WishlistItemRepository {
       .from(schema.item)
       .innerJoin(eligibleWishlistsSubquery, eq(schema.item.wishlistId, eligibleWishlistsSubquery.wishlistId))
       .leftJoin(alreadyImportedItemsSubquery, eq(schema.item.id, alreadyImportedItemsSubquery.importSourceId))
-      .where(
-        and(
-          eq(schema.item.isSuggested, false),
-          isNull(alreadyImportedItemsSubquery.importSourceId),
-          notExists(this.db.select().from(schema.itemTaker).where(eq(schema.itemTaker.itemId, schema.item.id))),
-        ),
-      )
+      .where(and(eq(schema.item.isSuggested, false), isNull(alreadyImportedItemsSubquery.importSourceId)))
       .orderBy(schema.item.createdAt);
 
     return result.map(row => PostgresWishlistItemRepository.toModel({ ...row.item, takers: [] }));
@@ -310,7 +322,7 @@ export class PostgresWishlistItemRepository implements WishlistItemRepository {
           hasWishlistAccess,
           wishlistPublicToken: wishlist.isPublic ? (wishlist.publicToken ?? undefined) : undefined,
           ownerFirstName: row.wishlist.owner.firstName,
-          ownerLastName: row.wishlist.owner.lastName,
+          ownerLastName: hasWishlistAccess ? row.wishlist.owner.lastName : undefined,
           takers: row.takers
             .flatMap(taker => {
               if (!taker.user) return [];
@@ -433,6 +445,7 @@ export class PostgresWishlistItemRepository implements WishlistItemRepository {
             userId: taker.userId,
             takenAt: taker.takenAt,
             purchasedAt: taker.purchasedAt ?? null,
+            madeDuringDraw: taker.madeDuringDraw ?? false,
           })),
         );
       }
@@ -459,6 +472,7 @@ export class PostgresWishlistItemRepository implements WishlistItemRepository {
         userId: taker.userId,
         takenAt: taker.takenAt,
         purchasedAt: taker.purchasedAt ?? undefined,
+        madeDuringDraw: taker.madeDuringDraw,
       })),
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,

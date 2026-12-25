@@ -3,6 +3,7 @@ import type { FeatureFlagProvider } from '../../../core/feature-flag/feature-fla
 import type { SecretSantaRepository } from '../../../secret-santa/domain/repository/secret-santa.repository';
 import type { User } from '../../../user/domain/model/user.model';
 import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
+import type { WishlistItemRepository } from '../../domain/wishlist-item.repository';
 
 import { FeatureFlags, uuid } from '@wishlist/common';
 
@@ -10,12 +11,14 @@ import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user
 import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builder';
 import { createMock } from '../../../../test-utils/mocks';
 import { WishlistMode } from '../../../wishlist/domain/wishlist-mode.enum';
+import { RunningDrawParticipants } from '../running-draw-participants';
 import { GetAnonymousReserversUseCase } from './get-anonymous-reservers.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
 describe('GetAnonymousReserversUseCase', () => {
   const featureFlagProvider = createMock<FeatureFlagProvider>();
   const wishlistRepository = createMock<WishlistRepository>();
+  const itemRepository = createMock<WishlistItemRepository>();
   const secretSantaRepository = createMock<SecretSantaRepository>();
 
   let useCase: GetAnonymousReserversUseCase;
@@ -39,8 +42,14 @@ describe('GetAnonymousReserversUseCase', () => {
 
     featureFlagProvider.isEnabled.mockResolvedValue(true);
     secretSantaRepository.findStartedParticipantsByEventIds.mockResolvedValue(new Map());
+    itemRepository.findReserversDuringDraw.mockResolvedValue(new Map());
 
-    useCase = new GetAnonymousReserversUseCase(featureFlagProvider, wishlistRepository, secretSantaRepository);
+    useCase = new GetAnonymousReserversUseCase(
+      featureFlagProvider,
+      wishlistRepository,
+      itemRepository,
+      new RunningDrawParticipants(secretSantaRepository),
+    );
   });
 
   it('should hide the participants of a started draw the owner takes part in', async () => {
@@ -59,6 +68,7 @@ describe('GetAnonymousReserversUseCase', () => {
     expect(featureFlagProvider.isEnabled).toHaveBeenCalledWith(
       FeatureFlags.HIDE_RESERVED_BY_WHEN_SECRET_SANTA_IS_ON,
       toCurrentUser(viewer),
+      { whenUnavailable: true },
     );
     expect(secretSantaRepository.findStartedParticipantsByEventIds).toHaveBeenCalledWith([eventA]);
   });
@@ -100,6 +110,18 @@ describe('GetAnonymousReserversUseCase', () => {
       [santa.id, fromB.id].toSorted((a, b) => a.localeCompare(b)),
     );
     expect(anonymousReservers.get(wishlist.id)?.has(fromC.id)).toBe(false);
+  });
+
+  it('should keep hiding who reserved during a draw once it is cancelled, even on a list without event left', async () => {
+    const wishlist = new WishlistBuilder().withOwner(owner).build();
+    wishlistRepository.findByIds.mockResolvedValue([wishlist]);
+    itemRepository.findReserversDuringDraw.mockResolvedValue(new Map([[wishlist.id, [santa.id]]]));
+
+    const asViewer = await useCase.execute({ currentUser: toCurrentUser(viewer), wishlistIds: [wishlist.id] });
+    const asSanta = await useCase.execute({ currentUser: toCurrentUser(santa), wishlistIds: [wishlist.id] });
+
+    expect(ids(asViewer.anonymousReservers.get(wishlist.id))).toEqual([santa.id]);
+    expect(ids(asSanta.anonymousReservers.get(wishlist.id))).toEqual([]);
   });
 
   it('should not hide anyone when the owner is not in the draw', async () => {

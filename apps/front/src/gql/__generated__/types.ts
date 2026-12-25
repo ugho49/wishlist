@@ -546,7 +546,8 @@ export type ItemPurchaseState = {
 /**
  * A reservation of an item. Who reserved stays hidden (isAnonymous) from the other users when the reserver and the owner of
  * the list take part in the same started Secret Santa, on an event of the list: otherwise the reservations would hint at
- * who drew whom. The reserver always sees their own reservations.
+ * who drew whom. What was reserved during a draw stays anonymous once it is cancelled. The reserver always sees their own
+ * reservations.
  */
 export type ItemTaker = {
   __typename?: 'ItemTaker';
@@ -1205,7 +1206,7 @@ export type PublicWishlist = {
   occasionDate?: Maybe<Scalars['String']['output']>;
   /** First names of the managers. */
   ownerNames: Array<Scalars['String']['output']>;
-  /** True for the managers of a list in surprise mode. */
+  /** On a list in surprise mode: true for its managers, and for a visitor who is not signed in (they may be one). */
   reservationsHidden: Scalars['Boolean']['output'];
   title: Scalars['String']['output'];
 };
@@ -1215,7 +1216,7 @@ export type PublicWishlistItem = {
   __typename?: 'PublicWishlistItem';
   description?: Maybe<Scalars['String']['output']>;
   id: Scalars['ItemId']['output'];
-  /** Always false for the managers of a list in surprise mode, see PublicWishlist.reservationsHidden. */
+  /** Always false when PublicWishlist.reservationsHidden is true. */
   isReserved: Scalars['Boolean']['output'];
   isReservedByMe: Scalars['Boolean']['output'];
   name: Scalars['String']['output'];
@@ -1464,7 +1465,8 @@ export type ReservedItem = {
   id: Scalars['ItemId']['output'];
   name: Scalars['String']['output'];
   ownerFirstName: Scalars['String']['output'];
-  ownerLastName: Scalars['String']['output'];
+  /** Null without access to the list: its public page only shows the first name. */
+  ownerLastName?: Maybe<Scalars['String']['output']>;
   pictureUrl?: Maybe<Scalars['String']['output']>;
   /** When the current user marked the gift as bought. */
   purchasedAt?: Maybe<Scalars['String']['output']>;

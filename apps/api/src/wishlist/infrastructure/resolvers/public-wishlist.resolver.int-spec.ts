@@ -86,6 +86,23 @@ describe('PublicWishlistResolver (GraphQL)', () => {
   });
 
   describe('Query publicWishlist', () => {
+    it('should not tell a visitor what is reserved on a list in surprise mode, only a signed in guest', async () => {
+      const { itemId } = await givenPublicList();
+      await fixtures.insertItemTaker({ itemId, userId: guestId });
+
+      const asVisitor = await send(visitor, publicWishlistQuery, { token });
+      const asGuest = await send(guest, publicWishlistQuery, { token });
+
+      expect(asVisitor.data['publicWishlist']).toMatchObject({
+        reservationsHidden: true,
+        items: [{ id: itemId, isReserved: false }],
+      });
+      expect(asGuest.data['publicWishlist']).toMatchObject({
+        reservationsHidden: false,
+        items: [{ id: itemId, isReserved: true }],
+      });
+    });
+
     it('should show the list to a visitor without an account', async () => {
       const { itemId } = await givenPublicList();
 

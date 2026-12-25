@@ -1,7 +1,5 @@
-import { FeatureFlags } from '@wishlist/common';
 import { DateTime } from 'luxon';
 
-import { useFeatureFlag } from '../../hooks/useFeatureFlag';
 import { Dialog } from '../ui/dialog';
 import { AnonymousReservationsHint } from './AnonymousReserver';
 import { TakerRow } from './TakerRow';
@@ -26,8 +24,7 @@ export type ItemTakersDialogProps = {
 const formatTakenAt = (takenAt: string) => DateTime.fromISO(takenAt).setLocale('fr').toFormat("d MMMM yyyy 'à' HH:mm");
 
 export const ItemTakersDialog = ({ open, handleClose, itemName, takers }: ItemTakersDialogProps) => {
-  const hideReservedByEnabled = useFeatureFlag(FeatureFlags.HIDE_RESERVED_BY_WHEN_SECRET_SANTA_IS_ON);
-  const hasAnonymousTaker = hideReservedByEnabled && takers.some(taker => taker.isAnonymous);
+  const hasAnonymousTaker = takers.some(taker => taker.isAnonymous);
   const sortedTakers = [...takers].sort(
     (a, b) => DateTime.fromISO(a.takenAt).toMillis() - DateTime.fromISO(b.takenAt).toMillis(),
   );
@@ -39,7 +36,7 @@ export const ItemTakersDialog = ({ open, handleClose, itemName, takers }: ItemTa
           <TakerRow
             key={taker.id ?? `anonymous-${taker.takenAt}-${index}`}
             taker={taker}
-            showAsAnonymous={hideReservedByEnabled && taker.isAnonymous}
+            showAsAnonymous={taker.isAnonymous}
             detail={`${index === 0 ? 'Réservé' : 'Participé'} le ${formatTakenAt(taker.takenAt)}`}
           />
         ))}

@@ -5,6 +5,8 @@ export type ItemTaker = {
   userId: UserId;
   takenAt: Date;
   purchasedAt?: Date;
+  /** Reserved while the reserver and the owner of the list took part in the same started Secret Santa. */
+  madeDuringDraw?: boolean;
 };
 
 export type WishlistItemProps = {
@@ -129,14 +131,14 @@ export class WishlistItem {
     return this.takers.some(taker => taker.userId === userId);
   }
 
-  check(user: User): WishlistItem {
+  check(user: User, options: { duringDraw: boolean }): WishlistItem {
     if (this.isTakenBy(user.id)) {
       return this;
     }
 
     return new WishlistItem({
       ...this,
-      takers: [...this.takers, { userId: user.id, takenAt: new Date() }],
+      takers: [...this.takers, { userId: user.id, takenAt: new Date(), madeDuringDraw: options.duringDraw }],
       updatedAt: new Date(),
     });
   }

@@ -51,7 +51,7 @@ type PublicWishlistItem {
   url: String
   pictureUrl: String
   score: Int
-  "Always false for the managers of a list in surprise mode, see PublicWishlist.reservationsHidden."
+  "Always false when PublicWishlist.reservationsHidden is true."
   isReserved: Boolean!
   isReservedByMe: Boolean!
 }
@@ -70,7 +70,7 @@ type PublicWishlist {
   items: [PublicWishlistItem!]!
   "Set for the managers only: the list they edit."
   managedWishlistId: WishlistId
-  "True for the managers of a list in surprise mode."
+  "On a list in surprise mode: true for its managers, and for a visitor who is not signed in (they may be one)."
   reservationsHidden: Boolean!
 }
 

@@ -3,7 +3,6 @@ import type { DetailedWishlist, WishlistItem } from '../wishlist/wishlist.types'
 import type { ManagedWishlist } from '../wishlist/wishlist-permissions';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { FeatureFlags } from '@wishlist/common';
 import { EllipsisVertical, Gift, Lightbulb, Pencil, Trash2, Undo2 } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { useMemo, useState } from 'react';
@@ -11,7 +10,6 @@ import { useMemo, useState } from 'react';
 import { useDeleteItemMutation, useToggleItemMutation, useWishlistPageQuery, WishlistMode } from '../../gql';
 import { useSettle, useToast } from '../../hooks';
 import { useCurrentUserId } from '../../hooks/useCurrentUserId';
-import { useFeatureFlag } from '../../hooks/useFeatureFlag';
 import { cn } from '../../utils/cn';
 import { ConfirmMenuItem } from '../common/ConfirmMenuItem';
 import { Rating } from '../common/Rating';
@@ -66,12 +64,10 @@ export const ItemCard = ({ item, wishlist, onImageClick }: ItemCardProps) => {
   const queryClient = useQueryClient();
   const [takersDialogOpen, setTakersDialogOpen] = useState(false);
   const [isDialogOpen, setDialogOpen] = useState(false);
-  const hideReservedByEnabled = useFeatureFlag(FeatureFlags.HIDE_RESERVED_BY_WHEN_SECRET_SANTA_IS_ON);
   const wishlistQueryKey = useWishlistPageQuery.getKey({ wishlistId: wishlist.id });
   const takers = toTakers(item.takers);
-  const isShownAsAnonymous = (taker: ItemTakerDetails) => hideReservedByEnabled && taker.isAnonymous;
   // The avatar group stacks the first avatar on top: a letter behind the Santa genie can't be read, the genie can
-  const badgeTakers = [...takers.filter(taker => !isShownAsAnonymous(taker)), ...takers.filter(isShownAsAnonymous)];
+  const badgeTakers = [...takers.filter(taker => !taker.isAnonymous), ...takers.filter(taker => taker.isAnonymous)];
 
   const isTaken = takers.length > 0;
   const isOwnerOrCoOwner = canEditWishlist(wishlist, currentUserId);
@@ -221,7 +217,7 @@ export const ItemCard = ({ item, wishlist, onImageClick }: ItemCardProps) => {
             <span className="sr-only"> : voir les réservations de {item.name}</span>
             <ReservedAvatarGroup max={3}>
               {badgeTakers.map(taker =>
-                isShownAsAnonymous(taker) ? (
+                taker.isAnonymous ? (
                   <AnonymousReserverAvatar key={`anonymous-${taker.takenAt}`} />
                 ) : (
                   <Avatar key={taker.id ?? `anonymous-${taker.takenAt}`} src={taker.pictureUrl}>

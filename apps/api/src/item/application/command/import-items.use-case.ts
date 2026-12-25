@@ -28,12 +28,9 @@ export class ImportItemsUseCase {
   async execute(command: ImportItemsInput): Promise<WishlistItem[]> {
     this.logger.info('Import items request received', { command });
     const wishlist = await this.wishlistRepository.findByIdOrFail(command.wishlistId);
-    const hasAccess = await this.wishlistRepository.hasAccess({
-      wishlistId: wishlist.id,
-      userId: command.currentUser.id,
-    });
 
-    if (!hasAccess) {
+    // An imported item shows as a wish of the managers, not as a suggestion.
+    if (!wishlist.isOwnerOrCoOwner(command.currentUser.id)) {
       throw new ForbiddenException('You cannot import items to this wishlist');
     }
 

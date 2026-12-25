@@ -58,7 +58,7 @@ export class GetPublicWishlistUseCase {
       ownerNames: managerIds.flatMap(id => managers.find(manager => manager.id === id)?.firstName ?? []),
       items: items.filter(item => !item.isSuggested).map(item => toPublicItemView({ wishlist, item, viewerId })),
       managedWishlistId: isManager ? wishlist.id : undefined,
-      reservationsHidden: viewerId !== undefined && wishlist.isSurpriseFor(viewerId),
+      reservationsHidden: wishlist.hidesReservationsFrom(viewerId),
     };
   }
 }

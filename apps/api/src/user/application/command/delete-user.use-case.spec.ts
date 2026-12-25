@@ -105,8 +105,8 @@ describe('DeleteUserUseCase', () => {
       expect(secretSantaRepository.findByIdOrFail).toHaveBeenCalledWith(firstSecretSanta.id);
       expect(secretSantaRepository.findByIdOrFail).toHaveBeenCalledWith(secondSecretSanta.id);
       expect(secretSantaUserRepository.delete).toHaveBeenCalledTimes(2);
-      expect(secretSantaUserRepository.delete).toHaveBeenCalledWith(firstParticipation.id, tx);
-      expect(secretSantaUserRepository.delete).toHaveBeenCalledWith(secondParticipation.id, tx);
+      expect(secretSantaUserRepository.delete).toHaveBeenCalledWith(firstParticipation, tx);
+      expect(secretSantaUserRepository.delete).toHaveBeenCalledWith(secondParticipation, tx);
       expect(userRepository.delete).toHaveBeenCalledWith(target.id, tx);
     });
 

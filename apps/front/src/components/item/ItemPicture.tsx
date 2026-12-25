@@ -27,6 +27,7 @@ export const ItemPicture = ({ src, alt = '', className, imageClassName }: ItemPi
           src={src}
           alt={alt}
           loading="lazy"
+          referrerPolicy="no-referrer"
           onError={() => setFailedSrc(src)}
           className={cn('size-full object-cover', imageClassName)}
         />

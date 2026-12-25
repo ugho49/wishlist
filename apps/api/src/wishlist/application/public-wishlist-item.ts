@@ -20,7 +20,7 @@ export function toPublicItemView(params: {
   viewerId?: UserId;
 }): PublicWishlistItemView {
   const { wishlist, item, viewerId } = params;
-  const reservationsHidden = viewerId !== undefined && wishlist.isSurpriseFor(viewerId);
+  const reservationsHidden = wishlist.hidesReservationsFrom(viewerId);
 
   return {
     id: item.id,

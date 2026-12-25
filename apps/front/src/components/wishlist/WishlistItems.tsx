@@ -1,13 +1,11 @@
 import type { DetailedWishlist, WishlistItem } from './wishlist.types';
 
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { FeatureFlags } from '@wishlist/common';
 import { ListX } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import { WishlistMode } from '../../gql';
 import { useCurrentUserId } from '../../hooks/useCurrentUserId';
-import { useFeatureFlag } from '../../hooks/useFeatureFlag';
 import { EmptyState } from '../common/EmptyState';
 import { AddItemCard } from '../item/AddItemCard';
 import { ItemCard } from '../item/ItemCard';
@@ -66,10 +64,9 @@ const WishlistItemsLoaded = ({
   const [currentItem, setCurrentItem] = useState<WishlistItem>();
   const [openImageDialog, setOpenImageDialog] = useState(false);
   const [openItemFormDialog, setOpenItemFormDialog] = useState(false);
-  const hideReservedByEnabled = useFeatureFlag(FeatureFlags.HIDE_RESERVED_BY_WHEN_SECRET_SANTA_IS_ON);
   const hasAnonymousReservations = useMemo(
-    () => hideReservedByEnabled && wishlist.items.some(item => item.takers.some(taker => taker.isAnonymous)),
-    [hideReservedByEnabled, wishlist.items],
+    () => wishlist.items.some(item => item.takers.some(taker => taker.isAnonymous)),
+    [wishlist.items],
   );
 
   // Apply filter and sort to items

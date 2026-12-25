@@ -2,7 +2,7 @@ import { type AttendeeId, type EventId, INPUT_LIMITS, type UserId } from '@wishl
 import { match } from 'ts-pattern';
 import z from 'zod';
 
-import { PaginationFiltersSchema } from '../../core/graphql/common-type.schema';
+import { PaginationFiltersSchema, UpcomingDateSchema } from '../../core/graphql/common-type.schema';
 import {
   type AddEventAttendeeInput,
   type AdminEventPaginationFilters,
@@ -46,7 +46,7 @@ export const CreateEventInputSchema = z.object({
   title: z.string().nonempty().max(INPUT_LIMITS.title),
   description: z.string().max(INPUT_LIMITS.description).optional(),
   icon: iconSchema.optional(),
-  eventDate: z.iso.date({ message: 'eventDate must be in format YYYY-MM-DD' }),
+  eventDate: UpcomingDateSchema,
   attendees: z
     .array(
       z.object({

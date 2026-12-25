@@ -1,7 +1,8 @@
 import type { UserRepository } from '../../domain/repository/user.repository';
 
-import { type UserId, uuid } from '@wishlist/common';
+import { type ICurrentUser, type UserId, uuid } from '@wishlist/common';
 import { Injectable } from '@znight/core';
+import { ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { BucketService } from '../../../core/bucket/bucket.service';
@@ -11,6 +12,7 @@ export type UpdateUserPictureResult = {
 };
 
 export type UpdateUserPictureInput = {
+  currentUser: ICurrentUser;
   userId: UserId;
   file: File;
 };
@@ -25,10 +27,14 @@ export class UpdateUserPictureUseCase {
   ) {}
 
   async execute(command: UpdateUserPictureInput): Promise<UpdateUserPictureResult> {
-    this.logger.info('Update user picture request received', { command });
-    const { userId, file } = command;
+    const { currentUser, userId, file } = command;
+    this.logger.info('Update user picture request received', { userId, currentUserId: currentUser.id });
 
     const user = await this.userRepository.findByIdOrFail(userId);
+
+    if (!user.canHavePictureChangedBy(currentUser)) {
+      throw new ForbiddenException('You cannot change the picture of this user');
+    }
 
     try {
       this.logger.info('Removing user picture in bucket...', { userId });

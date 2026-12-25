@@ -2,11 +2,9 @@ import type { LucideIcon } from 'lucide-react';
 import type { ReservedItem } from './reserved-items-purchase';
 
 import { useNavigate } from '@tanstack/react-router';
-import { FeatureFlags } from '@wishlist/common';
 import { CalendarDays, ExternalLink, List } from 'lucide-react';
 import { DateTime } from 'luxon';
 
-import { useFeatureFlag } from '../../hooks/useFeatureFlag';
 import { Button } from '../ui/button';
 import { Checkbox, ChoiceLabel } from '../ui/choice';
 import { Dialog } from '../ui/dialog';
@@ -100,8 +98,7 @@ export type ReservedItemDetailsDialogProps = {
 };
 
 export const ReservedItemDetailsDialog = ({ item, onClose, onPurchasedChange }: ReservedItemDetailsDialogProps) => {
-  const hideReservedByEnabled = useFeatureFlag(FeatureFlags.HIDE_RESERVED_BY_WHEN_SECRET_SANTA_IS_ON);
-  const hasAnonymousTaker = hideReservedByEnabled && (item?.takers.some(taker => taker.isAnonymous) ?? false);
+  const hasAnonymousTaker = item?.takers.some(taker => taker.isAnonymous) ?? false;
 
   if (!item) return null;
 
@@ -110,7 +107,7 @@ export const ReservedItemDetailsDialog = ({ item, onClose, onPurchasedChange }: 
       open
       onClose={onClose}
       title={item.name}
-      description={`Pour ${item.ownerFirstName} ${item.ownerLastName}`}
+      description={`Pour ${[item.ownerFirstName, item.ownerLastName].filter(Boolean).join(' ')}`}
       footer={
         item.url ? (
           <Button asChild fullWidth>
@@ -155,7 +152,7 @@ export const ReservedItemDetailsDialog = ({ item, onClose, onPurchasedChange }: 
           <TakerRow
             key={taker.userId ?? `anonymous-${taker.takenAt}-${index}`}
             taker={taker}
-            showAsAnonymous={hideReservedByEnabled && taker.isAnonymous}
+            showAsAnonymous={taker.isAnonymous}
             detail={takerStatus({ taker, isFirst: index === 0 })}
           />
         ))}

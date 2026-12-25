@@ -1,7 +1,7 @@
 import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
 import type { WishlistItemRepository } from '../../domain/wishlist-item.repository';
 
-import { ForbiddenException } from '@znight/http';
+import { ForbiddenException, NotFoundException } from '@znight/http';
 
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builder';
@@ -49,13 +49,13 @@ describe('DeleteItemUseCase', () => {
     expect(itemRepository.save).not.toHaveBeenCalled();
   });
 
-  it('should reject when the owner tries to delete a suggested item on a hidden list', async () => {
+  it('should not find a suggested item for the owner of a list in surprise mode, like an item already gone', async () => {
     itemRepository.findByIdOrFail.mockResolvedValueOnce(
       new WishlistItemBuilder().withWishlistId(wishlist.id).asSuggested().build(),
     );
 
     await expect(useCase.execute({ currentUser: toCurrentUser(owner), itemId: item.id })).rejects.toThrow(
-      ForbiddenException,
+      NotFoundException,
     );
     expect(itemRepository.delete).not.toHaveBeenCalled();
   });

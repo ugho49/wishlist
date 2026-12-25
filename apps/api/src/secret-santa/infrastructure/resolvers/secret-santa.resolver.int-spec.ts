@@ -1461,6 +1461,32 @@ describe('SecretSantaResolver (GraphQL)', () => {
       expect(res.body.data.deleteSecretSantaUser).toMatchObject({ __typename: 'ForbiddenRejection' });
       await expectTable(Fixtures.SECRET_SANTA_USER_TABLE).hasNumberOfRows(1);
     });
+
+    it('should not find, and keep, a participant of the secret santa of another event', async () => {
+      const otherUserId = await fixtures.insertUser({ email: 'other@test.fr', firstname: 'Other', lastname: 'User' });
+      const { eventId } = await fixtures.insertEventWithMaintainer({ title: 'Mine', maintainerId: currentUserId });
+      const secretSantaId = await fixtures.insertSecretSanta({ eventId, status: SecretSantaStatus.CREATED });
+      const { eventId: otherEventId, attendeeId } = await fixtures.insertEventWithMaintainer({
+        title: 'Not mine',
+        maintainerId: otherUserId,
+      });
+      const otherSecretSantaId = await fixtures.insertSecretSanta({
+        eventId: otherEventId,
+        status: SecretSantaStatus.STARTED,
+      });
+      const foreignParticipantId = await fixtures.insertSecretSantaUser({
+        secretSantaId: otherSecretSantaId,
+        attendeeId,
+      });
+
+      const res = await request
+        .post('/graphql')
+        .send({ query, variables: { id: secretSantaId, secretSantaUserId: foreignParticipantId } })
+        .expect(200);
+
+      expect(res.body.data.deleteSecretSantaUser).toMatchObject({ __typename: 'NotFoundRejection' });
+      await expectTable(Fixtures.SECRET_SANTA_USER_TABLE).hasNumberOfRows(1);
+    });
   });
 
   describe('Query mySecretSantas', () => {

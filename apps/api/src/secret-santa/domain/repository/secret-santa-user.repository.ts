@@ -12,5 +12,6 @@ export interface SecretSantaUserRepository {
   /** Makes the other transactions that lock this participant wait for the end of this one. */
   lock(id: SecretSantaUserId, tx: DrizzleTransaction): Promise<void>;
   saveAll(users: SecretSantaUser[], tx?: DrizzleTransaction): Promise<void>;
-  delete(id: SecretSantaUserId, tx?: DrizzleTransaction): Promise<void>;
+  /** Does nothing when the participant belongs to another Secret Santa. */
+  delete(param: { id: SecretSantaUserId; secretSantaId: SecretSantaId }, tx?: DrizzleTransaction): Promise<void>;
 }
