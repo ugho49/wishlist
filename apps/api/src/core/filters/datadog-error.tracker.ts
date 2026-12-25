@@ -3,13 +3,18 @@ import { type ExceptionMapper } from '@znight/http';
 import tracer from 'dd-trace';
 import { USER_KEEP } from 'dd-trace/ext/priority';
 
+/** Private dd-trace API, missing from its types. */
+type PrivateSpanContext = tracer.SpanContext & {
+  _sampling: { priority?: number };
+  _trace: { started: tracer.Span[] };
+};
+
 /** Tags the root span of the active Datadog trace with the error, and keeps the trace. */
 export function trackErrorWithDatadog(error: unknown): void {
   const span = tracer.scope().active();
 
   if (span) {
-    // biome-ignore lint/suspicious/noExplicitAny: private dd-trace API
-    const spanContext = span.context() as any;
+    const spanContext = span.context() as PrivateSpanContext;
     // Hack to force the sampling priority to 1
     spanContext._sampling.priority = USER_KEEP;
 
