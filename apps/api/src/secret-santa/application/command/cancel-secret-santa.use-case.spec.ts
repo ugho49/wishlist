@@ -2,7 +2,6 @@ import type { TransactionManager } from '../../../core/database/transaction-mana
 import type { EventRepository } from '../../../event/domain/repository/event.repository';
 import type { EventAttendeeRepository } from '../../../event/domain/repository/event-attendee.repository';
 import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
-import type { SecretSantaUserRepository } from '../../domain/repository/secret-santa-user.repository';
 
 import { EventPublisher } from '@znight/events';
 import { ForbiddenException } from '@znight/http';
@@ -21,7 +20,6 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
 describe('CancelSecretSantaUseCase', () => {
   const secretSantaRepository = createMock<SecretSantaRepository>();
-  const secretSantaUserRepository = createMock<SecretSantaUserRepository>();
   const eventRepository = createMock<EventRepository>();
   const attendeeRepository = createMock<EventAttendeeRepository>();
   const transactionManager = createMock<TransactionManager>();
@@ -48,7 +46,6 @@ describe('CancelSecretSantaUseCase', () => {
 
     useCase = new CancelSecretSantaUseCase(
       secretSantaRepository,
-      secretSantaUserRepository,
       eventRepository,
       attendeeRepository,
       transactionManager,
@@ -81,7 +78,6 @@ describe('CancelSecretSantaUseCase', () => {
 
     expect(transactionManager.runInTransaction).toHaveBeenCalledTimes(1);
     expect(secretSantaRepository.save).toHaveBeenCalledTimes(1);
-    expect(secretSantaUserRepository.saveAll).toHaveBeenCalledTimes(1);
 
     const savedSanta = secretSantaRepository.save.mock.calls[0]?.[0];
     expect(savedSanta?.isCreated()).toBe(true);
@@ -107,9 +103,9 @@ describe('CancelSecretSantaUseCase', () => {
 
     await useCase.execute({ currentUser: toCurrentUser(creator), secretSantaId: santa.id });
 
-    expect(secretSantaUserRepository.delete.mock.calls.map(([user]) => user.id)).toEqual([
-      santa.users.find(user => user.attendeeId === leaver.id)!.id,
-    ]);
+    expect(secretSantaRepository.save.mock.calls[0]?.[0].users.map(user => user.id)).toEqual(
+      santa.users.filter(user => user.attendeeId !== leaver.id).map(user => user.id),
+    );
     expect(attendeeRepository.delete).toHaveBeenCalledWith(leaver.id, expect.anything());
     expect(eventBus.publish.mock.calls[0]?.[0]).toMatchObject({
       attendees: [{ email: creator.email, userId: creator.id }],
@@ -129,7 +125,7 @@ describe('CancelSecretSantaUseCase', () => {
 
     await useCase.execute({ currentUser: toCurrentUser(creator), secretSantaId: santa.id });
 
-    const savedUsers = secretSantaUserRepository.saveAll.mock.calls[0]?.[0];
+    const savedUsers = secretSantaRepository.save.mock.calls[0]?.[0].users;
     expect(savedUsers?.every(user => user.drawUserId === undefined && !user.hasRevealedDraw())).toBe(true);
   });
 });

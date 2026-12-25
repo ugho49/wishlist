@@ -6,7 +6,7 @@ import { schema } from '@wishlist/api-drizzle';
 import { type EventId, type SecretSantaId, type UserId, uuid } from '@wishlist/common';
 import { Injectable } from '@znight/core';
 import { NotFoundException } from '@znight/http';
-import { and, count, desc, eq, exists, inArray, isNotNull, or, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, exists, inArray, isNotNull, notInArray, or, type SQL, sql } from 'drizzle-orm';
 
 import { AttendeeRole } from '../../event/domain/attendee-role.enum';
 import { EventKind } from '../../event/domain/event-kind.enum';
@@ -26,26 +26,70 @@ export class PostgresSecretSantaRepository implements SecretSantaRepository {
   async save(secretSanta: SecretSanta, tx?: DrizzleTransaction): Promise<void> {
     const client = tx || this.db;
 
-    await client
-      .insert(schema.secretSanta)
-      .values({
-        id: secretSanta.id,
-        eventId: secretSanta.eventId,
-        description: secretSanta.description,
-        budget: secretSanta.budget,
-        status: secretSanta.status,
-        shareToken: secretSanta.shareToken,
-        createdAt: secretSanta.createdAt,
-        updatedAt: secretSanta.updatedAt,
-      })
-      .onConflictDoUpdate({
-        target: schema.secretSanta.id,
-        set: {
-          description: secretSanta.description ?? null,
-          budget: secretSanta.budget ?? null,
+    await client.transaction(async (subTx: DrizzleTransaction) => {
+      await subTx
+        .insert(schema.secretSanta)
+        .values({
+          id: secretSanta.id,
+          eventId: secretSanta.eventId,
+          description: secretSanta.description,
+          budget: secretSanta.budget,
           status: secretSanta.status,
-          shareToken: secretSanta.shareToken ?? null,
+          shareToken: secretSanta.shareToken,
+          createdAt: secretSanta.createdAt,
           updatedAt: secretSanta.updatedAt,
+        })
+        .onConflictDoUpdate({
+          target: schema.secretSanta.id,
+          set: {
+            description: secretSanta.description ?? null,
+            budget: secretSanta.budget ?? null,
+            status: secretSanta.status,
+            shareToken: secretSanta.shareToken ?? null,
+            updatedAt: secretSanta.updatedAt,
+          },
+        });
+
+      await this.saveUsers(secretSanta, subTx);
+    });
+  }
+
+  private async saveUsers({ id, users }: SecretSanta, tx: DrizzleTransaction): Promise<void> {
+    await tx.delete(schema.secretSantaUser).where(
+      and(
+        eq(schema.secretSantaUser.secretSantaId, id),
+        notInArray(
+          schema.secretSantaUser.id,
+          users.map(user => user.id),
+        ),
+      ),
+    );
+
+    if (users.length === 0) return;
+
+    await tx
+      .insert(schema.secretSantaUser)
+      .values(
+        users.map(user => ({
+          id: user.id,
+          secretSantaId: id,
+          attendeeId: user.attendeeId,
+          drawUserId: user.drawUserId,
+          drawRevealedAt: user.drawRevealedAt ?? null,
+          revealToken: user.revealToken ?? null,
+          exclusions: user.exclusions,
+          createdAt: user.createdAt,
+          updatedAt: user.updatedAt,
+        })),
+      )
+      .onConflictDoUpdate({
+        target: schema.secretSantaUser.id,
+        set: {
+          drawUserId: sql`excluded.draw_user_id`,
+          drawRevealedAt: sql`excluded.draw_revealed_at`,
+          revealToken: sql`excluded.reveal_token`,
+          exclusions: sql`excluded.exclusions`,
+          updatedAt: sql`excluded.updated_at`,
         },
       });
   }

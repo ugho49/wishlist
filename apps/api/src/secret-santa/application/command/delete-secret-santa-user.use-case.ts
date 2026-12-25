@@ -1,12 +1,10 @@
 import type { ICurrentUser, SecretSantaId, SecretSantaUserId } from '@wishlist/common';
 import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
-import type { SecretSantaUserRepository } from '../../domain/repository/secret-santa-user.repository';
 
 import { Injectable } from '@znight/core';
 import { ForbiddenException, NotFoundException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
-import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { EventDeparture } from '../../../event/application/event-departure';
 import { type EventRepository } from '../../../event/domain/repository/event.repository';
@@ -23,7 +21,6 @@ export class DeleteSecretSantaUserUseCase {
 
   constructor(
     private readonly secretSantaRepository: SecretSantaRepository,
-    private readonly secretSantaUserRepository: SecretSantaUserRepository,
     private readonly eventRepository: EventRepository,
     private readonly eventDeparture: EventDeparture,
     private readonly transactionManager: TransactionManager,
@@ -39,9 +36,7 @@ export class DeleteSecretSantaUserUseCase {
         throw new ForbiddenException('Event cannot be edited by this user');
       }
 
-      if (secretSanta.isStarted()) {
-        throw new BusinessRuleException('SECRET_SANTA_ALREADY_STARTED', 'Secret santa already started');
-      }
+      secretSanta.assertCanBeModified();
 
       // The rights were checked on this Secret Santa: a participant of another one is none of its business.
       const participant = secretSanta.users.find(user => user.id === command.secretSantaUserId);
@@ -53,22 +48,17 @@ export class DeleteSecretSantaUserUseCase {
       });
       const attendee = event.attendees.find(({ id }) => id === participant.attendeeId);
 
-      if (!event.isStandaloneSecretSanta() || !attendee) {
-        await this.secretSantaUserRepository.delete(participant, tx);
-        return [];
-      }
-
-      if (attendee.isCreator()) {
-        // The organizer stays, to run the draw
-        await this.secretSantaUserRepository.delete(participant, tx);
+      // The organizer stays, to run the draw. In a regular event, everyone does.
+      if (!event.isStandaloneSecretSanta() || !attendee || attendee.isCreator()) {
+        await this.secretSantaRepository.save(secretSanta.removeUser(participant.id), tx);
       } else {
-        // Someone who no longer takes part has nothing left to see
-        await this.eventDeparture.leave(attendee, { event, secretSanta }, tx);
         // They may still hold the invitation link, which would bring them back
-        if (secretSanta.shareToken) await this.secretSantaRepository.save(secretSanta.openJoinLink(), tx);
+        const relinked = secretSanta.shareToken ? secretSanta.openJoinLink() : secretSanta;
+        await this.eventDeparture.leave(attendee, { event, secretSanta: relinked }, tx);
       }
 
-      return attendee.user ? this.eventDeparture.takeListsOut({ event, ownerId: attendee.user.id }, tx) : [];
+      const listOwner = event.isStandaloneSecretSanta() ? attendee?.user : undefined;
+      return listOwner ? this.eventDeparture.takeListsOut({ event, ownerId: listOwner.id }, tx) : [];
     });
 
     await this.eventDeparture.removeLogos(deletedWishlistIds);

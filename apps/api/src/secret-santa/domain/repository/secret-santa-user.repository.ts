@@ -2,6 +2,7 @@ import type { EventId, SecretSantaId, SecretSantaUserId, UserId } from '@wishlis
 import type { DrizzleTransaction } from '../../../core/database/transaction-manager';
 import type { SecretSantaUser } from '../model/secret-santa-user.model';
 
+/** Reads the participants. They are written with their Secret Santa: see `SecretSantaRepository.save`. */
 export interface SecretSantaUserRepository {
   newId(): SecretSantaUserId;
   findById(id: SecretSantaUserId): Promise<SecretSantaUser | undefined>;
@@ -11,7 +12,4 @@ export interface SecretSantaUserRepository {
   findByUserId(userId: UserId): Promise<SecretSantaUser[]>;
   /** Makes the other transactions that lock this participant wait for the end of this one. */
   lock(id: SecretSantaUserId, tx: DrizzleTransaction): Promise<void>;
-  saveAll(users: SecretSantaUser[], tx?: DrizzleTransaction): Promise<void>;
-  /** Does nothing when the participant belongs to another Secret Santa. */
-  delete(param: { id: SecretSantaUserId; secretSantaId: SecretSantaId }, tx?: DrizzleTransaction): Promise<void>;
 }

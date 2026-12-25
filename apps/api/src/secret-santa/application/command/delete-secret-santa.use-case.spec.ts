@@ -5,7 +5,6 @@ import type { EventAttendeeRepository } from '../../../event/domain/repository/e
 import type { WishlistItemRepository } from '../../../item/domain/wishlist-item.repository';
 import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
 import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
-import type { SecretSantaUserRepository } from '../../domain/repository/secret-santa-user.repository';
 
 import { ForbiddenException } from '@znight/http';
 
@@ -28,7 +27,6 @@ describe('DeleteSecretSantaUseCase', () => {
   const eventRepository = createMock<EventRepository>();
   const wishlistRepository = createMock<WishlistRepository>();
   const attendeeRepository = createMock<EventAttendeeRepository>();
-  const secretSantaUserRepository = createMock<SecretSantaUserRepository>();
   const itemRepository = createMock<WishlistItemRepository>();
   const bucketService = createMock<BucketService>();
   const transactionManager = createMock<TransactionManager>();
@@ -63,7 +61,6 @@ describe('DeleteSecretSantaUseCase', () => {
         eventRepository,
         attendeeRepository,
         secretSantaRepository,
-        secretSantaUserRepository,
         wishlistRepository,
         itemRepository,
         bucketService,

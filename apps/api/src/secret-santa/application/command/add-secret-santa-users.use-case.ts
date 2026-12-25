@@ -6,7 +6,6 @@ import { Injectable } from '@znight/core';
 import { BadRequestException, ForbiddenException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
-import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { type EventRepository } from '../../../event/domain/repository/event.repository';
 import { SecretSantaUser } from '../../domain/model/secret-santa-user.model';
@@ -42,9 +41,7 @@ export class AddSecretSantaUsersUseCase {
         throw new ForbiddenException('Event cannot be edited by this user');
       }
 
-      if (!secretSanta.canBeModified()) {
-        throw new BusinessRuleException('SECRET_SANTA_ALREADY_STARTED', 'Secret santa already started');
-      }
+      secretSanta.assertCanBeModified();
 
       if (!secretSanta.canAddUsers(command.attendeeIds)) {
         throw new BadRequestException('One attendee is already in the secret santa');
@@ -65,7 +62,7 @@ export class AddSecretSantaUsersUseCase {
       );
 
       this.logger.info('Creating secret santa users...', { secretSantaId: secretSanta.id, count: users.length });
-      await this.secretSantaUserRepository.saveAll(users, tx);
+      await this.secretSantaRepository.save(secretSanta.addUsers(users), tx);
 
       return { users };
     });

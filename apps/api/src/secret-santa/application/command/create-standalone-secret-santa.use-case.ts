@@ -87,21 +87,19 @@ export class CreateStandaloneSecretSantaUseCase {
       joinableByLink: true,
     });
     const participants = input.organizerParticipates ? [organizerAttendee, ...invitedAttendees] : invitedAttendees;
-    const secretSanta = new SecretSanta({
-      ...draft,
-      users: participants.map(attendee =>
+    const secretSanta = draft.addUsers(
+      participants.map(attendee =>
         SecretSantaUser.create({
           id: this.secretSantaUserRepository.newId(),
           secretSantaId: draft.id,
           attendeeId: attendee.id,
         }),
       ),
-    });
+    );
 
     await this.transactionManager.runInTransaction(async tx => {
       await this.eventRepository.create(event, tx);
       await this.secretSantaRepository.save(secretSanta, tx);
-      await this.secretSantaUserRepository.saveAll(secretSanta.users, tx);
     });
 
     return { secretSanta };
