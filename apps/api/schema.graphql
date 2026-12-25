@@ -242,6 +242,8 @@ type BusinessRuleRejection {
   message: String!
 }
 
+union CancelEmailChangeResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | VoidOutput
+
 union CancelSecretSantaResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | VoidOutput
 
 input ChangeUserPasswordInput {
@@ -602,6 +604,10 @@ type Mutation {
   adminUpdateUserProfile(input: AdminUpdateUserProfileInput!, userId: UserId!): AdminUpdateUserProfileResult!
   adminUpdateWishlist(id: WishlistId!, input: UpdateWishlistInput!): AdminUpdateWishlistResult!
   adminUpdateWishlistManagement(id: WishlistId!, input: AdminUpdateWishlistManagementInput!): AdminUpdateWishlistManagementResult!
+  """
+  Cancels the pending email change of the current user: its confirmation link stops working
+  """
+  cancelEmailChange: CancelEmailChangeResult!
   cancelSecretSanta(id: SecretSantaId!): CancelSecretSantaResult!
   changeUserPassword(input: ChangeUserPasswordInput!): ChangeUserPasswordResult!
   confirmEmailChange(input: ConfirmEmailChangeInput!): ConfirmEmailChangeResult!

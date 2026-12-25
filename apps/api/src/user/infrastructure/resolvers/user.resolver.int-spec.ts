@@ -40,14 +40,14 @@ function signAccessToken(payload: Record<string, unknown>): string {
  *  - searchUsers (Query)              -> circle only, literal keyword, disabled users excluded
  *  - userByEmail (Query)              -> exact email, public fields only, RATE_LIMITED
  *  - sendResetPasswordEmail (Mutation)-> same answer whether the email has an account or not, pending code sent again, RATE_LIMITED
+ *  - cancelEmailChange (Mutation)     -> unauthenticated, link and pendingEmailChange gone, other users untouched, nothing pending
  *
  * INTENTIONALLY SKIPPED (require external integrations / OAuth / mail-token round-trips
  * that are out of scope for this high-value subset):
  *  - linkCurrentUserWithGoogle / unlinkCurrentUserAccount (Google OAuth dependency)
  *  - updateUserPictureFromAccount / removeUserPicture (bucket + account dependency)
- *  - requestEmailChange / confirmEmailChange (mail token round-trip)
+ *  - requestEmailChange (mail token round-trip)
  *  - resetPassword (mail token round-trip)
- *  - pendingEmailChange (depends on requestEmailChange flow)
  */
 describe('UserResolver (GraphQL)', () => {
   const { getRequest, getFixtures, expectTable, expectMail, clearMails, fillRateLimit, runSql } = useTestApp();
@@ -1000,6 +1000,93 @@ describe('UserResolver (GraphQL)', () => {
         code: 'RATE_LIMITED',
       });
       expect(await sendResetEmail('someone@test.fr', '203.0.113.10')).toEqual({ __typename: 'VoidOutput' });
+    });
+  });
+
+  describe('Mutation cancelEmailChange', () => {
+    const mutation = /* GraphQL */ `
+      mutation CancelEmailChange {
+        cancelEmailChange {
+          __typename
+        }
+      }
+    `;
+
+    const inOneHour = () => DateTime.now().plus({ hours: 1 }).toJSDate();
+
+    it('should not succeed when not authenticated', async () => {
+      const anon = await getRequest();
+      const res = await anon.post('/graphql').send({ query: mutation }).expect(200);
+
+      expect(res.body.data?.cancelEmailChange?.__typename).toBe('UnauthorizedRejection');
+    });
+
+    it('should reject when no email change is pending', async () => {
+      const res = await request.post('/graphql').send({ query: mutation }).expect(200);
+
+      expect(res.body.data.cancelEmailChange).toEqual({ __typename: 'NotFoundRejection' });
+    });
+
+    it('should cancel the pending email change: nothing is pending anymore and the link stops working', async () => {
+      await fixtures.insertUserEmailChangeVerification({
+        userId: currentUserId,
+        newEmail: 'typo@test.fr',
+        token: 'cancelled-token',
+        expiredAt: inOneHour(),
+      });
+      const pendingQuery = '{ pendingEmailChange { __typename ... on PendingEmailChange { newEmail } } }';
+      const before = await request.post('/graphql').send({ query: pendingQuery }).expect(200);
+      expect(before.body.data.pendingEmailChange).toEqual({
+        __typename: 'PendingEmailChange',
+        newEmail: 'typo@test.fr',
+      });
+
+      const res = await request.post('/graphql').send({ query: mutation }).expect(200);
+      expect(res.body.data.cancelEmailChange).toEqual({ __typename: 'VoidOutput' });
+
+      const after = await request.post('/graphql').send({ query: pendingQuery }).expect(200);
+      expect(after.body.data.pendingEmailChange).toBeNull();
+
+      const anon = await getRequest();
+      const confirmation = await anon
+        .post('/graphql')
+        .send({
+          query: /* GraphQL */ `
+            mutation ConfirmEmailChange($input: ConfirmEmailChangeInput!) {
+              confirmEmailChange(input: $input) {
+                __typename
+                ... on BusinessRuleRejection {
+                  code
+                }
+              }
+            }
+          `,
+          variables: { input: { newEmail: 'typo@test.fr', token: 'cancelled-token' } },
+        })
+        .expect(200);
+      expect(confirmation.body.data.confirmEmailChange).toEqual({
+        __typename: 'BusinessRuleRejection',
+        code: 'INVALID_VERIFICATION_LINK',
+      });
+    });
+
+    it('should leave the pending email change of someone else as it is', async () => {
+      const otherUserId = await fixtures.insertUser({ email: 'other@test.fr', firstname: 'Other', lastname: 'User' });
+      const expiredAt = inOneHour();
+      await fixtures.insertUserEmailChangeVerification({
+        userId: otherUserId,
+        newEmail: 'other-new@test.fr',
+        token: 'other-token',
+        expiredAt,
+      });
+
+      const res = await request.post('/graphql').send({ query: mutation }).expect(200);
+
+      expect(res.body.data.cancelEmailChange).toEqual({ __typename: 'NotFoundRejection' });
+      await expectTable(Fixtures.USER_EMAIL_CHANGE_VERIFICATION_TABLE)
+        .hasNumberOfRows(1)
+        .row(0)
+        .toMatchObject({ token: 'other-token', expired_at: expiredAt });
     });
   });
 

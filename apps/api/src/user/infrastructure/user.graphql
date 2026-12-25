@@ -255,6 +255,13 @@ union RequestEmailChangeResult =
   | BusinessRuleRejection
   | InternalErrorRejection
 
+union CancelEmailChangeResult =
+  | VoidOutput
+  | UnauthorizedRejection
+  | ForbiddenRejection
+  | NotFoundRejection
+  | InternalErrorRejection
+
 union ConfirmEmailChangeResult =
   | VoidOutput
   | ValidationRejection
@@ -311,6 +318,10 @@ extend type Mutation {
   updateUserPictureFromAccount(input: UpdateUserPictureFromAccountInput!): UpdateUserPictureFromAccountResult!
   removeUserPicture: RemoveUserPictureResult!
   requestEmailChange(input: RequestEmailChangeInput!): RequestEmailChangeResult!
+  """
+  Cancels the pending email change of the current user: its confirmation link stops working
+  """
+  cancelEmailChange: CancelEmailChangeResult!
   confirmEmailChange(input: ConfirmEmailChangeInput!): ConfirmEmailChangeResult!
   sendResetPasswordEmail(input: SendResetPasswordEmailInput!): SendResetPasswordEmailResult!
   resetPassword(input: ResetPasswordInput!): ResetPasswordResult!

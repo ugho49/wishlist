@@ -266,6 +266,8 @@ export type BusinessRuleRejection = {
   message: Scalars['String']['output'];
 };
 
+export type CancelEmailChangeResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | VoidOutput;
+
 export type CancelSecretSantaResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | VoidOutput;
 
 export type ChangeUserPasswordInput = {
@@ -623,6 +625,8 @@ export type Mutation = {
   adminUpdateUserProfile: AdminUpdateUserProfileResult;
   adminUpdateWishlist: AdminUpdateWishlistResult;
   adminUpdateWishlistManagement: AdminUpdateWishlistManagementResult;
+  /** Cancels the pending email change of the current user: its confirmation link stops working */
+  cancelEmailChange: CancelEmailChangeResult;
   cancelSecretSanta: CancelSecretSantaResult;
   changeUserPassword: ChangeUserPasswordResult;
   confirmEmailChange: ConfirmEmailChangeResult;
