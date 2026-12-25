@@ -39,6 +39,10 @@ const POLICIES = {
     { by: 'email', limit: config.resetPasswordEmailPerEmail, windowSeconds: ONE_HOUR_IN_SECONDS },
     { by: 'ip', limit: config.resetPasswordEmailPerIp, windowSeconds: ONE_HOUR_IN_SECONDS },
   ],
+  /** Reading a shop page for its picture: the server loads and parses a page chosen by the user. */
+  scanItemUrl: (config: RateLimitConfig): RateLimitPolicyRule[] => [
+    { by: 'user', limit: config.scanItemUrlPerUser, windowSeconds: ONE_HOUR_IN_SECONDS },
+  ],
 } satisfies Record<string, (config: RateLimitConfig) => RateLimitPolicyRule[]>;
 
 export type RateLimitPolicyName = keyof typeof POLICIES;

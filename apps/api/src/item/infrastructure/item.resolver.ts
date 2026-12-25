@@ -5,6 +5,7 @@ import { Args, Mutation, Query, Resolver } from '@znight/graphql';
 import { match } from 'ts-pattern';
 
 import { Authenticated } from '../../auth/infrastructure/decorators/public.metadata';
+import { RateLimit } from '../../auth/infrastructure/decorators/rate-limit.decorator';
 import { CurrentUser } from '../../auth/infrastructure/decorators/user.decorator';
 import { DEFAULT_RESULT_NUMBER } from '../../core/common/pagination';
 import {
@@ -228,6 +229,7 @@ export class ItemResolver {
   }
 
   @Mutation()
+  @RateLimit('scanItemUrl')
   async scanItemUrl(@Args('input', ScanItemUrlInputSchema) input: ScanItemUrlInput): Promise<ScanItemUrlResult> {
     const { pictureUrl } = await this.scanItemUrlUseCase.execute({ url: input.url });
 

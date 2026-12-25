@@ -459,6 +459,7 @@ export type ScanItemUrlMutationVariables = Exact<{
 
 
 export type ScanItemUrlMutation = { scanItemUrl:
+    | { __typename: 'BusinessRuleRejection' }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'ScanItemUrlOutput', pictureUrl: string | null }

@@ -981,7 +981,7 @@ type ScanItemUrlOutput {
   pictureUrl: String
 }
 
-union ScanItemUrlResult = ForbiddenRejection | InternalErrorRejection | ScanItemUrlOutput | UnauthorizedRejection | ValidationRejection
+union ScanItemUrlResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | ScanItemUrlOutput | UnauthorizedRejection | ValidationRejection
 
 type SearchUsersOutput {
   users: [User!]!

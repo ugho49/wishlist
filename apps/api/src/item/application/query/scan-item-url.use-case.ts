@@ -1,8 +1,8 @@
-import type { Element } from 'domhandler';
-
 import { Injectable } from '@znight/core';
 import { getLogger } from '@znight/observability';
-import { type Cheerio, load as loadHtml } from 'cheerio';
+
+import { PublicPageFetcher } from '../../../core/public-page/public-page.fetcher';
+import { parseShopPage, type ShopPageImage } from './shop-page.parser';
 
 export type ScanItemUrlInput = {
   url: string;
@@ -16,6 +16,8 @@ export type ScanItemUrlOutput = {
 export class ScanItemUrlUseCase {
   private readonly logger = getLogger(ScanItemUrlUseCase.name);
 
+  constructor(private readonly pageFetcher: PublicPageFetcher) {}
+
   async execute(query: ScanItemUrlInput): Promise<ScanItemUrlOutput> {
     const pictureUrl = await this.scanUrl(query.url);
     return { pictureUrl };
@@ -25,8 +27,7 @@ export class ScanItemUrlUseCase {
     try {
       this.logger.info('Scrap img for => ', { url });
 
-      const response = await this.fetch(url, { timeout: 3_000, method: 'GET' });
-      const html = await response.text();
+      const html = await this.pageFetcher.fetchHtml(url, this.browserHeaders(url));
 
       if (!html) {
         this.logger.warn('No html found');
@@ -38,29 +39,16 @@ export class ScanItemUrlUseCase {
         return null;
       }
 
-      // Charger le contenu HTML dans Cheerio
-      const $ = loadHtml(html);
-
-      const title = $('title').text().trim();
-      const mainImageElement = $('[property="og:image"], [name="og:image"]');
-
-      const ogImageUrl = mainImageElement.attr('content') || mainImageElement.attr('src');
+      const { title, ogImageUrl, images } = parseShopPage(html);
 
       if (ogImageUrl) {
-        return await this.sanitizeAndCheckUrl({ imageUrl: ogImageUrl, websiteUrl: url });
+        return this.sanitizeAndCheckUrl({ imageUrl: ogImageUrl, websiteUrl: url });
       }
 
-      let titleImageElements: Cheerio<Element> = $(`img[alt*="${title}"]`);
-      if (titleImageElements.length === 0) {
-        titleImageElements = $(`img[alt*="${title.split(' : Amazon')[0]}"]`);
-      }
-      if (titleImageElements.length === 0) {
-        titleImageElements = $(`img[alt*="${title.substring(0, 20)}"]`);
-      }
-      const titleImageUrl = this.getBiggestImage(titleImageElements);
+      const titleImageUrl = this.getBiggestImage(this.imagesDescribedBy(title, images));
 
       if (titleImageUrl) {
-        return await this.sanitizeAndCheckUrl({ imageUrl: titleImageUrl, websiteUrl: url });
+        return this.sanitizeAndCheckUrl({ imageUrl: titleImageUrl, websiteUrl: url });
       }
 
       this.logger.info('Aucune image principale trouvée.', { url });
@@ -71,36 +59,24 @@ export class ScanItemUrlUseCase {
     }
   }
 
-  private async fetch(url: string, { timeout, method } = { timeout: 1_500, method: 'GET' }) {
-    const controller = new AbortController();
-    const id = setTimeout(() => controller.abort(), timeout);
-    try {
-      return await fetch(url, {
-        signal: controller.signal,
-        method,
-        headers: {
-          'User-Agent': this.getRandomUA(),
-          Accept:
-            'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
-          'Accept-Encoding': 'gzip, deflate, br',
-          'Accept-Language': 'en,fr;q=0.9,fr-FR;q=0.8',
-          Referer: 'https://www.google.com/',
-          Authority: new URL(url).hostname,
-          'Cache-Control': 'max-age=0',
-          Connection: 'keep-alive',
-          'Upgrade-Insecure-Requests': '1',
-          DNT: '1', // Do Not Track
-          'Sec-Fetch-Dest': 'document',
-          'Sec-Fetch-Mode': 'navigate',
-          'Sec-Fetch-Site': 'none',
-          'Sec-Fetch-User': '?1',
-        },
-      });
-    } catch {
-      throw new Error(`Timeout: ${timeout}ms`);
-    } finally {
-      clearTimeout(id);
-    }
+  /** Some shops answer an empty page to a client that does not look like a browser. */
+  private browserHeaders(url: string): Record<string, string> {
+    return {
+      'User-Agent': this.getRandomUA(),
+      Accept:
+        'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
+      'Accept-Encoding': 'gzip, deflate, br',
+      'Accept-Language': 'en,fr;q=0.9,fr-FR;q=0.8',
+      Referer: 'https://www.google.com/',
+      Authority: new URL(url).hostname,
+      'Cache-Control': 'max-age=0',
+      'Upgrade-Insecure-Requests': '1',
+      DNT: '1', // Do Not Track
+      'Sec-Fetch-Dest': 'document',
+      'Sec-Fetch-Mode': 'navigate',
+      'Sec-Fetch-Site': 'none',
+      'Sec-Fetch-User': '?1',
+    };
   }
 
   private baseHostname(url: string) {
@@ -217,18 +193,19 @@ export class ScanItemUrlUseCase {
     return keywords.some(keyword => html.includes(keyword));
   }
 
-  private getBiggestImage(titleImageElements: Cheerio<Element>) {
-    if (titleImageElements.length === 0) return null;
+  /** The images whose text holds the title of the page, or else the start of that title. */
+  private imagesDescribedBy(title: string, images: ShopPageImage[]): ShopPageImage[] {
+    for (const text of [title, title.split(' : Amazon')[0], title.substring(0, 20)]) {
+      const matches = text ? images.filter(image => image.alt.includes(text)) : [];
+      if (matches.length > 0) return matches;
+    }
+    return [];
+  }
 
-    const imgUrls = titleImageElements
-      .toArray()
-      .map(element => {
-        const url = element.attribs['data-src'] || element.attribs['src'];
-        const path = this.isValidUrl(url!) ? new URL(url!).pathname : url;
-        return { url, path };
-      })
-      .sort((a, b) => a.path!.localeCompare(b.path!));
+  private getBiggestImage(images: ShopPageImage[]): string | undefined {
+    const candidates = images.map(({ url }) => ({ url, path: this.isValidUrl(url) ? new URL(url).pathname : url }));
+    if (candidates.length === 0) return undefined;
 
-    return imgUrls[0]!.url;
+    return candidates.reduce((best, image) => (image.path.localeCompare(best.path) < 0 ? image : best)).url;
   }
 }

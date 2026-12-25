@@ -34,7 +34,7 @@ export const UpdateItemInputSchema = z.object({
 }) satisfies z.ZodType<UpdateItemInput>;
 
 export const ScanItemUrlInputSchema = z.object({
-  url: z.url(),
+  url: z.url({ protocol: /^https?$/ }).max(1000),
 }) satisfies z.ZodType<ScanItemUrlInput>;
 
 export const MyReservedItemsFiltersSchema = PaginationFiltersSchema.extend({

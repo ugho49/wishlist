@@ -1504,7 +1504,7 @@ export type ScanItemUrlOutput = {
   pictureUrl?: Maybe<Scalars['String']['output']>;
 };
 
-export type ScanItemUrlResult = ForbiddenRejection | InternalErrorRejection | ScanItemUrlOutput | UnauthorizedRejection | ValidationRejection;
+export type ScanItemUrlResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | ScanItemUrlOutput | UnauthorizedRejection | ValidationRejection;
 
 export type SearchUsersOutput = {
   __typename: 'SearchUsersOutput';
