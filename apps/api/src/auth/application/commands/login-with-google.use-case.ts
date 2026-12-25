@@ -10,7 +10,8 @@ import { type TokenPayload } from 'google-auth-library';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { RateLimitConfig } from '../../../core/rate-limit/rate-limit.config';
 import { rateLimitRules } from '../../../core/rate-limit/rate-limit.policies';
-import { UserCreatedEvent } from '../../../user/domain/event/user-created.event';
+import { EmailOwnership } from '../../../user/application/email-ownership';
+import { UserEmailVerifiedEvent } from '../../../user/domain/event/user-email-verified.event';
 import { User } from '../../../user/domain/model/user.model';
 import { UserAccount } from '../../../user/domain/model/user-account.model';
 import { type UserRepository } from '../../../user/domain/repository/user.repository';
@@ -41,6 +42,7 @@ export class LoginWithGoogleUseCase extends CommonLoginUseCase {
     tokenService: TokenService,
     private readonly rateLimiter: RateLimiter,
     private readonly rateLimitConfig: RateLimitConfig,
+    private readonly emailOwnership: EmailOwnership,
   ) {
     super({
       tokenService,
@@ -138,6 +140,7 @@ export class LoginWithGoogleUseCase extends CommonLoginUseCase {
     const user = User.create({
       id: this.userRepository.newId(),
       email: payload.email!,
+      isEmailVerified: true,
       firstName: payload.given_name,
       lastName: payload.family_name,
       pictureUrl: payload.picture,
@@ -153,11 +156,11 @@ export class LoginWithGoogleUseCase extends CommonLoginUseCase {
     });
 
     await this.transactionManager.runInTransaction(async tx => {
-      await this.userRepository.save(user, tx);
+      await this.emailOwnership.confirm(user, tx);
       await this.userAccountRepository.save(userAccount, tx);
     });
 
-    await this.eventBus.publish(new UserCreatedEvent({ user }));
+    await this.eventBus.publish(new UserEmailVerifiedEvent({ userId: user.id, email: user.email }));
 
     const tokens = await this.issueTokens({ user, ip, userAgent });
     return { ...tokens, newUserCreated: true };
@@ -190,11 +193,19 @@ export class LoginWithGoogleUseCase extends CommonLoginUseCase {
     }
 
     await this.transactionManager.runInTransaction(async tx => {
-      await this.userAccountRepository.save(userAccount, tx);
-      if (updatedUser !== user) {
+      // Google knows the owner of the address, nothing says that they are the one who signed up with it
+      if (!user.isEmailVerified()) {
+        await this.emailOwnership.evictUnverifiedHolder(user.id, tx);
+        updatedUser = await this.emailOwnership.confirm(updatedUser, tx);
+      } else if (updatedUser !== user) {
         await this.userRepository.save(updatedUser, tx);
       }
+      await this.userAccountRepository.save(userAccount, tx);
     });
+
+    if (!user.isEmailVerified()) {
+      await this.eventBus.publish(new UserEmailVerifiedEvent({ userId: user.id, email: user.email }));
+    }
 
     const tokens = await this.issueTokens({ user: updatedUser, ip, userAgent });
     return { ...tokens, linkedToExistingUser: true };

@@ -64,7 +64,7 @@ describe('InviteSecretSantaParticipantsUseCase', () => {
     secretSantaRepository.lockByIdOrFail.mockResolvedValue(santa);
     eventRepository.findByIdOrFail.mockResolvedValue(event);
     userRepository.findByIdOrFail.mockResolvedValue(organizer);
-    userRepository.findByEmails.mockResolvedValue([]);
+    userRepository.findVerifiedByEmails.mockResolvedValue([]);
     attendeeRepository.newId.mockImplementation(() => uuid() as AttendeeId);
     secretSantaUserRepository.newId.mockImplementation(() => uuid() as SecretSantaUserId);
     transactionManager.runInTransaction.mockImplementation(async fn => fn({} as never));

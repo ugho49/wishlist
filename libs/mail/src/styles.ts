@@ -165,6 +165,21 @@ export const panel: CSSProperties = {
   padding: '0 16px',
 };
 
+/** A code to copy by hand: wide digits, that a client does not take for a phone number once spaced out. */
+export const code: CSSProperties = {
+  border: `1px solid ${colors.border}`,
+  borderRadius: '16px',
+  color: colors.foreground,
+  fontFamily,
+  fontSize: '32px',
+  fontWeight: 700,
+  letterSpacing: '8px',
+  lineHeight: '40px',
+  margin: '24px 0',
+  padding: '16px 8px 16px 16px',
+  textAlign: 'center',
+};
+
 export const rowTitle: CSSProperties = {
   color: colors.foreground,
   fontFamily,

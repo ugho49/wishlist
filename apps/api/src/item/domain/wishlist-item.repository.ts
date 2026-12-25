@@ -71,6 +71,7 @@ export interface WishlistItemRepository {
   findByWishlistIds(wishlistIds: WishlistId[]): Promise<WishlistItem[]>;
   /** For each list, who reserved one of its items while a draw they shared with the owner was running. */
   findReserversDuringDraw(wishlistIds: WishlistId[]): Promise<Map<WishlistId, UserId[]>>;
+  countReservedByUser(params: { wishlistId: WishlistId; userId: UserId }, tx?: DrizzleTransaction): Promise<number>;
   findNewItemNotifications(since: Date): Promise<NewItemNotificationRow[]>;
   findImportableItems(params: { userId: UserId; wishlistId: WishlistId }): Promise<WishlistItem[]>;
   findReservedByUserPaginated(params: {

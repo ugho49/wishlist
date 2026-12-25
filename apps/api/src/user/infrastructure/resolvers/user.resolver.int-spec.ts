@@ -44,6 +44,7 @@ function signAccessToken(payload: Record<string, unknown>): string {
  *  - cancelEmailChange (Mutation)     -> unauthenticated, link and pendingEmailChange gone, other users untouched, nothing pending
  *  - requestEmailChange (Mutation)    -> password asked again, emails to both addresses, RATE_LIMITED
  *  - confirmEmailChange / refuseEmailChange (Mutations) -> sessions closed, only one of the two wins
+ *  - verifyEmail / sendEmailVerification (Mutations) -> invitations given once the address is proved, RATE_LIMITED
  *  - resetPassword (Mutation)         -> same answer whatever is wrong, RATE_LIMITED
  *
  * INTENTIONALLY SKIPPED (require external integrations / OAuth / mail-token round-trips
@@ -781,6 +782,168 @@ describe('UserResolver (GraphQL)', () => {
     });
   });
 
+  describe('Mutations verifyEmail and sendEmailVerification', () => {
+    const password = 'Password123';
+    const victor = { email: 'victor@test.fr', firstname: 'Victor', lastname: 'Martin' };
+
+    const SUCCESS_FIELDS: Record<string, string> = {
+      registerUser: '... on CurrentUser { id }',
+      login: '... on LoginOutput { accessToken }',
+      verifyEmail: '... on CurrentUser { id isEmailVerified }',
+    };
+
+    const call = async (client: RequestApp, field: string, params: { args?: string } = {}) => {
+      const res = await client
+        .post('/graphql')
+        .send({
+          query: `mutation { ${field}${params.args ? `(input: ${params.args})` : ''} {
+            __typename
+            ... on BusinessRuleRejection { code }
+            ${SUCCESS_FIELDS[field] ?? ''}
+          } }`,
+        })
+        .expect(200);
+      return res.body.data[field];
+    };
+
+    /** Somebody signs up with an address, theirs or not, and gets a session. */
+    const signUp = async () => {
+      const anon = await getRequest();
+      const { id } = await call(anon, 'registerUser', {
+        args: `{ email: "${victor.email}", password: "${password}", firstname: "Victor", lastname: "Martin" }`,
+      });
+      const { accessToken } = await call(anon, 'login', {
+        args: `{ email: "${victor.email}", password: "${password}" }`,
+      });
+      return { id: id as string, client: anon.set('Authorization', `Bearer ${accessToken}`) };
+    };
+
+    const inviteVictor = async () => {
+      const { eventId } = await fixtures.insertEventWithCreator({
+        title: 'Noël',
+        eventDate: new Date('2030-12-24'),
+        creatorId: currentUserId,
+      });
+      const attendeeId = await fixtures.insertPendingAttendee({ eventId, tempUserEmail: victor.email });
+      return { eventId, attendeeId };
+    };
+
+    const attendeeOf = async (attendeeId: string) =>
+      (await runSql(`SELECT user_id, temp_user_email FROM event_attendee WHERE id = '${attendeeId}'`))[0];
+
+    it('should give the invitations only once the address is proved', async () => {
+      await clearMails();
+      const { attendeeId } = await inviteVictor();
+      const { id, client } = await signUp();
+
+      await expectMail().waitFor(500).hasNumberOfEmails(1).mail(0).hasSubject('Votre code de confirmation');
+      expect(await attendeeOf(attendeeId)).toEqual({ user_id: null, temp_user_email: victor.email });
+
+      await fixtures.setEmailVerificationCode({ userId: id, code: '204817' });
+      expect(await call(client, 'verifyEmail', { args: '{ verificationCode: "204818" }' })).toMatchObject({
+        code: 'INVALID_VERIFICATION_CODE',
+      });
+      expect(await attendeeOf(attendeeId)).toEqual({ user_id: null, temp_user_email: victor.email });
+
+      // Copied from the email with a space
+      expect(await call(client, 'verifyEmail', { args: '{ verificationCode: "204 817" }' })).toEqual({
+        __typename: 'CurrentUser',
+        id,
+        isEmailVerified: true,
+      });
+      expect(await attendeeOf(attendeeId)).toEqual({ user_id: id, temp_user_email: null });
+      await expectTable(Fixtures.USER_EMAIL_VERIFICATION_TABLE).hasNumberOfRows(0);
+      await expectMail().waitFor(500).hasNumberOfEmails(2);
+    });
+
+    it('should leave an invitation to an event they already attend', async () => {
+      const { eventId, attendeeId } = await inviteVictor();
+      const { id, client } = await signUp();
+      await fixtures.insertActiveAttendee({ eventId, userId: id });
+      await fixtures.setEmailVerificationCode({ userId: id, code: '204817' });
+
+      expect(await call(client, 'verifyEmail', { args: '{ verificationCode: "204817" }' })).toMatchObject({
+        isEmailVerified: true,
+      });
+      expect(await attendeeOf(attendeeId)).toEqual({ user_id: null, temp_user_email: victor.email });
+    });
+
+    it('should only take the code of the account that is signed in', async () => {
+      const { id } = await signUp();
+      await fixtures.setEmailVerificationCode({ userId: id, code: '204817' });
+      await runSql(`UPDATE "user" SET email_verified_at = NULL WHERE id = '${currentUserId}'`);
+
+      expect(await call(request, 'verifyEmail', { args: '{ verificationCode: "204817" }' })).toMatchObject({
+        code: 'INVALID_VERIFICATION_CODE',
+      });
+    });
+
+    it('should refuse an expired code, and what is not a code', async () => {
+      const { id, client } = await signUp();
+      await fixtures.setEmailVerificationCode({ userId: id, code: '204817', expiredAt: new Date(Date.now() - 1000) });
+
+      expect(await call(client, 'verifyEmail', { args: '{ verificationCode: "204817" }' })).toMatchObject({
+        code: 'INVALID_VERIFICATION_CODE',
+      });
+      expect(await call(client, 'verifyEmail', { args: '{ verificationCode: "abc" }' })).toMatchObject({
+        __typename: 'ValidationRejection',
+      });
+    });
+
+    it('should replace the code when a new one is sent', async () => {
+      await clearMails();
+      const { id, client } = await signUp();
+      await fixtures.setEmailVerificationCode({ userId: id, code: '204817' });
+
+      expect(await call(client, 'sendEmailVerification')).toEqual({ __typename: 'VoidOutput' });
+
+      expect(await call(client, 'verifyEmail', { args: '{ verificationCode: "204817" }' })).toMatchObject({
+        code: 'INVALID_VERIFICATION_CODE',
+      });
+      await expectTable(Fixtures.USER_EMAIL_VERIFICATION_TABLE).hasNumberOfRows(1);
+      await expectMail().waitFor(500).hasNumberOfEmails(2);
+    });
+
+    it('should limit the tries and the emails', async () => {
+      const { id, client } = await signUp();
+      await fillRateLimit(`emailCode:user:${id}`, 20);
+      await fillRateLimit(`emailCodeSent:user:${id}`, 5);
+
+      expect(await call(client, 'verifyEmail', { args: '{ verificationCode: "204817" }' })).toMatchObject({
+        code: 'RATE_LIMITED',
+      });
+      expect(await call(client, 'sendEmailVerification')).toMatchObject({ code: 'RATE_LIMITED' });
+    });
+
+    it('should give the account back to the owner of the address who resets the password', async () => {
+      const { attendeeId } = await inviteVictor();
+      const { id } = await signUp();
+      await fixtures.insertPushSubscription({ userId: id, endpoint: 'https://fcm.googleapis.com/fcm/send/impostor' });
+      await fixtures.insertUserPasswordVerification({
+        userId: id,
+        token: 'reset-token',
+        expiredAt: new Date(Date.now() + 60_000),
+      });
+
+      const owner = await getRequest();
+      expect(
+        await call(owner, 'resetPassword', {
+          args: `{ email: "${victor.email}", token: "reset-token", newPassword: "NewPassword456" }`,
+        }),
+      ).toEqual({ __typename: 'VoidOutput' });
+
+      expect(await attendeeOf(attendeeId)).toEqual({ user_id: id, temp_user_email: null });
+      await expectTable(Fixtures.PUSH_SUBSCRIPTION_TABLE).hasNumberOfRows(0);
+      expect(await runSql(`SELECT 1 FROM user_session WHERE user_id = '${id}' AND revoked_at IS NULL`)).toHaveLength(0);
+      expect(
+        await call(await getRequest(), 'login', { args: `{ email: "${victor.email}", password: "${password}" }` }),
+      ).not.toMatchObject({ __typename: 'LoginOutput' });
+      expect(
+        await call(await getRequest(), 'login', { args: `{ email: "${victor.email}", password: "NewPassword456" }` }),
+      ).toMatchObject({ __typename: 'LoginOutput' });
+    });
+  });
+
   describe('CurrentUser.accounts field resolver', () => {
     // The field resolver only exposes accounts when the resolved User.id equals the
     // current user's id (returns null otherwise). The only schema entry point that
@@ -985,6 +1148,17 @@ describe('UserResolver (GraphQL)', () => {
         .expect(200);
 
       expect(res.body.data?.userByEmail?.__typename).not.toBe('UserByEmailOutput');
+    });
+
+    it('should not show an account whose email is not verified', async () => {
+      await fixtures.insertUser({
+        email: 'paul@test.fr',
+        firstname: 'Not',
+        lastname: 'Paul',
+        isEmailVerified: false,
+      });
+
+      expect((await lookup('paul@test.fr')).user).toBeNull();
     });
 
     it('should return the public profile of the account owning the exact email', async () => {

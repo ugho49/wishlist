@@ -4,7 +4,7 @@ import { boolean, date, pgEnum, pgTable, uniqueIndex, varchar } from 'drizzle-or
 import { Authorities } from '../../src/user/domain/authorities.enum';
 import { SignupSource } from '../../src/user/domain/signup-source.enum';
 import { tsEnumToPgEnum } from '../enum';
-import { timestamps } from '../helpers';
+import { timestamps, timestampWithTimezone } from '../helpers';
 import { userId } from '../ids';
 import { itemTaker } from './item-taker.schema';
 import { userAccount } from './user-account.schema';
@@ -22,6 +22,8 @@ export const user = pgTable(
   {
     id: userId().primaryKey().notNull(),
     email: varchar({ length: 200 }).notNull(),
+    /** When its owner proved that they read this address. Null since the sign-up otherwise. */
+    emailVerifiedAt: timestampWithTimezone('email_verified_at'),
     firstName: varchar('first_name', { length: 50 }).notNull(),
     lastName: varchar('last_name', { length: 50 }).notNull(),
     birthday: date(),

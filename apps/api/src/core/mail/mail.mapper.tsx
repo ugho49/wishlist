@@ -15,6 +15,7 @@ import {
   ResetPasswordEmail,
   SecretSantaCancelEmail,
   SecretSantaDrawEmail,
+  VerifyEmailEmail,
   WelcomeUserEmail,
   WishlistReminderEmail,
 } from '@wishlist/mail';
@@ -28,6 +29,9 @@ import { type MailPayload, MailTemplate } from './mail.type';
  */
 export const mapPayloadToTemplate = (payload: MailPayload): ReactElement =>
   match(payload)
+    .with({ template: MailTemplate.VERIFY_EMAIL }, ({ context }) => (
+      <VerifyEmailEmail code={context.verificationCode} url={context.url} />
+    ))
     .with({ template: MailTemplate.WELCOME_USER }, ({ context }) => <WelcomeUserEmail mainUrl={context.mainUrl} />)
     .with({ template: MailTemplate.RESET_PASSWORD }, ({ context }) => <ResetPasswordEmail url={context.url} />)
     .with({ template: MailTemplate.SECRET_SANTA_DRAW }, ({ context }) => (

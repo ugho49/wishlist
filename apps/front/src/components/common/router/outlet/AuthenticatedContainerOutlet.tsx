@@ -6,6 +6,7 @@ import { useBreakpoint } from '../../../../hooks/useBreakpoint';
 import { useExpireSessionOnUnauthorized } from '../../../../hooks/useExpireSessionOnUnauthorized';
 import { useProfilePicturePrompt } from '../../../../hooks/useProfilePicturePrompt';
 import { PushNotificationPrompt } from '../../../notifications/PushNotificationPrompt';
+import { EmailVerificationBanner } from '../../../user/EmailVerificationBanner';
 import { ProfilePicturePromptModal } from '../../../user/ProfilePicturePromptModal';
 import { MobileBottomNavigation } from '../../MobileBottomNavigation';
 import { MobileTopBar } from '../../MobileTopBar';
@@ -35,6 +36,7 @@ export const AuthenticatedContainerOutlet = () => {
           <Outlet />
         ) : (
           <div className="mx-auto w-full max-w-6xl px-4 pt-5 pb-8 md:px-8 md:pt-8 md:pb-12">
+            <EmailVerificationBanner />
             <Outlet />
           </div>
         )}

@@ -2,6 +2,7 @@ import type { ItemId } from '@wishlist/common';
 import type { PublicWishlistQuery } from '../../../gql';
 
 import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useState } from 'react';
 import { match } from 'ts-pattern';
 
@@ -17,6 +18,7 @@ import { useToast } from '../../../hooks/useToast';
 
 export const usePublicItemReservation = (token: string) => {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const { addToast } = useToast();
   const [pendingItemId, setPendingItemId] = useState<ItemId>();
   const { mutateAsync } = useSetPublicItemReservationMutation({
@@ -53,10 +55,18 @@ export const usePublicItemReservation = (token: string) => {
           void queryClient.invalidateQueries({ queryKey });
           addToast({ message: "Trop tard, quelqu'un vient de réserver ce cadeau", variant: 'warning' });
         })
+        .with({ __typename: 'BusinessRuleRejection', code: BusinessRuleCode.EmailNotVerified }, rejection => {
+          addToast({ message: rejectionMessage(rejection), variant: 'info' });
+          const listUrl = `/lists/${token}`;
+          void navigate({
+            to: '/verify-email',
+            search: { redirectUrl: `${listUrl}?reserve=${itemId}`, laterUrl: listUrl },
+          });
+        })
         .with(rejectionPattern, rejection => addToast({ message: rejectionMessage(rejection), variant: 'error' }))
         .exhaustive();
     },
-    [token, mutateAsync, queryClient, addToast],
+    [token, mutateAsync, queryClient, navigate, addToast],
   );
 
   return { setReservation, pendingItemId };

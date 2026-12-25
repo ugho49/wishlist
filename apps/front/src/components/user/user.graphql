@@ -4,6 +4,7 @@ query UserProfileCurrentUser {
     ... on CurrentUser {
       id
       email
+      isEmailVerified
       firstName
       lastName
       birthday

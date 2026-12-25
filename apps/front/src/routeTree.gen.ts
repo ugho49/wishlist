@@ -19,6 +19,7 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AnonymousWithLayoutLoginRouteImport } from './routes/_anonymous-with-layout/login'
 import { Route as AnonymousWithLayoutRegisterRouteImport } from './routes/_anonymous-with-layout/register'
 import { Route as AuthenticatedWithLayoutRouteImport } from './routes/_authenticated/_with-layout'
+import { Route as AuthenticatedVerifyEmailRouteImport } from './routes/_authenticated/verify-email'
 import { Route as AuthenticatedWelcomeRouteImport } from './routes/_authenticated/welcome'
 import { Route as ListsTokenRouteImport } from './routes/lists/$token'
 import { Route as ListsNewRouteImport } from './routes/lists/new'
@@ -97,6 +98,12 @@ const AuthenticatedWithLayoutRoute = AuthenticatedWithLayoutRouteImport.update({
   id: '/_with-layout',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedVerifyEmailRoute =
+  AuthenticatedVerifyEmailRouteImport.update({
+    id: '/verify-email',
+    path: '/verify-email',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedWelcomeRoute = AuthenticatedWelcomeRouteImport.update({
   id: '/welcome',
   path: '/welcome',
@@ -268,6 +275,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/login': typeof AnonymousWithLayoutLoginRoute
   '/register': typeof AnonymousWithLayoutRegisterRoute
+  '/verify-email': typeof AuthenticatedVerifyEmailRoute
   '/welcome': typeof AuthenticatedWelcomeRoute
   '/lists/$token': typeof ListsTokenRoute
   '/lists/new': typeof ListsNewRoute
@@ -305,6 +313,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/login': typeof AnonymousWithLayoutLoginRoute
   '/register': typeof AnonymousWithLayoutRegisterRoute
+  '/verify-email': typeof AuthenticatedVerifyEmailRoute
   '/welcome': typeof AuthenticatedWelcomeRoute
   '/lists/$token': typeof ListsTokenRoute
   '/lists/new': typeof ListsNewRoute
@@ -345,6 +354,7 @@ export interface FileRoutesById {
   '/_anonymous-with-layout/login': typeof AnonymousWithLayoutLoginRoute
   '/_anonymous-with-layout/register': typeof AnonymousWithLayoutRegisterRoute
   '/_authenticated/_with-layout': typeof AuthenticatedWithLayoutRouteWithChildren
+  '/_authenticated/verify-email': typeof AuthenticatedVerifyEmailRoute
   '/_authenticated/welcome': typeof AuthenticatedWelcomeRoute
   '/lists/$token': typeof ListsTokenRoute
   '/lists/new': typeof ListsNewRoute
@@ -384,6 +394,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/login'
     | '/register'
+    | '/verify-email'
     | '/welcome'
     | '/lists/$token'
     | '/lists/new'
@@ -421,6 +432,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/login'
     | '/register'
+    | '/verify-email'
     | '/welcome'
     | '/lists/$token'
     | '/lists/new'
@@ -460,6 +472,7 @@ export interface FileRouteTypes {
     | '/_anonymous-with-layout/login'
     | '/_anonymous-with-layout/register'
     | '/_authenticated/_with-layout'
+    | '/_authenticated/verify-email'
     | '/_authenticated/welcome'
     | '/lists/$token'
     | '/lists/new'
@@ -575,6 +588,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedWithLayoutRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/verify-email': {
+      id: '/_authenticated/verify-email'
+      path: '/verify-email'
+      fullPath: '/verify-email'
+      preLoaderRoute: typeof AuthenticatedVerifyEmailRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/welcome': {
@@ -881,11 +901,13 @@ const AuthenticatedWithLayoutRouteWithChildren =
 
 interface AuthenticatedRouteChildren {
   AuthenticatedWithLayoutRoute: typeof AuthenticatedWithLayoutRouteWithChildren
+  AuthenticatedVerifyEmailRoute: typeof AuthenticatedVerifyEmailRoute
   AuthenticatedWelcomeRoute: typeof AuthenticatedWelcomeRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedWithLayoutRoute: AuthenticatedWithLayoutRouteWithChildren,
+  AuthenticatedVerifyEmailRoute: AuthenticatedVerifyEmailRoute,
   AuthenticatedWelcomeRoute: AuthenticatedWelcomeRoute,
 }
 

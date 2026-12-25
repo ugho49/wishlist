@@ -81,6 +81,7 @@ The public API is **GraphQL** at `POST /graphql`. REST remains only for multipar
 
 - **Events** — central concept for wishlist sharing; event dates are mandatory
 - **Attendees** — CREATOR / ADMIN / PARTICIPANT
+- **Accounts** — an email is verified by a code after the sign-up (at once with Google); the invitations sent to it wait for that
 - **Wishlists** — user collections linked to events, or public: readable without an account by anyone holding the link, with or without an event
 - **Items** — entries with scraping metadata and reservation
 - **Secret Santa** — exclusions, budget, automated draw; made from an event, or on its own (its event is then a hidden container, `kind = SECRET_SANTA`)

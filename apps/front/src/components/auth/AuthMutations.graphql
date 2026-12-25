@@ -154,3 +154,25 @@ mutation AuthRefuseEmailChange($input: RefuseEmailChangeInput!) {
     }
   }
 }
+
+mutation VerifyEmail($input: VerifyEmailInput!) {
+  verifyEmail(input: $input) {
+    __typename
+    ... on CurrentUser {
+      id
+      isEmailVerified
+    }
+    ... on BusinessRuleRejection {
+      code
+    }
+  }
+}
+
+mutation SendEmailVerification {
+  sendEmailVerification {
+    __typename
+    ... on BusinessRuleRejection {
+      code
+    }
+  }
+}

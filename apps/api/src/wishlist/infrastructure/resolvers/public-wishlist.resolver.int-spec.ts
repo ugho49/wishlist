@@ -5,7 +5,7 @@ import { Fixtures, useTestApp } from '@wishlist/api-test-utils';
 type Result = { __typename: string; publicToken?: string };
 
 describe('PublicWishlistResolver (GraphQL)', () => {
-  const { getRequest, getFixtures, expectTable } = useTestApp();
+  const { getRequest, getFixtures, expectTable, runSql } = useTestApp();
   const token = 'a-public-token';
   let fixtures: Fixtures;
   let visitor: RequestApp;
@@ -199,6 +199,27 @@ describe('PublicWishlistResolver (GraphQL)', () => {
       const { data } = await send(guest, reserveMutation, { token, itemId, reserved: true });
 
       expect(data['setPublicItemReservation']).toMatchObject({ code: 'ITEM_ALREADY_RESERVED' });
+    });
+
+    it('should need a verified email, and stop at 10 items for each person', async () => {
+      const { itemId, wishlistId } = await givenPublicList();
+      await runSql(`UPDATE "user" SET email_verified_at = NULL WHERE id = '${guestId}'`);
+      const unverified = await send(guest, reserveMutation, { token, itemId, reserved: true });
+      expect(unverified.data['setPublicItemReservation']).toMatchObject({ code: 'EMAIL_NOT_VERIFIED' });
+
+      await runSql(`UPDATE "user" SET email_verified_at = now() WHERE id = '${guestId}'`);
+      const itemIds = await Promise.all(
+        Array.from({ length: 12 }, (_, index) => fixtures.insertItem({ wishlistId, name: `Souhait ${index}` })),
+      );
+      // All at once, as a script would
+      const answers = await Promise.all(
+        itemIds.map(id => send(guest, reserveMutation, { token, itemId: id, reserved: true })),
+      );
+
+      expect(
+        answers.filter(({ data }) => data['setPublicItemReservation']?.__typename === 'PublicWishlistItem'),
+      ).toHaveLength(10);
+      await expectTable(Fixtures.ITEM_TAKER_TABLE).hasNumberOfRows(10);
     });
 
     it('should need an account', async () => {

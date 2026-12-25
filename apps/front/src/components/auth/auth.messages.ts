@@ -5,6 +5,10 @@ export const LOGIN_RATE_LIMITED_MESSAGE = 'Trop de tentatives de connexion. Veui
 export const SIGN_UP_RATE_LIMITED_MESSAGE =
   'Trop de comptes ont été créés depuis votre connexion. Veuillez réessayer dans une heure';
 
+/** The API rate limits the codes that prove an address, per user and per day. */
+export const VERIFICATION_CODE_RATE_LIMITED_MESSAGE =
+  'Vous avez déjà demandé plusieurs codes. Regardez dans vos spams, ou réessayez demain';
+
 /** The API rate limits reset password emails per email and per client address. */
 export const RESET_PASSWORD_RATE_LIMITED_MESSAGE =
   'Trop de demandes de réinitialisation du mot de passe. Veuillez réessayer dans une heure';

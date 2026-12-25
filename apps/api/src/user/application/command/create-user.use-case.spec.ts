@@ -3,16 +3,15 @@ import type { UserRepository } from '../../domain/repository/user.repository';
 import type { UserAccountRepository } from '../../domain/repository/user-account.repository';
 
 import { uuid } from '@wishlist/common';
-import { EventPublisher } from '@znight/events';
 
 import { UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { createMock } from '../../../../test-utils/mocks';
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
-import { UserCreatedEvent } from '../../domain/event/user-created.event';
 import { User } from '../../domain/model/user.model';
 import { UserAccount } from '../../domain/model/user-account.model';
 import { UserAccountProvider } from '../../domain/user-account-provider.enum';
+import { EmailVerificationCode } from '../email-verification-code';
 import { CreateUserUseCase } from './create-user.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
@@ -20,7 +19,7 @@ describe('CreateUserUseCase', () => {
   const userRepository = createMock<UserRepository>();
   const userAccountRepository = createMock<UserAccountRepository>();
   const transactionManager = createMock<TransactionManager>();
-  const eventBus = createMock<EventPublisher>();
+  const emailVerificationCode = createMock<EmailVerificationCode>();
 
   let useCase: CreateUserUseCase;
   let userId: UserId;
@@ -34,7 +33,9 @@ describe('CreateUserUseCase', () => {
     userAccountRepository.newId.mockReturnValue(uuid() as never);
     transactionManager.runInTransaction.mockImplementation(async callback => callback(undefined as never));
 
-    useCase = new CreateUserUseCase(userRepository, userAccountRepository, transactionManager, eventBus);
+    emailVerificationCode.create.mockResolvedValue('204817');
+
+    useCase = new CreateUserUseCase(userRepository, userAccountRepository, transactionManager, emailVerificationCode);
   });
 
   it('should reject when the email is already taken', async () => {
@@ -53,10 +54,10 @@ describe('CreateUserUseCase', () => {
     await expect(execution).rejects.toMatchObject({ code: 'EMAIL_ALREADY_TAKEN' });
     expect(userRepository.save).not.toHaveBeenCalled();
     expect(userAccountRepository.save).not.toHaveBeenCalled();
-    expect(eventBus.publish).not.toHaveBeenCalled();
+    expect(emailVerificationCode.send).not.toHaveBeenCalled();
   });
 
-  it('should create the user, persist a password account and publish an event', async () => {
+  it('should create the user, persist a password account and send the code that proves the address', async () => {
     const { user } = await useCase.execute({
       newUser: {
         firstname: 'Jean',
@@ -79,7 +80,7 @@ describe('CreateUserUseCase', () => {
     expect(savedAccount?.provider).toBe(UserAccountProvider.PASSWORD);
     expect(savedAccount?.email).toBe('jean@test.fr');
     expect(savedAccount?.passwordHash).toBeDefined();
-    expect(eventBus.publish).toHaveBeenCalledTimes(1);
-    expect(eventBus.publish.mock.calls[0]?.[0]).toBeInstanceOf(UserCreatedEvent);
+    expect(user.isEmailVerified()).toBe(false);
+    expect(emailVerificationCode.send).toHaveBeenCalledExactlyOnceWith(user, '204817');
   });
 });

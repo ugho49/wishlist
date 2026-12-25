@@ -16,5 +16,7 @@ export interface UserEmailChangeVerificationRepository {
     refusalTokenHash: string,
     tx: DrizzleTransaction,
   ): Promise<UserEmailChangeVerification | undefined>;
+  /** The links already sent no longer change the address. */
+  invalidateByUserId(userId: UserId, tx?: DrizzleTransaction): Promise<void>;
   save(userEmailChangeVerification: UserEmailChangeVerification, tx?: DrizzleTransaction): Promise<void>;
 }

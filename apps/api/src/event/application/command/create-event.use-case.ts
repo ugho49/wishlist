@@ -68,7 +68,9 @@ export class CreateEventUseCase {
       invitedAttendees.length,
     );
 
-    const existingUsers = await this.userRepository.findByEmails(invitedAttendees.map(attendee => attendee.email));
+    const existingUsers = await this.userRepository.findVerifiedByEmails(
+      invitedAttendees.map(attendee => attendee.email),
+    );
     const eventId = this.eventRepository.newId();
     const attendees: EventAttendee[] = [];
 

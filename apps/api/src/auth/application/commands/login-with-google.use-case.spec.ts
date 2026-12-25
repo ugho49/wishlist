@@ -18,7 +18,8 @@ import { createMock } from '../../../../test-utils/mocks';
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { RateLimitConfig } from '../../../core/rate-limit/rate-limit.config';
-import { UserCreatedEvent } from '../../../user/domain/event/user-created.event';
+import { EmailOwnership } from '../../../user/application/email-ownership';
+import { UserEmailVerifiedEvent } from '../../../user/domain/event/user-email-verified.event';
 import { LoginWithGoogleUseCase } from './login-with-google.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
@@ -30,6 +31,7 @@ describe('LoginWithGoogleUseCase', () => {
   const transactionManager = createMock<TransactionManager>();
   const eventBus = createMock<EventPublisher>();
   const tokenService = createMock<TokenService>();
+  const emailOwnership = createMock<EmailOwnership>();
   const rateLimiter = createMock<RateLimiter>();
   const rateLimitConfig = new RateLimitConfig();
   const config = { refreshTokenDuration: '30d' } as AuthConfig;
@@ -62,6 +64,7 @@ describe('LoginWithGoogleUseCase', () => {
     transactionManager.runInTransaction.mockImplementation(async callback => callback(undefined as never));
     tokenService.sign.mockResolvedValue('token');
     rateLimiter.consume.mockResolvedValue(undefined);
+    emailOwnership.confirm.mockImplementation(async user => user.verifyEmail());
 
     useCase = new LoginWithGoogleUseCase(
       userRepository,
@@ -74,6 +77,7 @@ describe('LoginWithGoogleUseCase', () => {
       tokenService,
       rateLimiter,
       rateLimitConfig,
+      emailOwnership,
     );
   });
 
@@ -83,9 +87,11 @@ describe('LoginWithGoogleUseCase', () => {
 
       expect(rateLimiter.consume).toHaveBeenCalledWith([signUpRule]);
       expect(result).toMatchObject({ accessToken: 'token', newUserCreated: true });
-      expect(userRepository.save.mock.calls[0]?.[0]).toMatchObject({ id: newUserId, email: 'jean@gmail.com' });
+      const created = emailOwnership.confirm.mock.calls[0]?.[0];
+      expect(created).toMatchObject({ id: newUserId, email: 'jean@gmail.com' });
+      expect(created?.isEmailVerified()).toBe(true);
       expect(userAccountRepository.save).toHaveBeenCalledTimes(1);
-      expect(eventBus.publish.mock.calls[0]?.[0]).toBeInstanceOf(UserCreatedEvent);
+      expect(eventBus.publish.mock.calls[0]?.[0]).toBeInstanceOf(UserEmailVerifiedEvent);
     });
 
     it('should not create the user when the sign-up limit of the client address is reached', async () => {
@@ -94,7 +100,7 @@ describe('LoginWithGoogleUseCase', () => {
       await expect(useCase.execute({ code: 'code', createUserIfNotExists: true, ip: '1.2.3.4' })).rejects.toMatchObject(
         { code: 'RATE_LIMITED' },
       );
-      expect(userRepository.save).not.toHaveBeenCalled();
+      expect(emailOwnership.confirm).not.toHaveBeenCalled();
       expect(userAccountRepository.save).not.toHaveBeenCalled();
       expect(eventBus.publish).not.toHaveBeenCalled();
       expect(sessionRepository.save).not.toHaveBeenCalled();
@@ -104,7 +110,7 @@ describe('LoginWithGoogleUseCase', () => {
       await useCase.execute({ code: 'code', createUserIfNotExists: true });
 
       expect(rateLimiter.consume).toHaveBeenCalledWith([]);
-      expect(userRepository.save).toHaveBeenCalledTimes(1);
+      expect(emailOwnership.confirm).toHaveBeenCalledTimes(1);
     });
 
     it('should not count a creation refused because Google gives no family name', async () => {
@@ -121,7 +127,7 @@ describe('LoginWithGoogleUseCase', () => {
         UnauthorizedException,
       );
       expect(rateLimiter.consume).not.toHaveBeenCalled();
-      expect(userRepository.save).not.toHaveBeenCalled();
+      expect(emailOwnership.confirm).not.toHaveBeenCalled();
     });
   });
 
@@ -148,6 +154,23 @@ describe('LoginWithGoogleUseCase', () => {
       expect(result).toMatchObject({ accessToken: 'token', linkedToExistingUser: true });
       expect(rateLimiter.consume).not.toHaveBeenCalled();
       expect(userAccountRepository.save).toHaveBeenCalledTimes(1);
+      expect(emailOwnership.evictUnverifiedHolder).not.toHaveBeenCalled();
+      expect(eventBus.publish).not.toHaveBeenCalled();
+    });
+
+    it('should take an account that was never verified away from whoever signed up with the address', async () => {
+      const unverified = new UserBuilder().withEmail('jean@gmail.com').withUnverifiedEmail().build();
+      userRepository.findByEmail.mockResolvedValueOnce(unverified);
+
+      const result = await useCase.execute({ code: 'code', createUserIfNotExists: false, ip: '1.2.3.4' });
+
+      expect(result).toMatchObject({ accessToken: 'token', linkedToExistingUser: true });
+      expect(emailOwnership.evictUnverifiedHolder).toHaveBeenCalledWith(unverified.id, undefined);
+      expect(emailOwnership.confirm.mock.calls[0]?.[0]).toMatchObject({
+        id: unverified.id,
+        pictureUrl: 'https://picture.test/jean.png',
+      });
+      expect(eventBus.publish.mock.calls[0]?.[0]).toBeInstanceOf(UserEmailVerifiedEvent);
     });
   });
 });

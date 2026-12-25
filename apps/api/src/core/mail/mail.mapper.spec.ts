@@ -7,6 +7,11 @@ const base = { to: 'test@test.fr', subject: 'Test' };
 
 // One payload per template so every react-email component is rendered at least once.
 const payloads: MailPayload[] = [
+  {
+    ...base,
+    template: MailTemplate.VERIFY_EMAIL,
+    context: { verificationCode: '123456', url: 'https://wishlistapp.fr/verify-email?code=123456' },
+  },
   { ...base, template: MailTemplate.WELCOME_USER, context: { mainUrl: 'https://wishlistapp.fr' } },
   { ...base, template: MailTemplate.RESET_PASSWORD, context: { url: 'https://wishlistapp.fr/reset' } },
   {

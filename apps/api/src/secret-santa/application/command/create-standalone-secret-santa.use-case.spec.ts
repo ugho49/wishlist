@@ -57,7 +57,7 @@ describe('CreateStandaloneSecretSantaUseCase', () => {
     secretSantaRepository.newId.mockImplementation(() => uuid() as SecretSantaId);
     secretSantaUserRepository.newId.mockImplementation(() => uuid() as SecretSantaUserId);
     userRepository.findByIdOrFail.mockResolvedValue(organizer);
-    userRepository.findByEmails.mockResolvedValue([friend]);
+    userRepository.findVerifiedByEmails.mockResolvedValue([friend]);
     transactionManager.runInTransaction.mockImplementation(async fn => fn({} as never));
 
     useCase = new CreateStandaloneSecretSantaUseCase(

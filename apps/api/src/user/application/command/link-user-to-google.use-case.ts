@@ -3,14 +3,17 @@ import type { UserAccountRepository } from '../../domain/repository/user-account
 
 import { type UserId } from '@wishlist/common';
 import { Injectable } from '@znight/core';
+import { EventPublisher } from '@znight/events';
 import { BadRequestException } from '@znight/http';
 import { getLogger } from '@znight/observability';
 
 import { GoogleAuthService } from '../../../auth/infrastructure/social/google-auth.service';
 import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
+import { UserEmailVerifiedEvent } from '../../domain/event/user-email-verified.event';
 import { UserAccount } from '../../domain/model/user-account.model';
 import { UserAccountProvider } from '../../domain/user-account-provider.enum';
+import { EmailOwnership } from '../email-ownership';
 
 export type LinkUserToGoogleInput = {
   code: string;
@@ -29,7 +32,9 @@ export class LinkUserToGoogleUseCase {
     private readonly userRepository: UserRepository,
     private readonly userAccountRepository: UserAccountRepository,
     private readonly googleAuthService: GoogleAuthService,
+    private readonly emailOwnership: EmailOwnership,
     private readonly transactionManager: TransactionManager,
+    private readonly eventBus: EventPublisher,
   ) {}
 
   async execute(input: LinkUserToGoogleInput): Promise<LinkUserToGoogleOutput> {
@@ -66,6 +71,13 @@ export class LinkUserToGoogleUseCase {
       throw new BadRequestException('Email is not given by Google');
     }
 
+    // The same address proves that it is theirs. Another one would keep a way in to an account that may not be theirs.
+    const provesEmail = !user.isEmailVerified() && payload.email.toLowerCase() === user.email;
+
+    if (!user.isEmailVerified() && !provesEmail) {
+      throw new BusinessRuleException('EMAIL_NOT_VERIFIED', 'The email of the user must be verified first');
+    }
+
     const account = UserAccount.createSocialAccount({
       id: this.userAccountRepository.newId(),
       userId: user.id,
@@ -82,9 +94,17 @@ export class LinkUserToGoogleUseCase {
 
     this.logger.info('Saving user and account...', { userId });
     await this.transactionManager.runInTransaction(async tx => {
-      await this.userRepository.save(user, tx);
+      if (provesEmail) {
+        await this.emailOwnership.confirm(user, tx);
+      } else {
+        await this.userRepository.save(user, tx);
+      }
       await this.userAccountRepository.save(account, tx);
     });
+
+    if (provesEmail) {
+      await this.eventBus.publish(new UserEmailVerifiedEvent({ userId, email: user.email }));
+    }
 
     return { userAccount: account };
   }

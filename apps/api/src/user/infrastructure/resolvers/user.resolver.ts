@@ -30,6 +30,7 @@ import {
   type RevokeSessionInput,
   type RevokeSessionResult,
   type SearchUsersResult,
+  type SendEmailVerificationResult,
   type SendResetPasswordEmailInput,
   type SendResetPasswordEmailResult,
   type SetSignupSourceInput,
@@ -40,6 +41,8 @@ import {
   type UpdateUserProfileInput,
   type UpdateUserProfileResult,
   type UserByEmailResult,
+  type VerifyEmailInput,
+  type VerifyEmailResult,
 } from '../../../gql/generated-types';
 import { CancelEmailChangeUseCase } from '../../application/command/cancel-email-change.use-case';
 import { ConfirmEmailChangeUseCase } from '../../application/command/confirm-email-change.use-case';
@@ -51,11 +54,13 @@ import { RefuseEmailChangeUseCase } from '../../application/command/refuse-email
 import { RemoveUserPictureUseCase } from '../../application/command/remove-user-picture.use-case';
 import { ResetUserPasswordUseCase } from '../../application/command/reset-user-password.use-case';
 import { RevokeUserSessionUseCase } from '../../application/command/revoke-user-session.use-case';
+import { SendEmailVerificationUseCase } from '../../application/command/send-email-verification.use-case';
 import { SetSignupSourceUseCase } from '../../application/command/set-signup-source.use-case';
 import { UnlinkUserAccountUseCase } from '../../application/command/unlink-user-account.use-case';
 import { UpdateUserUseCase } from '../../application/command/update-user.use-case';
 import { UpdateUserPasswordUseCase } from '../../application/command/update-user-password.use-case';
 import { UpdateUserPictureFromAccountUseCase } from '../../application/command/update-user-picture-from-account.use-case';
+import { VerifyEmailUseCase } from '../../application/command/verify-email.use-case';
 import { FindUserByEmailUseCase } from '../../application/query/find-user-by-email.use-case';
 import { GetClosestFriendsUseCase } from '../../application/query/get-closest-friends.use-case';
 import { GetPendingEmailChangeUseCase } from '../../application/query/get-pending-email-change.use-case';
@@ -80,6 +85,7 @@ import {
   UpdateUserPictureFromAccountInputSchema,
   UpdateUserProfileInputSchema,
   UserByEmailSchema,
+  VerifyEmailInputSchema,
 } from '../user.schema';
 
 @Resolver()
@@ -94,6 +100,8 @@ export class UserResolver {
     private readonly updateUserPasswordUseCase: UpdateUserPasswordUseCase,
     private readonly updateUserPictureFromAccountUseCase: UpdateUserPictureFromAccountUseCase,
     private readonly removeUserPictureUseCase: RemoveUserPictureUseCase,
+    private readonly verifyEmailUseCase: VerifyEmailUseCase,
+    private readonly sendEmailVerificationUseCase: SendEmailVerificationUseCase,
     private readonly createEmailChangeVerificationUseCase: CreateEmailChangeVerificationUseCase,
     private readonly cancelEmailChangeUseCase: CancelEmailChangeUseCase,
     private readonly confirmEmailChangeUseCase: ConfirmEmailChangeUseCase,
@@ -287,6 +295,23 @@ export class UserResolver {
     };
 
     return pendingEmailChange;
+  }
+
+  @Mutation()
+  @RateLimit('emailCode')
+  async verifyEmail(
+    @Args('input', VerifyEmailInputSchema) input: VerifyEmailInput,
+    @CurrentUser() currentUser: ICurrentUser,
+  ): Promise<VerifyEmailResult> {
+    const { user } = await this.verifyEmailUseCase.execute({ currentUser, verificationCode: input.verificationCode });
+    return userMapper.toGqlCurrentUser(user);
+  }
+
+  @Mutation()
+  @RateLimit('emailCodeSent')
+  async sendEmailVerification(@CurrentUser() currentUser: ICurrentUser): Promise<SendEmailVerificationResult> {
+    await this.sendEmailVerificationUseCase.execute({ currentUser });
+    return { __typename: 'VoidOutput', success: true };
   }
 
   @Mutation()

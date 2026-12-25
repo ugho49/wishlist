@@ -13,6 +13,7 @@ import { TransactionManager } from '../../../core/database/transaction-manager';
 import { EmailChangedEvent } from '../../domain/event/email-changed.event';
 import { User } from '../../domain/model/user.model';
 import { UserEmailChangeVerification } from '../../domain/model/user-email-change-verification.model';
+import { EmailOwnership } from '../email-ownership';
 import { ConfirmEmailChangeUseCase } from './confirm-email-change.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
@@ -20,6 +21,7 @@ describe('ConfirmEmailChangeUseCase', () => {
   const userRepository = createMock<UserRepository>();
   const emailChangeVerificationRepository = createMock<UserEmailChangeVerificationRepository>();
   const sessionRepository = createMock<UserSessionRepository>();
+  const emailOwnership = createMock<EmailOwnership>();
   const transactionManager = createMock<TransactionManager>();
   const eventBus = createMock<EventPublisher>();
 
@@ -47,6 +49,7 @@ describe('ConfirmEmailChangeUseCase', () => {
       userRepository,
       emailChangeVerificationRepository,
       sessionRepository,
+      emailOwnership,
       transactionManager,
       eventBus,
     );
@@ -58,7 +61,7 @@ describe('ConfirmEmailChangeUseCase', () => {
     await expect(useCase.execute({ newEmail: 'new@test.fr', token: 'valid-token' })).rejects.toMatchObject({
       code: 'INVALID_VERIFICATION_LINK',
     });
-    expect(userRepository.save).not.toHaveBeenCalled();
+    expect(emailOwnership.confirm).not.toHaveBeenCalled();
     expect(eventBus.publish).not.toHaveBeenCalled();
   });
 
@@ -75,7 +78,7 @@ describe('ConfirmEmailChangeUseCase', () => {
     await expect(useCase.execute({ newEmail: 'new@test.fr', token: 'valid-token' })).rejects.toMatchObject({
       code: 'INVALID_VERIFICATION_LINK',
     });
-    expect(userRepository.save).not.toHaveBeenCalled();
+    expect(emailOwnership.confirm).not.toHaveBeenCalled();
   });
 
   it('should reject when the new email is already used by another user', async () => {
@@ -84,7 +87,7 @@ describe('ConfirmEmailChangeUseCase', () => {
     await expect(useCase.execute({ newEmail: 'new@test.fr', token: 'valid-token' })).rejects.toMatchObject({
       code: 'EMAIL_ALREADY_TAKEN',
     });
-    expect(userRepository.save).not.toHaveBeenCalled();
+    expect(emailOwnership.confirm).not.toHaveBeenCalled();
   });
 
   it('should update the email, invalidate the verification and publish an event', async () => {
@@ -95,8 +98,8 @@ describe('ConfirmEmailChangeUseCase', () => {
       'new@test.fr',
       undefined,
     );
-    expect(userRepository.save).toHaveBeenCalledTimes(1);
-    const savedUser = userRepository.save.mock.calls[0]?.[0];
+    expect(emailOwnership.confirm).toHaveBeenCalledTimes(1);
+    const savedUser = emailOwnership.confirm.mock.calls[0]?.[0];
     expect(savedUser?.email).toBe('new@test.fr');
     expect(emailChangeVerificationRepository.save).toHaveBeenCalledTimes(1);
     const savedVerification = emailChangeVerificationRepository.save.mock.calls[0]?.[0];
@@ -113,7 +116,7 @@ describe('ConfirmEmailChangeUseCase', () => {
 
     await useCase.execute({ newEmail: 'new@test.fr', token: 'valid-token' });
 
-    expect(userRepository.save).toHaveBeenCalledTimes(1);
+    expect(emailOwnership.confirm).toHaveBeenCalledTimes(1);
     expect(eventBus.publish).toHaveBeenCalledTimes(1);
   });
 });

@@ -131,6 +131,28 @@ describe('JoinSecretSantaUseCase', () => {
     expect(secretSantaUserRepository.saveAll).not.toHaveBeenCalled();
   });
 
+  it('should keep the place of someone invited by email until the account proves the address', async () => {
+    const impostor = new UserBuilder().withEmail('victor@test.fr').withUnverifiedEmail().build();
+    userRepository.findByIdOrFail.mockResolvedValueOnce(impostor);
+    const container = new EventBuilder()
+      .withCreator(organizer)
+      .withPendingAttendee('victor@test.fr')
+      .asStandaloneSecretSanta()
+      .build();
+    use(container, santaOf(container).started().build());
+
+    await expect(join(impostor)).rejects.toMatchObject({ code: 'EMAIL_NOT_VERIFIED' });
+    expect(attendeeRepository.save).not.toHaveBeenCalled();
+  });
+
+  it('should let a newcomer join before they verify their email', async () => {
+    userRepository.findByIdOrFail.mockResolvedValueOnce(
+      new UserBuilder().withEmail('new@test.fr').withUnverifiedEmail().build(),
+    );
+
+    await expect(join()).resolves.toEqual({ eventId: event.id });
+  });
+
   it('should let the organizer join their own secret santa', async () => {
     userRepository.findByIdOrFail.mockResolvedValueOnce(organizer);
     use(event, new SecretSantaBuilder().withEventId(event.id).build());

@@ -24,6 +24,7 @@ export class Fixtures {
   static readonly USER_SESSION_TABLE = 'user_session';
   static readonly USER_NOTIFICATION_PREFERENCE_TABLE = 'user_notification_preference';
   static readonly PUSH_SUBSCRIPTION_TABLE = 'push_subscription';
+  static readonly USER_EMAIL_VERIFICATION_TABLE = 'user_email_verification';
   static readonly USER_PASSWORD_VERIFICATION_TABLE = 'user_password_verification';
   static readonly USER_EMAIL_CHANGE_VERIFICATION_TABLE = 'user_email_change_verification';
   static readonly EVENT_TABLE = 'event';
@@ -77,14 +78,23 @@ export class Fixtures {
     lastname: string;
     password?: string;
     authorities?: Authorities[];
+    /** True unless told otherwise: as for most users, long after their sign-up. */
+    isEmailVerified?: boolean;
   }): Promise<string> {
     const id = uuid();
-    const { email, firstname, lastname, password, authorities } = parameters;
+    const { email, firstname, lastname, password, authorities, isEmailVerified = true } = parameters;
     const passwordHash = await PasswordManager.hash(password ?? Fixtures.DEFAULT_USER_PASSWORD);
 
     await this.sql.unsafe(
-      `INSERT INTO ${Fixtures.USER_TABLE} (id, email, first_name, last_name, authorities) VALUES ($1, $2, $3, $4, $5)`,
-      [id, email, firstname, lastname, toSqlArray(authorities ?? [Authorities.ROLE_USER])],
+      `INSERT INTO ${Fixtures.USER_TABLE} (id, email, first_name, last_name, authorities, email_verified_at) VALUES ($1, $2, $3, $4, $5, $6)`,
+      [
+        id,
+        email,
+        firstname,
+        lastname,
+        toSqlArray(authorities ?? [Authorities.ROLE_USER]),
+        isEmailVerified ? new Date() : null,
+      ],
     );
 
     await this.sql.unsafe(
@@ -338,6 +348,17 @@ export class Fixtures {
 
   insertMaintainerAttendee(parameters: { eventId: string; userId: string }): Promise<string> {
     return this.insertCreatorAttendee(parameters);
+  }
+
+  /** Replaces the code that the user received, whose value is only in the email. */
+  async setEmailVerificationCode(parameters: { userId: string; code: string; expiredAt?: Date }): Promise<void> {
+    const { userId, code, expiredAt } = parameters;
+
+    await this.sql.unsafe(
+      `INSERT INTO ${Fixtures.USER_EMAIL_VERIFICATION_TABLE} (user_id, code_hash, expired_at) VALUES ($1, $2, $3)
+       ON CONFLICT (user_id) DO UPDATE SET code_hash = excluded.code_hash, expired_at = excluded.expired_at`,
+      [userId, await PasswordManager.hash(code), expiredAt ?? new Date(Date.now() + 60_000)],
+    );
   }
 
   async insertUserPasswordVerification(parameters: {

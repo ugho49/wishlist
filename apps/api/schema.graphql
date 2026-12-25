@@ -226,6 +226,7 @@ enum BusinessRuleCode {
   ATTENDEE_HAS_WISHLIST
   EMAIL_ALREADY_TAKEN
   EMAIL_CHANGE_ALREADY_PENDING
+  EMAIL_NOT_VERIFIED
   EMAIL_UNCHANGED
   EVENT_FINISHED
   EVENT_HAS_WISHLISTS
@@ -233,6 +234,7 @@ enum BusinessRuleCode {
   GOOGLE_EMAIL_NOT_VERIFIED
   IDENTITY_NOT_CONFIRMED
   INVALID_USER_MERGE
+  INVALID_VERIFICATION_CODE
   INVALID_VERIFICATION_LINK
   INVALID_WISHLIST_MANAGEMENT
   ITEM_ALREADY_RESERVED
@@ -242,6 +244,7 @@ enum BusinessRuleCode {
   SECRET_SANTA_ALREADY_STARTED
   SECRET_SANTA_DRAW_IMPOSSIBLE
   TOO_MANY_EVENTS
+  TOO_MANY_RESERVATIONS
   USER_IN_STARTED_SECRET_SANTA
   WISHLIST_NEEDS_AN_EVENT
   WRONG_OLD_PASSWORD
@@ -351,6 +354,10 @@ type CurrentUser {
   firstName: String!
   hasPassword: Boolean! @resolved
   id: UserId!
+  """
+  False until a new user proves that the address is theirs: the invitations sent to it wait for that
+  """
+  isEmailVerified: Boolean!
   isEnabled: Boolean!
   lastName: String!
   pictureUrl: String
@@ -673,6 +680,8 @@ type Mutation {
   revealMySecretSantaDraw(eventId: EventId!): RevealMySecretSantaDrawResult!
   revokeSession(input: RevokeSessionInput!): RevokeSessionResult!
   scanItemUrl(input: ScanItemUrlInput!): ScanItemUrlResult!
+  """Sends a new code, the previous one stops working"""
+  sendEmailVerification: SendEmailVerificationResult!
   sendResetPasswordEmail(input: SendResetPasswordEmailInput!): SendResetPasswordEmailResult!
   sendTestPushNotification(input: SendTestPushNotificationInput!): SendTestPushNotificationResult!
   """
@@ -707,6 +716,8 @@ type Mutation {
   updateUserPictureFromAccount(input: UpdateUserPictureFromAccountInput!): UpdateUserPictureFromAccountResult!
   updateUserProfile(input: UpdateUserProfileInput!): UpdateUserProfileResult!
   updateWishlist(id: WishlistId!, input: UpdateWishlistInput!): UpdateWishlistResult!
+  """With the code sent to the address of the current user"""
+  verifyEmail(input: VerifyEmailInput!): VerifyEmailResult!
 }
 
 input MyReservedItemsFilters {
@@ -1113,6 +1124,8 @@ type SecretSantaUser {
 
 scalar SecretSantaUserId
 
+union SendEmailVerificationResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | VoidOutput
+
 input SendResetPasswordEmailInput {
   email: String!
 }
@@ -1359,6 +1372,12 @@ scalar UserSessionId
 type ValidationRejection {
   errors: [FieldError!]!
 }
+
+input VerifyEmailInput {
+  verificationCode: String!
+}
+
+union VerifyEmailResult = BusinessRuleRejection | CurrentUser | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | ValidationRejection
 
 type VoidOutput {
   success: Boolean!

@@ -1,4 +1,4 @@
-import { generateRandomToken } from './random-token';
+import { generateRandomCode, generateRandomToken } from './random-token';
 import { describe, expect, it } from 'bun:test';
 
 describe('generateRandomToken', () => {
@@ -19,5 +19,14 @@ describe('generateRandomToken', () => {
     const characters = new Set(generateRandomToken(10_000));
 
     expect(characters.size).toBe(36);
+  });
+});
+
+describe('generateRandomCode', () => {
+  it('should return digits, the first ones included', () => {
+    const code = generateRandomCode(10_000);
+
+    expect(code).toMatch(/^[0-9]{10000}$/);
+    expect(new Set(code).size).toBe(10);
   });
 });

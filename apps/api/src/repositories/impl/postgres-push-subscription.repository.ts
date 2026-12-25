@@ -5,6 +5,7 @@ import { type PushSubscriptionId, type UserId, uuid } from '@wishlist/common';
 import { Injectable } from '@znight/core';
 import { asc, eq, inArray } from 'drizzle-orm';
 
+import { type DrizzleTransaction } from '../../core/database/transaction-manager';
 import { PushSubscription } from '../../notification/domain/model/push-subscription.model';
 import { type PushSubscriptionRepository } from '../../notification/domain/repository/push-subscription.repository';
 
@@ -71,6 +72,10 @@ export class PostgresPushSubscriptionRepository implements PushSubscriptionRepos
 
   async delete(id: PushSubscriptionId): Promise<void> {
     await this.db.delete(schema.pushSubscription).where(eq(schema.pushSubscription.id, id));
+  }
+
+  async deleteByUserId(userId: UserId, tx?: DrizzleTransaction): Promise<void> {
+    await (tx ?? this.db).delete(schema.pushSubscription).where(eq(schema.pushSubscription.userId, userId));
   }
 
   private static toModel(row: typeof schema.pushSubscription.$inferSelect): PushSubscription {

@@ -14,6 +14,8 @@ describe('holdsSecret', () => {
     '/forgot-password/renew?email=lea%40test.fr&token=abc',
     '/confirm-email-change?email=lea%40test.fr&token=abc',
     '/refuse-email-change?token=abc',
+    '/verify-email?code=204817',
+    '/verify-email?redirectUrl=%2Flists%2Fabc%3Freserve%3D1',
     '/register?redirectUrl=%2Fsecret-santas%2Fjoin%2Fabc%3Fjoin%3Dtrue',
   ])('should be true for %s', href => {
     expect(holdsSecret(href)).toBe(true);
@@ -26,6 +28,7 @@ describe('holdsSecret', () => {
     '/secret-santas/0199b0c2',
     '/forgot-password',
     '/login?redirectUrl=%2Fevents',
+    '/verify-email?redirectUrl=%2Fwelcome%3Ffrom%3Demail',
   ])('should be false for %s', href => {
     expect(holdsSecret(href)).toBe(false);
   });

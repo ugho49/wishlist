@@ -4,7 +4,16 @@ export const MASKED = '[REDACTED]';
 const MAX_DEPTH = 6;
 
 /** Fields holding a secret, whatever the case and the prefix (`oldPassword`, `refreshToken`, `publicToken`...). */
-const SECRET_FIELD_SUFFIXES = ['password', 'passwordhash', 'token', 'tokenhash', 'secret', 'apikey', 'privatekey'];
+const SECRET_FIELD_SUFFIXES = [
+  'password',
+  'passwordhash',
+  'token',
+  'tokenhash',
+  'secret',
+  'apikey',
+  'privatekey',
+  'verificationcode',
+];
 
 const SECRET_FIELDS = new Set([
   'authorization',

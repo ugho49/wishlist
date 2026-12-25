@@ -58,10 +58,16 @@ export const RegisterPage = () => {
 
     startSession({ accessToken, refreshToken });
 
-    // Back to what they were doing; otherwise new users get the welcome page
-    void (redirectUrl
-      ? navigate({ href: safeRedirectUrl(redirectUrl) })
-      : navigate({ to: '/welcome', search: { from } }));
+    // Back to what they were doing, which asks for the code of the email if it needs to
+    if (redirectUrl) {
+      void navigate({ href: safeRedirectUrl(redirectUrl) });
+      return;
+    }
+
+    // Google already knows the address
+    void (from === 'social'
+      ? navigate({ to: '/welcome', search: { from } })
+      : navigate({ to: '/verify-email', search: { redirectUrl: `/welcome?from=${from}` } }));
   };
 
   const onSocialError = () => {

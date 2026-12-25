@@ -18,7 +18,7 @@ describe('FindUserByEmailUseCase', () => {
 
     currentUser = new UserBuilder().withEmail('jean@test.fr').build();
     otherUser = new UserBuilder().withEmail('paul@test.fr').build();
-    userRepository.findByEmail.mockResolvedValue(otherUser);
+    userRepository.findVerifiedByEmails.mockResolvedValue([otherUser]);
 
     useCase = new FindUserByEmailUseCase(userRepository);
   });
@@ -27,11 +27,11 @@ describe('FindUserByEmailUseCase', () => {
     const { user } = await useCase.execute({ currentUser: toCurrentUser(currentUser), email: 'paul@test.fr' });
 
     expect(user).toEqual(otherUser);
-    expect(userRepository.findByEmail).toHaveBeenCalledWith('paul@test.fr');
+    expect(userRepository.findVerifiedByEmails).toHaveBeenCalledWith(['paul@test.fr']);
   });
 
-  it('should return no user when the email has no account', async () => {
-    userRepository.findByEmail.mockResolvedValueOnce(undefined);
+  it('should return no user when the email has no account, or none that is verified', async () => {
+    userRepository.findVerifiedByEmails.mockResolvedValueOnce([]);
 
     const { user } = await useCase.execute({ currentUser: toCurrentUser(currentUser), email: 'nobody@test.fr' });
 
@@ -39,7 +39,9 @@ describe('FindUserByEmailUseCase', () => {
   });
 
   it('should return no user when the account is disabled', async () => {
-    userRepository.findByEmail.mockResolvedValueOnce(new UserBuilder().withEmail('off@test.fr').disabled().build());
+    userRepository.findVerifiedByEmails.mockResolvedValueOnce([
+      new UserBuilder().withEmail('off@test.fr').disabled().build(),
+    ]);
 
     const { user } = await useCase.execute({ currentUser: toCurrentUser(currentUser), email: 'off@test.fr' });
 
@@ -47,7 +49,7 @@ describe('FindUserByEmailUseCase', () => {
   });
 
   it('should return no user when the email is the one of the current user', async () => {
-    userRepository.findByEmail.mockResolvedValueOnce(currentUser);
+    userRepository.findVerifiedByEmails.mockResolvedValueOnce([currentUser]);
 
     const { user } = await useCase.execute({ currentUser: toCurrentUser(currentUser), email: 'jean@test.fr' });
 

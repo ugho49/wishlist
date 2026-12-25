@@ -37,6 +37,10 @@ export async function seedUsers(db: SeedDb): Promise<UserSeed[]> {
     });
   }
 
-  await insertInBatches(db, schema.user, users);
+  await insertInBatches(
+    db,
+    schema.user,
+    users.map(user => ({ ...user, emailVerifiedAt: user.createdAt })),
+  );
   return users;
 }

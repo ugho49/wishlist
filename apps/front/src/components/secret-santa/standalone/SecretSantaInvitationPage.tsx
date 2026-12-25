@@ -24,7 +24,18 @@ export const SecretSantaInvitationPage = ({ token }: { token: string }) => {
   const { data, isLoading } = useSecretSantaInvitationQuery({ token }, { select: d => d.secretSantaInvitation });
   const invitation = data && !isRejection(data) ? data : undefined;
 
-  const { mutateAsync, isPending } = useJoinSecretSantaMutation();
+  const { mutateAsync, isPending } = useJoinSecretSantaMutation({
+    onSuccess: ({ joinSecretSanta: result }) => {
+      if (result.__typename !== 'BusinessRuleRejection' || result.code !== BusinessRuleCode.EmailNotVerified) return;
+      // Their address has its own invitation: only its owner can take that place
+      const invitationUrl = `/secret-santas/join/${token}`;
+      void navigate({
+        to: '/verify-email',
+        search: { redirectUrl: `${invitationUrl}?join=true`, laterUrl: invitationUrl },
+        replace: true,
+      });
+    },
+  });
 
   const join = async () => {
     const joined = await settle(mutateAsync({ token }), {
