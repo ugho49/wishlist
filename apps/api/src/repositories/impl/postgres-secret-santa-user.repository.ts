@@ -99,6 +99,14 @@ export class PostgresSecretSantaUserRepository implements SecretSantaUserReposit
     return rows.map(row => PostgresSecretSantaUserRepository.toModel(row.user));
   }
 
+  async lock(id: SecretSantaUserId, tx: DrizzleTransaction): Promise<void> {
+    await tx
+      .select({ id: schema.secretSantaUser.id })
+      .from(schema.secretSantaUser)
+      .where(eq(schema.secretSantaUser.id, id))
+      .for('update');
+  }
+
   async delete(id: SecretSantaUserId, tx?: DrizzleTransaction): Promise<void> {
     const client = tx || this.db;
 

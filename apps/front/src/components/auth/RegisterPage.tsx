@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import PersonAddIcon from '@mui/icons-material/PersonAdd';
-import { Alert, Button, Divider, Stack, styled, TextField, Typography } from '@mui/material';
 import { useNavigate, useSearch } from '@tanstack/react-router';
+import { UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { match } from 'ts-pattern';
@@ -20,6 +19,10 @@ import { useToast } from '../../hooks/useToast';
 import { safeRedirectUrl } from '../../utils/auth-redirect';
 import { zodRequiredString } from '../../utils/validation';
 import { RouterLink } from '../common/RouterLink';
+import { Alert } from '../ui/alert';
+import { Button } from '../ui/button';
+import { TextField } from '../ui/field';
+import { AuthDivider, AuthLinkRow, AuthLinks, AuthTitle } from './AuthLayout';
 import { SIGN_UP_RATE_LIMITED_MESSAGE } from './auth.messages';
 import { GoogleButton } from './GoogleButton';
 
@@ -31,31 +34,6 @@ const schema = z.object({
 });
 
 type FormFields = z.infer<typeof schema>;
-
-const TitleStyled = styled(Typography)(({ theme }) => ({
-  fontSize: '1.75rem',
-  fontWeight: 600,
-  color: theme.palette.text.primary,
-  textAlign: 'center',
-}));
-
-const SocialButtonsStack = styled(Stack)(() => ({
-  width: '100%',
-  gap: 12,
-  alignItems: 'center',
-}));
-
-const ButtonStyled = styled(Button)(() => ({
-  paddingTop: 12,
-  paddingBottom: 12,
-  fontSize: '1rem',
-  fontWeight: 600,
-}));
-
-const DividerStyled = styled(Divider)(() => ({
-  marginTop: 16,
-  marginBottom: 16,
-}));
 
 export const RegisterPage = () => {
   const startSession = useStartSession();
@@ -151,29 +129,16 @@ export const RegisterPage = () => {
   const onSubmit = (data: FormFields) => registerUser(data);
 
   return (
-    <Stack
-      spacing={4}
-      sx={{
-        alignItems: 'center',
-      }}
-    >
-      <TitleStyled variant="h4">Créer un compte</TitleStyled>
+    <div className="flex flex-col gap-6">
+      <AuthTitle>Créer un compte</AuthTitle>
 
-      <Stack
-        component="form"
-        onSubmit={handleSubmit(onSubmit)}
-        spacing={3}
-        sx={{
-          width: '100%',
-        }}
-      >
-        {formErrors.root && <Alert severity="error">{formErrors.root.message}</Alert>}
+      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+        {formErrors.root ? <Alert severity="error">{formErrors.root.message}</Alert> : null}
 
-        <Stack direction="row" spacing={2}>
+        <div className="grid grid-cols-2 items-start gap-3">
           <TextField
             {...register('firstname')}
             label="Prénom"
-            fullWidth
             placeholder="Votre prénom"
             autoComplete="given-name"
             error={!!formErrors.firstname}
@@ -183,19 +148,17 @@ export const RegisterPage = () => {
           <TextField
             {...register('lastname')}
             label="Nom"
-            fullWidth
             placeholder="Votre nom"
             autoComplete="family-name"
             error={!!formErrors.lastname}
             helperText={formErrors.lastname?.message}
           />
-        </Stack>
+        </div>
 
         <TextField
           {...register('email')}
           type="email"
           label="Email"
-          fullWidth
           placeholder="votre@email.com"
           autoComplete="email"
           error={!!formErrors.email}
@@ -206,78 +169,46 @@ export const RegisterPage = () => {
           {...register('password')}
           type="password"
           label="Mot de passe"
-          fullWidth
           placeholder="Choisissez un mot de passe sécurisé"
           autoComplete="new-password"
           error={!!formErrors.password}
           helperText={formErrors.password?.message}
         />
 
-        <ButtonStyled
+        <Button
           type="submit"
-          variant="contained"
-          size="large"
+          size="lg"
           fullWidth
           loading={isSubmitting}
-          loadingPosition="start"
-          startIcon={<PersonAddIcon />}
           disabled={isSubmitting || socialLoading}
+          className="mt-2"
         >
+          <UserPlus />
           Créer mon compte
-        </ButtonStyled>
+        </Button>
 
-        <DividerStyled>
-          <Typography
-            variant="body2"
-            sx={{
-              color: 'text.secondary',
-            }}
-          >
-            ou
-          </Typography>
-        </DividerStyled>
+        <AuthDivider />
 
-        <SocialButtonsStack>
-          <GoogleButton
-            loading={socialLoading}
-            disabled={socialLoading}
-            onSuccess={code => registerWithGoogle(code)}
-            onError={() => onSocialError()}
-            onStart={() => setSocialLoading(true)}
-            iconSize={23}
-          >
-            S'inscrire avec Google
-          </GoogleButton>
-        </SocialButtonsStack>
-      </Stack>
-
-      <Stack
-        spacing={2}
-        sx={{
-          alignItems: 'center',
-        }}
-      >
-        <Stack
-          direction="row"
-          spacing={1}
-          sx={{
-            alignItems: 'center',
-          }}
+        <GoogleButton
+          loading={socialLoading}
+          disabled={socialLoading}
+          onSuccess={code => registerWithGoogle(code)}
+          onError={() => onSocialError()}
+          onStart={() => setSocialLoading(true)}
         >
-          <Typography
-            variant="body2"
-            sx={{
-              color: 'text.secondary',
-            }}
-          >
-            Déjà inscrit ?
-          </Typography>
+          S'inscrire avec Google
+        </GoogleButton>
+      </form>
+
+      <AuthLinks>
+        <AuthLinkRow>
+          Déjà inscrit ?
           <RouterLink to="/login" search={{ redirectUrl }}>
             Se connecter
           </RouterLink>
-        </Stack>
+        </AuthLinkRow>
         <RouterLink to="/forgot-password">Mot de passe oublié ?</RouterLink>
-      </Stack>
-    </Stack>
+      </AuthLinks>
+    </div>
   );
 };

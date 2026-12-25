@@ -1,11 +1,9 @@
 import type { EventDetail } from './event.types';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import DeleteIcon from '@mui/icons-material/Delete';
-import SaveIcon from '@mui/icons-material/Save';
-import { Box, Button, Stack, TextField } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
+import { Save, Trash2 } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { Controller, useForm } from 'react-hook-form';
 import { match } from 'ts-pattern';
@@ -20,6 +18,8 @@ import { WishlistDatePicker } from '../common/DatePicker';
 import { EmojiSelector } from '../common/EmojiSelector';
 import { Subtitle } from '../common/Subtitle';
 import { TextareaMarkdown } from '../common/TextareaMarkdown';
+import { Button } from '../ui/button';
+import { TextField } from '../ui/field';
 
 const schema = z.object({
   icon: z.string().optional(),
@@ -101,135 +101,88 @@ export const EditEventInformations = ({ event }: EditEventInformationsProps) => 
   };
 
   return (
-    <Stack
-      sx={{
-        gap: 3,
-      }}
-    >
-      <Card component="form" onSubmit={handleSubmit(onSubmit)}>
+    <div className="flex flex-col gap-6">
+      <Card>
         <Subtitle>Modifier les informations</Subtitle>
 
-        <Stack
-          sx={{
-            gap: 4,
-          }}
-        >
-          <Stack
-            direction="row"
-            sx={{
-              gap: 2,
-              alignItems: 'flex-start',
-            }}
-          >
+        <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
+          <div className="flex items-start gap-3 [&>:first-child]:mt-6.5">
             <Controller
               control={control}
               name="icon"
               render={({ field }) => <EmojiSelector value={field.value} onChange={value => field.onChange(value)} />}
             />
-            <Box sx={{ flex: 1 }}>
-              <TextField
-                {...register('title')}
-                label="Titre"
+            <TextField
+              {...register('title')}
+              label="Titre"
+              autoComplete="off"
+              disabled={loading}
+              placeholder="Le titre de votre évènement"
+              error={!!errors.title}
+              helperText={errors.title?.message || <CharsRemaining max={100} value={formValues.title || ''} />}
+            />
+          </div>
+
+          <Controller
+            control={control}
+            name="eventDate"
+            render={({ field }) => (
+              <WishlistDatePicker
+                label="Date de l'évènement"
+                format="DDDD"
+                value={field.value}
+                inputRef={field.ref}
+                disabled={loading}
+                onChange={date => field.onChange(date)}
+                disablePast
+                error={!!errors.eventDate}
+                helperText={errors.eventDate?.message}
+              />
+            )}
+          />
+
+          <Controller
+            control={control}
+            name="description"
+            render={({ field }) => (
+              <TextareaMarkdown
+                label="Description"
                 autoComplete="off"
                 disabled={loading}
-                fullWidth
-                placeholder="Le titre de votre évènement"
-                error={!!errors.title}
-                helperText={errors.title?.message || <CharsRemaining max={100} value={formValues.title || ''} />}
+                maxLength={2000}
+                placeholder="Une petite description (supporte le markdown) ..."
+                error={!!errors.description}
+                helperText={errors.description?.message}
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                ref={field.ref}
               />
-            </Box>
-          </Stack>
+            )}
+          />
 
-          <Box>
-            <Controller
-              control={control}
-              name="description"
-              render={({ field }) => (
-                <TextareaMarkdown
-                  label="Description"
-                  autoComplete="off"
-                  disabled={loading}
-                  fullWidth
-                  maxLength={2000}
-                  placeholder="Une petite description (supporte le markdown) ..."
-                  error={!!errors.description}
-                  helperText={errors.description?.message}
-                  value={field.value}
-                  onChange={field.onChange}
-                  onBlur={field.onBlur}
-                  ref={field.ref}
-                />
-              )}
-            />
-          </Box>
-
-          <Stack>
-            <Controller
-              control={control}
-              name="eventDate"
-              render={({ field }) => (
-                <WishlistDatePicker
-                  label="Date de l'évènement"
-                  format="DDDD"
-                  value={field.value}
-                  inputRef={field.ref}
-                  disabled={loading}
-                  onChange={date => field.onChange(date)}
-                  disablePast
-                  fullWidth
-                  error={!!errors.eventDate}
-                  helperText={errors.eventDate?.message}
-                />
-              )}
-            />
-          </Stack>
-
-          <Stack
-            direction="row"
-            sx={{
-              justifyContent: 'center',
-              marginTop: 4,
-            }}
-          >
-            <Button
-              type="submit"
-              variant="contained"
-              size="medium"
-              loading={loading}
-              loadingPosition="start"
-              disabled={loading}
-              startIcon={<SaveIcon />}
-            >
-              Mettre à jour
-            </Button>
-          </Stack>
-        </Stack>
+          <Button type="submit" size="lg" loading={loading} className="max-sm:w-full sm:self-end">
+            <Save aria-hidden />
+            Mettre à jour
+          </Button>
+        </form>
       </Card>
 
-      <Stack
-        sx={{
-          alignItems: 'center',
-        }}
+      <ConfirmButton
+        confirmTitle="Supprimer l'évènement"
+        confirmText={
+          <span>
+            Etes vous sûr de supprimer l'évènement <b>{event.title}</b> ? Cela supprimera toutes les listes associés !
+          </span>
+        }
+        variant="destructive-ghost"
+        destructive
+        className="self-center"
+        onClick={() => deleteEvent()}
       >
-        <Box>
-          <ConfirmButton
-            confirmTitle="Supprimer l'évènement"
-            confirmText={
-              <span>
-                Etes vous sûr de supprimer l'évènement <b>{event.title}</b> ? Cela supprimera toutes les listes associés
-                !
-              </span>
-            }
-            variant="outlined"
-            color="error"
-            size="small"
-            startIcon={<DeleteIcon />}
-            onClick={() => deleteEvent()}
-          >
-            Supprimer l'évènement
-          </ConfirmButton>
-        </Box>
-      </Stack>
-    </Stack>
+        <Trash2 aria-hidden />
+        Supprimer l'évènement
+      </ConfirmButton>
+    </div>
   );
 };

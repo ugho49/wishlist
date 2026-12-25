@@ -1,21 +1,26 @@
-import type { SxProps, Theme } from '@mui/material';
-
-import AddIcon from '@mui/icons-material/Add';
-import { Button } from '@mui/material';
+import { Plus } from 'lucide-react';
 
 import { EmptyState } from '../common/EmptyState';
+import { Button } from '../ui/button';
 import { ImportItemsButton } from './ImportItemsButton';
 
 export type EmptyItemsStateProps = {
   onAddItem: () => void;
   isOwner: boolean;
+  /** The list of a Secret Santa made on its own. */
+  forSecretSanta?: boolean;
   hasImportableItems: boolean;
   onImportItems: () => void;
-  sx?: SxProps<Theme>;
+  className?: string;
 };
 
-const subtitleFor = (isOwner: boolean, hasImportableItems: boolean) => {
+const subtitleFor = ({
+  isOwner,
+  forSecretSanta,
+  hasImportableItems,
+}: Pick<EmptyItemsStateProps, 'isOwner' | 'forSecretSanta' | 'hasImportableItems'>) => {
   if (!isOwner) return 'Cette liste ne contient aucun souhait. Vous pouvez suggérer un souhait !';
+  if (forSecretSanta) return 'Quelques idées suffisent : la personne qui tire votre nom y choisit votre cadeau.';
   if (hasImportableItems) return "Commencez par importer d'anciens souhaits ou ajoutez-en de nouveaux !";
   return 'Ajoutez votre premier souhait à cette liste et partagez vos envies !';
 };
@@ -23,24 +28,25 @@ const subtitleFor = (isOwner: boolean, hasImportableItems: boolean) => {
 export const EmptyItemsState = ({
   onAddItem,
   isOwner,
+  forSecretSanta = false,
   hasImportableItems,
   onImportItems,
-  sx = { marginTop: { xs: 0, md: 5 } },
+  className = 'md:mt-10',
 }: EmptyItemsStateProps) => (
   <EmptyState
     genieVariant="wishlist"
-    sx={sx}
+    className={className}
     title="Aucun souhait pour le moment"
-    subtitle={subtitleFor(isOwner, hasImportableItems)}
+    subtitle={subtitleFor({ isOwner, forSecretSanta, hasImportableItems })}
     actions={
       <>
         {isOwner && hasImportableItems ? (
-          <ImportItemsButton onClick={onImportItems} size="large">
+          <ImportItemsButton onClick={onImportItems} size="lg">
             Importer d'anciens souhaits
           </ImportItemsButton>
         ) : null}
-        <Button variant="contained" size="large" onClick={onAddItem} startIcon={<AddIcon />}>
-          {isOwner ? 'Ajouter un souhait' : 'Suggérer un souhait'}
+        <Button size="lg" onClick={onAddItem}>
+          <Plus /> {isOwner ? 'Ajouter un souhait' : 'Suggérer un souhait'}
         </Button>
       </>
     }

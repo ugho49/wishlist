@@ -45,11 +45,11 @@ export const InviteDialog = ({ onClose, actions }: InviteDialogProps) => {
     <Dialog
       open
       onClose={onClose}
-      title="Inviter par email"
-      description="Ils reçoivent un email, puis leur tirage. Pas besoin de compte."
+      title="Ajouter par email"
+      description="Ils recevront leur tirage par email, le jour où vous le lancez. Pas besoin de compte."
       footer={
         <Button type="submit" form={formId} loading={isSubmitting}>
-          Envoyer les invitations
+          Ajouter
         </Button>
       }
     >

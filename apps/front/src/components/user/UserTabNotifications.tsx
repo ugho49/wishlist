@@ -1,7 +1,5 @@
 import type { NotificationSettingsQuery } from '../../gql';
 
-import { Alert, Box, Stack, Typography } from '@mui/material';
-import { styled } from '@mui/material/styles';
 import { useQueryClient } from '@tanstack/react-query';
 import { match } from 'ts-pattern';
 
@@ -15,87 +13,16 @@ import {
   useUpdateNotificationPreferenceMutation,
 } from '../../gql';
 import { useToast } from '../../hooks/useToast';
-import { brandColors } from '../../theme';
 import { Card } from '../common/Card';
 import { Loader } from '../common/Loader';
 import { Subtitle } from '../common/Subtitle';
-import { CHANNEL_PICKER_WIDTH, ChannelPicker } from '../notifications/ChannelPicker';
+import { ChannelPicker } from '../notifications/ChannelPicker';
 import { includesPush, NOTIFICATION_COPY } from '../notifications/notification-copy';
 import { PushDeviceCard } from '../notifications/PushDeviceCard';
+import { Alert } from '../ui/alert';
+import { IconBadge } from './IconBadge';
 
 const QUERY_KEY = ['NotificationSettings'];
-
-const Intro = styled(Typography)(({ theme }) => ({
-  marginTop: theme.spacing(-2),
-  marginBottom: theme.spacing(2.5),
-  color: theme.palette.text.secondary,
-}));
-
-const NoDeviceAlert = styled(Alert)(({ theme }) => ({
-  marginBottom: theme.spacing(2),
-  borderRadius: 12,
-}));
-
-const Preferences = styled('ul')({
-  margin: 0,
-  padding: 0,
-  listStyle: 'none',
-});
-
-const Preference = styled('li')(({ theme }) => ({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: theme.spacing(1.5),
-  padding: theme.spacing(2, 0),
-  '& + &': {
-    borderTop: `1px solid ${theme.palette.grey[200]}`,
-  },
-  '&:last-of-type': {
-    paddingBottom: 0,
-  },
-  [theme.breakpoints.up('md')]: {
-    display: 'grid',
-    gridTemplateColumns: `minmax(0, 1fr) ${CHANNEL_PICKER_WIDTH}px`,
-    alignItems: 'center',
-    gap: theme.spacing(3),
-  },
-}));
-
-const Description = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(1.75),
-  flex: 1,
-  minWidth: 0,
-}));
-
-const IconBadge = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  flexShrink: 0,
-  width: 40,
-  height: 40,
-  borderRadius: 12,
-  color: theme.palette.primary.main,
-  backgroundColor: brandColors.mistLight,
-}));
-
-const PreferenceTexts = styled(Box)({
-  minWidth: 0,
-});
-
-const PreferenceTitle = styled(Typography)(({ theme }) => ({
-  fontWeight: 600,
-  lineHeight: 1.3,
-  color: theme.palette.text.primary,
-}));
-
-const PreferenceDescription = styled(Typography)(({ theme }) => ({
-  marginTop: theme.spacing(0.25),
-  lineHeight: 1.4,
-  color: theme.palette.text.secondary,
-}));
 
 type Settings = Extract<NotificationSettingsQuery['notificationSettings'], { __typename: 'NotificationSettings' }>;
 
@@ -152,40 +79,43 @@ export const UserTabNotifications = () => {
   };
 
   return (
-    <Stack spacing={3}>
-      {withPush && <PushDeviceCard />}
+    <div className="flex flex-col gap-4 md:gap-6">
+      {withPush ? <PushDeviceCard /> : null}
 
       <Card>
         <Loader loading={isLoading}>
           <Subtitle>Vos notifications</Subtitle>
-          <Intro variant="body2">
+          <p className="mb-4 text-muted-foreground text-sm leading-relaxed">
             {withPush
               ? 'Choisissez comment être prévenu pour chaque notification. Vos choix sont enregistrés automatiquement.'
               : 'Choisissez les e-mails que vous souhaitez recevoir. Vos choix sont enregistrés automatiquement.'}
-          </Intro>
+          </p>
 
-          {queryRejection && <Alert severity="error">{rejectionMessage(queryRejection)}</Alert>}
+          {queryRejection ? <Alert severity="error">{rejectionMessage(queryRejection)}</Alert> : null}
 
-          {pushWithoutDevice && (
-            <NoDeviceAlert severity="info">
+          {pushWithoutDevice ? (
+            <Alert className="mb-4">
               Aucun appareil ne reçoit encore les notifications push : elles vous arrivent par e-mail en attendant.
-            </NoDeviceAlert>
-          )}
+            </Alert>
+          ) : null}
 
-          {settings && (
-            <Preferences>
+          {settings ? (
+            <ul className="@container divide-y">
               {settings.preferences.map(preference => {
                 const copy = NOTIFICATION_COPY[preference.type];
 
                 return (
-                  <Preference key={preference.type}>
-                    <Description>
+                  <li
+                    key={preference.type}
+                    className="flex @3xl:grid @3xl:grid-cols-[minmax(0,1fr)_27.5rem] flex-col @3xl:items-center gap-3 @3xl:gap-6 py-4 first:pt-0 last:pb-0"
+                  >
+                    <div className="flex min-w-0 items-center gap-3.5">
                       <IconBadge>{copy.icon}</IconBadge>
-                      <PreferenceTexts>
-                        <PreferenceTitle variant="body1">{copy.title}</PreferenceTitle>
-                        <PreferenceDescription variant="body2">{copy.description}</PreferenceDescription>
-                      </PreferenceTexts>
-                    </Description>
+                      <div className="min-w-0">
+                        <p className="font-medium leading-snug">{copy.title}</p>
+                        <p className="mt-0.5 text-muted-foreground text-sm leading-snug">{copy.description}</p>
+                      </div>
+                    </div>
                     <ChannelPicker
                       label={copy.title}
                       value={preference.channel}
@@ -193,13 +123,13 @@ export const UserTabNotifications = () => {
                       canBeDisabled={preference.canBeDisabled}
                       onChange={channel => void handleChange(preference.type, channel, preference.channel)}
                     />
-                  </Preference>
+                  </li>
                 );
               })}
-            </Preferences>
-          )}
+            </ul>
+          ) : null}
         </Loader>
       </Card>
-    </Stack>
+    </div>
   );
 };

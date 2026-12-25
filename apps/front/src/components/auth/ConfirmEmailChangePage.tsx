@@ -1,58 +1,37 @@
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import { CircularProgress, Stack, styled, Typography } from '@mui/material';
-import { useNavigate } from '@tanstack/react-router';
+import type { PropsWithChildren, ReactNode } from 'react';
+
+import { Link, useNavigate } from '@tanstack/react-router';
+import { CircleCheck, CircleX } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { match } from 'ts-pattern';
 
 import { rejectionPattern, useAuthConfirmEmailChangeMutation } from '../../gql';
-import { RouterLink } from '../common/RouterLink';
+import { Card } from '../common/Card';
+import { Button } from '../ui/button';
+import { Spinner } from '../ui/feedback';
 
-const ContainerStyled = styled(Stack)(({ theme }) => ({
-  height: '100vh',
-  justifyContent: 'center',
-  gap: theme.spacing(4),
-  alignItems: 'center',
-  padding: theme.spacing(4),
-}));
+type StatusScreenProps = PropsWithChildren<{
+  icon: ReactNode;
+  title: string;
+  withProfileLink?: boolean;
+}>;
 
-const TitleStyled = styled(Typography)(({ theme }) => ({
-  fontSize: '1.75rem',
-  fontWeight: 600,
-  color: theme.palette.text.primary,
-  textAlign: 'center',
-  marginBottom: 24,
-}));
-
-const FooterStackStyled = styled(Stack)(({ theme }) => ({
-  marginTop: theme.spacing(2.5),
-  gap: theme.spacing(1),
-  alignItems: 'center',
-}));
-
-const ErrorMessageStyled = styled(Typography)(({ theme }) => ({
-  textAlign: 'center',
-  color: theme.palette.error.main,
-  fontSize: '1.3rem',
-  fontWeight: 600,
-}));
-
-const InfoMessageStyled = styled(Typography)(({ theme }) => ({
-  textAlign: 'center',
-  color: theme.palette.text.secondary,
-  backgroundColor: theme.palette.grey[50],
-  padding: theme.spacing(2),
-  borderRadius: theme.shape.borderRadius,
-  border: `1px solid ${theme.palette.grey[200]}`,
-}));
-
-const SuccessMessageStyled = styled(Stack)(({ theme }) => ({
-  textAlign: 'center',
-  color: theme.palette.success.dark,
-  padding: theme.spacing(3),
-  borderRadius: theme.shape.borderRadius,
-  border: `2px solid ${theme.palette.success.main}`,
-  gap: theme.spacing(2),
-}));
+const StatusScreen = ({ icon, title, withProfileLink = false, children }: StatusScreenProps) => (
+  <main className="flex min-h-dvh items-center justify-center p-4">
+    <Card className="flex max-w-md flex-col items-center gap-4 p-6 text-center md:p-8">
+      {icon}
+      <h1 className="text-2xl leading-tight">{title}</h1>
+      <div className="flex w-full flex-col gap-2 break-words text-muted-foreground text-sm leading-relaxed">
+        {children}
+      </div>
+      {withProfileLink ? (
+        <Button asChild fullWidth size="lg" className="mt-2">
+          <Link to="/user/profile">Retour au profil</Link>
+        </Button>
+      ) : null}
+    </Card>
+  </main>
+);
 
 type ConfirmEmailChangePageProps = {
   email: string;
@@ -115,68 +94,45 @@ export const ConfirmEmailChangePage = (props: ConfirmEmailChangePageProps) => {
 
   if (error) {
     return (
-      <ContainerStyled>
-        <ErrorMessageStyled variant="h4">Cette URL n'est pas valide</ErrorMessageStyled>
-        <InfoMessageStyled variant="body1">
+      <StatusScreen
+        icon={<CircleX aria-hidden className="size-14 text-destructive" />}
+        title="Cette URL n'est pas valide"
+        withProfileLink
+      >
+        <p>
           Le lien de confirmation d'email n'est pas valide. Veuillez vérifier votre email ou demander un nouveau
           changement d'adresse.
-        </InfoMessageStyled>
-        <RouterLink to="/user/profile">Retour au profil</RouterLink>
-      </ContainerStyled>
+        </p>
+      </StatusScreen>
     );
   }
 
   if (isPending) {
     return (
-      <ContainerStyled>
-        <TitleStyled variant="h4">Confirmation en cours...</TitleStyled>
-        <CircularProgress size={60} />
-        <InfoMessageStyled variant="body1">
-          Nous confirmons votre changement d'adresse email vers <strong>{email}</strong>
-        </InfoMessageStyled>
-      </ContainerStyled>
+      <StatusScreen icon={<Spinner className="size-14" />} title="Confirmation en cours...">
+        <p>
+          Nous confirmons votre changement d'adresse email vers <strong className="text-foreground">{email}</strong>
+        </p>
+      </StatusScreen>
     );
   }
 
   return (
-    <ContainerStyled>
-      <SuccessMessageStyled>
-        <CheckCircleIcon sx={{ fontSize: 60, alignSelf: 'center' }} />
-        <Typography
-          variant="h6"
-          sx={{
-            fontWeight: 600,
-          }}
-        >
-          Votre adresse email a été changée avec succès 🎉
-        </Typography>
-        <Typography variant="body1">
-          Votre nouvelle adresse email est maintenant <strong>{email}</strong>
-        </Typography>
-        <Typography
-          variant="body2"
-          sx={{
-            color: 'text.secondary',
-          }}
-        >
-          Vous pouvez maintenant vous connecter avec votre nouvelle adresse email.
-        </Typography>
-      </SuccessMessageStyled>
-
-      <FooterStackStyled>
-        <RouterLink to="/user/profile">Retour au profil</RouterLink>
-        {redirectTimeoutInSeconds > 0 && (
-          <Typography
-            variant="body2"
-            sx={{
-              color: 'text.secondary',
-            }}
-          >
-            Vous allez être automatiquement redirigé dans {redirectTimeoutInSeconds} seconde
-            {redirectTimeoutInSeconds > 1 ? 's' : ''}.
-          </Typography>
-        )}
-      </FooterStackStyled>
-    </ContainerStyled>
+    <StatusScreen
+      icon={<CircleCheck aria-hidden className="size-14 text-success" />}
+      title="Votre adresse email a été changée avec succès 🎉"
+      withProfileLink
+    >
+      <p>
+        Votre nouvelle adresse email est maintenant <strong className="text-foreground">{email}</strong>
+      </p>
+      <p>Vous pouvez maintenant vous connecter avec votre nouvelle adresse email.</p>
+      {redirectTimeoutInSeconds > 0 ? (
+        <p className="text-xs">
+          Vous allez être automatiquement redirigé dans {redirectTimeoutInSeconds} seconde
+          {redirectTimeoutInSeconds > 1 ? 's' : ''}.
+        </p>
+      ) : null}
+    </StatusScreen>
   );
 };

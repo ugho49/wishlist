@@ -23,7 +23,6 @@ function toGqlEvent(event: Event): GqlEvent {
     icon: event.icon,
     eventDate: DateTime.fromJSDate(event.eventDate).toISODate() || '',
     kind: toGqlEventKind(event.kind),
-    shareToken: event.shareToken,
     createdAt: event.createdAt.toISOString(),
     updatedAt: event.updatedAt.toISOString(),
     wishlistIds: event.wishlistIds,

@@ -24,7 +24,7 @@ const FAQS = [
   {
     question: 'Comment fonctionne le Secret Santa\u00a0?',
     answer:
-      "Donnez-lui un nom et un budget, ajoutez les participants par email ou envoyez-leur un lien, puis lancez le tirage. Ceux que vous ajoutez par email le reçoivent sans créer de compte\u00a0; ceux qui passent par le lien s'inscrivent pour participer.",
+      "Donnez-lui un nom et un budget, ajoutez les participants par email ou envoyez-leur un lien, puis lancez le tirage. Chacun reçoit un email et découvre son destinataire dans une boule de Noël magique, même sans compte. Seuls ceux qui passent par le lien s'inscrivent pour participer.",
   },
 ];
 

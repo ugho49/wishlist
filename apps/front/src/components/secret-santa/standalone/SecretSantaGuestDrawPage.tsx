@@ -5,10 +5,10 @@ import { isRejection, useSecretSantaGuestDrawQuery } from '../../../gql';
 import { useIsSignedIn } from '../../../hooks/useIsSignedIn';
 import { Genie } from '../../common/Genie';
 import { PublicPage } from '../../common/PublicPage';
-import { SecretSantaBaubleScratch } from '../../event/SecretSantaBaubleScratch';
 import { SEO } from '../../SEO';
 import { Button } from '../../ui/button';
 import { Spinner } from '../../ui/feedback';
+import { DrawReveal } from '../reveal/DrawReveal';
 import { LinkNotFound } from './LinkNotFound';
 import { OrganizerNote } from './OrganizerNote';
 import { SecretSantaFacts } from './SecretSantaFacts';
@@ -40,11 +40,7 @@ export const SecretSantaGuestDrawPage = ({ token }: { token: string }) => {
     <PublicPage>
       <SEO title={draw.title} description="Votre tirage du Secret Santa." />
       {revealed ? null : (
-        <SecretSantaBaubleScratch
-          displayName={draw.drawnName}
-          eventTitle={draw.title}
-          onRevealed={() => setRevealed(true)}
-        />
+        <DrawReveal displayName={draw.drawnName} eventTitle={draw.title} onRevealed={() => setRevealed(true)} />
       )}
       <div className="flex flex-col items-center gap-5 text-center">
         <Genie variant="shh" size={150} eager />
@@ -64,10 +60,13 @@ export const SecretSantaGuestDrawPage = ({ token }: { token: string }) => {
           <section className="mt-2 flex w-full flex-col items-center gap-3 rounded-2xl border bg-card p-5 shadow-soft">
             <h2 className="text-lg">Et vous, qu'est-ce qui vous ferait plaisir ?</h2>
             <p className="text-muted-foreground text-sm">
-              Faites votre liste : la personne qui a tiré votre nom y piochera une idée.
+              Créez votre compte avec l'adresse où vous avez reçu cet email : votre liste vous attend dans le Secret
+              Santa, et la personne qui a tiré votre nom y piochera une idée.
             </p>
             <Button asChild variant="secondary">
-              <Link to="/register">Créer ma liste</Link>
+              <Link to="/register" search={{ redirectUrl: '/secret-santas' }}>
+                Ajouter mes souhaits
+              </Link>
             </Button>
           </section>
         )}

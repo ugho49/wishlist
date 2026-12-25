@@ -373,8 +373,6 @@ export type Event = {
   icon?: Maybe<Scalars['String']['output']>;
   id: Scalars['EventId']['output'];
   kind: EventKind;
-  /** The secret of the link to share. For a Secret Santa, anyone holding it can join before the draw. */
-  shareToken?: Maybe<Scalars['String']['output']>;
   title: Scalars['String']['output'];
   updatedAt: Scalars['String']['output'];
   wishlistIds: Array<Scalars['WishlistId']['output']>;
@@ -634,6 +632,8 @@ export type Mutation = {
   login: LoginResult;
   loginWithGoogle: LoginWithGoogleResult;
   logout: LogoutResult;
+  /** The list of the current user in a standalone Secret Santa, created in surprise mode the first time. */
+  openMySecretSantaWishlist: OpenMySecretSantaWishlistResult;
   refreshSession: RefreshSessionResult;
   /**
    * Subscribes the current browser to push when the user turns it on; moves it to the current user when
@@ -901,6 +901,11 @@ export type MutationLogoutArgs = {
 };
 
 
+export type MutationOpenMySecretSantaWishlistArgs = {
+  eventId: Scalars['EventId']['input'];
+};
+
+
 export type MutationRefreshSessionArgs = {
   input: RefreshSessionInput;
 };
@@ -1145,6 +1150,8 @@ export enum NotificationType {
   /** An admin of an event asked to fill the wishlist */
   WishlistReminder = 'WISHLIST_REMINDER'
 }
+
+export type OpenMySecretSantaWishlistResult = ForbiddenRejection | InternalErrorRejection | NotFoundRejection | UnauthorizedRejection | Wishlist;
 
 export type Pagination = {
   __typename: 'Pagination';
@@ -1513,6 +1520,8 @@ export type SecretSanta = {
   description?: Maybe<Scalars['String']['output']>;
   eventId: Scalars['EventId']['output'];
   id: Scalars['SecretSantaId']['output'];
+  /** The secret of the invitation link, for a Secret Santa without an event: anyone holding it can join before the draw. */
+  shareToken?: Maybe<Scalars['String']['output']>;
   status: SecretSantaStatus;
   updatedAt: Scalars['String']['output'];
   users: Array<SecretSantaUser>;

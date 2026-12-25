@@ -1,9 +1,11 @@
-import { Alert, Box, Checkbox, FormControlLabel, LinearProgress, styled } from '@mui/material';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
 import { isRejection, ReservedItemPeriod, rejectionMessage, useReservedItemsListPageQuery } from '../../gql';
 import { Pagination } from '../common/Pagination';
 import { Title } from '../common/Title';
+import { Alert } from '../ui/alert';
+import { Checkbox, ChoiceLabel } from '../ui/choice';
+import { Progress } from '../ui/feedback';
 import { EmptyReservedItemsState } from './EmptyReservedItemsState';
 import { ReservedItemRow, ReservedItemRowSkeleton } from './ReservedItemRow';
 import { type ReservedItemsPeriod, ReservedItemsPeriodSwitch } from './ReservedItemsPeriodSwitch';
@@ -33,39 +35,7 @@ const PERIOD_TO_GQL: Record<ReservedItemsPeriod, ReservedItemPeriod> = {
   past: ReservedItemPeriod.Past,
 };
 
-const List = styled('ul')({
-  margin: 0,
-  padding: 0,
-});
-
-const Toolbar = styled('div')(({ theme }) => ({
-  display: 'flex',
-  flexWrap: 'wrap',
-  alignItems: 'center',
-  columnGap: theme.spacing(2),
-  rowGap: theme.spacing(0.5),
-  paddingBottom: theme.spacing(1),
-  marginBottom: theme.spacing(1),
-  borderBottom: `1px solid ${theme.palette.divider}`,
-}));
-
-const Progress = styled('div')(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(1.5),
-  flex: '1 1 200px',
-  justifyContent: 'flex-end',
-  color: theme.palette.text.secondary,
-  fontSize: '0.85rem',
-  fontWeight: 600,
-  whiteSpace: 'nowrap',
-}));
-
-const ProgressBar = styled(LinearProgress)({
-  flex: '0 1 160px',
-  height: 6,
-  borderRadius: 999,
-});
+const LIST = 'divide-y overflow-hidden rounded-2xl border bg-card shadow-soft';
 
 const progressLabel = (purchasedCount: number, totalElements: number) =>
   purchasedCount === totalElements
@@ -97,43 +67,45 @@ export const ReservedItemsListPage = () => {
   };
 
   return (
-    <Box>
+    <>
       <Title>Cadeaux réservés</Title>
       <ReservedItemsPeriodSwitch value={period} onChange={selectPeriod} />
 
       {queryRejection && <Alert severity="error">{rejectionMessage(queryRejection)}</Alert>}
 
       {loading && (
-        <List aria-busy>
+        <ul aria-busy className={LIST}>
           {SKELETON_KEYS.map(key => (
             <ReservedItemRowSkeleton key={key} />
           ))}
-        </List>
+        </ul>
       )}
 
       {!loading && items.length > 0 && (
         <>
-          <Toolbar>
-            <FormControlLabel
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-1.5 sm:px-3">
+            <ChoiceLabel
+              className="gap-0 font-medium"
               control={
-                <Checkbox
-                  checked={pageState === 'all'}
-                  indeterminate={pageState === 'some'}
-                  onChange={() => setPurchased(nextBulkPurchase(items))}
-                />
+                <span className="flex size-11 items-center justify-center">
+                  <Checkbox
+                    checked={pageState === 'some' ? 'indeterminate' : pageState === 'all'}
+                    onCheckedChange={() => setPurchased(nextBulkPurchase(items))}
+                  />
+                </span>
               }
-              label={`${pageState === 'all' ? 'Tout décocher' : 'Tout cocher'}${(totalPages ?? 1) > 1 ? ' (cette page)' : ''}`}
-            />
-            <Progress>
+            >
+              {`${pageState === 'all' ? 'Tout décocher' : 'Tout cocher'}${(totalPages ?? 1) > 1 ? ' (cette page)' : ''}`}
+            </ChoiceLabel>
+            <div className="flex items-center gap-3 whitespace-nowrap text-muted-foreground text-sm max-sm:w-full max-sm:px-3">
               <span>{progressLabel(purchasedCount, totalElements)}</span>
-              <ProgressBar
-                variant="determinate"
+              <Progress
                 value={totalElements > 0 ? (purchasedCount / totalElements) * 100 : 0}
-                aria-label="Cadeaux achetés"
+                className="max-sm:flex-1 sm:w-40"
               />
-            </Progress>
-          </Toolbar>
-          <List>
+            </div>
+          </div>
+          <ul className={LIST}>
             {items.map(item => (
               <ReservedItemRow
                 key={item.id}
@@ -141,7 +113,7 @@ export const ReservedItemsListPage = () => {
                 onPurchasedChange={purchased => setPurchased({ itemIds: [item.id], purchased })}
               />
             ))}
-          </List>
+          </ul>
         </>
       )}
 
@@ -158,8 +130,8 @@ export const ReservedItemsListPage = () => {
       )}
 
       {totalElements === 0 && !loading && !queryRejection && (
-        <EmptyReservedItemsState title={emptyCopy.title} subtitle={emptyCopy.subtitle} sx={{ marginTop: '48px' }} />
+        <EmptyReservedItemsState title={emptyCopy.title} subtitle={emptyCopy.subtitle} className="mt-12" />
       )}
-    </Box>
+    </>
   );
 };

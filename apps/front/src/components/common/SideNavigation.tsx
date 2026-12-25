@@ -1,386 +1,125 @@
+import type { LucideIcon } from 'lucide-react';
 import type { RootState } from '../../core/store';
 
-import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
-import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
-import ForestIcon from '@mui/icons-material/Forest';
-import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
-import LogoutIcon from '@mui/icons-material/Logout';
-import PersonIcon from '@mui/icons-material/Person';
-import RedeemIcon from '@mui/icons-material/Redeem';
-import {
-  Avatar,
-  Box,
-  Drawer,
-  List,
-  ListItem,
-  ListItemButton,
-  ListItemIcon,
-  ListItemText,
-  styled,
-  useMediaQuery,
-  useTheme,
-} from '@mui/material';
-import { useLocation, useNavigate } from '@tanstack/react-router';
-import { useCallback } from 'react';
+import { Link, useRouterState } from '@tanstack/react-router';
+import { LogOut, ShieldCheck } from 'lucide-react';
+import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
 import { closeDrawer } from '../../core/store/features/drawerSlice';
+import { useBreakpoint } from '../../hooks/useBreakpoint';
 import { useLogout } from '../../hooks/useLogout';
 import { useToast } from '../../hooks/useToast';
+import { cn } from '../../utils/cn';
+import { Avatar } from '../ui/avatar';
+import { Badge } from '../ui/badge';
+import { Sheet } from '../ui/sheet';
+import { ThemePicker } from '../ui/theme-toggle';
 import { Logo } from './Logo';
+import { NAVIGATION_ITEMS, type NavigationItem } from './navigation-items';
 
 const mapAuthState = (state: RootState) => state.auth;
 const mapUserProfileState = (state: RootState) => state.userProfile;
 const mapDrawerState = (state: RootState) => state.drawer;
 
-const DrawerStyled = styled(Drawer)(({ theme }) => ({
-  width: 280,
-  flexShrink: 0,
-  zIndex: theme.zIndex.drawer,
-  '& .MuiDrawer-paper': {
-    width: 280,
-    boxSizing: 'border-box',
-    backgroundColor: theme.palette.background.paper,
-    boxShadow: '1px 0 4px rgba(0, 0, 0, 0.06), 2px 0 12px rgba(0, 0, 0, 0.03)',
-    [theme.breakpoints.up('md')]: {
-      borderRight: `1px solid ${theme.palette.grey[200]}`,
-    },
-    [theme.breakpoints.down('md')]: {
-      width: '75vw',
-      maxWidth: '320px',
-    },
-  },
-}));
+const ROW_CLASSES =
+  'flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-muted-foreground text-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-ring [&>svg]:size-5 [&>svg]:shrink-0';
 
-const DrawerContentStyled = styled(Box)(() => ({
-  height: '100%',
-  display: 'flex',
-  flexDirection: 'column',
-}));
-
-const LogoSectionStyled = styled(Box)(({ theme }) => ({
-  padding: theme.spacing(2.5, 3, 2, 3),
-  borderBottom: `1px solid ${theme.palette.primary.dark}`,
-  backgroundColor: theme.palette.primary.main,
-  color: 'white',
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  justifyContent: 'center',
-  cursor: 'pointer',
-  gap: theme.spacing(1),
-}));
-
-const AdminModeBadge = styled('span', { shouldForwardProp: prop => prop !== 'elevated' })<{ elevated?: boolean }>(
-  ({ elevated }) => ({
-    fontSize: '0.65rem',
-    fontWeight: 600,
-    letterSpacing: '0.06em',
-    textTransform: 'uppercase',
-    color: 'white',
-    backgroundColor: elevated ? 'rgba(255, 193, 7, 0.35)' : 'rgba(255, 255, 255, 0.18)',
-    border: elevated ? '1px solid rgba(255, 213, 79, 0.7)' : '1px solid rgba(255, 255, 255, 0.35)',
-    borderRadius: 4,
-    padding: '2px 8px',
-  }),
+const NavigationLink = ({
+  to,
+  label,
+  icon: Icon,
+}: {
+  to: NavigationItem['to'] | '/admin';
+  label: string;
+  icon: LucideIcon;
+}) => (
+  <Link
+    to={to}
+    className={ROW_CLASSES}
+    activeProps={{ className: cn(ROW_CLASSES, 'bg-accent font-semibold text-primary') }}
+  >
+    <Icon aria-hidden />
+    {label}
+  </Link>
 );
 
-const MainListStyled = styled(List)(({ theme }) => ({
-  flex: 1,
-  paddingTop: theme.spacing(2),
-  paddingBottom: theme.spacing(2),
-}));
-
-const ListItemStyled = styled(ListItem)(() => ({
-  padding: 0,
-  marginBottom: 4,
-  paddingLeft: 16,
-  paddingRight: 16,
-}));
-
-const ListItemButtonStyled = styled(ListItemButton)(({ theme }) => ({
-  borderRadius: theme.spacing(2),
-  paddingTop: theme.spacing(1.5),
-  paddingBottom: theme.spacing(1.5),
-  transition: 'all 0.2s ease-in-out',
-  '&.Mui-selected': {
-    backgroundColor: theme.palette.primary.light + '30',
-    color: theme.palette.primary.main,
-    '& .MuiListItemIcon-root': {
-      color: theme.palette.primary.main,
-    },
-    '&:hover': {
-      backgroundColor: theme.palette.primary.light + '50',
-    },
-  },
-  '&:hover': {
-    backgroundColor: theme.palette.primary.light + '50',
-    color: theme.palette.primary.main,
-    '& .MuiListItemIcon-root': {
-      color: theme.palette.primary.main,
-    },
-  },
-}));
-
-const ListItemIconStyled = styled(ListItemIcon)(({ theme }) => ({
-  minWidth: 40,
-  color: theme.palette.text.secondary,
-}));
-
-const UserSectionStyled = styled(Box)(({ theme }) => ({
-  padding: theme.spacing(1),
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(1.5),
-  cursor: 'pointer',
-  transition: 'all 0.2s ease-in-out',
-  borderRadius: theme.spacing(2),
-  margin: theme.spacing(0, 2, 0.5, 2),
-  backgroundColor: theme.palette.grey[50],
-  '&:hover, &:focus': {
-    outline: 'none',
-    backgroundColor: theme.palette.primary.main + '20',
-    color: theme.palette.primary.main,
-    transform: 'scale(1.02)',
-    '& .user-avatar': {
-      borderColor: theme.palette.primary.main,
-    },
-  },
-  '&:active': {
-    backgroundColor: theme.palette.primary.main + '15',
-    transform: 'scale(1.01)',
-  },
-  // Supprimer le highlight par défaut sur mobile
-  WebkitTapHighlightColor: 'transparent',
-}));
-
-const UserAvatarStyled = styled(Avatar)(({ theme }) => ({
-  width: 48,
-  height: 48,
-  border: `2px solid ${theme.palette.grey[300]}`,
-  transition: 'all 0.2s ease-in-out',
-}));
-
-const UserInfoStyled = styled(Box)(() => ({
-  display: 'flex',
-  flexDirection: 'column',
-  flex: 1,
-  minWidth: 0,
-  gap: '4px',
-}));
-
-const UserNameStyled = styled(Box)(({ theme }) => ({
-  fontSize: '1rem',
-  fontWeight: 600,
-  color: theme.palette.text.primary,
-  lineHeight: 1.2,
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-}));
-
-const UserRoleStyled = styled(Box)(({ theme }) => ({
-  fontSize: '0.85rem',
-  color: theme.palette.text.secondary,
-  lineHeight: 1.2,
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-}));
-
-const BottomSectionStyled = styled(Box)(({ theme }) => ({
-  borderTop: `1px solid ${theme.palette.grey[200]}`,
-  paddingTop: theme.spacing(1),
-  paddingBottom: theme.spacing(1),
-  [theme.breakpoints.down('md')]: {
-    paddingBottom: '68px',
-  },
-}));
-
-export const SideNavigation = () => {
+const NavigationContent = () => {
   const { user } = useSelector(mapAuthState);
   const { pictureUrl, firstName, email } = useSelector(mapUserProfileState);
-  const { isOpen: isDrawerOpen } = useSelector(mapDrawerState);
-  const dispatch = useDispatch();
-  const navigate = useNavigate();
-  const location = useLocation();
   const { addToast } = useToast();
   const logout = useLogout();
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
-  const handleLogout = useCallback(async () => {
+  const handleLogout = async () => {
     addToast({ message: 'A bientôt 👋', variant: 'default' });
     await logout();
-  }, [addToast, logout]);
-
-  const handleNavigation = async (route: string) => {
-    if (route === 'logout') {
-      await handleLogout();
-      return;
-    }
-    void navigate({ to: route });
-    // Close mobile drawer after navigation
-    if (isMobile) {
-      dispatch(closeDrawer());
-    }
   };
-
-  const handleDrawerClose = () => {
-    dispatch(closeDrawer());
-  };
-
-  const isRouteActive = (route: string) => {
-    const pathname = location.pathname;
-    if (route === pathname) return true;
-    // Handle nested routes (e.g., /events/123 should activate /events)
-    if (route !== '/' && pathname.startsWith(`${route}/`)) return true;
-    return false;
-  };
-
-  const mainMenuItems = [
-    {
-      label: 'Évènements',
-      value: '/events',
-      icon: <CalendarMonthIcon />,
-    },
-    {
-      label: 'Mes listes',
-      value: '/wishlists',
-      icon: <FormatListBulletedIcon />,
-    },
-    {
-      label: 'Secret Santa',
-      value: '/secret-santas',
-      icon: <ForestIcon />,
-    },
-    {
-      label: 'Cadeaux réservés',
-      value: '/reserved-items',
-      icon: <RedeemIcon />,
-    },
-  ];
-
-  if (user?.isAdmin) {
-    mainMenuItems.push({
-      label: 'Admin',
-      value: '/admin',
-      icon: <AdminPanelSettingsIcon />,
-    });
-  }
-
-  const bottomMenuItems = [
-    {
-      label: 'Mon profil',
-      value: '/user/profile',
-      icon: pictureUrl ? <Avatar src={pictureUrl} sx={{ height: '24px', width: '24px' }} /> : <PersonIcon />,
-    },
-    {
-      label: 'Déconnexion',
-      value: 'logout',
-      icon: <LogoutIcon />,
-    },
-  ];
-
-  const drawerContent = (
-    <DrawerContentStyled>
-      <LogoSectionStyled onClick={() => navigate({ to: '/' })}>
-        <Logo variant="wordmark" tone="dark" height={40} />
-        {user?.isAdmin ? (
-          <AdminModeBadge elevated={user.isSuperAdmin}>{user.isSuperAdmin ? 'Super-admin' : 'Admin'}</AdminModeBadge>
-        ) : null}
-      </LogoSectionStyled>
-
-      {/* Main navigation items */}
-      <MainListStyled>
-        {mainMenuItems.map(item => (
-          <ListItemStyled key={item.value} disablePadding>
-            <ListItemButtonStyled selected={isRouteActive(item.value)} onClick={() => handleNavigation(item.value)}>
-              <ListItemIconStyled
-                sx={{
-                  color: isRouteActive(item.value) ? 'primary.main' : 'text.secondary',
-                }}
-              >
-                {item.icon}
-              </ListItemIconStyled>
-              <ListItemText
-                primary={item.label}
-                slotProps={{
-                  primary: {
-                    style: {
-                      fontSize: '0.95rem',
-                      fontWeight: isRouteActive(item.value) ? 600 : 400,
-                    },
-                  },
-                }}
-              />
-            </ListItemButtonStyled>
-          </ListItemStyled>
-        ))}
-      </MainListStyled>
-
-      {/* Bottom section - Profile and Logout */}
-      <BottomSectionStyled>
-        {/* User section in bottom */}
-        <UserSectionStyled
-          onClick={() => handleNavigation('/user/profile')}
-          onKeyDown={async event => {
-            if (event.key === 'Enter' || event.key === ' ') {
-              event.preventDefault();
-              await handleNavigation('/user/profile');
-            }
-          }}
-          tabIndex={0}
-          role="button"
-          aria-pressed="false"
-        >
-          <UserAvatarStyled className="user-avatar" src={pictureUrl || undefined}>
-            {!pictureUrl && <PersonIcon />}
-          </UserAvatarStyled>
-          <UserInfoStyled>
-            <UserNameStyled>{firstName}</UserNameStyled>
-            <UserRoleStyled>{email}</UserRoleStyled>
-          </UserInfoStyled>
-        </UserSectionStyled>
-
-        {/* Logout only */}
-        {bottomMenuItems.slice(1).map(item => (
-          <ListItemStyled key={item.value} disablePadding>
-            <ListItemButtonStyled selected={isRouteActive(item.value)} onClick={() => handleNavigation(item.value)}>
-              <ListItemIconStyled
-                sx={{
-                  color: isRouteActive(item.value) ? 'primary.main' : 'text.secondary',
-                }}
-              >
-                {item.icon}
-              </ListItemIconStyled>
-              <ListItemText
-                primary={item.label}
-                slotProps={{
-                  primary: {
-                    style: {
-                      fontSize: '0.95rem',
-                      fontWeight: isRouteActive(item.value) ? 600 : 400,
-                    },
-                  },
-                }}
-              />
-            </ListItemButtonStyled>
-          </ListItemStyled>
-        ))}
-      </BottomSectionStyled>
-    </DrawerContentStyled>
-  );
 
   return (
-    <DrawerStyled
-      variant={isMobile ? 'temporary' : 'permanent'}
-      anchor="left"
-      open={isMobile ? isDrawerOpen : true}
-      onClose={isMobile ? handleDrawerClose : undefined}
-      ModalProps={isMobile ? { keepMounted: true } : undefined}
-    >
-      {drawerContent}
-    </DrawerStyled>
+    <>
+      <div className="flex shrink-0 flex-col items-center gap-2 bg-brand px-6 pt-[max(1.25rem,env(safe-area-inset-top))] pb-4 text-brand-foreground">
+        <Link to="/" className="rounded-lg focus-visible:outline-2 focus-visible:outline-white">
+          <Logo variant="wordmark" tone="dark" height={38} />
+        </Link>
+        {user?.isAdmin ? (
+          <Badge variant={user.isSuperAdmin ? 'gold' : 'secondary'}>
+            {user.isSuperAdmin ? 'Super-admin' : 'Admin'}
+          </Badge>
+        ) : null}
+      </div>
+
+      <nav aria-label="Navigation principale" className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-4">
+        {NAVIGATION_ITEMS.map(({ to, label, icon }) => (
+          <NavigationLink key={to} to={to} label={label} icon={icon} />
+        ))}
+        {user?.isAdmin ? <NavigationLink to="/admin" label="Admin" icon={ShieldCheck} /> : null}
+      </nav>
+
+      <div className="flex shrink-0 flex-col gap-2 border-t p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <ThemePicker compact />
+        <Link
+          to="/user/profile"
+          className="flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+          activeProps={{ className: 'bg-accent' }}
+        >
+          <Avatar src={pictureUrl} />
+          <span className="min-w-0">
+            <span className="block truncate font-semibold text-sm">{firstName}</span>
+            <span className="block truncate text-muted-foreground text-xs">{email}</span>
+          </span>
+        </Link>
+        <button type="button" className={ROW_CLASSES} onClick={() => void handleLogout()}>
+          <LogOut aria-hidden />
+          Déconnexion
+        </button>
+      </div>
+    </>
+  );
+};
+
+/** Fixed column from `md`; on phones, a panel opened by the "Menu" tab. */
+export const SideNavigation = () => {
+  const { isOpen } = useSelector(mapDrawerState);
+  const dispatch = useDispatch();
+  const isDesktop = useBreakpoint('md');
+  const pathname = useRouterState({ select: state => state.location.pathname });
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: closes the panel once the page has changed
+  useEffect(() => {
+    dispatch(closeDrawer());
+  }, [pathname, dispatch]);
+
+  if (isDesktop) {
+    return (
+      <aside className="fixed inset-y-0 left-0 z-20 flex w-70 flex-col border-r bg-card">
+        <NavigationContent />
+      </aside>
+    );
+  }
+
+  return (
+    <Sheet open={isOpen} onClose={() => dispatch(closeDrawer())} title="Menu">
+      <NavigationContent />
+    </Sheet>
   );
 };

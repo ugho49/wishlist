@@ -1,41 +1,15 @@
-import { Box, CircularProgress, Stack, type StackProps, styled } from '@mui/material';
-
-import { brandColors } from '../../theme';
+import { cn } from '../../utils/cn';
 import { Genie } from './Genie';
 
-const RING_SIZE = 88;
+export type LoadingProps = { className?: string };
 
-const Spinner = styled(Box)({
-  position: 'relative',
-  width: RING_SIZE,
-  height: RING_SIZE,
-  display: 'grid',
-  placeItems: 'center',
-});
-
-const Track = styled(CircularProgress)({
-  position: 'absolute',
-  inset: 0,
-  color: brandColors.mist,
-});
-
-const Arc = styled(CircularProgress)(({ theme }) => ({
-  position: 'absolute',
-  inset: 0,
-  color: theme.palette.primary.main,
-}));
-
-export type LoadingProps = StackProps & {};
-
-export const Loading = ({ sx, ...props }: LoadingProps) => (
-  <Stack
-    sx={{ alignItems: 'center', justifyContent: 'center', marginTop: '100px', marginBottom: '100px', ...sx }}
-    {...props}
+export const Loading = ({ className }: LoadingProps) => (
+  <div
+    role="progressbar"
+    aria-label="Chargement"
+    className={cn('relative mx-auto my-24 grid size-22 place-items-center', className)}
   >
-    <Spinner role="progressbar" aria-label="Chargement">
-      <Track variant="determinate" value={100} size={RING_SIZE} thickness={2.5} aria-hidden />
-      <Arc size={RING_SIZE} thickness={2.5} aria-hidden />
-      <Genie size={54} floating />
-    </Spinner>
-  </Stack>
+    <span className="absolute inset-0 animate-spin rounded-full border-[3px] border-secondary border-t-primary" />
+    <Genie size={54} floating />
+  </div>
 );

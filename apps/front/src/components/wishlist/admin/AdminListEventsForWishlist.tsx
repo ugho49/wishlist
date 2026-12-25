@@ -1,40 +1,43 @@
-import type { GridColDef } from '@mui/x-data-grid';
+import type { DataTableColumn } from '../../ui/data-table';
 import type { AdminWishlistEvent } from '../wishlist.types';
 
 import { DateTime } from 'luxon';
 
-import { AdminDataGrid } from '../../admin/AdminDataGrid';
+import { ADMIN_MAIN_COLUMN, AdminMainCell } from '../../admin/AdminMainCell';
 import { RouterLink } from '../../common/RouterLink';
 import { EventIcon } from '../../event/EventIcon';
+import { DataTable } from '../../ui/data-table';
 
-const columns: GridColDef<AdminWishlistEvent>[] = [
+const columns: DataTableColumn<AdminWishlistEvent>[] = [
   {
-    field: 'icon',
-    headerName: '',
-    width: 44,
-    sortable: false,
-    filterable: false,
-    display: 'flex',
-    renderCell: ({ row }) => <EventIcon icon={row.icon ?? undefined} size="small" />,
-  },
-  {
-    field: 'title',
-    headerName: 'Titre',
-    flex: 1,
-    minWidth: 250,
-    renderCell: ({ row }) => (
-      <RouterLink to="/admin/events/$eventId" params={{ eventId: row.id }}>
-        {row.title}
-      </RouterLink>
+    id: 'icon',
+    header: '',
+    className: 'w-10 pr-0',
+    cell: event => (
+      <span className="flex w-6 justify-center">
+        <EventIcon icon={event.icon ?? undefined} size="small" />
+      </span>
     ),
   },
   {
-    field: 'eventDate',
-    headerName: 'Date',
-    type: 'dateTime',
-    width: 160,
-    valueGetter: (_, row) => new Date(row.eventDate),
-    renderCell: ({ value }) => DateTime.fromJSDate(value).toLocaleString(DateTime.DATE_MED),
+    id: 'title',
+    header: 'Titre',
+    className: ADMIN_MAIN_COLUMN,
+    sortValue: event => event.title,
+    cell: event => (
+      <AdminMainCell>
+        <RouterLink to="/admin/events/$eventId" params={{ eventId: event.id }}>
+          {event.title}
+        </RouterLink>
+      </AdminMainCell>
+    ),
+  },
+  {
+    id: 'eventDate',
+    header: 'Date',
+    className: 'whitespace-nowrap',
+    sortValue: event => new Date(event.eventDate),
+    cell: event => DateTime.fromISO(event.eventDate).toLocaleString(DateTime.DATE_MED),
   },
 ];
 
@@ -43,15 +46,5 @@ type AdminListEventsForWishlistProps = {
 };
 
 export const AdminListEventsForWishlist = ({ events }: AdminListEventsForWishlistProps) => (
-  <AdminDataGrid
-    isRowSelectable={() => false}
-    rows={events}
-    columns={columns}
-    paginationMode="client"
-    localeText={{
-      noRowsLabel: 'Aucun évènement',
-    }}
-    hideFooter
-    disableColumnMenu
-  />
+  <DataTable columns={columns} rows={events} getRowKey={event => event.id} emptyText="Aucun évènement" />
 );

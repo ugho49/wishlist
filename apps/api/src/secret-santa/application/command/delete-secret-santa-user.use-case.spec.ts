@@ -1,6 +1,7 @@
 import type { TransactionManager } from '../../../core/database/transaction-manager';
 import type { EventRepository } from '../../../event/domain/repository/event.repository';
 import type { EventAttendeeRepository } from '../../../event/domain/repository/event-attendee.repository';
+import type { WishlistRepository } from '../../../wishlist/domain/wishlist.repository';
 import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
 import type { SecretSantaUserRepository } from '../../domain/repository/secret-santa-user.repository';
 
@@ -10,6 +11,7 @@ import { EventBuilder } from '../../../../test-utils/builders/event.builder';
 import { SecretSantaBuilder } from '../../../../test-utils/builders/secret-santa.builder';
 import { SecretSantaUserBuilder } from '../../../../test-utils/builders/secret-santa-user.builder';
 import { toCurrentUser, UserBuilder } from '../../../../test-utils/builders/user.builder';
+import { WishlistBuilder } from '../../../../test-utils/builders/wishlist.builder';
 import { createMock } from '../../../../test-utils/mocks';
 import { Event } from '../../../event/domain/model/event.model';
 import { User } from '../../../user/domain/model/user.model';
@@ -23,6 +25,7 @@ describe('DeleteSecretSantaUserUseCase', () => {
   const secretSantaUserRepository = createMock<SecretSantaUserRepository>();
   const eventRepository = createMock<EventRepository>();
   const attendeeRepository = createMock<EventAttendeeRepository>();
+  const wishlistRepository = createMock<WishlistRepository>();
   const transactionManager = createMock<TransactionManager>();
 
   let useCase: DeleteSecretSantaUserUseCase;
@@ -45,6 +48,9 @@ describe('DeleteSecretSantaUserUseCase', () => {
     secretSantaRepository.findByIdOrFail.mockResolvedValue(santa);
     eventRepository.findByIdOrFail.mockResolvedValue(event);
 
+    wishlistRepository.findByEvent.mockResolvedValue([]);
+    wishlistRepository.findFilledByEventIds.mockResolvedValue([]);
+
     transactionManager.runInTransaction.mockImplementation(async fn => fn({} as never));
 
     useCase = new DeleteSecretSantaUserUseCase(
@@ -52,6 +58,7 @@ describe('DeleteSecretSantaUserUseCase', () => {
       secretSantaUserRepository,
       eventRepository,
       attendeeRepository,
+      wishlistRepository,
       transactionManager,
     );
   });
@@ -121,6 +128,26 @@ describe('DeleteSecretSantaUserUseCase', () => {
 
       expect(secretSantaUserRepository.delete).toHaveBeenCalledWith(removed.id, expect.anything());
       expect(attendeeRepository.delete).toHaveBeenCalledWith(removed.attendeeId, expect.anything());
+    });
+
+    it('should take only the list of the removed participant out of it', async () => {
+      const removed = santa.users.find(
+        user => user.attendeeId === event.attendees.find(a => a.user?.id === participant.id)?.id,
+      )!;
+      const removedList = new WishlistBuilder().withOwner(participant).withEventIds([event.id]).build();
+      const otherList = new WishlistBuilder().withOwner(creator).withEventIds([event.id]).build();
+      wishlistRepository.findByEvent.mockResolvedValueOnce([removedList, otherList]);
+      wishlistRepository.findFilledByEventIds.mockResolvedValueOnce([removedList, otherList]);
+
+      await useCase.execute({
+        currentUser: toCurrentUser(creator),
+        secretSantaId: santa.id,
+        secretSantaUserId: removed.id,
+      });
+
+      expect(wishlistRepository.save).toHaveBeenCalledTimes(1);
+      expect(wishlistRepository.save.mock.calls[0]![0]).toMatchObject({ id: removedList.id, eventIds: [] });
+      expect(wishlistRepository.delete).not.toHaveBeenCalled();
     });
 
     it('should keep the organizer who no longer takes part', async () => {

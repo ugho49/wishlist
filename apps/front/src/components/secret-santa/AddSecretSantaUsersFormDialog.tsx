@@ -1,44 +1,17 @@
-import type { TransitionProps } from '@mui/material/transitions';
-import type { GridColDef } from '@mui/x-data-grid';
 import type { AttendeeId, EventId, SecretSantaId } from '@wishlist/common';
-import type React from 'react';
 import type { SecretSantaAttendee, SecretSantaUserItem } from './secret-santa.types';
 
-import CloseIcon from '@mui/icons-material/Close';
-import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt';
-import {
-  AppBar,
-  Avatar,
-  Button,
-  Container,
-  Dialog,
-  IconButton,
-  Slide,
-  Stack,
-  Toolbar,
-  Typography,
-  useMediaQuery,
-} from '@mui/material';
-import { DataGrid } from '@mui/x-data-grid';
 import { useQueryClient } from '@tanstack/react-query';
-import { forwardRef, useEffect, useMemo, useState } from 'react';
+import { UserRoundPlus } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { match } from 'ts-pattern';
 
 import { rejectionMessage, rejectionPattern, useAddSecretSantaUsersMutation } from '../../gql';
 import { useToast } from '../../hooks';
-import { Status } from '../common/Status';
-
-const Transition = forwardRef(function TransitionComponent(
-  props: TransitionProps & { children: React.ReactElement },
-  ref: React.Ref<unknown>,
-) {
-  const { children, ...other } = props;
-  return (
-    <Slide direction="up" ref={ref} {...other}>
-      {children}
-    </Slide>
-  );
-});
+import { Button } from '../ui/button';
+import { Checkbox, ChoiceLabel } from '../ui/choice';
+import { Dialog } from '../ui/dialog';
+import { SelectablePersonRow } from './SelectablePersonRow';
 
 export type AddSecretSantaUsersFormDialogProps = {
   open: boolean;
@@ -50,46 +23,10 @@ export type AddSecretSantaUsersFormDialogProps = {
   handleClose: () => void;
 };
 
-type RowType = {
-  id: string;
-  firstname?: string;
-  lastname?: string;
-  email: string;
-  pictureUrl?: string;
-  isPending: boolean;
+const getSelectAllState = (selectedCount: number, total: number) => {
+  if (selectedCount === 0) return false;
+  return selectedCount === total ? true : 'indeterminate';
 };
-
-const columns: GridColDef<RowType>[] = [
-  {
-    field: 'pictureUrl',
-    headerName: '',
-    sortable: false,
-    filterable: false,
-    width: 60,
-    display: 'flex',
-    align: 'center',
-    renderCell: ({ row }) => <Avatar src={row.pictureUrl} sx={{ width: '30px', height: '30px' }} />,
-  },
-  { field: 'firstname', headerName: 'Prénom', width: 170, valueGetter: value => value ?? '-' },
-  { field: 'lastname', headerName: 'Nom', width: 170, valueGetter: value => value ?? '-' },
-  { field: 'email', headerName: 'Email', minWidth: 250, flex: 1 },
-  {
-    field: 'isPending',
-    headerName: 'Status',
-    display: 'flex',
-    sortable: true,
-    filterable: false,
-    width: 150,
-    headerAlign: 'center',
-    align: 'center',
-    renderCell: ({ row }) => (
-      <Status
-        color={row.isPending ? 'warning' : 'success'}
-        text={row.isPending ? 'Invitation en attente' : 'Inscrit'}
-      />
-    ),
-  },
-];
 
 export const AddSecretSantaUsersFormDialog = ({
   open,
@@ -103,7 +40,6 @@ export const AddSecretSantaUsersFormDialog = ({
   const queryClient = useQueryClient();
   const { addToast } = useToast();
   const [selectedIds, setSelectedIds] = useState<AttendeeId[]>([]);
-  const isFullscreen = useMediaQuery(theme => theme.breakpoints.down('md'));
 
   const { mutateAsync: addUsersMutation, isPending: loading } = useAddSecretSantaUsersMutation({
     onError: () => addToast({ message: "Une erreur s'est produite", variant: 'error' }),
@@ -135,78 +71,60 @@ export const AddSecretSantaUsersFormDialog = ({
     }
   }, [open]);
 
-  const rows = useMemo(
-    () =>
-      eventAttendees
-        .filter(a => !secretSantaAttendees.find(s => s.id === a.id))
-        .map<RowType>(a => ({
-          id: a.id,
-          firstname: a.user?.firstName,
-          lastname: a.user?.lastName,
-          email: a.user?.email ?? a.pendingEmail ?? '',
-          pictureUrl: a.user?.pictureUrl ?? undefined,
-          isPending: !!a.pendingEmail,
-        })),
+  const candidates = useMemo(
+    () => eventAttendees.filter(a => !secretSantaAttendees.find(s => s.id === a.id)),
     [eventAttendees, secretSantaAttendees],
   );
+  const allSelected = selectedIds.length === candidates.length;
+
+  const toggle = (id: AttendeeId) =>
+    setSelectedIds(prev => (prev.includes(id) ? prev.filter(selectedId => selectedId !== id) : [...prev, id]));
 
   return (
     <Dialog
-      fullScreen={isFullscreen}
-      maxWidth="xl"
       open={open}
-      onClose={(_event, reason) => {
-        if (loading && reason === 'escapeKeyDown') return;
-        handleClose();
+      onClose={() => {
+        if (!loading) handleClose();
       }}
-      slots={{ transition: Transition }}
+      title="Ajouter des participants"
+      footer={
+        <Button fullWidth disabled={selectedIds.length === 0} loading={loading} onClick={() => addUsers()}>
+          <UserRoundPlus />
+          Ajouter {selectedIds.length} participant{selectedIds.length > 1 ? 's' : ''}
+        </Button>
+      }
     >
-      <AppBar sx={{ position: 'sticky' }}>
-        <Toolbar sx={{ justifyContent: 'space-between' }}>
-          <Typography sx={{ ml: 2, flex: 1 }} variant="h6" component="div">
-            Ajouter des participants
-          </Typography>
-          <IconButton edge="start" color="inherit" disabled={loading} onClick={handleClose} aria-label="close">
-            <CloseIcon />
-          </IconButton>
-        </Toolbar>
-      </AppBar>
-      <Container sx={{ marginTop: '40px' }}>
-        <Stack
-          sx={{
-            alignItems: 'center',
-          }}
-        >
-          <Button
-            disabled={loading || selectedIds.length === 0}
-            loading={loading}
-            variant="contained"
-            color="primary"
-            onClick={() => addUsers()}
-            startIcon={<PersonAddAltIcon />}
-          >
-            Ajouter {selectedIds.length} participant{selectedIds.length > 1 ? 's' : ''}
-          </Button>
-        </Stack>
-
-        <Stack direction="column">
-          <DataGrid
-            sx={{ marginBlock: '20px' }}
-            localeText={{
-              noRowsLabel: 'Aucun participant à ajouter',
-            }}
-            checkboxSelection
-            isRowSelectable={() => !loading}
-            onRowSelectionModelChange={newRowSelectionModel =>
-              setSelectedIds(Array.from(newRowSelectionModel.ids) as AttendeeId[])
+      {candidates.length === 0 ? (
+        <p className="py-8 text-center text-muted-foreground text-sm">Aucun participant à ajouter</p>
+      ) : (
+        <>
+          <ChoiceLabel
+            className="mb-1 flex-row-reverse justify-between border-b pb-1 font-medium"
+            control={
+              <Checkbox
+                checked={getSelectAllState(selectedIds.length, candidates.length)}
+                disabled={loading}
+                onCheckedChange={() => setSelectedIds(allSelected ? [] : candidates.map(attendee => attendee.id))}
+              />
             }
-            rows={rows}
-            columns={columns}
-            disableColumnMenu
-            hideFooter
-          />
-        </Stack>
-      </Container>
+          >
+            Tout sélectionner
+          </ChoiceLabel>
+          <ul>
+            {candidates.map(({ id, user, pendingEmail }) => (
+              <SelectablePersonRow
+                key={id}
+                name={user ? `${user.firstName} ${user.lastName}` : (pendingEmail ?? '')}
+                detail={user ? user.email : <span className="text-warning">Invitation en attente</span>}
+                pictureUrl={user?.pictureUrl}
+                checked={selectedIds.includes(id)}
+                disabled={loading}
+                onToggle={() => toggle(id)}
+              />
+            ))}
+          </ul>
+        </>
+      )}
     </Dialog>
   );
 };

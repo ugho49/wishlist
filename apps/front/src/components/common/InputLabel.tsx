@@ -1,30 +1,9 @@
-import type { SxProps, Theme } from '@mui/material/styles';
-import type { PropsWithChildren } from 'react';
+import { cn } from '../../utils/cn';
+import { Label, type LabelProps } from '../ui/field';
 
-import { inputLabelClasses, InputLabel as MuiInputLabel, styled } from '@mui/material';
+export type InputLabelProps = LabelProps;
 
-export type InputLabelProps = {
-  required?: boolean;
-  sx?: SxProps<Theme>;
-};
-
-const InputLabelStyled = styled(MuiInputLabel)(({ theme }) => ({
-  [`&.${inputLabelClasses.root}`]: {
-    display: 'flex',
-    alignItems: 'center',
-    color: theme.palette.primary.main,
-    fontWeight: '500',
-    marginBottom: '8px',
-    fontSize: '1rem',
-    [`& .${inputLabelClasses.asterisk}`]: {
-      color: theme.palette.error.main,
-      marginLeft: '2px',
-    },
-  },
-}));
-
-export const InputLabel = ({ required = false, children, sx }: PropsWithChildren<InputLabelProps>) => (
-  <InputLabelStyled required={required} sx={sx}>
-    {children}
-  </InputLabelStyled>
+/** Label of a control that has none of its own (rating, emoji, picker…). */
+export const InputLabel = ({ className, ...props }: InputLabelProps) => (
+  <Label className={cn('mb-1.5', className)} {...props} />
 );

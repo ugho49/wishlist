@@ -1,43 +1,27 @@
-import { alpha, styled } from '@mui/material';
+import type { ComponentProps } from 'react';
 
+import { cn } from '../../utils/cn';
 import { SectionTitle } from '../common/PageHero';
 
-export const ManageStack = styled('div')(({ theme }) => ({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: theme.spacing(2),
-  [theme.breakpoints.up('md')]: {
-    gap: theme.spacing(3),
-  },
-}));
+export const ManageStack = ({ className, ...props }: ComponentProps<'div'>) => (
+  <div className={cn('flex flex-col gap-4 md:gap-6', className)} {...props} />
+);
 
-export const ManageCard = styled('section')(({ theme }) => ({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: theme.spacing(2),
-  padding: theme.spacing(2),
-  borderRadius: 20,
-  border: `1px solid ${alpha(theme.palette.primary.main, 0.1)}`,
-  backgroundColor: theme.palette.background.paper,
-  [theme.breakpoints.up('md')]: {
-    padding: theme.spacing(3),
-  },
-}));
+export const ManageCard = ({ className, ...props }: ComponentProps<'section'>) => (
+  <section
+    className={cn('flex flex-col gap-4 rounded-2xl border bg-card p-4 shadow-soft md:p-6', className)}
+    {...props}
+  />
+);
 
-export const ManageCardHeader = styled('div')(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'flex-start',
-  justifyContent: 'space-between',
-  gap: theme.spacing(1.5),
-}));
+export const ManageCardHeader = ({ className, ...props }: ComponentProps<'div'>) => (
+  <div className={cn('flex items-start justify-between gap-3', className)} {...props} />
+);
 
-export const ManageCardTitle = styled(SectionTitle)({
-  minHeight: 32,
-});
+export const ManageCardTitle = ({ className, ...props }: ComponentProps<typeof SectionTitle>) => (
+  <SectionTitle className={cn('min-h-8', className)} {...props} />
+);
 
-export const ManageCardSubtitle = styled('p')(({ theme }) => ({
-  margin: theme.spacing(0.25, 0, 0),
-  fontSize: '0.8125rem',
-  lineHeight: 1.45,
-  color: theme.palette.text.secondary,
-}));
+export const ManageCardSubtitle = ({ className, ...props }: ComponentProps<'p'>) => (
+  <p className={cn('mt-0.5 text-muted-foreground text-sm leading-normal', className)} {...props} />
+);

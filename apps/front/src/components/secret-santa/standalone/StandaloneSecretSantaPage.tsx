@@ -24,12 +24,13 @@ import { Button } from '../../ui/button';
 import { ConfirmDialog } from '../../ui/confirm-dialog';
 import { Skeleton } from '../../ui/feedback';
 import { DrawCard } from './DrawCard';
-import { GiftIdeasCard } from './GiftIdeasCard';
 import { MyDrawCard } from './MyDrawCard';
+import { MyWishesCard } from './MyWishesCard';
 import { OrganizerNote } from './OrganizerNote';
 import { ParticipantsCard } from './ParticipantsCard';
 import { SecretSantaFacts } from './SecretSantaFacts';
 import { SettingsDialog } from './SettingsDialog';
+import { useMySecretSantaWishlist } from './useMySecretSantaWishlist';
 import { useStandaloneSecretSantaActions } from './useStandaloneSecretSantaActions';
 
 const mapCurrentUserId = (state: RootState) => state.auth.user?.id;
@@ -54,14 +55,23 @@ const SecretSantaContent = ({ event, secretSanta }: { event: SecretSantaEvent; s
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  const { users, budget, description } = secretSanta;
+  const { users, budget, description, shareToken } = secretSanta;
   const started = secretSanta.status === SecretSantaStatus.Started;
   const isPast = DateTime.fromISO(event.eventDate).endOf('day') < DateTime.now();
   const isOrganizer = event.attendees.some(
     ({ user, role }) => user?.id === currentUserId && ORGANIZER_ROLES.includes(role),
   );
   const isParticipant = users.some(({ attendee }) => attendee.user?.id === currentUserId);
-  const canJoin = !started && !isPast && event.shareToken;
+  const myWishlistId = useMySecretSantaWishlist({
+    eventId: event.id,
+    wishlists: event.wishlists,
+    currentUserId,
+    canOpen: isParticipant && !isPast,
+  });
+  const myWishes = myWishlistId ? (
+    <MyWishesCard eventId={event.id} wishlistId={myWishlistId} started={started} />
+  ) : null;
+  const canJoin = !started && !isPast && shareToken;
 
   return (
     <div className="flex flex-col gap-4">
@@ -82,20 +92,26 @@ const SecretSantaContent = ({ event, secretSanta }: { event: SecretSantaEvent; s
       {description ? <OrganizerNote note={description} /> : null}
 
       {isParticipant && (started || !isOrganizer) ? (
-        <MyDrawCard eventId={event.id} eventTitle={event.title} started={started} />
+        <MyDrawCard eventId={event.id} eventTitle={event.title} started={started} wishlists={event.wishlists} />
       ) : null}
 
+      {/* The organizer brings people in first, a participant adds wishes first */}
+      {isOrganizer ? null : myWishes}
+
       <ParticipantsCard
+        eventId={event.id}
         users={users}
+        wishlists={event.wishlists}
+        currentUserId={currentUserId}
         title={event.title}
-        joinUrl={canJoin ? `${globalThis.location.origin}/secret-santas/join/${event.shareToken}` : undefined}
+        joinUrl={canJoin ? `${globalThis.location.origin}/secret-santas/join/${shareToken}` : undefined}
         justCreated={created === true}
         actions={isOrganizer ? actions : undefined}
       />
 
       {isOrganizer ? <DrawCard users={users} started={started} isPast={isPast} actions={actions} /> : null}
 
-      <GiftIdeasCard eventId={event.id} wishlists={event.wishlists} currentUserId={currentUserId} />
+      {isOrganizer ? myWishes : null}
 
       {isOrganizer && !started ? (
         <Button variant="destructive-ghost" size="sm" className="self-center" onClick={() => setDeleting(true)}>

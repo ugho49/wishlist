@@ -1,16 +1,18 @@
-import AddIcon from '@mui/icons-material/Add';
-import { Alert, Box, Grid } from '@mui/material';
 import { useNavigate, useSearch } from '@tanstack/react-router';
+import { Plus } from 'lucide-react';
 
 import { isRejection, rejectionMessage, useWishlistListPageQuery } from '../../gql';
 import { FabAutoGrow } from '../common/FabAutoGrow';
 import { Pagination } from '../common/Pagination';
 import { Title } from '../common/Title';
+import { Alert } from '../ui/alert';
 import { EmptyListsState } from './EmptyListsState';
 import { WishlistCardWithEvents } from './WishlistCardWithEvents';
 import { WishlistCardWithEventsSkeleton } from './WishlistCardWithEventsSkeleton';
 
 const SKELETON_KEYS = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 's10'] as const;
+
+const GRID = 'grid grid-cols-1 gap-3 md:gap-4 lg:grid-cols-2';
 
 export const WishlistListPage = () => {
   const { page: currentPage } = useSearch({ from: '/_authenticated/_with-layout/wishlists/' });
@@ -28,29 +30,25 @@ export const WishlistListPage = () => {
   const handleAddList = () => navigate({ to: '/wishlists/new' });
 
   return (
-    <Box>
+    <>
       {(loading || totalElements > 0) && <Title>Mes listes</Title>}
 
       {queryRejection && <Alert severity="error">{rejectionMessage(queryRejection)}</Alert>}
 
       {loading && (
-        <Grid container spacing={3} aria-busy>
+        <div className={GRID} aria-busy>
           {SKELETON_KEYS.map(key => (
-            <Grid key={key} size={{ xs: 12, lg: 6 }}>
-              <WishlistCardWithEventsSkeleton />
-            </Grid>
+            <WishlistCardWithEventsSkeleton key={key} />
           ))}
-        </Grid>
+        </div>
       )}
 
       {!loading && (
-        <Grid container spacing={3}>
+        <div className={GRID}>
           {(wishlists?.data ?? []).map(wishlist => (
-            <Grid key={wishlist.id} size={{ xs: 12, lg: 6 }}>
-              <WishlistCardWithEvents wishlist={wishlist} />
-            </Grid>
+            <WishlistCardWithEvents key={wishlist.id} wishlist={wishlist} />
           ))}
-        </Grid>
+        </div>
       )}
 
       {totalElements > 0 && (
@@ -65,18 +63,18 @@ export const WishlistListPage = () => {
             }
           />
 
-          <FabAutoGrow label="Créer une liste" icon={<AddIcon />} color="primary" onClick={() => handleAddList()} />
+          <FabAutoGrow label="Créer une liste" icon={<Plus />} onClick={() => handleAddList()} />
         </>
       )}
 
       {totalElements === 0 && !loading && !queryRejection && (
         <EmptyListsState
-          sx={{ marginTop: '100px' }}
+          className="mt-12 md:mt-24"
           onAddListClick={() => handleAddList()}
           title="Aucune liste pour le moment"
           subtitle="Créez votre première liste de souhaits et partagez vos envies !"
         />
       )}
-    </Box>
+    </>
   );
 };
