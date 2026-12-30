@@ -11,8 +11,10 @@ const toKb = (bytes: number) => Math.round(bytes / 1024);
  */
 export const initialLoadBudget = ({ maxGzipKb }: { maxGzipKb: number }): Plugin => ({
   name: 'initial-load-budget',
-  // Not for the builds of the end-to-end tests: with another NODE_ENV, React comes in its development version
-  apply: (_config, { command }) => command === 'build' && process.env['NODE_ENV'] === 'production',
+  // Not for the builds of the end-to-end tests: with another NODE_ENV, React comes in its development version.
+  // Nor for the pages written by the build (`prerender-pages.ts`): no visitor downloads that code
+  apply: (_config, { command, isSsrBuild }) =>
+    command === 'build' && !isSsrBuild && process.env['NODE_ENV'] === 'production',
   generateBundle(_options, bundle) {
     const files = new Set(
       Object.values(bundle)

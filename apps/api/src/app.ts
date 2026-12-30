@@ -3,7 +3,8 @@ import type { Plugin } from '@znight/core';
 import { ConfigPlugin, env } from '@znight/config';
 import { EventsPlugin } from '@znight/events';
 import { GraphQLPlugin } from '@znight/graphql';
-import { HttpPlugin, nodeAdapter } from '@znight/http';
+import { HttpPlugin } from '@znight/http';
+import { bunAdapter } from '@znight/http/bun';
 import { ObservabilityPlugin } from '@znight/observability';
 import { OpenApiPlugin } from '@znight/openapi';
 
@@ -15,10 +16,15 @@ import { UploadExceptionMapper } from './core/bucket/upload-exception.mapper';
 import { CoreConfig } from './core/core.config';
 import { DatadogErrorTracker } from './core/filters/datadog-error.tracker';
 import { InternalErrorResultMapper, RejectionResultMapper } from './core/graphql/rejection.mapper';
-import { withCompression } from './core/http/compression';
 import { loggingOptions } from './helpers';
 
 export const SERVICE_NAME = 'wishlist-api';
+
+/**
+ * Seconds a connection may stay unused. The 10 s of `Bun.serve()` would close the ones that the reverse proxy keeps
+ * open to use them again (90 s for Traefik).
+ */
+const IDLE_TIMEOUT_IN_SECONDS = 120;
 
 export type AppPluginsOptions = {
   port?: number;
@@ -40,10 +46,12 @@ export function createPlugins(options: AppPluginsOptions = {}): Plugin[] {
     })),
     EventsPlugin.configure(),
     HttpPlugin.configure(container => ({
-      adapter: withCompression(nodeAdapter()),
+      adapter: bunAdapter({ serveOptions: { idleTimeout: IDLE_TIMEOUT_IN_SECONDS } }),
       port: options.port ?? container.get(CoreConfig).port,
       host: '0.0.0.0',
       cors: { origin: '*' },
+      // Nothing does it in front of the API
+      compression: true,
       trustProxy: ['loopback', 'private'],
       requestIdHeader: 'x-request-id',
       guards: [AuthenticationGuard, AccessGuard],

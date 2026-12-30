@@ -21,7 +21,7 @@ export const Route = createRootRoute({
 
     return (
       <>
-        <SEO indexByRobots={false} />
+        <SEO />
         <SkipLink />
         <ScrollToTop />
         <PageFocus />

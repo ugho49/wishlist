@@ -12,7 +12,7 @@ export const Route = createFileRoute('/refuse-email-change')({
     const { token } = Route.useSearch();
     return (
       <>
-        <SEO title="Annulation du changement d'email" canonical="/refuse-email-change" />
+        <SEO title="Annulation du changement d'email" />
         <RefuseEmailChangePage token={token} />
       </>
     );

@@ -64,7 +64,6 @@ export const EditEventPage = ({ eventId }: EditEventPageProps) => {
       <SEO
         title={`Modifier l'évènement ${event?.title || ''}`}
         description={`Modifier l'événement ${event?.title || ''}.`}
-        canonical={`/events/${eventId}/edit`}
       />
       <Title breadcrumbs={breadcrumbs}>Modifier l'évènement</Title>
       <Loader loading={loading}>

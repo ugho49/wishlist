@@ -12,11 +12,7 @@ export const Route = createFileRoute('/_authenticated/_with-layout/reserved-item
   }),
   component: () => (
     <>
-      <SEO
-        title="Cadeaux réservés"
-        description="Retrouvez les cadeaux que vous avez réservés."
-        canonical="/reserved-items"
-      />
+      <SEO title="Cadeaux réservés" description="Retrouvez les cadeaux que vous avez réservés." />
       <ReservedItemsListPage />
     </>
   ),

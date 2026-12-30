@@ -177,7 +177,16 @@ Nested containers are fine when they differ by semantics (`<section><ul>`), anim
 
 - The link of a wish that people may buy is a `ShopLink` (`components/shop`), and the page that shows it has a `PartnerNotice` with the sentence Amazon asks for. The form, the import dialog and the admin keep the link as it was saved
 - The API always stores and answers the raw link. Our tag of Amazon Partenaires is added at display time, on amazon.fr only, from `VITE_AMAZON_PARTNER_TAG` (`.env.production`). Without it, nothing changes and nothing mentions partner links
+- The pages that sell the app say « sans frais », never « sans commission »: people pay nothing, but Amazon may pay us
 - Amazon pays nothing through a redirect, and forbids hiding where the visit comes from. Its short links (`amzn.eu`, `amzn.to`) can't carry a tag
+
+## Search engines
+
+- `src/seo/indexed-pages.ts` lists the pages that Google may show, with their title and description. A page is there or it is `noindex`: `<SEO page="/liste-de-noel" />` for one of them, `<SEO title="…" />` for the others, which hold private data or are a step of the app
+- `prerender-pages.ts` writes these pages as HTML files at each build, with the sitemap: engines and assistants that don't run the app read them too, and visitors see them before the JavaScript. Any other address answers `app.html`, the empty app (`firebase.json`). `vite preview` does the same; the dev server only has the app
+- What these pages show can't depend on the visitor: at build time there is no `window`, no session and no theme. A picture that changes with the theme has both versions, chosen by `dark:` classes (`Logo`, `AppScreen`)
+- The app replaces the written page with its own once it is ready (`main.tsx`), so what is typed before that is lost: a page with a form has `prerendered: false`, only its title and description are written
+- `components/landing/occasions` has one page per occasion, for the people who search for it (« liste de naissance »…). A new one needs its own advice and answers, not the text of another with one word changed: a new `OCCASION_LINKS` entry, a route and an `INDEXED_PAGES` entry
 
 ## Landing page
 

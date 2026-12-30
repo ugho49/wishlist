@@ -15,7 +15,7 @@ export const Route = createFileRoute('/_authenticated/verify-email')({
     const { code, redirectUrl, laterUrl } = Route.useSearch();
     return (
       <>
-        <SEO title="Confirmation de votre adresse" canonical="/verify-email" />
+        <SEO title="Confirmation de votre adresse" />
         <VerifyEmailPage code={code} redirectUrl={redirectUrl} laterUrl={laterUrl} />
       </>
     );

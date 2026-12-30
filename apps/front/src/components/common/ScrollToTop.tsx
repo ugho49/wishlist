@@ -1,5 +1,5 @@
 import { useLocation } from '@tanstack/react-router';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 /**
  * Component that scrolls to top when the route changes.
@@ -7,9 +7,12 @@ import { useEffect } from 'react';
  */
 export const ScrollToTop = () => {
   const { pathname } = useLocation();
+  const previous = useRef(pathname);
 
   useEffect(() => {
-    // Scroll to top when pathname changes
+    // The first page can be read, and scrolled, before the app starts: the build wrote it in the HTML
+    if (previous.current === pathname) return;
+    previous.current = pathname;
     window.scrollTo(0, 0);
   }, [pathname]);
 
