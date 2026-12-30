@@ -25,4 +25,14 @@ describe('HealthController', () => {
         },
       });
   });
+
+  it('should ask the browsers to stay on https, next to the other security headers', async () => {
+    const request = await getRequest();
+
+    await request
+      .get('/health')
+      .expect('strict-transport-security', 'max-age=31536000; includeSubDomains')
+      .expect('x-content-type-options', 'nosniff')
+      .expect('x-frame-options', 'DENY');
+  });
 });
