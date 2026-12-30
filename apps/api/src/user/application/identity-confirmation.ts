@@ -18,7 +18,7 @@ export type IdentityProof = {
 
 /**
  * Asked before what gives the account away or ends it: a session left open somewhere is not enough. The password
- * always comes first, since a Google account can be linked from that same session.
+ * always comes first: Google only stands for it on an account that has none.
  */
 @Injectable()
 export class IdentityConfirmation {

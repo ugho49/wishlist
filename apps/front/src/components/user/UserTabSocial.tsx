@@ -1,16 +1,11 @@
 import type { UserAccountId } from '@wishlist/common';
 
-import { useGoogleLogin } from '@react-oauth/google';
-import { useSettle, useToast } from '@wishlist/front-hooks';
 import { Unlink } from 'lucide-react';
 import { useState } from 'react';
 
-import {
-  UserAccountProvider,
-  useLinkCurrentUserWithGoogleMutation,
-  useUnlinkCurrentUserAccountMutation,
-} from '../../gql';
+import { UserAccountProvider, useUnlinkCurrentUserAccountMutation } from '../../gql';
 import { useCurrentUser, usePatchCurrentUser } from '../../hooks/useCurrentUser';
+import { useSettle } from '../../hooks/useSettle';
 import { Card } from '../common/Card';
 import { ConfirmButton } from '../common/ConfirmButton';
 import { CustomIcon } from '../common/CustomIcon';
@@ -19,28 +14,17 @@ import { Loader } from '../common/Loader';
 import { Subtitle } from '../common/Subtitle';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
+import { LinkGoogleDialog } from './LinkGoogleDialog';
 
 export const UserTabSocial = () => {
   const user = useCurrentUser();
   const patchCurrentUser = usePatchCurrentUser();
-  const accounts = user?.accounts ?? [];
-  // From the Google window to the answer of the API
-  const [linking, setLinking] = useState(false);
-  const { addToast } = useToast();
   const settle = useSettle();
+  const [linking, setLinking] = useState(false);
+  const accounts = user?.accounts ?? [];
   const googleAccount = accounts.find(account => account.provider === UserAccountProvider.Google);
 
-  const linkGoogle = useGoogleLogin({
-    onSuccess: response => linkSocial(response.code),
-    onError: () => {
-      setLinking(false);
-      addToast({ message: "Une erreur s'est produite", variant: 'error' });
-    },
-    flow: 'auth-code',
-  });
-
   const { mutateAsync: unlinkAccountMutation, isPending: unlinking } = useUnlinkCurrentUserAccountMutation();
-  const { mutateAsync: linkSocialMutation } = useLinkCurrentUserWithGoogleMutation();
 
   const unlinkAccount = async (accountId: UserAccountId) => {
     const unlinked = await settle(unlinkAccountMutation({ accountId }), {
@@ -49,14 +33,28 @@ export const UserTabSocial = () => {
     if (unlinked) patchCurrentUser({ accounts: accounts.filter(account => account.id !== accountId) });
   };
 
-  const linkSocial = async (code: string) => {
-    const account = await settle(linkSocialMutation({ input: { code } }), {
-      success: 'Compte Google lié avec succès',
-      // Google refused the code: the session of the user is fine
-      messages: { UnauthorizedRejection: 'La connexion à Google a échoué, réessayez' },
-    });
-    setLinking(false);
-    if (account) patchCurrentUser({ accounts: [...accounts, account] });
+  const renderAction = () => {
+    // Linking asks for the password, and unlinking leaves nothing else to sign in with
+    if (!user?.hasPassword) return null;
+
+    return googleAccount ? (
+      <ConfirmButton
+        confirmTitle="Dissocier votre compte Google"
+        confirmText="Voulez-vous vraiment dissocier votre compte Google ?"
+        loading={unlinking}
+        disabled={unlinking}
+        destructive
+        variant="destructive-ghost"
+        onClick={() => void unlinkAccount(googleAccount.id)}
+      >
+        <Unlink />
+        Dissocier
+      </ConfirmButton>
+    ) : (
+      <Button variant="outline" onClick={() => setLinking(true)}>
+        Lier votre compte Google
+      </Button>
+    );
   };
 
   return (
@@ -80,41 +78,21 @@ export const UserTabSocial = () => {
             </div>
           </div>
 
-          {googleAccount && user?.hasPassword ? (
-            <ConfirmButton
-              confirmTitle="Dissocier votre compte Google"
-              confirmText="Voulez-vous vraiment dissocier votre compte Google ?"
-              loading={unlinking}
-              disabled={unlinking}
-              destructive
-              variant="destructive-ghost"
-              onClick={() => void unlinkAccount(googleAccount.id)}
-            >
-              <Unlink />
-              Dissocier
-            </ConfirmButton>
-          ) : null}
-          {googleAccount ? null : (
-            <Button
-              variant="outline"
-              loading={linking}
-              onClick={() => {
-                setLinking(true);
-                linkGoogle();
-              }}
-            >
-              Lier votre compte Google
-            </Button>
-          )}
+          {renderAction()}
         </div>
 
-        {googleAccount && !user?.hasPassword ? (
+        {user?.hasPassword ? null : (
           <p className="mt-4 text-muted-foreground text-sm leading-relaxed">
-            Google est votre seul moyen de connexion. Pour le dissocier, il faut d'abord un mot de passe :
+            {googleAccount
+              ? "Google est votre seul moyen de connexion. Pour le dissocier, il faut d'abord un mot de passe\u00a0: "
+              : "Pour lier un compte Google, il faut d'abord un mot de passe\u00a0: "}
             déconnectez-vous, choisissez-en un avec « Mot de passe oublié ? », puis revenez ici.
           </p>
-        ) : null}
+        )}
       </Loader>
+
+      {/* A new one each time: a password typed then given up is forgotten */}
+      {linking ? <LinkGoogleDialog open onClose={() => setLinking(false)} /> : null}
     </Card>
   );
 };

@@ -154,6 +154,10 @@ input RegisterUserInput {
 
 input LinkUserToGoogleInput {
   code: String!
+  """
+  Asked again to prove who is there: the Google account then opens this one
+  """
+  password: String!
 }
 
 input UpdateUserProfileInput {

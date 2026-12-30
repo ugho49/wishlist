@@ -656,6 +656,10 @@ union JoinSecretSantaResult = BusinessRuleRejection | ForbiddenRejection | Inter
 
 input LinkUserToGoogleInput {
   code: String!
+  """
+  Asked again to prove who is there: the Google account then opens this one
+  """
+  password: String!
 }
 
 union LinkUserToGoogleResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | UserAccount | ValidationRejection

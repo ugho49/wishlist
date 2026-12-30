@@ -49,10 +49,11 @@ function signAccessToken(payload: Record<string, unknown>): string {
  *  - verifyEmail / sendEmailVerification (Mutations) -> invitations given once the address is proved, RATE_LIMITED
  *  - resetPassword (Mutation)         -> same answer whatever is wrong, RATE_LIMITED
  *  - deleteAccount (Mutation)         -> identity asked again, nothing left of the user, what they share goes on
+ *  - linkCurrentUserWithGoogle (Mutation) -> only what comes before Google: password asked again, RATE_LIMITED
  *
  * INTENTIONALLY SKIPPED (require external integrations / OAuth / mail-token round-trips
  * that are out of scope for this high-value subset):
- *  - linkCurrentUserWithGoogle / unlinkCurrentUserAccount (Google OAuth dependency)
+ *  - linkCurrentUserWithGoogle after Google answered, unlinkCurrentUserAccount (Google OAuth dependency)
  *  - updateUserPictureFromAccount / removeUserPicture (bucket + account dependency)
  */
 describe('UserResolver (GraphQL)', () => {
@@ -1482,6 +1483,48 @@ describe('UserResolver (GraphQL)', () => {
         .expect(200);
 
       expect(res.body.data.closestFriends.__typename).toBe('ValidationRejection');
+    });
+  });
+
+  describe('Mutation linkCurrentUserWithGoogle', () => {
+    const mutation = /* GraphQL */ `
+      mutation LinkGoogle($input: LinkUserToGoogleInput!) {
+        linkCurrentUserWithGoogle(input: $input) {
+          __typename
+          ... on BusinessRuleRejection {
+            code
+          }
+        }
+      }
+    `;
+    const linkGoogle = async (as: RequestApp, password: string) => {
+      const variables = { input: { code: 'code', password } };
+      const res = await as.post('/graphql').send({ query: mutation, variables }).expect(200);
+      return res.body.data?.linkCurrentUserWithGoogle;
+    };
+
+    afterEach(() => expectTable(Fixtures.USER_ACCOUNT_TABLE).hasNumberOfRows(1));
+
+    it('should reject when unauthenticated', async () => {
+      expect(await linkGoogle(await getRequest(), Fixtures.DEFAULT_USER_PASSWORD)).toMatchObject({
+        __typename: 'UnauthorizedRejection',
+      });
+    });
+
+    it.each([
+      { password: '', rejection: { __typename: 'ValidationRejection' } },
+      {
+        password: 'WrongPassword1',
+        rejection: { __typename: 'BusinessRuleRejection', code: 'IDENTITY_NOT_CONFIRMED' },
+      },
+    ])('should reject the password "$password"', async ({ password, rejection }) => {
+      expect(await linkGoogle(request, password)).toEqual(rejection);
+    });
+
+    it('should stop checking passwords after 10 tries', async () => {
+      await fillRateLimit(`identityCheck:user:${currentUserId}`, 10);
+
+      expect(await linkGoogle(request, Fixtures.DEFAULT_USER_PASSWORD)).toMatchObject({ code: 'RATE_LIMITED' });
     });
   });
 

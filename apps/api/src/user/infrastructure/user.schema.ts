@@ -84,6 +84,7 @@ export const RegisterUserInputSchema = z.object({
 
 export const LinkUserToGoogleInputSchema = z.object({
   code: z.string(),
+  password: z.string().nonempty(),
 }) satisfies z.ZodType<LinkUserToGoogleInput>;
 
 export const ChangeUserPasswordInputSchema = z.object({

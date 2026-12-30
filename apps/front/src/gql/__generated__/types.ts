@@ -657,6 +657,8 @@ export type JoinSecretSantaResult = BusinessRuleRejection | ForbiddenRejection |
 
 export type LinkUserToGoogleInput = {
   code: Scalars['String']['input'];
+  /** Asked again to prove who is there: the Google account then opens this one */
+  password: Scalars['String']['input'];
 };
 
 export type LinkUserToGoogleResult = BusinessRuleRejection | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection | UserAccount | ValidationRejection;
