@@ -90,7 +90,6 @@ export const EventPage = ({ eventId }: EventPageProps) => {
       <SEO
         title={event?.title || 'Événement'}
         description={`Consultez les listes de souhaits pour l'événement ${event?.title || ''}.`}
-        canonical={`/events/${eventId}`}
       />
       {loading && (
         <>

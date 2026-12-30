@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Screenshot } from './landing-screens';
+import type { OccasionPath } from './occasions/occasion-links';
 
 import { Link } from '@tanstack/react-router';
 import { Baby, CalendarHeart, Gem, TreePine } from 'lucide-react';
@@ -20,6 +21,8 @@ type Occasion = {
   title: string;
   text: string;
   action: ReactNode;
+  /** The page that says more. */
+  page: OccasionPath;
   screen: { phone: Screenshot; desktop?: Screenshot };
   screenAlt: string;
   /** Its place in the grid. */
@@ -38,6 +41,7 @@ const OCCASIONS: Occasion[] = [
         Créer un événement
       </Link>
     ),
+    page: '/liste-de-noel',
     screen: SCREENS.christmas,
     screenAlt: 'L’événement «\u00a0Noël en famille\u00a0» et les listes de ses participants, de Mamie Jo à Gabin.',
     className: 'md:col-span-3',
@@ -49,6 +53,7 @@ const OCCASIONS: Occasion[] = [
     title: 'Le tirage se fait tout seul',
     text: 'Ajoutez les prénoms et les emails, fixez un budget, et chacun reçoit son tirage. Même sans compte.',
     action: <Link to="/secret-santas/new">Organiser un Secret Santa</Link>,
+    page: '/tirage-secret-santa',
     screen: SCREENS.secretSanta,
     screenAlt: 'La boule de Noël qui révèle à qui offrir un cadeau.',
     className: 'bg-brand text-brand-foreground [--muted-foreground:var(--brand-mist)] md:col-span-2',
@@ -64,6 +69,7 @@ const OCCASIONS: Occasion[] = [
         Créer une liste de mariage
       </Link>
     ),
+    page: '/liste-de-mariage',
     screen: SCREENS.wedding,
     screenAlt: 'La liste de mariage de Camille et Paul, avec un bouton «\u00a0Je l’offre\u00a0» sous chaque idée.',
     className: 'md:col-span-2',
@@ -79,6 +85,7 @@ const OCCASIONS: Occasion[] = [
         Créer une liste de naissance
       </Link>
     ),
+    page: '/liste-de-naissance',
     screen: SCREENS.birth,
     screenAlt:
       'La liste de naissance de Louise\u00a0: une combinaison en taille 6 mois, un plaid écru, un train en bois.',
@@ -92,7 +99,7 @@ export const OccasionsSection = () => (
       Vous préparez quoi&nbsp;?
     </h2>
     <ul className="mx-auto mt-8 grid max-w-5xl gap-4 sm:grid-cols-2 md:mt-12 md:grid-cols-5 md:gap-6">
-      {OCCASIONS.map(({ label, icon: Icon, tint, title, text, action, screen, screenAlt, className }) => (
+      {OCCASIONS.map(({ label, icon: Icon, tint, title, text, action, page, screen, screenAlt, className }) => (
         <Card
           key={label}
           asChild
@@ -107,9 +114,18 @@ export const OccasionsSection = () => (
             </p>
             <h3 className="mt-3 text-2xl text-balance">{title}</h3>
             <p className="mt-2 text-pretty text-muted-foreground">{text}</p>
-            <Button asChild variant="outline" className="mt-4 self-start">
-              {action}
-            </Button>
+            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+              <Button asChild variant="outline">
+                {action}
+              </Button>
+              <Link
+                to={page}
+                aria-label={`En savoir plus : ${label}`}
+                className="inline-flex min-h-11 items-center rounded-sm font-medium text-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-current"
+              >
+                En savoir plus
+              </Link>
+            </div>
             {/* The card cuts the bottom of the screen */}
             <AppScreen
               {...screen}

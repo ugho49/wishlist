@@ -13,7 +13,7 @@ export const Route = createFileRoute('/confirm-email-change')({
     const { email, token } = Route.useSearch();
     return (
       <>
-        <SEO title="Confirmation de changement d'email" canonical="/confirm-email-change" />
+        <SEO title="Confirmation de changement d'email" />
         <ConfirmEmailChangePage email={email} token={token} />
       </>
     );

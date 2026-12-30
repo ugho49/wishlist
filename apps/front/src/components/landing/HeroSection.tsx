@@ -58,7 +58,7 @@ const TwoSidedList = () => {
               eager
               className={cn('absolute right-10 bottom-[calc(100%-2px)]', value === 'owner' && 'md:hidden')}
             />
-            <AppScreen {...screen} alt={alt} eager />
+            <AppScreen {...screen} alt={alt} priority />
           </div>
         </section>
       ))}

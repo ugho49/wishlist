@@ -9,7 +9,6 @@ export const Route = createFileRoute('/_authenticated/welcome')({
       <SEO
         title="Bienvenue"
         description="Bienvenue sur Wishlist. Nous sommes ravis de vous accueillir sur notre plateforme."
-        canonical="/welcome"
       />
       <WelcomePage />
     </>

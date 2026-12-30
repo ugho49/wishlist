@@ -14,7 +14,6 @@ export const Route = createFileRoute('/_anonymous-with-layout/forgot-password/re
       <SEO
         title="Réinitialisation de mot de passe"
         description="Réinitialisez votre mot de passe pour accéder à votre compte Wishlist."
-        canonical="/forgot-password/renew"
       />
       <RenewForgotPasswordPage />
     </>

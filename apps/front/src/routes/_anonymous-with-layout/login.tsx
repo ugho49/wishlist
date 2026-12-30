@@ -12,12 +12,7 @@ export const Route = createFileRoute('/_anonymous-with-layout/login')({
   }),
   component: () => (
     <>
-      <SEO
-        title="Connexion"
-        description="Connectez-vous à votre compte Wishlist pour gérer vos listes de souhaits et partager vos envies avec vos proches."
-        canonical="/login"
-        indexByRobots
-      />
+      <SEO page="/login" />
       <GoogleProvider>
         <LoginPage />
       </GoogleProvider>

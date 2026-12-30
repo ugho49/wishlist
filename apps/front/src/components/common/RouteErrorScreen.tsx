@@ -35,7 +35,7 @@ export const RouteErrorScreen = ({ error }: ErrorComponentProps) => {
 
   return (
     <div role="alert" className="flex min-h-[60dvh] items-center justify-center py-10">
-      <SEO title="Page indisponible" indexByRobots={false} />
+      <SEO title="Page indisponible" />
       <EmptyState
         genieVariant="lost"
         title={isConnectionError ? 'Connexion impossible' : "Cette page n'a pas pu s'afficher"}

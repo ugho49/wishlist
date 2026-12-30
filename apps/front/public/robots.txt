@@ -1,13 +1,5 @@
-# https://www.robotstxt.org/robotstxt.html
-# Robots.txt pour Wishlist App
-
+# Every page may be read: those to keep out of the results say so themselves (noindex), which a page refused here can't do
 User-agent: *
 Allow: /
-Disallow: /events/
-Disallow: /wishlists/
-Disallow: /user/
-Disallow: /admin/
-Disallow: /welcome
 
-# Sitemap
 Sitemap: https://wishlistapp.fr/sitemap.xml

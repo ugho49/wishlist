@@ -197,6 +197,11 @@
     padding-left: env(safe-area-inset-left);
   }
 
+  /* The landing page written in the HTML, for someone signed in: the script of index.html adds the class. */
+  .opens-app #root {
+    visibility: hidden;
+  }
+
   h1,
   h2,
   h3,
