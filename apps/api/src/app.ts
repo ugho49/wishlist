@@ -52,6 +52,8 @@ export function createPlugins(options: AppPluginsOptions = {}): Plugin[] {
       cors: { origin: '*' },
       // Nothing does it in front of the API
       compression: true,
+      // Browsers only follow it over https: it changes nothing in local
+      securityHeaders: { hsts: true },
       trustProxy: ['loopback', 'private'],
       requestIdHeader: 'x-request-id',
       guards: [AuthenticationGuard, AccessGuard],
