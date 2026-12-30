@@ -6,6 +6,7 @@ import { match } from 'ts-pattern';
 
 import { OPTIONAL_QUERY } from '../core/query-client';
 import { PushPromptService } from '../core/services/push-prompt.service';
+import { trackUsage } from '../core/usage/usage-tracking';
 import {
   fetchGql,
   type NotificationSettingsQuery,
@@ -273,6 +274,7 @@ export function usePushNotifications() {
       const device = await registerSubscription(input);
       syncedEndpoint = input.endpoint;
       setState({ status: 'on', deviceId: device.id });
+      trackUsage('push_enabled');
       void refreshDevices();
       // A first notification right away: the user sees it works on this device
       void sendTest().catch(() => undefined);

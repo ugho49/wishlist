@@ -1,6 +1,7 @@
 import { createMemoryHistory } from '@tanstack/react-router';
 
 import { holdsSecret, startAnalytics } from './analytics';
+import { storeMeasurementChoice } from './usage/measurement-choice';
 
 const DISABLED = 'ga-disable-G-F80Q6QS9RW';
 const tag = () => document.head.querySelector('script[src*="googletagmanager"]');
@@ -45,12 +46,22 @@ describe('startAnalytics', () => {
     vi.useRealTimers();
     vi.restoreAllMocks();
     tag()?.remove();
+    storeMeasurementChoice(true);
     Object.assign(window, { [DISABLED]: undefined });
     window.history.replaceState(null, '', '/');
   });
 
   it('should not load the tag on a page whose address holds a secret', () => {
     window.history.replaceState(null, '', '/lists/abc');
+
+    startAnalytics(createMemoryHistory());
+    vi.runAllTimers();
+
+    expect(tag()).toBeNull();
+  });
+
+  it('should not load the tag for who refused', () => {
+    storeMeasurementChoice(false);
 
     startAnalytics(createMemoryHistory());
     vi.runAllTimers();

@@ -12,6 +12,7 @@ import { Notifications } from './components/common/Notifications';
 import { startAnalytics } from './core/analytics';
 import { createQueryClient } from './core/query-client';
 import { store } from './core/store';
+import { startUsageTracking } from './core/usage/usage-tracking';
 import { environment } from './environment';
 import { startPwa } from './pwa/pwa-install';
 import { router } from './router';
@@ -46,6 +47,10 @@ async function main() {
   startPwa();
   if (environment.env === 'production') startAnalytics(router.history);
 
+  const queryClient = createQueryClient();
+  // Before `router.load()` below: otherwise the first page is not counted
+  startUsageTracking({ router, queryClient, store });
+
   const container = document.getElementById('root') as HTMLElement;
   if (document.documentElement.classList.contains('opens-app')) {
     // Signed in: the landing page written in the HTML is hidden, and never shown
@@ -58,7 +63,6 @@ async function main() {
   }
 
   const root = ReactDOM.createRoot(container);
-  const queryClient = createQueryClient();
 
   if (environment.env === 'development') {
     // Used for the TanStack Query Devtools extension in browser

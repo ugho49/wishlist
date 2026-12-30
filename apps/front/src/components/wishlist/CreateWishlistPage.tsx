@@ -10,6 +10,7 @@ import { useInterval } from 'usehooks-ts';
 
 import { createWishlistMultipart } from '../../api/upload';
 import { OPTIONAL_QUERY } from '../../core/query-client';
+import { trackUsage } from '../../core/usage/usage-tracking';
 import { EventKind, isRejection, rejectionMessage, useEventSelectAvailableEventsQuery, WishlistMode } from '../../gql';
 import { useObjectUrl, useToast } from '../../hooks';
 import { useCurrentUser } from '../../hooks/useCurrentUser';
@@ -91,6 +92,7 @@ export const CreateWishlistPage = () => {
       ),
     onError: error => addToast({ message: errorMessage(error), variant: 'error' }),
     onSuccess: wishlist => {
+      trackUsage('wishlist_created', { is_public: false, mode, events_count: eventIds.length });
       addToast({ message: 'Liste créé avec succès', variant: 'success' });
       void navigate({
         to: '/wishlists/$wishlistId',
