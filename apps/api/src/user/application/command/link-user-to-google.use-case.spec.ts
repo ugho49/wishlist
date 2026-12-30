@@ -9,11 +9,13 @@ import { EventPublisher } from '@znight/events';
 import { UserBuilder } from '../../../../test-utils/builders/user.builder';
 import { UserAccountBuilder } from '../../../../test-utils/builders/user-account.builder';
 import { createMock } from '../../../../test-utils/mocks';
+import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { TransactionManager } from '../../../core/database/transaction-manager';
 import { UserEmailVerifiedEvent } from '../../domain/event/user-email-verified.event';
 import { User } from '../../domain/model/user.model';
 import { UserAccountProvider } from '../../domain/user-account-provider.enum';
 import { EmailOwnership } from '../email-ownership';
+import { IdentityConfirmation } from '../identity-confirmation';
 import { LinkUserToGoogleUseCase } from './link-user-to-google.use-case';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
@@ -21,6 +23,7 @@ describe('LinkUserToGoogleUseCase', () => {
   const userRepository = createMock<UserRepository>();
   const userAccountRepository = createMock<UserAccountRepository>();
   const googleAccountProvider = createMock<GoogleAccountProvider>();
+  const identityConfirmation = createMock<IdentityConfirmation>();
   const emailOwnership = createMock<EmailOwnership>();
   const transactionManager = createMock<TransactionManager>();
   const eventBus = createMock<EventPublisher>();
@@ -50,6 +53,7 @@ describe('LinkUserToGoogleUseCase', () => {
       userRepository,
       userAccountRepository,
       googleAccountProvider,
+      identityConfirmation,
       emailOwnership,
       transactionManager,
       eventBus,
@@ -61,9 +65,22 @@ describe('LinkUserToGoogleUseCase', () => {
       new UserAccountBuilder().withUser(user).withGoogle('existing').build(),
     ]);
 
-    await expect(useCase.execute({ code: 'code', userId: user.id })).rejects.toMatchObject({
+    await expect(useCase.execute({ code: 'code', password: 'Secret123!', userId: user.id })).rejects.toMatchObject({
       code: 'GOOGLE_ACCOUNT_ALREADY_LINKED',
     });
+  });
+
+  it('should reject before asking Google when the identity is not confirmed', async () => {
+    identityConfirmation.confirmOrFail.mockRejectedValueOnce(
+      new BusinessRuleException('IDENTITY_NOT_CONFIRMED', 'The identity of the user is not confirmed'),
+    );
+
+    await expect(useCase.execute({ code: 'code', password: 'wrong', userId: user.id })).rejects.toMatchObject({
+      code: 'IDENTITY_NOT_CONFIRMED',
+    });
+    expect(identityConfirmation.confirmOrFail).toHaveBeenCalledWith(user.id, { password: 'wrong' });
+    expect(googleAccountProvider.getAccountFromCode).not.toHaveBeenCalled();
+    expect(userAccountRepository.save).not.toHaveBeenCalled();
   });
 
   it('should reject when the Google account is already linked to another user', async () => {
@@ -75,7 +92,7 @@ describe('LinkUserToGoogleUseCase', () => {
         .build(),
     );
 
-    await expect(useCase.execute({ code: 'code', userId: user.id })).rejects.toMatchObject({
+    await expect(useCase.execute({ code: 'code', password: 'Secret123!', userId: user.id })).rejects.toMatchObject({
       code: 'GOOGLE_ACCOUNT_ALREADY_LINKED',
     });
   });
@@ -83,7 +100,7 @@ describe('LinkUserToGoogleUseCase', () => {
   it('should reject when the Google email is not verified', async () => {
     googleAccountProvider.getAccountFromCode.mockResolvedValueOnce({ ...googlePayload, isEmailVerified: false });
 
-    await expect(useCase.execute({ code: 'code', userId: user.id })).rejects.toMatchObject({
+    await expect(useCase.execute({ code: 'code', password: 'Secret123!', userId: user.id })).rejects.toMatchObject({
       code: 'GOOGLE_EMAIL_NOT_VERIFIED',
     });
   });
@@ -91,13 +108,13 @@ describe('LinkUserToGoogleUseCase', () => {
   it('should reject when Google does not provide an email', async () => {
     googleAccountProvider.getAccountFromCode.mockResolvedValueOnce({ ...googlePayload, email: undefined });
 
-    await expect(useCase.execute({ code: 'code', userId: user.id })).rejects.toMatchObject({
+    await expect(useCase.execute({ code: 'code', password: 'Secret123!', userId: user.id })).rejects.toMatchObject({
       code: 'GOOGLE_PROFILE_INCOMPLETE',
     });
   });
 
   it('should link the Google account and copy the picture when the user has none', async () => {
-    const { userAccount } = await useCase.execute({ code: 'code', userId: user.id });
+    const { userAccount } = await useCase.execute({ code: 'code', password: 'Secret123!', userId: user.id });
 
     expect(userAccount.provider).toBe(UserAccountProvider.GOOGLE);
     expect(userAccount.providerAccountId).toBe('google-sub');
@@ -114,7 +131,7 @@ describe('LinkUserToGoogleUseCase', () => {
     });
 
     it('should count the same Google address as a proof', async () => {
-      await useCase.execute({ code: 'code', userId: user.id });
+      await useCase.execute({ code: 'code', password: 'Secret123!', userId: user.id });
 
       expect(emailOwnership.confirm.mock.calls[0]?.[0]).toMatchObject({ id: user.id, email: 'jean@test.fr' });
       expect(userAccountRepository.save).toHaveBeenCalledTimes(1);
@@ -124,7 +141,7 @@ describe('LinkUserToGoogleUseCase', () => {
     it('should refuse another Google address', async () => {
       googleAccountProvider.getAccountFromCode.mockResolvedValueOnce({ ...googlePayload, email: 'alice@test.fr' });
 
-      await expect(useCase.execute({ code: 'code', userId: user.id })).rejects.toMatchObject({
+      await expect(useCase.execute({ code: 'code', password: 'Secret123!', userId: user.id })).rejects.toMatchObject({
         code: 'EMAIL_NOT_VERIFIED',
       });
       expect(userAccountRepository.save).not.toHaveBeenCalled();

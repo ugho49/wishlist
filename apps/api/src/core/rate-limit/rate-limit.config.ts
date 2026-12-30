@@ -28,7 +28,7 @@ export class RateLimitConfig {
   googleLoginPerIp = 30;
   /** RATE_LIMIT_REFRESH_SESSION_PER_IP: sessions renewed, per client address (many people can share one) and per 15 minutes */
   refreshSessionPerIp = 600;
-  /** RATE_LIMIT_IDENTITY_CHECK_PER_USER: passwords checked for a signed-in user (new password or email), per 15 minutes */
+  /** RATE_LIMIT_IDENTITY_CHECK_PER_USER: identities checked for a signed-in user (new password or email, Google linked, account deleted), per 15 minutes */
   identityCheckPerUser = 10;
   /** RATE_LIMIT_EMAIL_LINK_PER_IP: links received by email that are used, per client address and per 15 minutes */
   emailLinkPerIp = 30;

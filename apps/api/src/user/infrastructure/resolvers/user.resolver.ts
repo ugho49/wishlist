@@ -191,12 +191,14 @@ export class UserResolver {
   }
 
   @Mutation()
+  @RateLimit('identityCheck')
   async linkCurrentUserWithGoogle(
     @Args('input', LinkUserToGoogleInputSchema) input: LinkUserToGoogleInput,
     @CurrentUserId() currentUserId: UserId,
   ): Promise<LinkUserToGoogleResult> {
     const { userAccount } = await this.linkUserToGoogleUseCase.execute({
       code: input.code,
+      password: input.password,
       userId: currentUserId,
     });
 

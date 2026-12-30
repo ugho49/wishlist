@@ -3,16 +3,16 @@ import { useState } from 'react';
 
 import { useToast } from '../../hooks/useToast';
 
-/** Opens Google to choose the linked account again, for users without a password who have to prove who they are. */
-export function useGoogleProof(onProved: (googleCode: string) => Promise<void>) {
+/** Opens Google to choose an account, and gives the code of that login: what the API needs to know whose it is. */
+export function useGoogleCode(onChosen: (googleCode: string) => Promise<void>) {
   const { addToast } = useToast();
-  // From the Google window to the end of what needed the proof
+  // From the Google window to the end of what needed the code
   const [askingGoogle, setAskingGoogle] = useState(false);
 
   const openGoogle = useGoogleLogin({
     flow: 'auth-code',
     onSuccess: async ({ code }) => {
-      await onProved(code);
+      await onChosen(code);
       setAskingGoogle(false);
     },
     onError: () => {

@@ -11,7 +11,7 @@ import { zodEmail } from '../../utils/validation';
 import { Button } from '../ui/button';
 import { TextField } from '../ui/field';
 import { identityRefusedMessage } from './identity-proof';
-import { useGoogleProof } from './useGoogleProof';
+import { useGoogleCode } from './useGoogleCode';
 
 const schema = z.object({
   newEmail: zodEmail(),
@@ -60,7 +60,7 @@ export const EmailChangeForm = ({ proof, onSettled }: EmailChangeFormProps) => {
     onSettled();
   };
 
-  const { askGoogle, askingGoogle } = useGoogleProof(googleCode =>
+  const { askGoogle, askingGoogle } = useGoogleCode(googleCode =>
     requestChange({ newEmail: getValues('newEmail'), googleCode }),
   );
 

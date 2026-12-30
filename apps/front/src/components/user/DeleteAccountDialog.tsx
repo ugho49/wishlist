@@ -13,7 +13,7 @@ import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 import { TextField } from '../ui/field';
 import { identityRefusedMessage } from './identity-proof';
-import { useGoogleProof } from './useGoogleProof';
+import { useGoogleCode } from './useGoogleCode';
 
 const schema = z.object({ password: z.string() });
 const schemaWithPassword = z.object({ password: z.string().min(1, 'Ce champ ne peut pas être vide') });
@@ -61,7 +61,7 @@ export const DeleteAccountDialog = ({ proof, open, onClose }: DeleteAccountDialo
     if (deleted) await logout({ to: '/' });
   };
 
-  const { askGoogle, askingGoogle } = useGoogleProof(googleCode => removeAccount({ googleCode }));
+  const { askGoogle, askingGoogle } = useGoogleCode(googleCode => removeAccount({ googleCode }));
   const deleting = isSubmitting || askingGoogle;
 
   const onSubmit = async ({ password }: FormFields) => {

@@ -13,9 +13,11 @@ import { UserEmailVerifiedEvent } from '../../domain/event/user-email-verified.e
 import { UserAccount } from '../../domain/model/user-account.model';
 import { UserAccountProvider } from '../../domain/user-account-provider.enum';
 import { EmailOwnership } from '../email-ownership';
+import { IdentityConfirmation } from '../identity-confirmation';
 
 export type LinkUserToGoogleInput = {
   code: string;
+  password: string;
   userId: UserId;
 };
 
@@ -31,13 +33,14 @@ export class LinkUserToGoogleUseCase {
     private readonly userRepository: UserRepository,
     private readonly userAccountRepository: UserAccountRepository,
     private readonly googleAccountProvider: GoogleAccountProvider,
+    private readonly identityConfirmation: IdentityConfirmation,
     private readonly emailOwnership: EmailOwnership,
     private readonly transactionManager: TransactionManager,
     private readonly eventBus: EventPublisher,
   ) {}
 
   async execute(input: LinkUserToGoogleInput): Promise<LinkUserToGoogleOutput> {
-    const { code, userId } = input;
+    const { code, password, userId } = input;
     this.logger.info('Link user to Google request received', { userId });
 
     let user = await this.userRepository.findByIdOrFail(userId);
@@ -47,6 +50,8 @@ export class LinkUserToGoogleUseCase {
     if (isAlreadyLinked) {
       throw new BusinessRuleException('GOOGLE_ACCOUNT_ALREADY_LINKED', 'User already linked to a Google Account');
     }
+
+    await this.identityConfirmation.confirmOrFail(userId, { password });
 
     const googleAccount = await this.googleAccountProvider.getAccountFromCode(code);
 
