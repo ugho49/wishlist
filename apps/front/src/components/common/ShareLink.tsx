@@ -1,6 +1,7 @@
 import { Check, Copy, Share2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { trackUsage } from '../../core/usage/usage-tracking';
 import { useToast } from '../../hooks/useToast';
 import { Button } from '../ui/button';
 
@@ -28,13 +29,18 @@ export const ShareLink = ({ url, text }: ShareLinkProps) => {
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
+      trackUsage('link_shared', { method: 'copy' });
     } catch {
       addToast({ message: 'Copie impossible : sélectionnez le lien pour le copier', variant: 'error' });
     }
   };
 
   // Closing the share sheet rejects too: nothing to say then
-  const share = () => navigator.share({ text, url }).catch(() => undefined);
+  const share = () =>
+    navigator.share({ text, url }).then(
+      () => trackUsage('link_shared', { method: 'share_sheet' }),
+      () => undefined,
+    );
 
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">

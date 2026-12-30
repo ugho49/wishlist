@@ -28,12 +28,12 @@ describe('Content-Security-Policy of the hosting', () => {
     }
   });
 
-  it('should allow the API of production', () => {
+  it.each(['VITE_API_BASE_URL', 'VITE_POSTHOG_HOST'])('should allow the requests to %s of production', name => {
     const env = readFileSync(join(FRONT_DIR, '.env.production'), 'utf8');
-    const apiBaseUrl = /^VITE_API_BASE_URL=(.*)$/m.exec(env)?.[1];
+    const url = new RegExp(`^${name}=(.+)$`, 'm').exec(env)?.[1];
 
-    expect(apiBaseUrl).toBeTruthy();
-    expect(directive('connect-src')).toContain(apiBaseUrl);
+    expect(url).toBeTruthy();
+    expect(directive('connect-src')?.split(' ')).toContain(url);
   });
 
   it('should serve the fonts of the styles itself, and load none from another site', () => {

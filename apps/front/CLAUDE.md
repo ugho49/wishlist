@@ -34,6 +34,18 @@ Everybody downloads the entry of the build before seeing anything, often on a ph
 - A screen is prepared as soon as its link is hovered or touched (`defaultPreload` in `src/router.ts`): a `beforeLoad` or a `loader` must have no side effect
 - `firebase.json` keeps the files of `/assets` for a year, since their name changes with their content, and asks for the page again at each visit. A missing file answers 404, never the page
 
+## Measuring the use of the app
+
+`src/core/usage`: PostHog, through our own address (`VITE_POSTHOG_HOST`, a proxy that blockers don't know). Off while `VITE_POSTHOG_PROJECT_TOKEN` is empty: only `.env.production` has them. Google Analytics is apart, in `src/core/analytics.ts`.
+
+- A page and a mutation are measured by themselves. A new mutation that says something about the use of the app gets its line in `MUTATION_EVENTS` (`mutation-events.ts`); a mutation that the API refuses is already counted (`action_refused`). For the rest, `trackUsage('link_shared', { method })`
+- An event is a past action in snake case, with counts, choices and yes or no. **Never a title, a name, an email, a full link or a text that somebody typed**: only the domain of a shop (`shopOf`)
+- Every address goes out as the model of its page (`/lists/$token`), since some are secrets (`usage-privacy.ts`)
+- Nothing is kept on the device: no cookie, so no consent banner. Session recordings, or anything stored, would need the consent of the visitor first (CNIL)
+- `MeasurementSwitch`, on the privacy page, turns off PostHog and Google Analytics on the device
+- The SDK is the slim one, with the parts we use inside, loaded two seconds after the page: the CSP refuses the scripts that PostHog would add. A new part comes with its import in `posthog.ts`
+- PostHog drops what comes from a headless browser: to see events in a test, start Chromium with a normal `--user-agent`
+
 ## Forms
 
 - React Hook Form + Zod. Never copy server data into the form with an effect: pass it as `values`, with `resetOptions: { keepDirtyValues: true }` in a dialog, so that a refetch never erases what is being typed

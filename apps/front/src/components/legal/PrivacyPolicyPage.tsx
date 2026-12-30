@@ -1,9 +1,10 @@
 import { RouterLink, TextLink } from '../common/RouterLink';
 import { LegalContact, LegalContactLink, LegalPage, LegalSection } from './LegalPage';
+import { MeasurementSwitch } from './MeasurementSwitch';
 
 /** Everything here must match what the app does: change it with the code, and its date too. */
 export const PrivacyPolicyPage = () => (
-  <LegalPage title="Politique de confidentialité" updatedAt="25 décembre 2026">
+  <LegalPage title="Politique de confidentialité" updatedAt="30 décembre 2026">
     <p>
       Cette page dit quelles données Wishlist garde, à quoi elles servent, qui les voit et comment les faire effacer.
       Wishlist ne les vend pas et n'affiche pas de publicité.
@@ -33,6 +34,11 @@ export const PrivacyPolicyPage = () => (
         <li>
           <strong>Vos appareils&nbsp;:</strong> à chaque connexion, l'adresse IP, le navigateur, le système et le modèle
           de l'appareil, et l'abonnement aux notifications si vous l'activez.
+        </li>
+        <li>
+          <strong>Votre usage du site&nbsp;:</strong> les pages ouvertes, les endroits touchés à l'écran et les actions
+          faites, comme créer une liste ou réserver un cadeau, avec la boutique d'où vient un souhait. Jamais ce que
+          vous écrivez, ni le nom d'une liste, d'un souhait ou d'une personne.
         </li>
         <li>
           <strong>Les journaux techniques&nbsp;:</strong> les demandes reçues par notre serveur, avec leur date,
@@ -116,6 +122,11 @@ export const PrivacyPolicyPage = () => (
           <strong>Google Analytics</strong>&nbsp;: la mesure d'audience (pages vues, appareil, région approximative).
         </li>
         <li>
+          <strong>PostHog</strong> (société américaine, données gardées dans l'Union européenne)&nbsp;: la mesure de
+          l'usage du site, avec le type d'appareil, la région approximative et les erreurs rencontrées. Si vous êtes
+          connecté, il reçoit l'identifiant de votre compte, sans votre nom ni votre adresse email.
+        </li>
+        <li>
           <strong>Resend</strong> (États-Unis)&nbsp;: l'envoi des emails, donc votre adresse et le contenu du message.
         </li>
         <li>
@@ -155,8 +166,13 @@ export const PrivacyPolicyPage = () => (
           supprimé, ou que l'invité la fasse effacer.
         </li>
         <li>
-          <strong>Les emails envoyés, la mesure d'audience et les journaux techniques&nbsp;:</strong> pour la durée
-          prévue par le prestataire qui les garde.
+          <strong>La mesure de l'usage du site par PostHog&nbsp;:</strong> un an.
+        </li>
+        <li>
+          <strong>
+            Les emails envoyés, la mesure d'audience par Google Analytics et les journaux techniques&nbsp;:
+          </strong>{' '}
+          pour la durée prévue par le prestataire qui les garde.
         </li>
       </ul>
     </LegalSection>
@@ -169,7 +185,7 @@ export const PrivacyPolicyPage = () => (
       <p>
         Ce que vous partagez reste aux autres&nbsp;: une liste gérée à deux revient à l'autre personne, et un évènement
         que vous organisez à un autre participant inscrit. Dans un Secret Santa déjà tiré, votre place reste, sans votre
-        nom.
+        nom. La mesure de l'usage du site ne garde que l'identifiant d'un compte qui n'existe plus.
       </p>
     </LegalSection>
 
@@ -208,16 +224,18 @@ export const PrivacyPolicyPage = () => (
           liste publique ou un tirage.
         </li>
         <li>
+          <strong>PostHog</strong> ne garde rien dans votre navigateur. Nos demandes vers lui passent par
+          l'adresse&nbsp;p.wishlistapp.fr.
+        </li>
+        <li>
           <strong>LaunchDarkly</strong> garde dans votre navigateur un identifiant tiré au hasard.
         </li>
       </ul>
       <p>
-        Pour refuser la mesure d'audience, bloquez les cookies de wishlistapp.fr dans votre navigateur, ou installez le{' '}
-        <TextLink href="https://tools.google.com/dlpage/gaoptout?hl=fr" target="_blank" rel="noopener noreferrer">
-          module de désactivation de Google Analytics
-        </TextLink>
-        . Wishlist fonctionne de la même façon sans elle.
+        Vous pouvez refuser la mesure d'audience, par Google Analytics comme par PostHog. Le choix vaut pour cet
+        appareil, et Wishlist fonctionne de la même façon sans elle.
       </p>
+      <MeasurementSwitch />
     </LegalSection>
 
     <LegalSection title="11. Enfants">

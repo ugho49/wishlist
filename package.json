@@ -71,6 +71,7 @@
     "luxon": "3.7.2",
     "nodemailer": "11.4.1",
     "pino-pretty": "13.2.0",
+    "posthog-js": "1.467.18",
     "radix-ui": "1.10.1",
     "react": "19.3.1",
     "react-day-picker": "10.0.3",

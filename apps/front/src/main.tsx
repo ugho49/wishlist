@@ -12,6 +12,7 @@ import { Notifications } from './components/common/Notifications';
 import { startAnalytics } from './core/analytics';
 import { createQueryClient } from './core/query-client';
 import { store } from './core/store';
+import { startUsageTracking } from './core/usage/usage-tracking';
 import { environment } from './environment';
 import { startPwa } from './pwa/pwa-install';
 import { router } from './router';
@@ -39,6 +40,7 @@ function main() {
 
   const root = ReactDOM.createRoot(document.getElementById('root') as HTMLElement);
   const queryClient = createQueryClient();
+  startUsageTracking({ router, queryClient, store });
 
   if (environment.env === 'development') {
     // Used for the TanStack Query Devtools extension in browser
