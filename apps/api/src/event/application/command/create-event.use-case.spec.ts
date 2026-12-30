@@ -71,6 +71,33 @@ describe('CreateEventUseCase', () => {
     expect(eventBus.publish).not.toHaveBeenCalled();
   });
 
+  describe('when the address of the creator is not confirmed', () => {
+    const createEvent = (attendees?: { email: string }[]) =>
+      useCase.execute({
+        currentUser: toCurrentUser(creator),
+        newEvent: { title: 'Anniversaire', eventDate: new Date(Date.now() + 86_400_000), attendees },
+      });
+
+    beforeEach(() => {
+      creator = new UserBuilder().withEmail('creator@test.fr').withUnverifiedEmail().build();
+      userRepository.findByIdOrFail.mockResolvedValue(creator);
+    });
+
+    it('should not invite anybody', async () => {
+      await expect(createEvent([{ email: 'invite@test.fr' }])).rejects.toMatchObject({ code: 'EMAIL_NOT_VERIFIED' });
+      expect(rateLimiter.consume).not.toHaveBeenCalled();
+      expect(eventRepository.create).not.toHaveBeenCalled();
+      expect(eventBus.publish).not.toHaveBeenCalled();
+    });
+
+    it('should create the event without guests', async () => {
+      const { event } = await createEvent();
+
+      expect(eventRepository.create).toHaveBeenCalledWith(event);
+      expect(event.attendees).toMatchObject([{ user: { id: creator.id } }]);
+    });
+  });
+
   it('should count each invited email once against the invitation quota, never the creator', async () => {
     const { event } = await useCase.execute({
       currentUser: toCurrentUser(creator),

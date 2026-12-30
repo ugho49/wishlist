@@ -10,12 +10,14 @@ import { FormProvider, useForm } from 'react-hook-form';
 import { useSelector } from 'react-redux';
 
 import { AttendeeRole, BusinessRuleCode, useCreateEventMutation } from '../../gql';
+import { useMustConfirmEmail } from '../../hooks/useMustConfirmEmail';
 import { useSettle } from '../../hooks/useSettle';
 import { useStepFocus } from '../../hooks/useStepFocus';
 import { cn } from '../../utils/cn';
 import { Card } from '../common/Card';
 import { Subtitle } from '../common/Subtitle';
 import { Title } from '../common/Title';
+import { Alert } from '../ui/alert';
 import { Button } from '../ui/button';
 import { type OptionType, SearchUserSelect, toInvitee } from '../user/SearchUserSelect';
 import { AttendeeRolesHint } from './AttendeeRolesHint';
@@ -74,6 +76,7 @@ const StepProgress = ({ current, finished }: StepProgressProps) => (
 
 export const CreateEventPage = () => {
   const currentUserEmail = useSelector(mapState);
+  const mustConfirmEmail = useMustConfirmEmail();
   const settle = useSettle();
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
@@ -150,18 +153,26 @@ export const CreateEventPage = () => {
               Gérer les participants
             </Subtitle>
 
-            <AttendeeRolesHint />
+            {!mustConfirmEmail && <AttendeeRolesHint />}
 
             {/*TODO: add a way to add all attendees from a specific event
             - Open a dialog, select previous events
             - Get all attendees (add possibility to delete attendees if we don't want them)
             */}
-            <SearchUserSelect
-              label="Rechercher un participant"
-              disabled={loading || maxAttendeesReached}
-              onChange={picked => setAttendees(prev => [{ picked, role: AttendeeRole.Participant }, ...prev])}
-              excluded={excluded}
-            />
+            {mustConfirmEmail ? (
+              // No link to the code: leaving this page would lose the event
+              <Alert role="note">
+                Créez votre évènement dès maintenant. Vous pourrez inviter des participants une fois votre adresse email
+                confirmée.
+              </Alert>
+            ) : (
+              <SearchUserSelect
+                label="Rechercher un participant"
+                disabled={loading || maxAttendeesReached}
+                onChange={picked => setAttendees(prev => [{ picked, role: AttendeeRole.Participant }, ...prev])}
+                excluded={excluded}
+              />
+            )}
             {maxAttendeesReached && (
               <p className="-mt-3 text-muted-foreground text-xs">
                 {INPUT_LIMITS.invitedAttendees} participants maximum à la création, vous pourrez en ajouter d'autres

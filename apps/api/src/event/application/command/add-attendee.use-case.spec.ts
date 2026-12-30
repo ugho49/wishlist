@@ -76,6 +76,21 @@ describe('AddAttendeeUseCase', () => {
     expect(eventBus.publish).not.toHaveBeenCalled();
   });
 
+  it('should reject an organizer whose address is not confirmed', async () => {
+    userRepository.findByIdOrFail.mockResolvedValueOnce(new UserBuilder().withUnverifiedEmail().build());
+
+    await expect(
+      useCase.execute({
+        currentUser: toCurrentUser(creator),
+        eventId: event.id,
+        newAttendee: { email: 'invite@test.fr' },
+      }),
+    ).rejects.toMatchObject({ code: 'EMAIL_NOT_VERIFIED' });
+    expect(rateLimiter.consume).not.toHaveBeenCalled();
+    expect(attendeeRepository.save).not.toHaveBeenCalled();
+    expect(eventBus.publish).not.toHaveBeenCalled();
+  });
+
   it('should reject when the attendee already exists', async () => {
     await expect(
       useCase.execute({

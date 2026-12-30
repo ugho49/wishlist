@@ -1,5 +1,6 @@
 import type { ICurrentUser, SecretSantaId } from '@wishlist/common';
 import type { RateLimiter } from '../../../core/rate-limit/rate-limiter';
+import type { UserRepository } from '../../../user/domain/repository/user.repository';
 import type { SecretSanta } from '../../domain/model/secret-santa.model';
 import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
 
@@ -28,6 +29,7 @@ export class StartSecretSantaUseCase {
   constructor(
     private readonly secretSantaRepository: SecretSantaRepository,
     private readonly eventRepository: EventRepository,
+    private readonly userRepository: UserRepository,
     private readonly eventBus: EventPublisher,
     private readonly transactionManager: TransactionManager,
     private readonly rateLimiter: RateLimiter,
@@ -50,6 +52,10 @@ export class StartSecretSantaUseCase {
       if (event.isFinished()) {
         throw new BusinessRuleException('EVENT_FINISHED', 'Event is already finished');
       }
+
+      // Those added by their address only hear from the app now: adding them sent nothing
+      const organizer = await this.userRepository.findByIdOrFail(command.currentUser.id, tx);
+      organizer.assertCanEmailOthers();
 
       this.logger.info('Starting secret santa and assigning draw...', { secretSantaId: current.id });
       const secretSanta = this.draw(current);

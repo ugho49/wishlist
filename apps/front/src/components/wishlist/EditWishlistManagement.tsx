@@ -5,11 +5,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { UserMinus } from 'lucide-react';
 
 import { useAddWishlistCoOwnerMutation, useRemoveWishlistCoOwnerMutation, useWishlistPageQuery } from '../../gql';
+import { useMustConfirmEmail } from '../../hooks/useMustConfirmEmail';
 import { useSettle } from '../../hooks/useSettle';
 import { Card } from '../common/Card';
 import { ConfirmButton } from '../common/ConfirmButton';
 import { Subtitle } from '../common/Subtitle';
 import { Avatar } from '../ui/avatar';
+import { ConfirmEmailNotice } from '../user/ConfirmEmail';
 import { SearchUserSelect } from '../user/SearchUserSelect';
 
 export type EditWishlistManagementProps = {
@@ -19,6 +21,7 @@ export type EditWishlistManagementProps = {
 export const EditWishlistManagement = ({ wishlist }: EditWishlistManagementProps) => {
   const queryClient = useQueryClient();
   const settle = useSettle();
+  const mustConfirmEmail = useMustConfirmEmail();
   const invalidateWishlist = () =>
     queryClient.invalidateQueries({ queryKey: useWishlistPageQuery.getKey({ wishlistId: wishlist.id }) });
 
@@ -41,6 +44,20 @@ export const EditWishlistManagement = ({ wishlist }: EditWishlistManagementProps
 
     void invalidateWishlist();
   };
+
+  const renderAddCoOwner = () =>
+    mustConfirmEmail ? (
+      <ConfirmEmailNotice>Confirmez votre adresse email pour ajouter un co-gestionnaire.</ConfirmEmailNotice>
+    ) : (
+      <SearchUserSelect
+        label="Ajouter un co-gestionnaire"
+        onChange={value => {
+          if (typeof value !== 'string') void addCoOwner(value.id);
+        }}
+        excluded={{ userIds: [wishlist.owner.id], emails: [] }}
+        acceptNewUsers={false}
+      />
+    );
 
   return (
     <Card>
@@ -81,14 +98,7 @@ export const EditWishlistManagement = ({ wishlist }: EditWishlistManagementProps
           </ConfirmButton>
         </div>
       ) : (
-        <SearchUserSelect
-          label="Ajouter un co-gestionnaire"
-          onChange={value => {
-            if (typeof value !== 'string') void addCoOwner(value.id);
-          }}
-          excluded={{ userIds: [wishlist.owner.id], emails: [] }}
-          acceptNewUsers={false}
-        />
+        renderAddCoOwner()
       )}
     </Card>
   );

@@ -1,16 +1,14 @@
-import { Link, useLocation } from '@tanstack/react-router';
 import { MailCheck } from 'lucide-react';
 
-import { useCurrentUser } from '../../hooks/useCurrentUser';
+import { useMustConfirmEmail } from '../../hooks/useMustConfirmEmail';
 import { Alert } from '../ui/alert';
-import { Button } from '../ui/button';
+import { ConfirmEmailButton } from './ConfirmEmail';
 
 /** Reminds a new user of the code sent to their address, on every page until they type it. */
 export const EmailVerificationBanner = () => {
-  const user = useCurrentUser();
-  const redirectUrl = useLocation({ select: location => location.href });
+  const mustConfirmEmail = useMustConfirmEmail();
 
-  if (!user || user.isEmailVerified) return null;
+  if (!mustConfirmEmail) return null;
 
   return (
     <Alert
@@ -19,14 +17,12 @@ export const EmailVerificationBanner = () => {
       icon={<MailCheck aria-hidden />}
       className="mb-5 items-center"
       action={
-        <Button asChild size="sm" variant="outline" className="shrink-0">
-          <Link to="/verify-email" search={{ redirectUrl }}>
-            Confirmer
-          </Link>
-        </Button>
+        <ConfirmEmailButton size="sm" variant="outline" className="shrink-0">
+          Confirmer
+        </ConfirmEmailButton>
       }
     >
-      Confirmez votre adresse email pour voir vos invitations et réserver des cadeaux.
+      Confirmez votre adresse email pour inviter vos proches, voir vos invitations et réserver des cadeaux.
     </Alert>
   );
 };

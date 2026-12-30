@@ -1,5 +1,6 @@
 import type { ICurrentUser, UserId } from '@wishlist/common';
 
+import { BusinessRuleException } from '../../../core/common/business-rule.exception';
 import { Authorities } from '../authorities.enum';
 import { SignupSource } from '../signup-source.enum';
 import { UserMergeSide } from '../user-merge-side.enum';
@@ -89,6 +90,13 @@ export class User {
   /** Until then, the account is not known to be the person that an invitation was sent to. */
   isEmailVerified(): boolean {
     return this.emailVerifiedAt !== undefined;
+  }
+
+  /** Before an action that emails other people: whoever writes to them must have shown that they can be written to. */
+  assertCanEmailOthers(): void {
+    if (!this.isEmailVerified()) {
+      throw new BusinessRuleException('EMAIL_NOT_VERIFIED', 'The email of the user must be verified first');
+    }
   }
 
   isSuperAdmin(): boolean {

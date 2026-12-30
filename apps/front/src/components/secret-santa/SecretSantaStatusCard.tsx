@@ -1,13 +1,16 @@
 import type { LucideIcon } from 'lucide-react';
 
 import { FeatureFlags } from '@wishlist/common';
-import { CalendarX, Check, CircleCheck, EyeOff, Play, RotateCcw, TreePine } from 'lucide-react';
+import { CalendarX, Check, CircleCheck, EyeOff, MailCheck, Play, RotateCcw, TreePine } from 'lucide-react';
 
 import { useFeatureFlag } from '../../hooks/useFeatureFlag';
+import { useMustConfirmEmail } from '../../hooks/useMustConfirmEmail';
 import { cn } from '../../utils/cn';
 import { Card } from '../common/Card';
 import { ConfirmButton } from '../common/ConfirmButton';
+import { ConfirmEmailButton } from '../user/ConfirmEmail';
 import { ANONYMOUS_RESERVATIONS_TEXT } from './anonymous-reservations-text';
+import { CONFIRM_EMAIL_TO_DRAW_TEXT } from './draw-blocked-reason';
 
 const LAUNCH_CONFIRM_TEXT = 'Chaque participant recevra un email avec le nom de la personne à qui offrir.';
 
@@ -39,7 +42,10 @@ const getStatusContent = ({
   started,
   eventInPast,
   drawBlockedReason,
-}: Pick<SecretSantaStatusCardProps, 'started' | 'eventInPast' | 'drawBlockedReason'>): StatusContent => {
+  mustConfirmEmail,
+}: Pick<SecretSantaStatusCardProps, 'started' | 'eventInPast' | 'drawBlockedReason'> & {
+  mustConfirmEmail: boolean;
+}): StatusContent => {
   if (started) {
     return {
       icon: CircleCheck,
@@ -64,6 +70,14 @@ const getStatusContent = ({
       eyebrow: 'Secret Santa · brouillon',
       title: 'Encore un petit effort',
       subtitle: drawBlockedReason,
+    };
+  }
+  if (mustConfirmEmail) {
+    return {
+      icon: MailCheck,
+      eyebrow: 'Secret Santa · brouillon',
+      title: "Plus qu'une étape",
+      subtitle: CONFIRM_EMAIL_TO_DRAW_TEXT,
     };
   }
   return {
@@ -92,7 +106,8 @@ export const SecretSantaStatusCard = ({
   onStart,
   onCancel,
 }: SecretSantaStatusCardProps) => {
-  const content = getStatusContent({ started, eventInPast, drawBlockedReason });
+  const mustConfirmEmail = useMustConfirmEmail() && !started && !eventInPast && !drawBlockedReason;
+  const content = getStatusContent({ started, eventInPast, drawBlockedReason, mustConfirmEmail });
   const hideReservedByEnabled = useFeatureFlag(FeatureFlags.HIDE_RESERVED_BY_WHEN_SECRET_SANTA_IS_ON);
   const showAnonymousReservationsNote = hideReservedByEnabled && !started && !eventInPast;
   const Icon = content.icon;
@@ -125,7 +140,8 @@ export const SecretSantaStatusCard = ({
         </div>
 
         <div className="max-sm:order-last">
-          {started ? (
+          {mustConfirmEmail && <ConfirmEmailButton className={ACTION_CLASSES} />}
+          {started && (
             <ConfirmButton
               confirmTitle="Annuler le tirage ?"
               confirmText="Le tirage actuel sera perdu. Vous pourrez modifier les participants puis relancer un nouveau tirage."
@@ -141,7 +157,8 @@ export const SecretSantaStatusCard = ({
               <RotateCcw />
               Annuler le tirage
             </ConfirmButton>
-          ) : (
+          )}
+          {!started && !mustConfirmEmail && (
             <ConfirmButton
               confirmTitle="Lancer le tirage ?"
               confirmText={

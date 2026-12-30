@@ -65,6 +65,9 @@ export class RemindAttendeesUseCase {
         throw new BusinessRuleException('EVENT_FINISHED', 'Event is already finished');
       }
 
+      const remindedBy = await this.userRepository.findByIdOrFail(currentUser.id, tx);
+      remindedBy.assertCanEmailOthers();
+
       const selectedAttendees = [...new Set(input.attendeeIds)].map(attendeeId => {
         const attendee = event.attendees.find(a => a.id === attendeeId);
         if (!attendee) throw new NotFoundException('Attendee not found');
@@ -84,7 +87,7 @@ export class RemindAttendeesUseCase {
         )
         .map(attendee => attendee.remind(now));
 
-      if (remindedAttendees.length === 0) return { event, remindedAttendees };
+      if (remindedAttendees.length === 0) return { event, remindedBy, remindedAttendees };
 
       // Every reminder is an email to any address: it counts against the same daily quota as the invitations.
       await this.rateLimiter.consume(
@@ -97,17 +100,15 @@ export class RemindAttendeesUseCase {
         await this.attendeeRepository.save(attendee, tx);
       }
 
-      return { event, remindedAttendees };
+      return { event, remindedBy, remindedAttendees };
     });
 
-    const { event, remindedAttendees } = reminded;
+    const { event, remindedBy, remindedAttendees } = reminded;
 
     if (remindedAttendees.length === 0) {
       this.logger.info('No attendee to remind', { eventId });
       return { remindedAttendees };
     }
-
-    const remindedBy = await this.userRepository.findByIdOrFail(currentUser.id);
 
     for (const attendee of remindedAttendees) {
       await this.eventBus.publish(new AttendeeRemindedEvent({ event, attendee, remindedBy }));

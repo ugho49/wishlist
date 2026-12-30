@@ -22,7 +22,7 @@ const GRAPHQL_PATH = '/graphql';
 const futureDate = () => DateTime.now().plus({ days: 30 }).toISODate() as string;
 
 describe('EventMutationResolver (GraphQL)', () => {
-  const { getRequest, getFixtures, expectTable, expectMail, clearMails, fillRateLimit } = useTestApp();
+  const { getRequest, getFixtures, expectTable, expectMail, clearMails, fillRateLimit, runSql } = useTestApp();
   let fixtures: Fixtures;
 
   beforeEach(() => {
@@ -533,6 +533,22 @@ describe('EventMutationResolver (GraphQL)', () => {
         expect(res.body.data.addEventAttendee).toMatchObject({
           __typename: 'ValidationRejection',
           errors: [{ field: 'role' }],
+        });
+        await expectTable(Fixtures.EVENT_ATTENDEE_TABLE).hasNumberOfRows(1);
+      });
+
+      it('should not invite anybody while the address of the organizer is not confirmed', async () => {
+        const { eventId } = await fixtures.insertEventWithMaintainer({ title: 'Event', maintainerId: currentUserId });
+        await runSql(`UPDATE "user" SET email_verified_at = NULL WHERE id = '${currentUserId}'`);
+
+        const res = await request
+          .post(GRAPHQL_PATH)
+          .send({ query: mutation, variables: { eventId, input: { email: 'lea@test.com' } } })
+          .expect(200);
+
+        expect(res.body.data.addEventAttendee).toEqual({
+          __typename: 'BusinessRuleRejection',
+          code: 'EMAIL_NOT_VERIFIED',
         });
         await expectTable(Fixtures.EVENT_ATTENDEE_TABLE).hasNumberOfRows(1);
       });

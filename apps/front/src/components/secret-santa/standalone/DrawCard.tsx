@@ -6,11 +6,15 @@ import { EyeOff, RotateCcw, Sparkles } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import { useFeatureFlag } from '../../../hooks/useFeatureFlag';
+import { useMustConfirmEmail } from '../../../hooks/useMustConfirmEmail';
 import { Card } from '../../common/Card';
 import { Button } from '../../ui/button';
 import { ConfirmDialog } from '../../ui/confirm-dialog';
+import { ConfirmEmailButton } from '../../user/ConfirmEmail';
 import { ANONYMOUS_RESERVATIONS_TEXT } from '../anonymous-reservations-text';
-import { drawBlockedReason } from '../draw-blocked-reason';
+import { CONFIRM_EMAIL_TO_DRAW_TEXT, drawBlockedReason } from '../draw-blocked-reason';
+
+const READY_TEXT = 'Tout le monde est là ? Chacun recevra le nom de la personne à qui offrir.';
 
 type DrawCardProps = {
   users: SecretSantaUserItem[];
@@ -26,6 +30,7 @@ export const DrawCard = ({ users, started, isPast, actions }: DrawCardProps) => 
     () => (started ? undefined : drawBlockedReason(users, { isPast })),
     [users, started, isPast],
   );
+  const mustConfirmEmail = useMustConfirmEmail() && !started && !blockedReason;
 
   const hideReservedByEnabled = useFeatureFlag(FeatureFlags.HIDE_RESERVED_BY_WHEN_SECRET_SANTA_IS_ON);
 
@@ -42,7 +47,7 @@ export const DrawCard = ({ users, started, isPast, actions }: DrawCardProps) => 
           <p className="mt-0.5 text-muted-foreground text-sm">
             {started
               ? 'Chacun sait à qui offrir. Pour changer les participants, annulez le tirage puis relancez-le.'
-              : (blockedReason ?? 'Tout le monde est là ? Chacun recevra le nom de la personne à qui offrir.')}
+              : (blockedReason ?? (mustConfirmEmail ? CONFIRM_EMAIL_TO_DRAW_TEXT : READY_TEXT))}
           </p>
           {hideReservedByEnabled && !started && !isPast ? (
             <p className="mt-2 flex items-start gap-2 text-muted-foreground text-sm">
@@ -51,17 +56,21 @@ export const DrawCard = ({ users, started, isPast, actions }: DrawCardProps) => 
             </p>
           ) : null}
         </div>
-        <Button
-          variant={started ? 'outline' : 'primary'}
-          size={started ? 'md' : 'lg'}
-          className="w-full sm:w-auto"
-          disabled={Boolean(blockedReason)}
-          loading={actions.isPending}
-          onClick={() => setConfirming(true)}
-        >
-          {started ? <RotateCcw /> : <Sparkles />}
-          {started ? 'Annuler le tirage' : 'Lancer le tirage'}
-        </Button>
+        {mustConfirmEmail ? (
+          <ConfirmEmailButton size="lg" className="w-full sm:w-auto" />
+        ) : (
+          <Button
+            variant={started ? 'outline' : 'primary'}
+            size={started ? 'md' : 'lg'}
+            className="w-full sm:w-auto"
+            disabled={Boolean(blockedReason)}
+            loading={actions.isPending}
+            onClick={() => setConfirming(true)}
+          >
+            {started ? <RotateCcw /> : <Sparkles />}
+            {started ? 'Annuler le tirage' : 'Lancer le tirage'}
+          </Button>
+        )}
         <ConfirmDialog
           open={confirming}
           onCancel={() => setConfirming(false)}

@@ -111,8 +111,8 @@ export const VerifyEmailPage = ({ code, redirectUrl, laterUrl }: VerifyEmailPage
       <AuthTitle
         description={
           <>
-            Saisissez le code à 6 chiffres envoyé à <strong className="text-foreground">{email}</strong>. Il vous donne
-            accès à vos invitations et aux réservations.
+            Saisissez le code à 6 chiffres envoyé à <strong className="text-foreground">{email}</strong>. Il vous permet
+            d'inviter vos proches, de voir vos invitations et de réserver des cadeaux.
           </>
         }
       >
