@@ -103,6 +103,7 @@ const BUSINESS_RULE_MESSAGES: Record<BusinessRuleCode, string> = {
   [BusinessRuleCode.GoogleAccountUnknown]:
     "Aucun compte Wishlist n'utilise cette adresse Google : créez d'abord un compte",
   [BusinessRuleCode.PasswordCannotBeUnlinked]: 'La connexion par mot de passe ne peut pas être retirée',
+  [BusinessRuleCode.OnlyWayToSignIn]: "C'est votre seul moyen de connexion : choisissez d'abord un mot de passe",
 };
 
 export type ExplainableRejection =

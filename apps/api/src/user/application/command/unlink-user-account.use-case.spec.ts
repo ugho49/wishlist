@@ -16,13 +16,15 @@ describe('UnlinkUserAccountUseCase', () => {
   let useCase: UnlinkUserAccountUseCase;
   let user: User;
   let account: UserAccount;
+  let passwordAccount: UserAccount;
 
   beforeEach(() => {
     mock.clearAllMocks();
 
     user = new UserBuilder().withEmail('jean@test.fr').build();
     account = new UserAccountBuilder().withUser(user).withGoogle('google-123').build();
-    userAccountRepository.findByUserId.mockResolvedValue([account]);
+    passwordAccount = new UserAccountBuilder().buildPassword(user, 'hash');
+    userAccountRepository.findByUserId.mockResolvedValue([passwordAccount, account]);
 
     useCase = new UnlinkUserAccountUseCase(userAccountRepository);
   });
@@ -35,11 +37,17 @@ describe('UnlinkUserAccountUseCase', () => {
   });
 
   it('should reject when unlinking a password account', async () => {
-    const passwordAccount = new UserAccountBuilder().buildPassword(user, 'hash');
-    userAccountRepository.findByUserId.mockResolvedValueOnce([passwordAccount]);
-
     await expect(useCase.execute({ userId: user.id, accountId: passwordAccount.id })).rejects.toMatchObject({
       code: 'PASSWORD_CANNOT_BE_UNLINKED',
+    });
+    expect(userAccountRepository.delete).not.toHaveBeenCalled();
+  });
+
+  it('should keep the only account that signs the user in', async () => {
+    userAccountRepository.findByUserId.mockResolvedValueOnce([account]);
+
+    await expect(useCase.execute({ userId: user.id, accountId: account.id })).rejects.toMatchObject({
+      code: 'ONLY_WAY_TO_SIGN_IN',
     });
     expect(userAccountRepository.delete).not.toHaveBeenCalled();
   });

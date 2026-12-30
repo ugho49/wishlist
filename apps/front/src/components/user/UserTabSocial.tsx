@@ -80,7 +80,7 @@ export const UserTabSocial = () => {
             </div>
           </div>
 
-          {googleAccount ? (
+          {googleAccount && user?.hasPassword ? (
             <ConfirmButton
               confirmTitle="Dissocier votre compte Google"
               confirmText="Voulez-vous vraiment dissocier votre compte Google ?"
@@ -93,7 +93,8 @@ export const UserTabSocial = () => {
               <Unlink />
               Dissocier
             </ConfirmButton>
-          ) : (
+          ) : null}
+          {googleAccount ? null : (
             <Button
               variant="outline"
               loading={linking}
@@ -106,6 +107,13 @@ export const UserTabSocial = () => {
             </Button>
           )}
         </div>
+
+        {googleAccount && !user?.hasPassword ? (
+          <p className="mt-4 text-muted-foreground text-sm leading-relaxed">
+            Google est votre seul moyen de connexion. Pour le dissocier, il faut d'abord un mot de passe :
+            déconnectez-vous, choisissez-en un avec « Mot de passe oublié ? », puis revenez ici.
+          </p>
+        ) : null}
       </Loader>
     </Card>
   );
