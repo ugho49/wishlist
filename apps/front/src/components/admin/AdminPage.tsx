@@ -19,6 +19,7 @@ import { AdminGrowthChart } from './AdminGrowthChart';
 import { AdminPageHeader } from './AdminPageHeader';
 import { AdminSection } from './AdminSection';
 import { AdminStats } from './AdminStats';
+import { RefusedMailsAlert } from './RefusedMailsAlert';
 
 const destinationClasses =
   'flex min-h-16 w-full items-center gap-4 px-4 py-3 transition-colors hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 md:px-6 [&>svg]:size-5 [&>svg]:shrink-0';
@@ -60,8 +61,8 @@ export const AdminPage = () => {
     {},
     { select: d => d.adminEventsStats },
   );
-  const { data: queues } = useAdminDashboardQueuesQuery({}, { select: d => d.adminQueues });
-  const queuesUrl = queues?.__typename === 'AdminQueues' ? queues.dashboardUrl : undefined;
+  const { data: queuesData } = useAdminDashboardQueuesQuery({}, { select: d => d.adminQueues });
+  const queues = queuesData?.__typename === 'AdminQueues' ? queuesData : undefined;
   const usersStats = usersData?.__typename === 'AdminUsersStats' ? usersData : undefined;
   const eventsStats = eventsData?.__typename === 'AdminEventsStats' ? eventsData : undefined;
   const usersRejection = usersData && isRejection(usersData) ? usersData : undefined;
@@ -70,6 +71,8 @@ export const AdminPage = () => {
   return (
     <>
       <AdminPageHeader title="Administration" />
+
+      {queues ? <RefusedMailsAlert waitingCount={queues.waitingMailsCount} lostCount={queues.lostMailsCount} /> : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <DomainPanel
@@ -139,9 +142,9 @@ export const AdminPage = () => {
           </Link>
         </Card>
 
-        {queuesUrl ? (
+        {queues?.dashboardUrl ? (
           <Card asChild className={cn(destinationClasses, 'md:py-3 lg:col-span-2')}>
-            <a href={queuesUrl} target="_blank" rel="noopener">
+            <a href={queues.dashboardUrl} target="_blank" rel="noopener">
               <DestinationContent
                 icon={<History />}
                 title="Queues"

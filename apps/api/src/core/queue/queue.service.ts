@@ -1,19 +1,15 @@
 import { Container, Injectable, type OnStart, type OnStop } from '@znight/core';
 import { getLogger } from '@znight/observability';
-import { Job, type JobsOptions, Queue, Worker } from 'bullmq';
+import { DelayedError, Job, type JobsOptions, Queue, UnrecoverableError, Worker } from 'bullmq';
 import Redis from 'ioredis';
 
 import { QueueConfig } from './queue.config';
 import { QUEUE_JOB_SCOPE_TOKEN, QUEUE_MESSAGE_ID_SCOPE_TOKEN } from './queue.context';
-import { QueueProcessorBase, type QueueRetention } from './queue.type';
+import { PostponeJobError, QueueProcessorBase, type QueueProcessorOptions, type QueueRetention } from './queue.type';
 import { QueueName, type QueueNamePayloadMap } from './queues.definitions';
-
-const DEFAULT_NUMBER_OF_ATTEMPTS = 5;
 
 @Injectable()
 export class QueueService implements OnStart, OnStop {
-  private readonly NUMBER_OF_ATTEMPTS = DEFAULT_NUMBER_OF_ATTEMPTS;
-
   private readonly logger = getLogger(QueueService.name);
   private readonly workers: Worker[] = [];
   private readonly queues: Map<QueueName, Queue> = new Map();
@@ -39,12 +35,22 @@ export class QueueService implements OnStart, OnStop {
     payload: QueueNamePayloadMap[T],
     options?: JobsOptions,
   ) {
+    await this.getQueue(queueName).add(jobName, payload, options);
+  }
+
+  private getQueue(queueName: QueueName): Queue {
     const queue = this.queues.get(queueName);
     if (!queue) {
       throw new Error(`Queue ${queueName} not found`);
     }
+    return queue;
+  }
 
-    await queue.add(jobName, payload, options);
+  /** The jobs that wait for another try, and those that failed for good and are still kept. */
+  async countTroubledJobs(queueName: QueueName): Promise<{ waiting: number; failed: number }> {
+    const queue = this.getQueue(queueName);
+    const [waiting, failed] = await Promise.all([queue.getDelayedCount(), queue.getFailedCount()]);
+    return { waiting, failed };
   }
 
   async onStart() {
@@ -70,7 +76,7 @@ export class QueueService implements OnStart, OnStop {
       this.workers.push(worker);
 
       const { retention } = processor.options;
-      const queue = this.createQueue(queueName, retention);
+      const queue = this.createQueue(queueName, processor.options);
       this.queues.set(queueName, queue);
       await this.removeExpiredJobs(queue, retention);
 
@@ -128,7 +134,7 @@ export class QueueService implements OnStart, OnStop {
   private createWorker(queueName: QueueName, processorName: string, processor: QueueProcessorBase) {
     return new Worker(
       queueName,
-      async (job: Job<QueueNamePayloadMap[QueueName]>) => {
+      async (job: Job<QueueNamePayloadMap[QueueName]>, token) => {
         const messageId = Bun.randomUUIDv7();
         const jobContext = { id: job.id, name: job.name, handler: `${processorName}.process`, queueName };
 
@@ -140,7 +146,15 @@ export class QueueService implements OnStart, OnStop {
           try {
             await processor.process(job);
           } catch (error) {
+            if (error instanceof PostponeJobError) {
+              this.logger.warn(`Message ${messageId} postponed`, { until: error.until, reason: error.message });
+              await job.moveToDelayed(error.until.getTime(), token);
+              // Tells BullMQ that the job has already been moved
+              throw new DelayedError();
+            }
+
             this.logger.error(`Message ${messageId} rejected due to handler error.`, { error });
+            if (this.isLost(job, error)) await this.reportLost(processor, job);
             throw error;
           }
         }, [
@@ -156,13 +170,28 @@ export class QueueService implements OnStart, OnStop {
     );
   }
 
-  private createQueue(queueName: QueueName, retention: QueueRetention) {
+  private isLost(job: Job, error: unknown): boolean {
+    return error instanceof UnrecoverableError || job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
+  }
+
+  private async reportLost(processor: QueueProcessorBase, job: Job) {
+    try {
+      await processor.onLost?.(job);
+    } catch (error) {
+      this.logger.error('Fail to report a lost message', { error });
+    }
+  }
+
+  private createQueue(
+    queueName: QueueName,
+    { attempts, retention }: Pick<Required<QueueProcessorOptions>, 'attempts' | 'retention'>,
+  ) {
     return new Queue(queueName, {
       connection: this.connection,
       defaultJobOptions: {
         removeOnComplete: { age: retention.completed },
         removeOnFail: { age: retention.failed },
-        attempts: this.NUMBER_OF_ATTEMPTS,
+        attempts,
         backoff: {
           type: 'exponential',
           delay: 3000,

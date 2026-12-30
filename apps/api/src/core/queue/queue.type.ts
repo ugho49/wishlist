@@ -13,17 +13,31 @@ export const MESSAGE_RETENTION: QueueRetention = { completed: ONE_HOUR, failed: 
 
 export type QueueProcessorOptions = {
   concurrency: number;
+  /** The wait doubles after each one: 3 seconds, then 6, 12... */
+  attempts?: number;
   retention?: QueueRetention;
   repeat?: Omit<RepeatOptions, 'key'>;
 };
 
-const defaultOptions = { concurrency: 1, retention: DEFAULT_RETENTION } satisfies QueueProcessorOptions;
+const defaultOptions = { concurrency: 1, attempts: 5, retention: DEFAULT_RETENTION } satisfies QueueProcessorOptions;
+
+/** Thrown by a processor to run the job again at that time. It does not count as an attempt. */
+export class PostponeJobError extends Error {
+  constructor(
+    readonly until: Date,
+    reason: string,
+  ) {
+    super(reason);
+  }
+}
 
 export abstract class QueueProcessorBase {
-  public readonly options: QueueProcessorOptions & { retention: QueueRetention };
+  public readonly options: QueueProcessorOptions & { attempts: number; retention: QueueRetention };
 
   abstract readonly queueName: QueueName;
   abstract process(job: Job): Promise<void>;
+  /** The job has just failed for the last time. */
+  onLost?(job: Job): Promise<void>;
 
   constructor(options: QueueProcessorOptions = defaultOptions) {
     this.options = { ...defaultOptions, ...options };

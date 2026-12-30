@@ -3,11 +3,12 @@ import type { DrizzleDatabase } from '../../core/database/database.factory';
 import { schema } from '@wishlist/api-drizzle';
 import { type PushSubscriptionId, type UserId, uuid } from '@wishlist/common';
 import { Injectable } from '@znight/core';
-import { asc, eq, inArray } from 'drizzle-orm';
+import { and, arrayOverlaps, asc, eq, getTableColumns, inArray } from 'drizzle-orm';
 
 import { type DrizzleTransaction } from '../../core/database/transaction-manager';
 import { PushSubscription } from '../../notification/domain/model/push-subscription.model';
 import { type PushSubscriptionRepository } from '../../notification/domain/repository/push-subscription.repository';
+import { Authorities } from '../../user/domain/authorities.enum';
 
 @Injectable()
 export class PostgresPushSubscriptionRepository implements PushSubscriptionRepository {
@@ -42,6 +43,20 @@ export class PostgresPushSubscriptionRepository implements PushSubscriptionRepos
       .from(schema.pushSubscription)
       .where(inArray(schema.pushSubscription.userId, userIds))
       .orderBy(asc(schema.pushSubscription.createdAt));
+    return rows.map(row => PostgresPushSubscriptionRepository.toModel(row));
+  }
+
+  async findByAdmins(): Promise<PushSubscription[]> {
+    const rows = await this.db
+      .select(getTableColumns(schema.pushSubscription))
+      .from(schema.pushSubscription)
+      .innerJoin(schema.user, eq(schema.user.id, schema.pushSubscription.userId))
+      .where(
+        and(
+          eq(schema.user.isEnabled, true),
+          arrayOverlaps(schema.user.authorities, [Authorities.ROLE_ADMIN, Authorities.ROLE_SUPERADMIN]),
+        ),
+      );
     return rows.map(row => PostgresPushSubscriptionRepository.toModel(row));
   }
 

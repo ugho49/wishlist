@@ -128,11 +128,15 @@ export function useTestApp() {
    */
   async function settle(timeoutInMs = 5000): Promise<void> {
     const deadline = Date.now() + timeoutInMs;
+    const countJobs = async () =>
+      sum(await Promise.all(queues.map(queue => queue.getJobCountByTypes('waiting', 'active'))));
+
     let pendingJobs: number;
     do {
+      // Both ways: a listener queues jobs, and a job publishes events
+      const runningJobs = await countJobs();
       await events.idle();
-      const counts = await Promise.all(queues.map(queue => queue.getJobCountByTypes('waiting', 'active')));
-      pendingJobs = sum(counts);
+      pendingJobs = Math.max(runningJobs, await countJobs());
       if (pendingJobs > 0) await Bun.sleep(5);
     } while (pendingJobs > 0 && Date.now() < deadline);
 

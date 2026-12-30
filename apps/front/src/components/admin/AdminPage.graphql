@@ -33,6 +33,8 @@ query AdminDashboardQueues {
     __typename
     ... on AdminQueues {
       dashboardUrl
+      waitingMailsCount
+      lostMailsCount
     }
   }
 }

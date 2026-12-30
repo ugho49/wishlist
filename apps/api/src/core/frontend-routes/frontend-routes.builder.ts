@@ -4,6 +4,7 @@ export const frontendRoutesBuilder = (baseUrl: string) => ({
   home: () => baseUrl,
   privacy: () => `${baseUrl}/privacy`,
   terms: () => `${baseUrl}/terms`,
+  admin: () => `${baseUrl}/admin`,
   wishlist: {
     byId: (wishlistId: WishlistId) => `${baseUrl}/wishlists/${wishlistId}`,
     create: () => `${baseUrl}/wishlists/new`,
