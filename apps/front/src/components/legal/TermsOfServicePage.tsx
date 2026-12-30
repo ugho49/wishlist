@@ -2,7 +2,7 @@ import { RouterLink } from '../common/RouterLink';
 import { LegalContact, LegalPage, LegalSection } from './LegalPage';
 
 export const TermsOfServicePage = () => (
-  <LegalPage title="Conditions générales d'utilisation" updatedAt="25 décembre 2026">
+  <LegalPage title="Conditions générales d'utilisation" updatedAt="30 décembre 2026">
     <p>
       Bienvenue sur Wishlist ! Ces conditions générales d'utilisation régissent votre accès et votre utilisation de
       notre plateforme de partage de listes de souhaits et d'organisation d'événements.
@@ -66,10 +66,15 @@ export const TermsOfServicePage = () => (
       </ul>
     </LegalSection>
 
-    <LegalSection title="4. Gratuité du service">
+    <LegalSection title="4. Gratuité et financement du service">
       <p>
         Wishlist est actuellement un service entièrement gratuit. Nous nous réservons le droit d'introduire des
         fonctionnalités premium payantes à l'avenir, mais les fonctionnalités de base resteront gratuites.
+      </p>
+      <p>
+        Les liens des souhaits vers Amazon peuvent être des liens partenaires : si vous achetez après les avoir suivis,
+        Amazon peut nous verser une commission, sans changer votre prix. La vente se conclut entre vous et le marchand,
+        selon ses propres conditions.
       </p>
     </LegalSection>
 

@@ -14,6 +14,7 @@ import { MarkdownContent } from '../../common/MarkdownContent';
 import { PublicPage } from '../../common/PublicPage';
 import { SEO } from '../../SEO';
 import { LinkNotFound } from '../../secret-santa/standalone/LinkNotFound';
+import { PartnerNotice } from '../../shop/PartnerNotice';
 import { Alert } from '../../ui/alert';
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
@@ -184,6 +185,7 @@ export const PublicWishlistPage = ({ token }: { token: string }) => {
               />
             ))}
           </ul>
+          <PartnerNotice items={items} />
         </>
       ) : (
         <p className="rounded-2xl bg-muted px-4 py-8 text-center text-muted-foreground">
