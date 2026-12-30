@@ -3,7 +3,8 @@ import type { Plugin } from '@znight/core';
 import { ConfigPlugin, env } from '@znight/config';
 import { EventsPlugin } from '@znight/events';
 import { GraphQLPlugin } from '@znight/graphql';
-import { HttpPlugin, nodeAdapter } from '@znight/http';
+import { HttpPlugin } from '@znight/http';
+import { bunAdapter } from '@znight/http/bun';
 import { ObservabilityPlugin } from '@znight/observability';
 import { OpenApiPlugin } from '@znight/openapi';
 
@@ -19,6 +20,12 @@ import { withCompression } from './core/http/compression';
 import { loggingOptions } from './helpers';
 
 export const SERVICE_NAME = 'wishlist-api';
+
+/**
+ * Seconds a connection may stay silent, a slow answer included. The 10 s of `Bun.serve()` would cut a request that
+ * takes longer, and close the connections that a reverse proxy keeps open to use them again (90 s for Traefik).
+ */
+const IDLE_TIMEOUT_IN_SECONDS = 120;
 
 export type AppPluginsOptions = {
   port?: number;
@@ -40,7 +47,7 @@ export function createPlugins(options: AppPluginsOptions = {}): Plugin[] {
     })),
     EventsPlugin.configure(),
     HttpPlugin.configure(container => ({
-      adapter: withCompression(nodeAdapter()),
+      adapter: withCompression(bunAdapter({ serveOptions: { idleTimeout: IDLE_TIMEOUT_IN_SECONDS } })),
       port: options.port ?? container.get(CoreConfig).port,
       host: '0.0.0.0',
       cors: { origin: '*' },
