@@ -57,6 +57,10 @@ export class CreateEventUseCase {
       [input.currentUser.email],
     );
 
+    const currentUser = await this.userRepository.findByIdOrFail(input.currentUser.id);
+    // Without guests, the event is created all the same: they are invited later
+    if (invitations.length > 0) currentUser.assertCanEmailOthers();
+
     const eventId = this.eventRepository.newId();
     const invitedAttendees = await this.attendeeInviter.invite({
       eventId,
@@ -64,7 +68,6 @@ export class CreateEventUseCase {
       invitations,
     });
 
-    const currentUser = await this.userRepository.findByIdOrFail(input.currentUser.id);
     const creator = EventAttendee.createFromExistingUser({
       id: this.attendeeRepository.newId(),
       eventId,

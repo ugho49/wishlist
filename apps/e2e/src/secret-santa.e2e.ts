@@ -1,5 +1,5 @@
 import { newPerson } from './support/person';
-import { expect, fillSignUp, test as it } from './support/test';
+import { confirmEmail, expect, fillSignUp, test as it } from './support/test';
 
 it.describe('Secret Santa', () => {
   it('is filled without an account, created by the sign-up, then drawn for guests without an account', async ({
@@ -20,6 +20,11 @@ it.describe('Secret Santa', () => {
 
     await expect(page.getByRole('heading', { name: 'Noël des cousins' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Participants 3' })).toBeVisible();
+
+    // The draw writes to the guests: the organizer shows first that they can be written to
+    await page.getByRole('link', { name: 'Confirmer mon adresse' }).click();
+    await confirmEmail(page, mailbox, organizer);
+    await expect(page.getByRole('heading', { name: 'Noël des cousins' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Lancer le tirage' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Lancer le tirage' }).click();

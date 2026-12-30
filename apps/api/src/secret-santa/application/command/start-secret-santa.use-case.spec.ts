@@ -1,6 +1,7 @@
 import type { TransactionManager } from '../../../core/database/transaction-manager';
 import type { RateLimiter } from '../../../core/rate-limit/rate-limiter';
 import type { EventRepository } from '../../../event/domain/repository/event.repository';
+import type { UserRepository } from '../../../user/domain/repository/user.repository';
 import type { SecretSantaRepository } from '../../domain/repository/secret-santa.repository';
 
 import { EventPublisher } from '@znight/events';
@@ -23,6 +24,7 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test';
 describe('StartSecretSantaUseCase', () => {
   const secretSantaRepository = createMock<SecretSantaRepository>();
   const eventRepository = createMock<EventRepository>();
+  const userRepository = createMock<UserRepository>();
   const eventBus = createMock<EventPublisher>();
   const transactionManager = createMock<TransactionManager>();
   const rateLimiter = createMock<RateLimiter>();
@@ -44,11 +46,13 @@ describe('StartSecretSantaUseCase', () => {
 
     secretSantaRepository.lockByIdOrFail.mockResolvedValue(santa);
     eventRepository.findByIdOrFail.mockResolvedValue(event);
+    userRepository.findByIdOrFail.mockResolvedValue(creator);
     transactionManager.runInTransaction.mockImplementation(async fn => fn({} as never));
 
     useCase = new StartSecretSantaUseCase(
       secretSantaRepository,
       eventRepository,
+      userRepository,
       eventBus,
       transactionManager,
       rateLimiter,
@@ -60,6 +64,17 @@ describe('StartSecretSantaUseCase', () => {
     await expect(useCase.execute({ currentUser: toCurrentUser(participant), secretSantaId: santa.id })).rejects.toThrow(
       ForbiddenException,
     );
+    expect(secretSantaRepository.save).not.toHaveBeenCalled();
+    expect(eventBus.publish).not.toHaveBeenCalled();
+  });
+
+  it('should reject an organizer whose address is not confirmed, and count nothing', async () => {
+    userRepository.findByIdOrFail.mockResolvedValueOnce(new UserBuilder().withUnverifiedEmail().build());
+
+    await expect(
+      useCase.execute({ currentUser: toCurrentUser(creator), secretSantaId: santa.id }),
+    ).rejects.toMatchObject({ code: 'EMAIL_NOT_VERIFIED' });
+    expect(rateLimiter.consume).not.toHaveBeenCalled();
     expect(secretSantaRepository.save).not.toHaveBeenCalled();
     expect(eventBus.publish).not.toHaveBeenCalled();
   });

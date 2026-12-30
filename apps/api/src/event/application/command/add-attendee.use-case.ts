@@ -54,6 +54,9 @@ export class AddAttendeeUseCase {
 
       assertRegularEvent(event);
 
+      const invitedBy = await this.userRepository.findByIdOrFail(currentUser.id, tx);
+      invitedBy.assertCanEmailOthers();
+
       const [email = ''] = await this.inviteeEmails.resolve(currentUser.id, [input.newAttendee], tx);
 
       if (event.presentAttendees().some(attendee => attendee.getEmail() === email)) {
@@ -68,11 +71,10 @@ export class AddAttendeeUseCase {
       this.logger.info('Saving attendee...', { eventId, attendeeId: newAttendee.id });
       await this.attendeeRepository.save(newAttendee, tx);
 
-      return { event, newAttendee };
+      return { event, newAttendee, invitedBy };
     });
 
-    const { event, newAttendee } = added;
-    const invitedBy = await this.userRepository.findByIdOrFail(currentUser.id);
+    const { event, newAttendee, invitedBy } = added;
 
     await this.eventBus.publish(
       new AttendeeAddedEvent({

@@ -20,9 +20,11 @@ import {
 } from '../../gql';
 import { useSettle } from '../../hooks';
 import { useCurrentUserId } from '../../hooks/useCurrentUserId';
+import { useMustConfirmEmail } from '../../hooks/useMustConfirmEmail';
 import { Card } from '../common/Card';
 import { ConfirmIconButton } from '../common/ConfirmIconButton';
 import { Subtitle } from '../common/Subtitle';
+import { ConfirmEmailNotice } from '../user/ConfirmEmail';
 import { type OptionType, SearchUserSelect, toInvitee } from '../user/SearchUserSelect';
 import { AttendeeRolesHint } from './AttendeeRolesHint';
 import { attendeeName } from './attendee-name';
@@ -39,6 +41,7 @@ const selectEmail = (state: RootState) => state.auth.user?.email;
 export const EditEventAttendees = ({ eventId, attendees }: EditEventAttendeesProps) => {
   const currentUserId = useCurrentUserId();
   const currentUserEmail = useSelector(selectEmail);
+  const mustConfirmEmail = useMustConfirmEmail();
   const settle = useSettle();
   const queryClient = useQueryClient();
 
@@ -115,12 +118,16 @@ export const EditEventAttendees = ({ eventId, attendees }: EditEventAttendeesPro
 
         <AttendeeRolesHint />
 
-        <SearchUserSelect
-          label="Ajouter un participant"
-          disabled={loading}
-          excluded={excluded}
-          onChange={addAttendee}
-        />
+        {mustConfirmEmail ? (
+          <ConfirmEmailNotice>Confirmez votre adresse email pour inviter des participants.</ConfirmEmailNotice>
+        ) : (
+          <SearchUserSelect
+            label="Ajouter un participant"
+            disabled={loading}
+            excluded={excluded}
+            onChange={addAttendee}
+          />
+        )}
       </div>
 
       <ul className="mt-4 divide-y border-t">

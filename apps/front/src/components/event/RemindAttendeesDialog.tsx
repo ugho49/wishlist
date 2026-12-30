@@ -10,6 +10,7 @@ import { OPTIONAL_QUERY } from '../../core/query-client';
 import { BusinessRuleCode, useEventAttendeesWithoutWishlistQuery, useRemindEventAttendeesMutation } from '../../gql';
 import { useSettle, useToast } from '../../hooks';
 import { useCurrentUserId } from '../../hooks/useCurrentUserId';
+import { useMustConfirmEmail } from '../../hooks/useMustConfirmEmail';
 import { cn } from '../../utils/cn';
 import { EmptyState } from '../common/EmptyState';
 import { QueryErrorAlert } from '../common/QueryErrorAlert';
@@ -18,6 +19,7 @@ import { Button } from '../ui/button';
 import { Checkbox, ChoiceLabel } from '../ui/choice';
 import { Dialog } from '../ui/dialog';
 import { Spinner } from '../ui/feedback';
+import { ConfirmEmailButton } from '../user/ConfirmEmail';
 import { attendeeInitials, attendeeName } from './attendee-name';
 import { REMINDERS_RATE_LIMITED_MESSAGE } from './event.messages';
 
@@ -45,6 +47,7 @@ export type RemindAttendeesDialogProps = {
 
 export const RemindAttendeesDialog = ({ open, onClose, eventId }: RemindAttendeesDialogProps) => {
   const currentUserId = useCurrentUserId();
+  const mustConfirmEmail = useMustConfirmEmail();
   const { addToast } = useToast();
   const settle = useSettle();
   const queryClient = useQueryClient();
@@ -117,7 +120,8 @@ export const RemindAttendeesDialog = ({ open, onClose, eventId }: RemindAttendee
           <Button variant="ghost" onClick={close} disabled={isPending}>
             {attendees.length === 0 ? 'Fermer' : 'Annuler'}
           </Button>
-          {attendees.length > 0 && (
+          {attendees.length > 0 && mustConfirmEmail && <ConfirmEmailButton />}
+          {attendees.length > 0 && !mustConfirmEmail && (
             <Button onClick={sendReminder} disabled={selectedIds.length === 0} loading={isPending}>
               <MailPlus aria-hidden />
               Relancer ({selectedIds.length})
@@ -142,12 +146,14 @@ export const RemindAttendeesDialog = ({ open, onClose, eventId }: RemindAttendee
       {!isLoading && attendees.length > 0 && (
         <>
           <p className="text-muted-foreground text-sm">
-            Ces participants n'ont pas encore ajouté d'idées de cadeaux pour cet évènement. Ils recevront un email pour
-            les inviter à remplir leur liste.
+            Ces participants n'ont pas encore ajouté d'idées de cadeaux pour cet évènement.{' '}
+            {mustConfirmEmail
+              ? 'Confirmez votre adresse email pour les relancer.'
+              : 'Ils recevront un email pour les inviter à remplir leur liste.'}
           </p>
           <ul className="mt-3 divide-y">
             {attendees.map(attendee => {
-              const disabled = !attendee.canBeReminded || isPending;
+              const disabled = !attendee.canBeReminded || isPending || mustConfirmEmail;
 
               return (
                 <li key={attendee.id}>

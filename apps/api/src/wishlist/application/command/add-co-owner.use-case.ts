@@ -56,6 +56,9 @@ export class AddCoOwnerUseCase {
         throw new BusinessRuleException('INVALID_WISHLIST_MANAGEMENT', 'Cannot add the owner as co-owner');
       }
 
+      const owner = await this.userRepository.findByIdOrFail(command.currentUser.id, tx);
+      owner.assertCanEmailOthers();
+
       // Fetch the co-owner user
       const coOwner = await this.userRepository.findByIdOrFail(command.coOwnerId, tx);
 

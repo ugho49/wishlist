@@ -107,6 +107,21 @@ describe('RemindAttendeesUseCase', () => {
       ).rejects.toThrow(ForbiddenException);
     });
 
+    it('should reject an organizer whose address is not confirmed', async () => {
+      userRepository.findByIdOrFail.mockResolvedValueOnce(new UserBuilder().withUnverifiedEmail().build());
+
+      await expect(
+        useCase.execute({
+          currentUser: toCurrentUser(creator),
+          eventId: event.id,
+          attendeeIds: [pendingAttendee().id],
+        }),
+      ).rejects.toMatchObject({ code: 'EMAIL_NOT_VERIFIED' });
+      expect(rateLimiter.consume).not.toHaveBeenCalled();
+      expect(attendeeRepository.save).not.toHaveBeenCalled();
+      expect(eventBus.publish).not.toHaveBeenCalled();
+    });
+
     it('should let an admin of the event remind attendees', async () => {
       const admin = new UserBuilder().withEmail('admin@test.fr').build();
       event = new EventBuilder()

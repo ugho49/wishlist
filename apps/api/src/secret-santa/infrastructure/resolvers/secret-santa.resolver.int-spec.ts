@@ -10,7 +10,7 @@ import { SecretSantaStatus } from '../../domain/secret-santa-status.enum';
 const SUCCESS_TYPENAMES = ['SecretSanta', 'MySecretSantaDraw', 'VoidOutput', 'AddSecretSantaUsersOutput'];
 
 describe('SecretSantaResolver (GraphQL)', () => {
-  const { getRequest, getFixtures, expectTable, expectMail } = useTestApp();
+  const { getRequest, getFixtures, expectTable, expectMail, runSql } = useTestApp();
   let fixtures: Fixtures;
   let request: RequestApp;
   let currentUserId: string;
@@ -932,6 +932,30 @@ describe('SecretSantaResolver (GraphQL)', () => {
         .expect(200);
 
       expect(res.body.data.startSecretSanta).toMatchObject({ __typename: 'ForbiddenRejection' });
+      await expectTable(Fixtures.SECRET_SANTA_TABLE).hasNumberOfRows(1).row(0).toMatchObject({
+        id: secretSantaId,
+        status: 'created',
+      });
+    });
+
+    it('should not draw while the address of the organizer is not confirmed', async () => {
+      const { eventId } = await fixtures.insertEventWithMaintainer({
+        title: 'Test Event',
+        description: 'Test Description',
+        maintainerId: currentUserId,
+      });
+      const secretSantaId = await fixtures.insertSecretSanta({ eventId, status: SecretSantaStatus.CREATED });
+      await runSql(`UPDATE "user" SET email_verified_at = NULL WHERE id = '${currentUserId}'`);
+
+      const res = await request
+        .post('/graphql')
+        .send({ query, variables: { id: secretSantaId } })
+        .expect(200);
+
+      expect(res.body.data.startSecretSanta).toEqual({
+        __typename: 'BusinessRuleRejection',
+        code: 'EMAIL_NOT_VERIFIED',
+      });
       await expectTable(Fixtures.SECRET_SANTA_TABLE).hasNumberOfRows(1).row(0).toMatchObject({
         id: secretSantaId,
         status: 'created',
