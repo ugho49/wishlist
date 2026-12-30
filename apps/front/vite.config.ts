@@ -9,6 +9,7 @@ import { defineConfig } from 'vite';
 import svgr from 'vite-plugin-svgr';
 
 import { initialLoadBudget } from './initial-load-budget.ts';
+import { prerenderPages } from './prerender-pages.ts';
 
 const isNxGraphCreation = Boolean(
   (globalThis as typeof globalThis & { NX_GRAPH_CREATION?: boolean }).NX_GRAPH_CREATION,
@@ -67,6 +68,7 @@ const config: UserConfig = {
     tailwindcss(),
     svgr(),
     initialLoadBudget({ maxGzipKb: 235 }),
+    prerenderPages(),
   ],
 };
 

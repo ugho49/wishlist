@@ -11,11 +11,7 @@ export const Route = createFileRoute('/_authenticated/_with-layout/secret-santas
   }),
   component: () => (
     <>
-      <SEO
-        title="Mes Secret Santa"
-        description="Retrouvez tous les Secret Santa auxquels vous participez."
-        canonical="/secret-santas"
-      />
+      <SEO title="Mes Secret Santa" description="Retrouvez tous les Secret Santa auxquels vous participez." />
       <SecretSantaListPage />
     </>
   ),

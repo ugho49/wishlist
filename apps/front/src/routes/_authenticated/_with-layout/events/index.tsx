@@ -11,11 +11,7 @@ export const Route = createFileRoute('/_authenticated/_with-layout/events/')({
   }),
   component: () => (
     <>
-      <SEO
-        title="Mes événements"
-        description="Gérez tous vos événements et leurs listes de souhaits associées."
-        canonical="/events"
-      />
+      <SEO title="Mes événements" description="Gérez tous vos événements et leurs listes de souhaits associées." />
       <EventListPage />
     </>
   ),

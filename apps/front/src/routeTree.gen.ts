@@ -14,9 +14,14 @@ import { Route as AnonymousWithLayoutRouteImport } from './routes/_anonymous-wit
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as ConfirmEmailChangeRouteImport } from './routes/confirm-email-change'
 import { Route as LegalRouteImport } from './routes/legal'
+import { Route as ListeAnniversaireRouteImport } from './routes/liste-anniversaire'
+import { Route as ListeDeMariageRouteImport } from './routes/liste-de-mariage'
+import { Route as ListeDeNaissanceRouteImport } from './routes/liste-de-naissance'
+import { Route as ListeDeNoelRouteImport } from './routes/liste-de-noel'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RefuseEmailChangeRouteImport } from './routes/refuse-email-change'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as TirageSecretSantaRouteImport } from './routes/tirage-secret-santa'
 import { Route as AnonymousWithLayoutLoginRouteImport } from './routes/_anonymous-with-layout/login'
 import { Route as AnonymousWithLayoutRegisterRouteImport } from './routes/_anonymous-with-layout/register'
 import { Route as AuthenticatedWithLayoutRouteImport } from './routes/_authenticated/_with-layout'
@@ -76,6 +81,26 @@ const LegalRoute = LegalRouteImport.update({
   path: '/legal',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ListeAnniversaireRoute = ListeAnniversaireRouteImport.update({
+  id: '/liste-anniversaire',
+  path: '/liste-anniversaire',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ListeDeMariageRoute = ListeDeMariageRouteImport.update({
+  id: '/liste-de-mariage',
+  path: '/liste-de-mariage',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ListeDeNaissanceRoute = ListeDeNaissanceRouteImport.update({
+  id: '/liste-de-naissance',
+  path: '/liste-de-naissance',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ListeDeNoelRoute = ListeDeNoelRouteImport.update({
+  id: '/liste-de-noel',
+  path: '/liste-de-noel',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
@@ -89,6 +114,11 @@ const RefuseEmailChangeRoute = RefuseEmailChangeRouteImport.update({
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TirageSecretSantaRoute = TirageSecretSantaRouteImport.update({
+  id: '/tirage-secret-santa',
+  path: '/tirage-secret-santa',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AnonymousWithLayoutLoginRoute =
@@ -298,9 +328,14 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/confirm-email-change': typeof ConfirmEmailChangeRoute
   '/legal': typeof LegalRoute
+  '/liste-anniversaire': typeof ListeAnniversaireRoute
+  '/liste-de-mariage': typeof ListeDeMariageRoute
+  '/liste-de-naissance': typeof ListeDeNaissanceRoute
+  '/liste-de-noel': typeof ListeDeNoelRoute
   '/privacy': typeof PrivacyRoute
   '/refuse-email-change': typeof RefuseEmailChangeRoute
   '/terms': typeof TermsRoute
+  '/tirage-secret-santa': typeof TirageSecretSantaRoute
   '/login': typeof AnonymousWithLayoutLoginRoute
   '/register': typeof AnonymousWithLayoutRegisterRoute
   '/verify-email': typeof AuthenticatedVerifyEmailRoute
@@ -340,9 +375,14 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/confirm-email-change': typeof ConfirmEmailChangeRoute
   '/legal': typeof LegalRoute
+  '/liste-anniversaire': typeof ListeAnniversaireRoute
+  '/liste-de-mariage': typeof ListeDeMariageRoute
+  '/liste-de-naissance': typeof ListeDeNaissanceRoute
+  '/liste-de-noel': typeof ListeDeNoelRoute
   '/privacy': typeof PrivacyRoute
   '/refuse-email-change': typeof RefuseEmailChangeRoute
   '/terms': typeof TermsRoute
+  '/tirage-secret-santa': typeof TirageSecretSantaRoute
   '/login': typeof AnonymousWithLayoutLoginRoute
   '/register': typeof AnonymousWithLayoutRegisterRoute
   '/verify-email': typeof AuthenticatedVerifyEmailRoute
@@ -384,9 +424,14 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/confirm-email-change': typeof ConfirmEmailChangeRoute
   '/legal': typeof LegalRoute
+  '/liste-anniversaire': typeof ListeAnniversaireRoute
+  '/liste-de-mariage': typeof ListeDeMariageRoute
+  '/liste-de-naissance': typeof ListeDeNaissanceRoute
+  '/liste-de-noel': typeof ListeDeNoelRoute
   '/privacy': typeof PrivacyRoute
   '/refuse-email-change': typeof RefuseEmailChangeRoute
   '/terms': typeof TermsRoute
+  '/tirage-secret-santa': typeof TirageSecretSantaRoute
   '/_anonymous-with-layout/login': typeof AnonymousWithLayoutLoginRoute
   '/_anonymous-with-layout/register': typeof AnonymousWithLayoutRegisterRoute
   '/_authenticated/_with-layout': typeof AuthenticatedWithLayoutRouteWithChildren
@@ -429,9 +474,14 @@ export interface FileRouteTypes {
     | '/'
     | '/confirm-email-change'
     | '/legal'
+    | '/liste-anniversaire'
+    | '/liste-de-mariage'
+    | '/liste-de-naissance'
+    | '/liste-de-noel'
     | '/privacy'
     | '/refuse-email-change'
     | '/terms'
+    | '/tirage-secret-santa'
     | '/login'
     | '/register'
     | '/verify-email'
@@ -471,9 +521,14 @@ export interface FileRouteTypes {
     | '/'
     | '/confirm-email-change'
     | '/legal'
+    | '/liste-anniversaire'
+    | '/liste-de-mariage'
+    | '/liste-de-naissance'
+    | '/liste-de-noel'
     | '/privacy'
     | '/refuse-email-change'
     | '/terms'
+    | '/tirage-secret-santa'
     | '/login'
     | '/register'
     | '/verify-email'
@@ -514,9 +569,14 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/confirm-email-change'
     | '/legal'
+    | '/liste-anniversaire'
+    | '/liste-de-mariage'
+    | '/liste-de-naissance'
+    | '/liste-de-noel'
     | '/privacy'
     | '/refuse-email-change'
     | '/terms'
+    | '/tirage-secret-santa'
     | '/_anonymous-with-layout/login'
     | '/_anonymous-with-layout/register'
     | '/_authenticated/_with-layout'
@@ -560,9 +620,14 @@ export interface RootRouteChildren {
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   ConfirmEmailChangeRoute: typeof ConfirmEmailChangeRoute
   LegalRoute: typeof LegalRoute
+  ListeAnniversaireRoute: typeof ListeAnniversaireRoute
+  ListeDeMariageRoute: typeof ListeDeMariageRoute
+  ListeDeNaissanceRoute: typeof ListeDeNaissanceRoute
+  ListeDeNoelRoute: typeof ListeDeNoelRoute
   PrivacyRoute: typeof PrivacyRoute
   RefuseEmailChangeRoute: typeof RefuseEmailChangeRoute
   TermsRoute: typeof TermsRoute
+  TirageSecretSantaRoute: typeof TirageSecretSantaRoute
   ListsTokenRoute: typeof ListsTokenRoute
   ListsNewRoute: typeof ListsNewRoute
   SecretSantasNewRoute: typeof SecretSantasNewRoute
@@ -609,6 +674,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LegalRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/liste-anniversaire': {
+      id: '/liste-anniversaire'
+      path: '/liste-anniversaire'
+      fullPath: '/liste-anniversaire'
+      preLoaderRoute: typeof ListeAnniversaireRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/liste-de-mariage': {
+      id: '/liste-de-mariage'
+      path: '/liste-de-mariage'
+      fullPath: '/liste-de-mariage'
+      preLoaderRoute: typeof ListeDeMariageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/liste-de-naissance': {
+      id: '/liste-de-naissance'
+      path: '/liste-de-naissance'
+      fullPath: '/liste-de-naissance'
+      preLoaderRoute: typeof ListeDeNaissanceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/liste-de-noel': {
+      id: '/liste-de-noel'
+      path: '/liste-de-noel'
+      fullPath: '/liste-de-noel'
+      preLoaderRoute: typeof ListeDeNoelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/privacy': {
       id: '/privacy'
       path: '/privacy'
@@ -628,6 +721,13 @@ declare module '@tanstack/react-router' {
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tirage-secret-santa': {
+      id: '/tirage-secret-santa'
+      path: '/tirage-secret-santa'
+      fullPath: '/tirage-secret-santa'
+      preLoaderRoute: typeof TirageSecretSantaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_anonymous-with-layout/login': {
@@ -1006,9 +1106,14 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   ConfirmEmailChangeRoute: ConfirmEmailChangeRoute,
   LegalRoute: LegalRoute,
+  ListeAnniversaireRoute: ListeAnniversaireRoute,
+  ListeDeMariageRoute: ListeDeMariageRoute,
+  ListeDeNaissanceRoute: ListeDeNaissanceRoute,
+  ListeDeNoelRoute: ListeDeNoelRoute,
   PrivacyRoute: PrivacyRoute,
   RefuseEmailChangeRoute: RefuseEmailChangeRoute,
   TermsRoute: TermsRoute,
+  TirageSecretSantaRoute: TirageSecretSantaRoute,
   ListsTokenRoute: ListsTokenRoute,
   ListsNewRoute: ListsNewRoute,
   SecretSantasNewRoute: SecretSantasNewRoute,

@@ -1,4 +1,4 @@
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
+import { Faq } from './Faq';
 
 /** Honest answers to the real objections: everything here must match what the app does. */
 const FAQS = [
@@ -28,31 +28,4 @@ const FAQS = [
   },
 ];
 
-/** FAQPage structured data built from the same answers, so search engines never read stale copy. */
-const FAQ_JSON_LD = JSON.stringify({
-  '@context': 'https://schema.org',
-  '@type': 'FAQPage',
-  mainEntity: FAQS.map(({ question, answer }) => ({
-    '@type': 'Question',
-    name: question,
-    acceptedAnswer: { '@type': 'Answer', text: answer },
-  })),
-}).replace(/</g, '\\u003c');
-
-export const FAQSection = () => (
-  <section id="faq" aria-labelledby="faq-title" className="mx-auto max-w-2xl px-4 py-16 md:py-24">
-    {/* Rendered in place: search engines read JSON-LD anywhere in the page, <head> adds nothing. */}
-    <script type="application/ld+json">{FAQ_JSON_LD}</script>
-    <h2 id="faq-title" className="text-3xl md:text-4xl">
-      Bon à savoir
-    </h2>
-    <Accordion type="single" collapsible className="mt-4">
-      {FAQS.map(({ question, answer }) => (
-        <AccordionItem key={question} value={question}>
-          <AccordionTrigger>{question}</AccordionTrigger>
-          <AccordionContent className="text-base text-pretty">{answer}</AccordionContent>
-        </AccordionItem>
-      ))}
-    </Accordion>
-  </section>
-);
+export const FAQSection = () => <Faq title="Bon à savoir" items={FAQS} />;

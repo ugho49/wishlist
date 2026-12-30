@@ -2,13 +2,16 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { THEME_STORAGE_KEY } from '../theme/theme-preference';
+import { LS_KEYS } from './services/auth.service';
+
 const FRONT_DIR = join(import.meta.dirname, '../..');
 
 type HeaderRule = { source?: string; regex?: string; headers: { key: string; value: string }[] };
 
 /** The headers of `firebase.json` are only seen in production: what would break it silently is checked here. */
 const { hosting } = JSON.parse(readFileSync(join(FRONT_DIR, '../../firebase.json'), 'utf8')) as {
-  hosting: { rewrites: { source: string; destination: string }[]; headers: HeaderRule[] };
+  hosting: { trailingSlash: boolean; rewrites: { source: string; destination: string }[]; headers: HeaderRule[] };
 };
 
 describe('Content-Security-Policy of the hosting', () => {
@@ -25,6 +28,14 @@ describe('Content-Security-Policy of the hosting', () => {
     for (const script of inlineScripts) {
       const hash = createHash('sha256').update(script).digest('base64');
       expect(directive('script-src')).toContain(`'sha256-${hash}'`);
+    }
+  });
+
+  it('should read in these scripts what the app saves on the device', () => {
+    const html = readFileSync(join(FRONT_DIR, 'index.html'), 'utf8');
+
+    for (const key of [THEME_STORAGE_KEY, LS_KEYS.ACCESS_TOKEN]) {
+      expect(html).toContain(`localStorage.getItem('${key}')`);
     }
   });
 
@@ -71,6 +82,10 @@ describe('Cache of the hosting', () => {
   });
 
   it('should not answer the page in place of a missing file, which would be kept for a year', () => {
-    expect(hosting.rewrites).toEqual([{ source: '!/@(assets|fonts)/**', destination: '/index.html' }]);
+    expect(hosting.rewrites).toEqual([{ source: '!/@(assets|fonts)/**', destination: '/app.html' }]);
+  });
+
+  it('should answer the pages written by the build at the address that search engines know', () => {
+    expect(hosting.trailingSlash).toBe(false);
   });
 });
