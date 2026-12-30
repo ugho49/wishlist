@@ -12,7 +12,6 @@ export const Route = createFileRoute('/_authenticated/_with-layout/user/profile'
       <SEO
         title="Mon profil"
         description="Gérez vos informations personnelles, vos paramètres de notifications et votre vie privée."
-        canonical="/user/profile"
       />
       <GoogleProvider>
         <UserProfilePage />

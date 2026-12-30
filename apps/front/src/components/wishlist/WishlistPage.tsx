@@ -77,7 +77,6 @@ export const WishlistPage = ({ wishlistId }: WishlistPageProps) => {
       <SEO
         title={wishlist?.title || 'Liste de souhaits'}
         description={`Découvrez la liste de souhaits ${wishlist?.title || ''}.`}
-        canonical={`/wishlists/${wishlistId}`}
       />
       {loading && (
         <>

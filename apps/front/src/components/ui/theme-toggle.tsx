@@ -26,14 +26,14 @@ const THEME_ORDER: ThemePreference[] = ['light', 'dark', 'system'];
 
 /** Icon button with a menu, for navigation bars. */
 export const ThemeToggle = ({ className }: { className?: string }) => {
-  const { preference, theme, setPreference } = useAppTheme();
-  const CurrentIcon = THEME_COPY[theme].icon;
+  const { preference, setPreference } = useAppTheme();
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" aria-label="Changer de thème" className={cn('text-current', className)}>
-          <CurrentIcon />
+          <Sun className="dark:hidden" />
+          <Moon className="hidden dark:block" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="min-w-44">

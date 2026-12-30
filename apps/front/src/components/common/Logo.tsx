@@ -2,7 +2,6 @@ import logoDark from '../../assets/logo/logo-dark.webp';
 import logoLight from '../../assets/logo/logo-light.webp';
 import wordmarkDark from '../../assets/logo/wordmark-dark.webp';
 import wordmarkLight from '../../assets/logo/wordmark-light.webp';
-import { useAppTheme } from '../../theme/ThemeProvider';
 import { cn } from '../../utils/cn';
 
 /** Artwork and natural size, so the browser reserves the room before loading. */
@@ -31,17 +30,22 @@ interface LogoProps {
 }
 
 export const Logo = ({ variant = 'full', tone = 'auto', height = 48, className }: LogoProps) => {
-  const { theme } = useAppTheme();
-  const artwork = LOGO_ARTWORK[tone === 'auto' ? theme : tone][variant];
-
-  return (
+  const artwork = (shownTone: keyof typeof LOGO_ARTWORK, themeClassName?: string) => (
     <img
-      src={artwork.src}
-      width={artwork.width}
-      height={artwork.height}
+      {...LOGO_ARTWORK[shownTone][variant]}
       alt="Wishlist"
-      className={cn('block w-auto max-w-full object-contain', className)}
+      className={cn('block w-auto max-w-full object-contain', themeClassName, className)}
       style={{ height }}
     />
+  );
+
+  if (tone !== 'auto') return artwork(tone);
+
+  // Both, so that the styles choose: the pages written by the build don't know the theme of the visitor
+  return (
+    <>
+      {artwork('light', 'dark:hidden')}
+      {artwork('dark', 'hidden dark:block')}
+    </>
   );
 };

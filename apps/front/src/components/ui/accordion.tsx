@@ -30,15 +30,19 @@ export const AccordionTrigger = ({
   </AccordionPrimitive.Header>
 );
 
+/** The text of a closed item stays in the page, for the search engines and the pages written by the build. */
 export const AccordionContent = ({
   className,
   children,
   ...props
 }: ComponentProps<typeof AccordionPrimitive.Content>) => (
   <AccordionPrimitive.Content
-    className="overflow-hidden data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down"
+    forceMount
+    className="grid grid-rows-[1fr] transition-[grid-template-rows,visibility] duration-200 data-[state=closed]:invisible data-[state=closed]:grid-rows-[0fr]"
     {...props}
   >
-    <div className={cn('pb-4 text-muted-foreground text-sm leading-relaxed', className)}>{children}</div>
+    <div className="min-h-0 overflow-hidden">
+      <div className={cn('pb-4 text-muted-foreground text-sm leading-relaxed', className)}>{children}</div>
+    </div>
   </AccordionPrimitive.Content>
 );

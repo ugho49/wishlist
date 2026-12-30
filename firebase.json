@@ -1,11 +1,12 @@
 {
   "hosting": {
     "public": "dist/apps/front",
+    "trailingSlash": false,
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "rewrites": [
       {
         "source": "!/@(assets|fonts)/**",
-        "destination": "/index.html"
+        "destination": "/app.html"
       }
     ],
     "headers": [
@@ -14,7 +15,7 @@
         "headers": [
           {
             "key": "Content-Security-Policy",
-            "value": "default-src 'self'; script-src 'self' 'sha256-MbdwWA4WwYf1iWMGezSbHoLRF9R5eVNxSJ0853wdCX0=' https://accounts.google.com/gsi/client https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://api.wishlistapp.fr https://p.wishlistapp.fr https://*.launchdarkly.com https://accounts.google.com/gsi/ https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+            "value": "default-src 'self'; script-src 'self' 'sha256-OZhY7C7ZbtV3wKUA7+dCoCDpWtjp7ZpHIW8DS9SnR48=' https://accounts.google.com/gsi/client https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://api.wishlistapp.fr https://p.wishlistapp.fr https://*.launchdarkly.com https://accounts.google.com/gsi/ https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
           },
           {
             "key": "Referrer-Policy",

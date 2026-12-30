@@ -2,14 +2,11 @@
 <html lang="fr">
   <head>
     <meta charset="utf-8" />
-    <title>Wishlist - Créez et partagez vos listes de souhaits</title>
     <base href="/" />
 
-    <!-- Primary Meta Tags -->
-    <meta name="title" content="Wishlist - Créez et partagez vos listes de souhaits" />
-    <meta name="description" content="Créez, gérez et partagez facilement vos listes de souhaits pour tous vos événements : anniversaires, mariages, Noël. Organisez vos cadeaux et faites plaisir à vos proches." />
-    <meta name="keywords" content="liste de souhaits, wishlist, cadeaux, anniversaire, mariage, noël, partage, événements" />
-    <meta name="author" content="Wishlist App" />
+    <!-- What each page says of itself: its title, its description… written by the build (see prerender-pages.ts) -->
+    <!-- page-head -->
+
     <meta name="theme-color" content="#255376" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -17,12 +14,18 @@
     <meta name="apple-mobile-web-app-title" content="Wishlist" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 
-    <!-- Theme before the first paint, so the dark theme never flashes white (see src/theme) -->
+    <!--
+      Before the first paint: the theme, so the dark one never flashes white (see src/theme), and for people signed in,
+      no flash of the landing page, which is written in the HTML (see .opens-app in src/styles.css)
+    -->
     <script>
       (() => {
         let stored = null;
         try {
           stored = localStorage.getItem('wl_theme');
+          if (location.pathname === '/' && localStorage.getItem('wl_v2_access_token')) {
+            document.documentElement.classList.add('opens-app');
+          }
         } catch {
           // Storage blocked: follow the system
         }
@@ -33,20 +36,6 @@
         }
       })();
     </script>
-
-    <!-- Open Graph / Facebook -->
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://wishlistapp.fr/" />
-    <meta property="og:title" content="Wishlist - Créez et partagez vos listes de souhaits" />
-    <meta property="og:description" content="Créez, gérez et partagez facilement vos listes de souhaits pour tous vos événements : anniversaires, mariages, Noël. Organisez vos cadeaux et faites plaisir à vos proches." />
-    <meta property="og:image" content="https://wishlistapp.fr/og-image.png" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:locale" content="fr_FR" />
-    <meta property="og:site_name" content="Wishlist" />
-
-    <!-- Canonical URL -->
-    <link rel="canonical" href="https://wishlistapp.fr" />
 
     <!-- Favicon -->
     <link rel="icon" type="image/x-icon" href="/favicon.ico?v=4" />

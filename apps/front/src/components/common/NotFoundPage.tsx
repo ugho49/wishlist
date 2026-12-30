@@ -6,7 +6,7 @@ import { GenieScreen } from './GenieScreen';
 
 export const NotFoundPage = () => (
   <>
-    <SEO title="Page introuvable" indexByRobots={false} />
+    <SEO title="Page introuvable" />
     <GenieScreen
       genieVariant="lost"
       eyebrow="404"

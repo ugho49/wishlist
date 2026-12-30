@@ -19,7 +19,7 @@ export const Route = createFileRoute('/')({
 
     return (
       <>
-        <SEO indexByRobots />
+        <SEO page="/" />
         <LandingPage />
       </>
     );

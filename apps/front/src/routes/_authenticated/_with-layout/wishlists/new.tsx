@@ -12,7 +12,6 @@ export const Route = createFileRoute('/_authenticated/_with-layout/wishlists/new
       <SEO
         title="Créer une liste de souhaits"
         description="Créez une nouvelle liste de souhaits et partagez vos envies avec vos proches."
-        canonical="/wishlists/new"
       />
       <CreateWishlistPage />
     </>

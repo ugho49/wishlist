@@ -6,12 +6,7 @@ import { TermsOfServicePage } from '../components/legal/TermsOfServicePage';
 export const Route = createFileRoute('/terms')({
   component: () => (
     <>
-      <SEO
-        title="Conditions générales d'utilisation"
-        description="Consultez les conditions d'utilisation de Wishlist. Découvrez vos droits et obligations lors de l'utilisation de notre service."
-        canonical="/terms"
-        indexByRobots
-      />
+      <SEO page="/terms" />
       <TermsOfServicePage />
     </>
   ),

@@ -18,8 +18,6 @@ export const Route = createFileRoute('/secret-santas/new')({
       <SEO
         title="Organiser un Secret Santa"
         description="Créez votre Secret Santa en une minute : invitez vos proches avec un lien, le tirage au sort se fait tout seul et chacun reçoit son nom par email."
-        canonical="/secret-santas/new"
-        indexByRobots
       />
       <CreateStandaloneSecretSantaPage />
     </>

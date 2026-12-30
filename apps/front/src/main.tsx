@@ -18,7 +18,16 @@ import { startPwa } from './pwa/pwa-install';
 import { router } from './router';
 import { AppThemeProvider } from './theme/ThemeProvider';
 
-function main() {
+/** The router goes to the top of its first page, which someone already reading it has left. */
+function keepScroll() {
+  const { scrollX, scrollY } = window;
+  const unsubscribe = router.subscribe('onRendered', () => {
+    unsubscribe();
+    window.scrollTo(scrollX, scrollY);
+  });
+}
+
+async function main() {
   const needRedirect =
     window.location.hostname === 'wishlist-stephan.web.app' ||
     window.location.hostname === 'wishlist-stephan.firebaseapp.com';
@@ -38,9 +47,22 @@ function main() {
   startPwa();
   if (environment.env === 'production') startAnalytics(router.history);
 
-  const root = ReactDOM.createRoot(document.getElementById('root') as HTMLElement);
   const queryClient = createQueryClient();
+  // Before `router.load()` below: otherwise the first page is not counted
   startUsageTracking({ router, queryClient, store });
+
+  const container = document.getElementById('root') as HTMLElement;
+  if (document.documentElement.classList.contains('opens-app')) {
+    // Signed in: the landing page written in the HTML is hidden, and never shown
+    container.replaceChildren();
+    document.documentElement.classList.remove('opens-app');
+  } else if (container.hasChildNodes()) {
+    // The build wrote the page in the HTML (see `prerender-pages.ts`): it stays until the app is ready to draw the same
+    await router.load();
+    keepScroll();
+  }
+
+  const root = ReactDOM.createRoot(container);
 
   if (environment.env === 'development') {
     // Used for the TanStack Query Devtools extension in browser
@@ -82,4 +104,4 @@ function main() {
   );
 }
 
-main();
+void main();

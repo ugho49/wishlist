@@ -18,8 +18,6 @@ export const Route = createFileRoute('/lists/new')({
       <SEO
         title="Créer une liste de mariage, de naissance ou d'anniversaire"
         description="Créez votre liste de cadeaux gratuite et partagez-la avec un simple lien. Vos proches la consultent sans compte et réservent leurs cadeaux sans doublon."
-        canonical="/lists/new"
-        indexByRobots
       />
       <CreatePublicWishlistPage />
     </>

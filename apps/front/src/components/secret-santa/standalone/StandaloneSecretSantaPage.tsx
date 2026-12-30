@@ -71,7 +71,7 @@ const SecretSantaContent = ({ event, secretSanta }: { event: SecretSantaEvent; s
 
   return (
     <div className="flex flex-col gap-4">
-      <SEO title={event.title} description="Votre Secret Santa." canonical={`/secret-santas/${event.id}`} />
+      <SEO title={event.title} description="Votre Secret Santa." />
       <header className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
           <h1 className="min-w-0 break-words text-3xl leading-tight">{event.title}</h1>

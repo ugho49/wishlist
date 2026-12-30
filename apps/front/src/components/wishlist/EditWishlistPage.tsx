@@ -64,7 +64,6 @@ export const EditWishlistPage = ({ wishlistId }: EditWishlistPageProps) => {
       <SEO
         title={`Modifier la liste de souhaits ${wishlist?.title || ''}`}
         description={`Modifier la liste de souhaits ${wishlist?.title || ''}.`}
-        canonical={`/wishlists/${wishlistId}/edit`}
       />
       <Title breadcrumbs={breadcrumbs}>Modifier la liste</Title>
       <Loader loading={loading}>

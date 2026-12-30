@@ -185,6 +185,14 @@ Nested containers are fine when they differ by semantics (`<section><ul>`), anim
 - **Public lists** (`components/wishlist/public`): `/lists/new` creates a list without an event, `/lists/$token` is what the link opens, with `reserve` as its return param. Their occasions (label, icon, colors, default of « Garder la surprise ») are in `wishlist-occasion.ts`. A list may have no event: never assume `events[0]`
 - **Legal pages** (`components/legal`: `/privacy`, `/terms`, `/legal`) say what the app really does: a new kind of data, provider, tracker or who sees what changes the privacy policy in the same pull request, with its date
 
+## Search engines
+
+- `src/seo/indexed-pages.ts` lists the pages that Google may show, with their title and description. A page is there or it is `noindex`: `<SEO page="/liste-de-noel" />` for one of them, `<SEO title="…" />` for the others, which hold private data or are a step of the app
+- `prerender-pages.ts` writes these pages as HTML files at each build, with the sitemap: engines and assistants that don't run the app read them too, and visitors see them before the JavaScript. Any other address answers `app.html`, the empty app (`firebase.json`). `vite preview` does the same; the dev server only has the app
+- What these pages show can't depend on the visitor: at build time there is no `window`, no session and no theme. A picture that changes with the theme has both versions, chosen by `dark:` classes (`Logo`, `AppScreen`)
+- The app replaces the written page with its own once it is ready (`main.tsx`), so what is typed before that is lost: a page with a form has `prerendered: false`, only its title and description are written
+- `components/landing/occasions` has one page per occasion, for the people who search for it (« liste de naissance »…). A new one needs its own advice and answers, not the text of another with one word changed: a new `OCCASION_LINKS` entry, a route and an `INDEXED_PAGES` entry
+
 ## Landing page
 
 - `components/landing` sells the app with real screens of it, in the theme of the page: `AppScreen` puts them in a phone, or in a browser window from `md`. The pictures are in `src/assets/landing`, listed in `landing-screens.ts`
