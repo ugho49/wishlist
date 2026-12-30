@@ -34,7 +34,7 @@ export const WeddingPage = () => (
       title: 'Une liste libre, sans intermédiaire',
       items: [
         {
-          title: 'Aucune commission',
+          title: 'Sans frais',
           text: "Vos invités achètent directement dans la boutique. Rien ne passe par Wishlist, donc rien n'est prélevé.",
         },
         {

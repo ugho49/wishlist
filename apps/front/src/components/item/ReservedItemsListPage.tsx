@@ -4,6 +4,7 @@ import { isRejection, ReservedItemPeriod, rejectionMessage, useReservedItemsList
 import { Card } from '../common/Card';
 import { Pagination } from '../common/Pagination';
 import { Title } from '../common/Title';
+import { PartnerNotice } from '../shop/PartnerNotice';
 import { Alert } from '../ui/alert';
 import { Checkbox, ChoiceLabel } from '../ui/choice';
 import { Progress } from '../ui/feedback';
@@ -132,6 +133,8 @@ export const ReservedItemsListPage = () => {
           }
         />
       )}
+
+      <PartnerNotice items={items} />
 
       {totalElements === 0 && !loading && !queryRejection && (
         <EmptyReservedItemsState title={emptyCopy.title} subtitle={emptyCopy.subtitle} className="mt-12" />

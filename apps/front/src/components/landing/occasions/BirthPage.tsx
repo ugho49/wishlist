@@ -87,7 +87,7 @@ export const BirthPage = () => (
       {
         question: 'Est-ce vraiment gratuit ?',
         answer:
-          'Oui, sans publicité ni commission. Vos proches achètent eux-mêmes sur le site de la boutique : aucun paiement ne passe par Wishlist.',
+          'Oui, sans publicité ni frais. Vos proches achètent eux-mêmes sur le site de la boutique : aucun paiement ne passe par Wishlist.',
       },
       {
         question: 'Nos proches doivent-ils créer un compte ?',

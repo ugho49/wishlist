@@ -3,7 +3,7 @@ import { LegalContact, LegalContactLink, LegalPage, LegalSection } from './Legal
 
 /** Everything here must match what the app does: change it with the code, and its date too. */
 export const PrivacyPolicyPage = () => (
-  <LegalPage title="Politique de confidentialité" updatedAt="25 décembre 2026">
+  <LegalPage title="Politique de confidentialité" updatedAt="30 décembre 2026">
     <p>
       Cette page dit quelles données Wishlist garde, à quoi elles servent, qui les voit et comment les faire effacer.
       Wishlist ne les vend pas et n'affiche pas de publicité.
@@ -133,6 +133,11 @@ export const PrivacyPolicyPage = () => (
       <p>
         L'image d'un souhait peut venir du site du marchand. Votre navigateur la charge alors depuis ce site, qui voit
         votre adresse IP mais pas la page que vous regardez.
+      </p>
+      <p>
+        Quand vous ouvrez le lien d'un souhait, vous allez sur le site du marchand, où sa propre politique s'applique.
+        Le lien vers Amazon peut lui indiquer que vous venez de Wishlist, jamais qui vous êtes ni à qui le cadeau est
+        destiné.
       </p>
       <p>
         Certaines de ces entreprises traitent des données hors de l'Union européenne, surtout aux États-Unis. Ces

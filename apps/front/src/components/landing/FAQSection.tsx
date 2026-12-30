@@ -1,10 +1,14 @@
+import { environment } from '../../environment';
 import { Faq } from './Faq';
+
+const PARTNER_LINKS_ANSWER =
+  " Quand quelqu'un achète un cadeau sur Amazon depuis une liste, Amazon peut nous verser une commission\u00a0: c'est ce qui aide à payer les serveurs, et le prix reste le même.";
 
 /** Honest answers to the real objections: everything here must match what the app does. */
 const FAQS = [
   {
     question: "C'est vraiment gratuit\u00a0?",
-    answer: "Oui. Wishlist est entièrement gratuit et sans publicité, et il n'y a aucun paiement dans l'application.",
+    answer: `Oui. Wishlist est entièrement gratuit et sans publicité, et il n'y a aucun paiement dans l'application.${environment.amazonPartnerTag ? PARTNER_LINKS_ANSWER : ''}`,
   },
   {
     question: "Vais-je voir ce qu'on va m'offrir\u00a0?",

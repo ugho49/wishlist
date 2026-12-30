@@ -7,6 +7,7 @@ import { isValidUrl } from '../../../utils/router.utils';
 import { Card } from '../../common/Card';
 import { Rating } from '../../common/Rating';
 import { ItemPicture } from '../../item/ItemPicture';
+import { ShopLink } from '../../shop/ShopLink';
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
 import { shopName } from './public-wishlist-items';
@@ -53,15 +54,13 @@ export const PublicItemCard = ({ item, canReserve, loading, onReserve, onGiveBac
           ) : null}
           {/* The only link to a shop of the public pages */}
           {shopUrl && !takenByOther ? (
-            <a
-              href={shopUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+            <ShopLink
+              url={shopUrl}
               className="inline-flex w-fit max-w-full items-center gap-1.5 py-1 font-medium text-primary text-sm hover:underline"
             >
               <span className="truncate">Voir sur {shopName(shopUrl)}</span>
               <ExternalLink className="size-3.5 shrink-0" />
-            </a>
+            </ShopLink>
           ) : null}
 
           <div className="mt-auto pt-1.5">

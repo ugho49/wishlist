@@ -42,9 +42,9 @@ export const INDEXED_PAGES = {
     prerendered: true,
   },
   '/liste-de-mariage': {
-    title: 'Liste de mariage en ligne gratuite, sans commission',
+    title: 'Liste de mariage en ligne gratuite et sans frais',
     description:
-      "Une liste de mariage avec les cadeaux de n'importe quelle boutique, et un seul lien pour vos invités. Ils voient ce qui est déjà pris. Gratuit et sans commission.",
+      "Une liste de mariage avec les cadeaux de n'importe quelle boutique, et un seul lien pour vos invités. Ils voient ce qui est déjà pris. Gratuit et sans frais.",
     prerendered: true,
   },
   '/tirage-secret-santa': {

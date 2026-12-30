@@ -173,6 +173,13 @@ Nested containers are fine when they differ by semantics (`<section><ul>`), anim
 - **Public lists** (`components/wishlist/public`): `/lists/new` creates a list without an event, `/lists/$token` is what the link opens, with `reserve` as its return param. Their occasions (label, icon, colors, default of « Garder la surprise ») are in `wishlist-occasion.ts`. A list may have no event: never assume `events[0]`
 - **Legal pages** (`components/legal`: `/privacy`, `/terms`, `/legal`) say what the app really does: a new kind of data, provider, tracker or who sees what changes the privacy policy in the same pull request, with its date
 
+## Links to the shops
+
+- The link of a wish that people may buy is a `ShopLink` (`components/shop`), and the page that shows it has a `PartnerNotice` with the sentence Amazon asks for. The form, the import dialog and the admin keep the link as it was saved
+- The API always stores and answers the raw link. Our tag of Amazon Partenaires is added at display time, on amazon.fr only, from `VITE_AMAZON_PARTNER_TAG` (`.env.production`). Without it, nothing changes and nothing mentions partner links
+- The pages that sell the app say « sans frais », never « sans commission »: people pay nothing, but Amazon may pay us
+- Amazon pays nothing through a redirect, and forbids hiding where the visit comes from. Its short links (`amzn.eu`, `amzn.to`) can't carry a tag
+
 ## Search engines
 
 - `src/seo/indexed-pages.ts` lists the pages that Google may show, with their title and description. A page is there or it is `noindex`: `<SEO page="/liste-de-noel" />` for one of them, `<SEO title="…" />` for the others, which hold private data or are a step of the app

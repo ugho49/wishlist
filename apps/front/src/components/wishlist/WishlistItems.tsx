@@ -11,6 +11,7 @@ import { AddItemCard } from '../item/AddItemCard';
 import { ItemCard } from '../item/ItemCard';
 import { ItemCardSkeleton } from '../item/ItemCardSkeleton';
 import { ItemFormDialog } from '../item/ItemFormDialog';
+import { PartnerNotice } from '../shop/PartnerNotice';
 import { Button } from '../ui/button';
 import { EmptyItemsState } from './EmptyItemsState';
 import { SecretSantaReservationsBanner } from './SecretSantaReservationsBanner';
@@ -124,6 +125,7 @@ const WishlistItemsLoaded = ({
               {ownerOrCoOwnerOfTheList ? null : addItemCard}
             </ul>
           )}
+          <PartnerNotice items={itemsFilteredAndSorted} />
         </>
       )}
 

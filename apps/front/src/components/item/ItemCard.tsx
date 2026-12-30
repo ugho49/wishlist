@@ -14,6 +14,7 @@ import { useHasOpened } from '../../hooks/useHasOpened';
 import { cn } from '../../utils/cn';
 import { ConfirmMenuItem } from '../common/ConfirmMenuItem';
 import { Rating } from '../common/Rating';
+import { ShopLink } from '../shop/ShopLink';
 import { Avatar } from '../ui/avatar';
 import { Button } from '../ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
@@ -257,14 +258,12 @@ export const ItemCard = ({ item, wishlist, onImageClick }: ItemCardProps) => {
           <ItemTitle>
             {item.url ? (
               // Its ::after covers the whole content: a tap anywhere there opens the shop
-              <a
-                href={item.url}
-                target="_blank"
-                rel="noopener noreferrer"
+              <ShopLink
+                url={item.url}
                 className="underline decoration-primary/30 underline-offset-4 transition-colors after:absolute after:inset-0 hover:text-primary hover:decoration-primary focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-4 focus-visible:after:outline-ring"
               >
                 {item.name}
-              </a>
+              </ShopLink>
             ) : (
               item.name
             )}

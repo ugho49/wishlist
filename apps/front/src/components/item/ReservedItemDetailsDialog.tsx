@@ -5,6 +5,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { CalendarDays, ExternalLink, List } from 'lucide-react';
 import { DateTime } from 'luxon';
 
+import { ShopLink } from '../shop/ShopLink';
 import { Button } from '../ui/button';
 import { Checkbox, ChoiceLabel } from '../ui/choice';
 import { Dialog } from '../ui/dialog';
@@ -111,10 +112,10 @@ export const ReservedItemDetailsDialog = ({ item, onClose, onPurchasedChange }: 
       footer={
         item.url ? (
           <Button asChild fullWidth>
-            <a href={item.url} target="_blank" rel="noopener noreferrer">
+            <ShopLink url={item.url}>
               Voir le produit
               <ExternalLink />
-            </a>
+            </ShopLink>
           </Button>
         ) : undefined
       }
