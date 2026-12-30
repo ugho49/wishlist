@@ -32,7 +32,7 @@ export type AdminDashboardQueuesQueryVariables = Exact<{ [key: string]: never; }
 
 
 export type AdminDashboardQueuesQuery = { adminQueues:
-    | { __typename: 'AdminQueues', dashboardUrl: string | null }
+    | { __typename: 'AdminQueues', dashboardUrl: string | null, waitingMailsCount: number, lostMailsCount: number }
     | { __typename: 'ForbiddenRejection' }
     | { __typename: 'InternalErrorRejection' }
     | { __typename: 'UnauthorizedRejection' }
@@ -1933,6 +1933,8 @@ export const AdminDashboardQueuesDocument = new TypedDocumentString(`
     __typename
     ... on AdminQueues {
       dashboardUrl
+      waitingMailsCount
+      lostMailsCount
     }
   }
 }

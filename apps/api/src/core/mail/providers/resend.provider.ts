@@ -3,8 +3,11 @@ import type { MailConfig } from '../mail.config';
 import { getLogger } from '@znight/observability';
 import { Resend } from 'resend';
 
-import { type MailPayload, type MailProvider } from '../mail.type';
+import { type MailPayload, type MailProvider, MailQuotaExceededError } from '../mail.type';
 import { getMailPayloadFromMailOptions } from './mail-provider.utils';
+
+/** Not `rate_limit_exceeded`, the limit per second: the usual new attempts get through it. */
+const QUOTA_ERRORS: string[] = ['daily_quota_exceeded', 'monthly_quota_exceeded'];
 
 export class ResendMailProvider implements MailProvider {
   private readonly logger = getLogger(ResendMailProvider.name);
@@ -41,7 +44,8 @@ export class ResendMailProvider implements MailProvider {
 
     if (error) {
       this.logger.error('Failed to send email with Resend', { error });
-      throw new Error(`Failed to send email: ${error.message}`);
+      const message = `Failed to send email: ${error.message}`;
+      throw QUOTA_ERRORS.includes(error.name) ? new MailQuotaExceededError(message) : new Error(message);
     }
 
     this.logger.debug('Email sent with Resend', { data });

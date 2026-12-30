@@ -76,6 +76,19 @@ export type MailPayload = {
   [Template in MailTemplate]: BaseMailPayload & { template: Template; context: MailContexts[Template] };
 }[MailTemplate];
 
+/** Useless the next day: their link or their code has stopped working. */
+const SHORT_LIVED_TEMPLATES: MailTemplate[] = [
+  MailTemplate.VERIFY_EMAIL,
+  MailTemplate.RESET_PASSWORD,
+  MailTemplate.CONFIRM_EMAIL_CHANGE,
+];
+
+export const canWaitForTomorrow = (template: MailTemplate): boolean => !SHORT_LIVED_TEMPLATES.includes(template);
+
+/** The provider takes no more emails until its quota starts again. */
+export class MailQuotaExceededError extends Error {}
+
 export interface MailProvider {
+  /** Throws a `MailQuotaExceededError` when trying again soon is useless. */
   send(options: MailPayload): Promise<void>;
 }

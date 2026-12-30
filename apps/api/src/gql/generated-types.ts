@@ -155,6 +155,10 @@ export type AdminQueues = {
   __typename: 'AdminQueues';
   /** The page that shows the background jobs, on the private network. Null when it is not set. */
   dashboardUrl?: Maybe<Scalars['String']['output']>;
+  /** The emails that never left, over the last 7 days. */
+  lostMailsCount: Scalars['Int']['output'];
+  /** The emails refused so far that will be tried again, at the latest within a week. */
+  waitingMailsCount: Scalars['Int']['output'];
 };
 
 export type AdminQueuesResult = AdminQueues | ForbiddenRejection | InternalErrorRejection | UnauthorizedRejection;
