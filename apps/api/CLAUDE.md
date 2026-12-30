@@ -54,7 +54,7 @@ Reference domain: `src/event/`.
 
 - `src/app.ts` — `createPlugins()`: the plugins shared by `main.ts` and the integration tests (`ConfigPlugin`, `ObservabilityPlugin`, `EventsPlugin`, `HttpPlugin` with the guards and exception mappers, `GraphQLPlugin` with the result mappers, `OpenApiPlugin`)
 - The HTTP adapter is `bunAdapter()` (`@znight/http/bun`): the API is served by `Bun.serve()` itself, so it only runs on Bun and a route cannot inject `@Res()` (return an `HttpResponse`). dd-trace traces `Bun.serve()` with its `http` plugin
-- `src/core/http/compression.ts` — wraps the HTTP adapter to compress the JSON answers over 1 KB (gzip). `HttpPlugin` has no option for it, and the proxy of the server does not do it
+- `HttpPlugin` compresses the text answers of 1 KB and more (`compression: true`, gzip): the proxy of the server does not do it
 - `src/main.ts` — `createApplication({ plugins: createPlugins() })` from the generated module, then `app.start()` (SIGINT / SIGTERM stop it gracefully)
 - `znight.config.ts` — compiler options (GraphQL schema-first: `schema: 'src/**/*.graphql'`), read by the Bun preload and `znight generate`
 - Generation: the Bun preload `@znight/compiler/bun` (`serve`, `test:int`) or `bun nx run api:generate` (`znight generate`, also run by `typecheck`). The Docker image generates at build time

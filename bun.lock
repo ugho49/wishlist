@@ -18,14 +18,14 @@
         "@tanstack/react-query-devtools": "5.109.0",
         "@tanstack/react-router": "1.172.1",
         "@tanstack/router-devtools": "1.167.7",
-        "@znight/compiler": "0.9.4",
-        "@znight/config": "0.9.4",
-        "@znight/core": "0.9.4",
-        "@znight/events": "0.9.4",
-        "@znight/graphql": "0.9.4",
-        "@znight/http": "0.9.4",
-        "@znight/observability": "0.9.4",
-        "@znight/openapi": "0.9.4",
+        "@znight/compiler": "0.9.6",
+        "@znight/config": "0.9.6",
+        "@znight/core": "0.9.6",
+        "@znight/events": "0.9.6",
+        "@znight/graphql": "0.9.6",
+        "@znight/http": "0.9.6",
+        "@znight/observability": "0.9.6",
+        "@znight/openapi": "0.9.6",
         "axios": "1.23.0",
         "bullmq": "6.9.8",
         "class-variance-authority": "0.7.1",
@@ -111,8 +111,8 @@
         "@vitejs/plugin-react": "6.4.0",
         "@vitest/coverage-v8": "5.1.2",
         "@vitest/ui": "5.1.2",
-        "@znight/cli": "0.9.4",
-        "@znight/testing": "0.9.4",
+        "@znight/cli": "0.9.6",
+        "@znight/testing": "0.9.6",
         "browserslist-to-esbuild": "2.1.1",
         "consola": "3.4.2",
         "drizzle-kit": "0.31.11",
@@ -1858,25 +1858,25 @@
 
     "@zkochan/js-yaml": ["@zkochan/js-yaml@0.0.7", "", { "dependencies": { "argparse": "^2.0.1" }, "bin": { "js-yaml": "bin/js-yaml.js" } }, "sha512-nrUSn7hzt7J6JWgWGz78ZYI8wj+gdIJdk0Ynjpp8l+trkn58Uqsf6RYrYkEK+3X18EX+TNdtJI0WxAtc+L84SQ=="],
 
-    "@znight/cli": ["@znight/cli@0.9.4", "", { "dependencies": { "@clack/prompts": "^1.9.1", "@znight/core": "0.9.4", "citty": "^0.2.2", "picocolors": "^1.1.1" }, "peerDependencies": { "@znight/compiler": "^0.9.4", "@znight/openapi": "^0.9.4", "vite": "^8.0.0" }, "optionalPeers": ["@znight/compiler", "@znight/openapi", "vite"], "bin": { "znight": "bin/znight.mjs" } }, "sha512-NlAWr+riz7w7BpB0Bd369WqqsxyTCRp/7gQYAh85Z4M7zqxF5iJPJeyQPLexEdongWvRL0wkZoGCFSIXDSkM8w=="],
+    "@znight/cli": ["@znight/cli@0.9.6", "", { "dependencies": { "@clack/prompts": "^1.9.1", "@znight/core": "0.9.6", "citty": "^0.2.2", "picocolors": "^1.1.1" }, "peerDependencies": { "@znight/compiler": "^0.9.6", "@znight/openapi": "^0.9.6", "vite": "^8.0.0" }, "optionalPeers": ["@znight/compiler", "@znight/openapi", "vite"], "bin": { "znight": "bin/znight.mjs" } }, "sha512-DEVDgmHDgk8gh7spWEE8wpy0BQh1BHFprCFsuY/AC9ip4wi4pRpEhY9HtlEFBl2rkzpYvAO27NQWudfGrNGW+g=="],
 
-    "@znight/compiler": ["@znight/compiler@0.9.4", "", { "dependencies": { "@znight/core": "0.9.4", "magic-string": "^1.5.4", "oxc-parser": "^0.165.1", "oxc-resolver": "^11.25.1", "picocolors": "^1.1.1", "tinyglobby": "^0.2.17" }, "peerDependencies": { "vite": "^8.0.0" }, "optionalPeers": ["vite"] }, "sha512-YwTD/I3MDT8QMXN0ytvVAK7G4JpnOAXk9Wn9aQb/GVWKViQS6nxE9etDZQjCPYL6As3DGv4hY/WKY+kYhJwaYg=="],
+    "@znight/compiler": ["@znight/compiler@0.9.6", "", { "dependencies": { "@znight/core": "0.9.6", "magic-string": "^1.5.4", "oxc-parser": "^0.165.1", "oxc-resolver": "^11.25.1", "picocolors": "^1.1.1", "tinyglobby": "^0.2.17" }, "peerDependencies": { "vite": "^8.0.0" }, "optionalPeers": ["vite"] }, "sha512-vguGtPEES+e8L4rNmBTMGdnjgcDdeR38bGNWBajoxd/HWSVjkib8/EBnp49EG8OuCLn48MmS7i/4e6y75RBx3g=="],
 
-    "@znight/config": ["@znight/config@0.9.4", "", { "dependencies": { "@znight/core": "0.9.4" }, "peerDependencies": { "@aws-sdk/client-secrets-manager": "^3.0.0", "@azure/identity": "^4.0.0", "@azure/keyvault-secrets": "^4.0.0", "@google-cloud/secret-manager": "^6.0.0 || ^7.0.0 || ^8.0.0", "@znight/compiler": "^0.9.4", "oci-common": "^2.0.0", "oci-secrets": "^2.0.0", "yaml": "^2.0.0" }, "optionalPeers": ["@aws-sdk/client-secrets-manager", "@azure/identity", "@azure/keyvault-secrets", "@google-cloud/secret-manager", "@znight/compiler", "oci-common", "oci-secrets", "yaml"] }, "sha512-ePNLH5bpejeQpEI1zvRFidr4wjAt9MD+wnAhhAA1t4S43KGfnKrjSwdNLHaY9/8TIbF5YK0dkF+4RwvQ4YoALw=="],
+    "@znight/config": ["@znight/config@0.9.6", "", { "dependencies": { "@znight/core": "0.9.6" }, "peerDependencies": { "@aws-sdk/client-secrets-manager": "^3.0.0", "@azure/identity": "^4.0.0", "@azure/keyvault-secrets": "^4.0.0", "@google-cloud/secret-manager": "^6.0.0 || ^7.0.0 || ^8.0.0", "@znight/compiler": "^0.9.6", "oci-common": "^2.0.0", "oci-secrets": "^2.0.0", "yaml": "^2.0.0" }, "optionalPeers": ["@aws-sdk/client-secrets-manager", "@azure/identity", "@azure/keyvault-secrets", "@google-cloud/secret-manager", "@znight/compiler", "oci-common", "oci-secrets", "yaml"] }, "sha512-g3bczx5JjveHsHkWzbBYD2VjhY9xbKMB/BSod4LO6PvuRTyye6xhhd9w+sT14BcIpd/ozV3DfNPxv5FIDwU0jw=="],
 
-    "@znight/core": ["@znight/core@0.9.4", "", {}, "sha512-SqqY85K3J44B8KqJIQ+JWA11QULZmDQBA97jnQpwo9NRVKOU9qnU9c/+86xQd72Cnyd13HLnwoDrmrL50VbzGg=="],
+    "@znight/core": ["@znight/core@0.9.6", "", {}, "sha512-SvAfl/M4gls0HJGK/HXHgsNvzOVOdivebeQUhqAJpOfzWxgs8AtzbiVHLgJfvCsuKMJd8REbakhKw/QU9g9faA=="],
 
-    "@znight/events": ["@znight/events@0.9.4", "", { "dependencies": { "@znight/core": "0.9.4" }, "peerDependencies": { "@znight/compiler": "^0.9.4" }, "optionalPeers": ["@znight/compiler"] }, "sha512-TnKB//KQl9nCzmZheGdnavWotmmo/p7nOUjUcIKGTXy2wHK4KBkAk36aJlBDfSykB4sLPhS44m6NqJXWVebBpA=="],
+    "@znight/events": ["@znight/events@0.9.6", "", { "dependencies": { "@znight/core": "0.9.6" }, "peerDependencies": { "@znight/compiler": "^0.9.6" }, "optionalPeers": ["@znight/compiler"] }, "sha512-U3A2lp/FeLob5XQwOolGpuokg9WXH01ZRLdKTHLq3sc/mvqpzz18/JFPIoobVTUUW+sIopEnzI46F4C1aW79yw=="],
 
-    "@znight/graphql": ["@znight/graphql@0.9.4", "", { "dependencies": { "@znight/core": "0.9.4", "dataloader": "^2.2.3" }, "peerDependencies": { "@apollo/server": "^6.0.1", "@znight/compiler": "^0.9.4", "@znight/http": "^0.9.4", "@znight/testing": "^0.9.4", "graphql": "^17.0.2", "graphql-yoga": "^6.0.1" }, "optionalPeers": ["@apollo/server", "@znight/compiler", "@znight/testing", "graphql-yoga"] }, "sha512-0bYmOUz5spBH2MyUD6i/gZ7ma93rL2qNclSHUS7PCUEBIdP+Mcwr8GHVFDkdQHFZUd9W8OsmNZHshQxEpLmiLQ=="],
+    "@znight/graphql": ["@znight/graphql@0.9.6", "", { "dependencies": { "@znight/core": "0.9.6", "dataloader": "^2.2.3" }, "peerDependencies": { "@apollo/server": "^6.0.1", "@znight/compiler": "^0.9.6", "@znight/http": "^0.9.6", "@znight/testing": "^0.9.6", "graphql": "^17.0.2", "graphql-yoga": "^6.0.1" }, "optionalPeers": ["@apollo/server", "@znight/compiler", "@znight/testing", "graphql-yoga"] }, "sha512-wo5mikIemOheroNbah9zy+yp9gq6lPOrUU4NbSFRcVQQ05UH5p8XNgT1vsbv4e3xOAoKHBU6ORDwXdBPm+XNsw=="],
 
-    "@znight/http": ["@znight/http@0.9.4", "", { "dependencies": { "@znight/core": "0.9.4" }, "peerDependencies": { "@hono/node-server": "^2.1.5", "@znight/compiler": "^0.9.4", "express": "^5.3.0", "fastify": "^5.12.7", "hono": "^4.13.14 || ^5.0.0", "light-my-request": "^6.8.0 || ^7.0.0" }, "optionalPeers": ["@hono/node-server", "@znight/compiler", "express", "fastify", "hono", "light-my-request"] }, "sha512-mFlMEahufXawVVzcxlmLGxHlX+F8qEBYz8pHoiqCFQ9sU2Z9rIiwfxfbS1eUF2cbYSpQ1ZQFASRmLI0La1f4nQ=="],
+    "@znight/http": ["@znight/http@0.9.6", "", { "dependencies": { "@znight/core": "0.9.6" }, "peerDependencies": { "@hono/node-server": "^2.1.5", "@znight/compiler": "^0.9.6", "express": "^5.3.0", "fastify": "^5.12.7", "hono": "^4.13.14 || ^5.0.0", "light-my-request": "^6.8.0 || ^7.0.0" }, "optionalPeers": ["@hono/node-server", "@znight/compiler", "express", "fastify", "hono", "light-my-request"] }, "sha512-RgPNUvNudmvMh71eEonyGoI1I+2kMnWsgLU5XymJVsJDjmXRrrkAVbcCH7+5tM/423lPNeOW1Hxal6FKiLFH0w=="],
 
-    "@znight/observability": ["@znight/observability@0.9.4", "", { "dependencies": { "@opentelemetry/api": "^1.10.0", "@znight/core": "0.9.4", "pino": "^10.4.0" }, "peerDependencies": { "pino-pretty": "^13.0.0", "prom-client": "^15.0.0" }, "optionalPeers": ["pino-pretty", "prom-client"] }, "sha512-mY1IMuizb4J3PqYLeDEgL7iEZuqOAb9WpEr+0MSodaJfhCQn9lEjGfNRdnu8QbmV/r4Gujy4qTnx9RpSrpdycg=="],
+    "@znight/observability": ["@znight/observability@0.9.6", "", { "dependencies": { "@opentelemetry/api": "^1.10.0", "@znight/core": "0.9.6", "pino": "^10.4.0" }, "peerDependencies": { "pino-pretty": "^13.0.0", "prom-client": "^15.0.0" }, "optionalPeers": ["pino-pretty", "prom-client"] }, "sha512-nh9bQnl6HcvhytO7h6lEveTk54vCsSKVE0c/RBih8KPxXO95fX/bbCmmxtnsRqgwPZ6yosMDIHgZFwtpUU9m8w=="],
 
-    "@znight/openapi": ["@znight/openapi@0.9.4", "", { "dependencies": { "@znight/core": "0.9.4" }, "peerDependencies": { "@cfworker/json-schema": "^4.1.0", "@scalar/api-reference": "^1.0.0", "@valibot/to-json-schema": "^1.5.0", "@znight/compiler": "^0.9.4", "@znight/http": "^0.9.4", "swagger-ui-dist": "^5.0.0", "vite": "^8.0.0", "yaml": "^2.0.0" }, "optionalPeers": ["@cfworker/json-schema", "@scalar/api-reference", "@valibot/to-json-schema", "@znight/compiler", "swagger-ui-dist", "vite", "yaml"] }, "sha512-ojmHOY3U8sNCZGc+QwjSi3Kw9f/UKkygmZ4AFY8Nxc/UqpHQ/u+jHVEBQiDfnAMYUasuUJ5B7Py19GmJ6u3AOg=="],
+    "@znight/openapi": ["@znight/openapi@0.9.6", "", { "dependencies": { "@znight/core": "0.9.6" }, "peerDependencies": { "@cfworker/json-schema": "^4.1.0", "@scalar/api-reference": "^1.0.0", "@valibot/to-json-schema": "^1.5.0", "@znight/compiler": "^0.9.6", "@znight/http": "^0.9.6", "swagger-ui-dist": "^5.0.0", "vite": "^8.0.0", "yaml": "^2.0.0" }, "optionalPeers": ["@cfworker/json-schema", "@scalar/api-reference", "@valibot/to-json-schema", "@znight/compiler", "swagger-ui-dist", "vite", "yaml"] }, "sha512-U++vdLWDfDLOFdSUMCD58xO2QhiXXyQPhLAIS7nLo+K39fVaNgzUTNBLjntIUlqNuHwybbLa9AFDUr/pG4DpqQ=="],
 
-    "@znight/testing": ["@znight/testing@0.9.4", "", { "dependencies": { "@znight/core": "0.9.4" } }, "sha512-+oSjjd3dvp4orF0cW5UXkbyvdKpcXX9Xqv3E7sojb2KUGI4RoDQp4HnLbRtJWNgk9vSON73R/Z9QpdIAuZmI4A=="],
+    "@znight/testing": ["@znight/testing@0.9.6", "", { "dependencies": { "@znight/core": "0.9.6" } }, "sha512-6sPDeuYiEoW1BcPdUdZwdAmQu8OPhWZ4ruwiWXN+jB5uKWRBpF3sTUOaZyirs5eeT8/MEgAdWmbz3tTDBgyp4Q=="],
 
     "abort-controller": ["abort-controller@3.0.0", "", { "dependencies": { "event-target-shim": "^5.0.0" } }, "sha512-h8lQ8tacZYnR3vNQTgibj+tODHI5/+l06Au2Pcriv/Gmet0eaj4TwWH41sO9wnHDiQsEj19q0drzdWdeAHtweg=="],
 

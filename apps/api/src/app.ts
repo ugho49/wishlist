@@ -16,14 +16,13 @@ import { UploadExceptionMapper } from './core/bucket/upload-exception.mapper';
 import { CoreConfig } from './core/core.config';
 import { DatadogErrorTracker } from './core/filters/datadog-error.tracker';
 import { InternalErrorResultMapper, RejectionResultMapper } from './core/graphql/rejection.mapper';
-import { withCompression } from './core/http/compression';
 import { loggingOptions } from './helpers';
 
 export const SERVICE_NAME = 'wishlist-api';
 
 /**
- * Seconds a connection may stay silent, a slow answer included. The 10 s of `Bun.serve()` would cut a request that
- * takes longer, and close the connections that a reverse proxy keeps open to use them again (90 s for Traefik).
+ * Seconds a connection may stay unused. The 10 s of `Bun.serve()` would close the ones that the reverse proxy keeps
+ * open to use them again (90 s for Traefik).
  */
 const IDLE_TIMEOUT_IN_SECONDS = 120;
 
@@ -47,10 +46,12 @@ export function createPlugins(options: AppPluginsOptions = {}): Plugin[] {
     })),
     EventsPlugin.configure(),
     HttpPlugin.configure(container => ({
-      adapter: withCompression(bunAdapter({ serveOptions: { idleTimeout: IDLE_TIMEOUT_IN_SECONDS } })),
+      adapter: bunAdapter({ serveOptions: { idleTimeout: IDLE_TIMEOUT_IN_SECONDS } }),
       port: options.port ?? container.get(CoreConfig).port,
       host: '0.0.0.0',
       cors: { origin: '*' },
+      // Nothing does it in front of the API
+      compression: true,
       trustProxy: ['loopback', 'private'],
       requestIdHeader: 'x-request-id',
       guards: [AuthenticationGuard, AccessGuard],
