@@ -290,6 +290,7 @@ export enum BusinessRuleCode {
   InvalidWishlistManagement = 'INVALID_WISHLIST_MANAGEMENT',
   ItemAlreadyReserved = 'ITEM_ALREADY_RESERVED',
   NotificationCannotBeDisabled = 'NOTIFICATION_CANNOT_BE_DISABLED',
+  OnlyWayToSignIn = 'ONLY_WAY_TO_SIGN_IN',
   PasswordCannotBeUnlinked = 'PASSWORD_CANNOT_BE_UNLINKED',
   PushNotConfigured = 'PUSH_NOT_CONFIGURED',
   RateLimited = 'RATE_LIMITED',

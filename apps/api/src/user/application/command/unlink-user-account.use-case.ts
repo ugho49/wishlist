@@ -32,6 +32,10 @@ export class UnlinkUserAccountUseCase {
       throw new BusinessRuleException('PASSWORD_CANNOT_BE_UNLINKED', 'Cannot unlink a password account');
     }
 
+    if (accounts.length === 1) {
+      throw new BusinessRuleException('ONLY_WAY_TO_SIGN_IN', 'Cannot unlink the only account that signs the user in');
+    }
+
     this.logger.info('Deleting user account...', { userId, accountId });
     await this.userAccountRepository.delete(accountId);
   }
